@@ -404,6 +404,29 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
         # These broad fixed-seed smoke bounds detect missing square roots,
         # variance scaling mistakes and forgotten conditioned starting terms.
         assert 0.65 < row["variance"] / row["theory_variance"] < 1.35
+    if project == HOEFLIN:
+        pooled = assets.public_scalar_rows(
+            statistics.pool_rows(project, list(first))
+        )
+        replicas = assets.public_scalar_rows(list(first))
+        before = copy.deepcopy((pooled, replicas, small_config))
+        assets.write_hoeflin_tables(tmp_path, pooled, replicas, small_config)
+        assert {path.name for path in tmp_path.iterdir()} == {
+            "moments.csv", "tails.csv", "moments.tex", "tails.tex",
+            "rare.tex", "replicates.tex",
+        }
+        assert tmp_path.joinpath("moments.csv").read_bytes() == (
+            tmp_path.joinpath("tails.csv").read_bytes()
+        )
+        with tmp_path.joinpath("moments.csv").open(
+            encoding="utf-8", newline=""
+        ) as stream:
+            records = list(csv.DictReader(stream))
+        assert [int(row["n"]) for row in records] == [row["n"] for row in pooled]
+        assert r"\input{simulation-data/rare.tex}" in (
+            tmp_path.joinpath("tails.tex").read_text(encoding="utf-8")
+        )
+        assert (pooled, replicas, small_config) == before
     if project == SEQUENTIAL:
         specific = next(row for row in first if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
         assert specific["theory_mean_iq"] == pytest.approx(1675 / 12)
@@ -442,11 +465,11 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
         assert (pooled, replicas, small_config) == before
 
 
-@deal.pre(lambda small_config: protected_history_intact())
-@deal.pre(lambda small_config: reference_inputs_intact())
-@deal.pre(lambda small_config: isinstance(small_config, dict) and small_config["trials"] == 2000)
-@deal.ensure(lambda small_config, result: protected_history_intact())
-@deal.ensure(lambda small_config, result: reference_inputs_intact())
+@deal.pre(lambda small_config, tmp_path: protected_history_intact())
+@deal.pre(lambda small_config, tmp_path: reference_inputs_intact())
+@deal.pre(lambda small_config, tmp_path: isinstance(small_config, dict) and small_config["trials"] == 2000)
+@deal.ensure(lambda small_config, tmp_path, result: protected_history_intact())
+@deal.ensure(lambda small_config, tmp_path, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -458,7 +481,7 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_config):
+def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_config, tmp_path):
     """All reference cutoffs stay lazy and classification preserves partitions."""
     from reporting import simulate
     reference = dask.delayed(simulate.reference_data)(TOWERS)
@@ -474,6 +497,31 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_confi
         assert row["joint_low"] <= row["joint"] <= row["joint_high"]
     calibrated = next(row for row in rows if row["case_index"] == 5)
     assert calibrated["theory_union"] == pytest.approx(0.02, abs=1e-12)
+    pooled = assets.public_scalar_rows(statistics.pool_rows(TOWERS, list(rows)))
+    replicas = assets.public_scalar_rows(list(rows))
+    before = copy.deepcopy((pooled, replicas))
+    selected, rare, minimum, maximum = assets.write_towers_tables(
+        tmp_path, pooled, replicas
+    )
+    assert selected["theory_union"] == pytest.approx(0.02, abs=1e-12)
+    assert rare["label"] == "Rare"
+    rare_counts = [row["both"] for row in replicas if row["label"] == "Rare"]
+    assert (minimum, maximum) == (min(rare_counts), max(rare_counts))
+    assert {path.name for path in tmp_path.iterdir()} == {
+        "events.csv", "events.tex", "joint.tex", "union.tex",
+        "conditionals.tex", "reverse-conditionals.tex", "replicates.tex",
+        "calibration.tex", "phi.tex", "rare-event.tex",
+    }
+    with tmp_path.joinpath("events.csv").open(
+        encoding="utf-8", newline=""
+    ) as stream:
+        records = list(csv.DictReader(stream))
+    assert [row["label"] for row in records] == [row["label"] for row in pooled]
+    assert [int(row["both"]) for row in records] == [row["both"] for row in pooled]
+    assert r"\input{simulation-data/reverse-conditionals.tex}" in (
+        tmp_path.joinpath("conditionals.tex").read_text(encoding="utf-8")
+    )
+    assert (pooled, replicas) == before
 
 
 @pytest.mark.parametrize("change", [{"trials": 1}, {"chunk": 0}, {"seeds": [1, 1]}])
