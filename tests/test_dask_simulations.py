@@ -7,6 +7,7 @@ reports and historical scientific evidence remain protected by explicit frames.
 """
 import copy
 import csv
+import json
 from pathlib import Path
 
 import dask
@@ -636,3 +637,67 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(mome
         second["count2"] = 1
     with pytest.raises(ValueError):
         statistics.pool_rows(project, [first, second])
+
+
+# Regression for the retained campaign: no new random draws are needed
+# to verify that its generated report text agrees with its observed counts.
+@deal.pre(lambda tmp_path, monkeypatch: isinstance(tmp_path, Path))
+@deal.pre(lambda tmp_path, monkeypatch: tmp_path.is_dir())
+@deal.pre(lambda tmp_path, monkeypatch: not any(tmp_path.iterdir()))
+@deal.pre(lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT))
+@deal.pre(lambda tmp_path, monkeypatch: assets.ROOT == ROOT)
+@deal.pre(lambda tmp_path, monkeypatch: protected_history_intact())
+@deal.pre(lambda tmp_path, monkeypatch: reference_inputs_intact())
+@deal.pre(lambda tmp_path, monkeypatch:
+          ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "summary.json").is_file())
+@deal.pre(lambda tmp_path, monkeypatch:
+          ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "moments.csv").is_file())
+@deal.post(lambda result: result is None)
+@deal.has("network", "read", "write", "global")
+@deal.ensure(lambda tmp_path, monkeypatch, result: protected_history_intact())
+@deal.ensure(lambda tmp_path, monkeypatch, result: reference_inputs_intact())
+@deal.ensure(lambda tmp_path, monkeypatch, result:
+             tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
+                               "results-discussion.tex").is_file())
+@deal.ensure(lambda tmp_path, monkeypatch, result:
+             tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
+                               "macros.tex").is_file())
+def test_hoeflin_retained_rare_count_range(tmp_path, monkeypatch):
+    """Rebuild the Hoeflin narrative from its original recorded observations.
+
+    Check the actual pooled counts independently against the retained CSV
+    and JSON. Exercise the production writer in a disposable root without
+    changing the campaign manifest, drawing new samples, or writing to the
+    maintained evidence directory. Compare the corrected derived files
+    byte-for-byte with the checked-in versions.
+    """
+    retained = ROOT.joinpath("analyses", HOEFLIN, "simulation-data")
+    data = json.loads(retained.joinpath("summary.json").read_text(encoding="utf-8"))
+    with retained.joinpath("moments.csv").open(
+        encoding="utf-8", newline=""
+    ) as stream:
+        counts = [(int(row["n"]), int(row["count_rare"]))
+                  for row in csv.DictReader(stream)]
+    assert len(counts) == 8
+    assert counts == [(row["n"], row["count_rare"]) for row in data["pooled"]]
+    minimum = min(count for _, count in counts)
+    maximum = max(count for _, count in counts)
+    before = copy.deepcopy(data)
+    monkeypatch.setattr(assets, "ROOT", tmp_path)
+    manifest = assets.write_assets(HOEFLIN, data)
+    generated = tmp_path.joinpath("analyses", HOEFLIN, "simulation-data")
+    assert Path(manifest["directory"]) == generated
+    discussion = generated.joinpath("results-discussion.tex")
+    macros = generated.joinpath("macros.tex")
+    assert f"ranges from {minimum} to {maximum} across the eight coupled sizes" in (
+        discussion.read_text(encoding="utf-8")
+    )
+    assert r"\newcommand{\SimRareMin}{" + str(minimum) + "}" in (
+        macros.read_text(encoding="utf-8")
+    )
+    assert r"\newcommand{\SimRareMax}{" + str(maximum) + "}" in (
+        macros.read_text(encoding="utf-8")
+    )
+    assert discussion.read_bytes() == retained.joinpath(discussion.name).read_bytes()
+    assert macros.read_bytes() == retained.joinpath(macros.name).read_bytes()
+    assert data == before

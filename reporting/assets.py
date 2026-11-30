@@ -461,6 +461,10 @@ def write_assets(project, data):
 
     if project == "hoeflin-ferguson":
         write_hoeflin_tables(directory, pooled, replicas, config)
+        # Hoeflin's narrative concerns the eight pooled battery sizes,
+        # not the individual replicate counts used by the Towers writer.
+        rare_min = min(int(row["count_rare"]) for row in pooled)
+        rare_max = max(int(row["count_rare"]) for row in pooled)
     elif project == "towers-multiple-test-admissions":
         calibrated, rare_case, rare_min, rare_max = write_towers_tables(
             directory, pooled, replicas

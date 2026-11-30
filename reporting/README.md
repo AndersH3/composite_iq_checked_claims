@@ -51,4 +51,6 @@ Reproducibility depends on `requirements-dev.txt`, hypotheses, seeds, block layo
 
 The six books explain their Gaussian assumptions, confidence-interval interpretation, finite-sample dependence, numerical method boundaries and limitations of using synthetic simulation to infer human IQ-test statistics. Deal checks and Rocq proofs establish separate, specifically scoped properties; neither constitutes a proof of numerical library internals, random generator independence or psychometric model validity.
 
+**Derived-report correction (2026-11-30):** The Hoeflin pooled rare-count range was corrected from 0–0 to 40–49 using unchanged retained CSV and JSON evidence. See [correction and historical provenance](../analyses/hoeflin-ferguson/RARE_COUNT_CORRECTION_20261130.md). The original execution manifest remains unchanged; the document-only revision manifest identifies corrected derived inputs and rebuilt PDFs. No new random draws are implied.
+
 **Full AI disclosure:** AI systems contributed formulas, algorithms, source design, Deal contract specifications, Rocq proofs, mathematical prose, numerical presentation and document revisions. Recorded CI is automated rather than independent human review. No experimental participants or empirical IQ-validation study were involved, and no retired compiler proof campaign is attributed to the current Python code.
