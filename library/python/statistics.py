@@ -16,6 +16,8 @@ import numbers
 import deal
 from scipy.stats import binomtest, chi2, norm
 
+from library.python.moments import merge_moments
+
 HOEFLIN = "hoeflin-ferguson"
 TOWERS = "towers-multiple-test-admissions"
 SEQUENTIAL = "sequential-conditional-means"
@@ -279,18 +281,24 @@ def _pool_moment_group(meta, group):
 
     Weight the means and MSE by sample size. Reconstruct unbiased sample
     variance from both within-replicate and between-replicate contributions,
-    using math.fsum to preserve the existing floating-point summation order.
+    using the canonical two-pass merge to preserve the existing summation order.
     Delegate confidence intervals and project-specific reporting to moment_result.
     """
-    total = meta["n_samples"]
-    mean = math.fsum(row["n_samples"] * row["mean"] for row in group) / total
-    within = math.fsum((row["n_samples"] - 1) * row["variance"] for row in group)
-    between = math.fsum(row["n_samples"] * (row["mean"] - mean) ** 2 for row in group)
-    variance = (within + between) / (total - 1)
-    mse = math.fsum(row["n_samples"] * row["mse"] for row in group) / total
-    counts = tuple(sum(int(row[name]) for row in group)
-                   for name in ("count2", "count3", "count_rare"))
-    return moment_result(meta, mean, variance, mse, counts)
+    # Convert unbiased replicate variances back to centered sums of squares.
+    # The two-pass strategy preserves the historical report summation order.
+    parts = [
+        {"n": int(row["n_samples"]),
+         "mean": row["mean"],
+         "m2": (row["n_samples"] - 1) * row["variance"],
+         "mse_sum": row["n_samples"] * row["mse"],
+         "counts": tuple(int(row[name])
+                         for name in ("count2", "count3", "count_rare"))}
+        for row in group
+    ]
+    merged = merge_moments(parts, method="two_pass")
+    total = merged["n"]
+    return moment_result(meta, merged["mean"], merged["m2"] / (total - 1),
+                         merged["mse_sum"] / total, merged["counts"])
 
 
 @deal.pre(lambda project, rows: project in PROJECTS)
