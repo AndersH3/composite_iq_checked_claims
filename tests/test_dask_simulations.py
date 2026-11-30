@@ -465,11 +465,55 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
         assert (pooled, replicas, small_config) == before
 
 
-@deal.pre(lambda small_config, tmp_path: protected_history_intact())
-@deal.pre(lambda small_config, tmp_path: reference_inputs_intact())
-@deal.pre(lambda small_config, tmp_path: isinstance(small_config, dict) and small_config["trials"] == 2000)
-@deal.ensure(lambda small_config, tmp_path, result: protected_history_intact())
-@deal.ensure(lambda small_config, tmp_path, result: reference_inputs_intact())
+# Separate the actual Dask execution boundary from consumers of its resolved
+# records. Pytest supplies the records to tests as a normal fixture argument;
+# the static Deal evaluator need not approximate the lazy graph as an empty list.
+@pytest.fixture
+@deal.pre(lambda small_config: isinstance(small_config, dict))
+@deal.pre(lambda small_config: {"trials", "chunk", "seeds"} <= small_config.keys())
+@deal.pre(lambda small_config: small_config["trials"] == 2000)
+@deal.pre(lambda small_config: 0 < small_config["chunk"] <= small_config["trials"])
+@deal.pre(lambda small_config: len(small_config["seeds"]) == 1)
+@deal.pre(lambda small_config: protected_history_intact())
+@deal.pre(lambda small_config: reference_inputs_intact())
+@deal.post(lambda result: isinstance(result, list) and len(result) == 5)
+@deal.post(lambda result: all(isinstance(row, dict) for row in result))
+@deal.post(lambda result: {row["case_index"] for row in result} == {1, 2, 3, 4, 5})
+@deal.post(lambda result: all(row["project"] == TOWERS for row in result))
+@deal.ensure(lambda small_config, result:
+             all(row["n_samples"] == small_config["trials"] for row in result))
+@deal.post(lambda result: all(row["replicate"] == 1 for row in result))
+@deal.ensure(lambda small_config, result:
+             all(row["seed"] == small_config["seeds"][0] + 1000 for row in result))
+@deal.post(lambda result: all(
+    row["neither"] + row["a_only"] + row["b_only"] + row["both"]
+    == row["n_samples"] for row in result))
+@deal.ensure(lambda small_config, result: protected_history_intact())
+@deal.ensure(lambda small_config, result: reference_inputs_intact())
+@deal.has("network", "read", "write", "random", "global", "import", "syscall")
+def towers_rows(small_config):
+    """Resolve the five Towers reference-engine cases once for runtime tests.
+
+    Execute the actual seeded Dask Array graph, retaining its shared lazy
+    reference task and delayed statistical summaries. Validate the resolved
+    records rather than manufacturing mock results or bypassing contracts.
+    No published simulation files are written.
+    """
+    from reporting import simulate
+    reference = dask.delayed(simulate.reference_data)(TOWERS)
+    graph = simulate.graph_towers(small_config, reference)
+    from dask.delayed import Delayed
+    assert len(graph) == 5
+    assert all(isinstance(item, Delayed) for item in graph)
+    rows, = dask.compute(graph, scheduler="single-threaded")
+    return rows
+
+
+@deal.pre(lambda small_config, tmp_path, towers_rows: protected_history_intact())
+@deal.pre(lambda small_config, tmp_path, towers_rows: reference_inputs_intact())
+@deal.pre(lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict) and small_config["trials"] == 2000)
+@deal.ensure(lambda small_config, tmp_path, towers_rows, result: protected_history_intact())
+@deal.ensure(lambda small_config, tmp_path, towers_rows, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -481,18 +525,9 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_config, tmp_path):
+def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_config, tmp_path, towers_rows):
     """All reference cutoffs stay lazy and classification preserves partitions."""
-    from reporting import simulate
-    reference = dask.delayed(simulate.reference_data)(TOWERS)
-    graph = simulate.graph_towers(small_config, reference)
-    # Resolve the pool as a Dask task, just as the publication graph does.
-    # Compute both collections together so the same random tasks are shared;
-    # the contracted pool receives actual resolved records, not lazy nodes.
-    pooled_task = dask.delayed(statistics.pool_rows)(TOWERS, graph)
-    rows, pooled_rows = dask.compute(
-        graph, pooled_task, scheduler="single-threaded"
-    )
+    rows = towers_rows
     assert {row["case_index"] for row in rows} == {1, 2, 3, 4, 5}
     assert len(rows) == 5
     for row in rows:
@@ -503,7 +538,8 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_confi
         assert row["joint_low"] <= row["joint"] <= row["joint_high"]
     calibrated = next(row for row in rows if row["case_index"] == 5)
     assert calibrated["theory_union"] == pytest.approx(0.02, abs=1e-12)
-    pooled = assets.public_scalar_rows(pooled_rows)
+    # Fixture records are fully resolved before applying the real pool.
+    pooled = assets.public_scalar_rows(statistics.pool_rows(TOWERS, rows))
     replicas = assets.public_scalar_rows(rows)
     assert len(pooled) == len(replicas) == 5
     before = copy.deepcopy((pooled, replicas))
