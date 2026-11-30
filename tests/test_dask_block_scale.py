@@ -57,6 +57,26 @@ def test_centered_block_moment_merge_and_seeded_substreams():
     assert merged["m2"] / (merged["n"] - 1) == pytest.approx(
         float(combined.var(ddof=1)), abs=1e-10,
     )
+    # Check the second strategy against the independent raw-sample oracle,
+    # including unequal block sizes, nonzero MSE and nested event counts.
+    parts = [
+        moments.partial_moment(values, mse=np.square(values - 1_000_000),
+                               rare_threshold=4.75)
+        for values in (left, right)
+    ]
+    for method in ("chan", "two_pass"):
+        summary = moments.merge_moments(parts, method=method)
+        assert summary["n"] == len(combined)
+        assert summary["mean"] == pytest.approx(float(combined.mean()), rel=0, abs=1e-9)
+        assert summary["m2"] / (summary["n"] - 1) == pytest.approx(
+            float(combined.var(ddof=1)), rel=1e-9, abs=1e-9
+        )
+        assert summary["mse_sum"] == float(np.sum(np.square(combined - 1_000_000)))
+        assert summary["counts"] == (5, 5, 5)
+    assert moments.merge_moments(parts) == moments.merge_moments(parts, method="chan")
+    with pytest.raises(deal.PreContractError):
+        moments.merge_moments(parts, method="unknown")
+
     threshold = float(4.753424308822899)
     first = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     second = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
