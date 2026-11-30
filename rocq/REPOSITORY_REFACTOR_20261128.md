@@ -144,6 +144,14 @@ The next batch mechanically extracts the existing Hoeflin and Towers table-gener
 
 Separate preexisting issue identified by source inspection: the Hoeflin discussion describes a pooled rare-count range but its rare_min and rare_max variables remain initialized to zero, unlike the Towers branch. Preserve existing behavior during this extraction; review against retained numerical evidence and the intended pooled-versus-replicate interpretation before correcting the narrative and macros. This is not resolved by R9. All new code remains pending regression; no new Rocq proof development.
 
+## R9 regression and Dask-native pooling test correction
+
+At 8658036 computer10 passed ShellCheck, canonical ownership, all eight report-template checks, and the full 27-file/144-function/2302-contract inventory (minimum 15, zero reported problems). Positive Deal lint reported DEL011 in tests/test_dask_simulations.py:500: it inferred an empty list for list(rows) despite the preceding five-case assertions. The DEL012 negative control passed. Make stopped before pytest and extended analyzers; wall time 21.19 s, peak RSS 484684 KiB, no swaps, exit 2. The R9 archive contains only the failed log.
+
+The Towers smoke test now constructs a delayed pool_rows task using the original list of delayed case records, then resolves the raw and pooled collections together with dask.compute. This mirrors production's delayed publication boundary, shares the graph dependencies, and retains all runtime Deal contracts, case/count assertions, isolated table outputs and input-integrity checks. No lint suppressions or production contract changes. R10 must validate the correction; no new analyzer metrics are yet available.
+
+Independent review of the retained Hoeflin moments.csv confirms rare counts 40, 42, 41, 42, 43, 48, 49, 43 for n=1,2,3,4,5,10,100,1000, respectively. The tracked results-discussion.tex and macros.tex incorrectly give 0 to 0; the true pooled range is 40 to 49. This is a separate confirmed derived-output defect. Preserve the original numerical evidence and its campaign provenance; repair the generator and regenerate affected derived text/PDF with explicit provenance in a separate change after the extraction regression. No new proofs.
+
 ## Complete AI disclosure
 
 This register is an AI-assisted engineering audit requested by Anders Hellström. The inventory, connector commits and reversible source transformations are direct evidence; proposed later changes and regression gates are not completed tests. The local execution environment could not resolve GitHub for a full clone and lacks ShellCheck; Rocq/Deal/Dask/XeLaTeX checks have not been run here. The supplied computer10 transcripts provide earlier verified-source evidence only. This refactoring register neither certifies every theorem or runtime contract nor validates empirical psychometric models. No new mathematical axioms or admitted proof placeholders were added by this batch.

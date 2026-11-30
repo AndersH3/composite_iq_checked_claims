@@ -486,7 +486,13 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_confi
     from reporting import simulate
     reference = dask.delayed(simulate.reference_data)(TOWERS)
     graph = simulate.graph_towers(small_config, reference)
-    rows = dask.compute(*graph, scheduler="single-threaded")
+    # Resolve the pool as a Dask task, just as the publication graph does.
+    # Compute both collections together so the same random tasks are shared;
+    # the contracted pool receives actual resolved records, not lazy nodes.
+    pooled_task = dask.delayed(statistics.pool_rows)(TOWERS, graph)
+    rows, pooled_rows = dask.compute(
+        graph, pooled_task, scheduler="single-threaded"
+    )
     assert {row["case_index"] for row in rows} == {1, 2, 3, 4, 5}
     assert len(rows) == 5
     for row in rows:
@@ -497,8 +503,9 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_confi
         assert row["joint_low"] <= row["joint"] <= row["joint_high"]
     calibrated = next(row for row in rows if row["case_index"] == 5)
     assert calibrated["theory_union"] == pytest.approx(0.02, abs=1e-12)
-    pooled = assets.public_scalar_rows(statistics.pool_rows(TOWERS, list(rows)))
-    replicas = assets.public_scalar_rows(list(rows))
+    pooled = assets.public_scalar_rows(pooled_rows)
+    replicas = assets.public_scalar_rows(rows)
+    assert len(pooled) == len(replicas) == 5
     before = copy.deepcopy((pooled, replicas))
     selected, rare, minimum, maximum = assets.write_towers_tables(
         tmp_path, pooled, replicas
