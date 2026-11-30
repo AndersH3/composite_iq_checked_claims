@@ -168,6 +168,54 @@ def event_result(meta, counts):
     return row
 
 
+# This boundary receives only replicate groups already validated by pool_rows.
+# Keep the weighted reductions and their conservation laws together.
+@deal.pre(lambda meta, group: isinstance(meta, dict) and MOMENT_META <= meta.keys())
+@deal.pre(lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL))
+@deal.pre(lambda meta, group: isinstance(group, list) and bool(group))
+@deal.pre(lambda meta, group: meta["n_samples"] == sum(int(row["n_samples"]) for row in group))
+@deal.post(lambda result: isinstance(result, dict))
+@deal.post(lambda result: result["variance"] >= 0 and result["mse"] >= 0)
+@deal.ensure(lambda meta, group, result: result["n_samples"] == meta["n_samples"])
+@deal.ensure(lambda meta, group, result:
+             result["mean"] == math.fsum(row["n_samples"] * row["mean"]
+                                         for row in group) / meta["n_samples"])
+@deal.ensure(lambda meta, group, result:
+             result["variance"] == (
+                 math.fsum((row["n_samples"] - 1) * row["variance"] for row in group)
+                 + math.fsum(row["n_samples"] * (row["mean"] - result["mean"]) ** 2
+                             for row in group)
+             ) / (meta["n_samples"] - 1))
+@deal.ensure(lambda meta, group, result:
+             result["mse"] == math.fsum(row["n_samples"] * row["mse"]
+                                        for row in group) / meta["n_samples"])
+@deal.ensure(lambda meta, group, result:
+             result["count2"] == sum(int(row["count2"]) for row in group))
+@deal.ensure(lambda meta, group, result:
+             result["count3"] == sum(int(row["count3"]) for row in group))
+@deal.ensure(lambda meta, group, result:
+             result["count_rare"] == sum(int(row["count_rare"]) for row in group))
+@deal.raises(ValueError, TypeError, KeyError, OverflowError)
+@deal.has("network")
+def _pool_moment_group(meta, group):
+    """Reconstruct the moments and nested event totals of validated replicates.
+
+    Weight the means and MSE by sample size. Reconstruct unbiased sample
+    variance from both within-replicate and between-replicate contributions,
+    using math.fsum to preserve the existing floating-point summation order.
+    Delegate confidence intervals and project-specific reporting to moment_result.
+    """
+    total = meta["n_samples"]
+    mean = math.fsum(row["n_samples"] * row["mean"] for row in group) / total
+    within = math.fsum((row["n_samples"] - 1) * row["variance"] for row in group)
+    between = math.fsum(row["n_samples"] * (row["mean"] - mean) ** 2 for row in group)
+    variance = (within + between) / (total - 1)
+    mse = math.fsum(row["n_samples"] * row["mse"] for row in group) / total
+    counts = tuple(sum(int(row[name]) for row in group)
+                   for name in ("count2", "count3", "count_rare"))
+    return moment_result(meta, mean, variance, mse, counts)
+
+
 @deal.pre(lambda project, rows: project in PROJECTS)
 @deal.pre(lambda project, rows: isinstance(rows, list) and bool(rows) and all(isinstance(row, dict) for row in rows))
 @deal.pre(lambda project, rows: all(row.get("project") == project for row in rows))
@@ -187,8 +235,8 @@ def pool_rows(project, rows):
     """Pool complete equal-design replicates, including between-run variation.
 
     Averaging SDs discards information. The within-plus-between decomposition
-    below reconstructs the unbiased variance from counts, means and unbiased
-    replicate variances. Exact event counts and weighted MSEs pool by addition.
+    in _pool_moment_group reconstructs the unbiased variance from counts,
+    means and unbiased replicate variances. Exact event counts and weighted MSEs pool by addition.
     Duplicate stream identifiers and inconsistent case theories are rejected.
     """
     groups = {}
@@ -231,13 +279,7 @@ def pool_rows(project, rows):
             counts = tuple(sum(int(row[name]) for row in group) for name in ("neither", "a_only", "b_only", "both"))
             pooled = event_result(meta, counts)
         else:
-            mean = math.fsum(row["n_samples"] * row["mean"] for row in group) / total
-            within = math.fsum((row["n_samples"] - 1) * row["variance"] for row in group)
-            between = math.fsum(row["n_samples"] * (row["mean"] - mean) ** 2 for row in group)
-            variance = (within + between) / (total - 1)
-            mse = math.fsum(row["n_samples"] * row["mse"] for row in group) / total
-            counts = tuple(sum(int(row[name]) for row in group) for name in ("count2", "count3", "count_rare"))
-            pooled = moment_result(meta, mean, variance, mse, counts)
+            pooled = _pool_moment_group(meta, group)
         pooled.update(replicates=len(group), seeds=[int(row["seed"]) for row in sorted(group, key=lambda row: row["replicate"])])
         result.append(pooled)
     return result
