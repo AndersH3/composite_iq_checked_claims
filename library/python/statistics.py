@@ -25,6 +25,45 @@ MOMENT_META = COMMON | {"theory_mean", "theory_variance"}
 EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b"}
 
 
+# Sequential reporting uses a single affine IQ scale. Keeping the
+# transformation separate makes the model-independent moment logic clearer.
+@deal.pre(lambda n, mean, mu, variance, v, se: type(n) is int and n >= 2)
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(mean))
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(mu))
+@deal.pre(lambda n, mean, mu, variance, v, se:
+          math.isfinite(variance) and variance >= 0)
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(v) and v >= 0)
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(se) and se >= 0)
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["mean_iq"] == 100 + 15 * mean)
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["theory_mean_iq"] == 100 + 15 * mu)
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["sd_iq"] == 15 * math.sqrt(variance))
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["theory_sd_iq"] == 15 * math.sqrt(v))
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["mean_se_iq"] == 15 * se)
+@deal.post(lambda result: 0 <= result["sd_low_iq"] <= result["sd_high_iq"])
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             variance != 0 or result["sd_low_iq"] == result["sd_high_iq"] == 0)
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+def _sequential_iq_fields(n, mean, mu, variance, v, se):
+    """Convert standardized sequential moments to IQ units and SD bounds.
+
+    The affine shift applies only to means; standard deviations and standard
+    errors scale by fifteen. The pointwise normal-model variance interval
+    uses SciPy chi-square quantiles with n minus one degrees of freedom.
+    Preserve zero-width intervals for a deterministic observed sample.
+    """
+    low = math.sqrt((n - 1) * variance / float(chi2.ppf(0.975, n - 1)))
+    high = math.sqrt((n - 1) * variance / float(chi2.ppf(0.025, n - 1)))
+    return dict(mean_iq=100 + 15 * mean, theory_mean_iq=100 + 15 * mu,
+                sd_iq=15 * math.sqrt(variance), theory_sd_iq=15 * math.sqrt(v),
+                mean_se_iq=15 * se, sd_low_iq=15 * low, sd_high_iq=15 * high)
+
+
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(meta, dict))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): MOMENT_META <= meta.keys() and meta["project"] in (HOEFLIN, SEQUENTIAL))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(counts, (list, tuple)) and len(counts) == 3)
@@ -91,12 +130,50 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
     else:
         if not {"r", "k", "mode"} <= meta.keys() or not all(isinstance(meta[name], numbers.Integral) and not isinstance(meta[name], bool) for name in ("r", "k")) or meta["r"] < 1 or meta["k"] < 0 or not isinstance(meta["mode"], str) or not meta["mode"]:
             raise ValueError("Sequential metadata must identify its starting block and count")
-        low = math.sqrt((n - 1) * observed_variance / float(chi2.ppf(0.975, n - 1)))
-        high = math.sqrt((n - 1) * observed_variance / float(chi2.ppf(0.025, n - 1)))
-        row.update(mean_iq=100 + 15 * observed_mean, theory_mean_iq=100 + 15 * mu,
-                   sd_iq=15 * math.sqrt(observed_variance), theory_sd_iq=15 * math.sqrt(v),
-                   mean_se_iq=15 * se, sd_low_iq=15 * low, sd_high_iq=15 * high)
+        row.update(_sequential_iq_fields(
+            n, observed_mean, mu, observed_variance, v, se
+        ))
     return row
+
+
+# The same selected-denominator calculation applies in both directions.
+# A zero denominator has no conditional probability or confidence interval.
+@deal.pre(lambda both, selected: type(both) is int)
+@deal.pre(lambda both, selected: type(selected) is int)
+@deal.pre(lambda both, selected: both >= 0)
+@deal.pre(lambda both, selected: both <= selected)
+@deal.post(lambda result: isinstance(result, tuple) and len(result) == 3)
+@deal.ensure(lambda both, selected, result:
+             selected != 0 or result == (None, None, None))
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or result[0] == both / selected)
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or all(isinstance(value, float) for value in result))
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or 0 <= result[1] <= result[0])
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or result[0] <= result[2] <= 1)
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or both != 0 or result[1] == 0)
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or both != selected or result[2] == 1)
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or both != 0 or result[2] > 0)
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+def _conditional_wilson(both, selected):
+    """Return the conditional rate and pointwise 95 percent Wilson bounds.
+
+    The number selected by the conditioning event is the binomial
+    denominator, not the full simulation size. SciPy supplies the bounds;
+    an empty conditioning event returns three undefined values.
+    """
+    if not selected:
+        return None, None, None
+    interval = binomtest(both, selected).proportion_ci(
+        confidence_level=0.95, method="wilson"
+    )
+    return both / selected, float(interval.low), float(interval.high)
 
 
 @deal.pre(lambda meta, counts: isinstance(meta, dict) and EVENT_META <= meta.keys())
@@ -137,8 +214,8 @@ def event_result(meta, counts):
     jci = binomtest(both, n).proportion_ci(confidence_level=0.95, method="wilson")
     uci = binomtest(nu, n).proportion_ci(confidence_level=0.95, method="wilson")
     exact = binomtest(both, n).proportion_ci(confidence_level=0.95, method="exact")
-    aci = binomtest(both, na).proportion_ci(confidence_level=0.95, method="wilson") if na else None
-    bci = binomtest(both, nb).proportion_ci(confidence_level=0.95, method="wilson") if nb else None
+    b_given_a, a_low, a_high = _conditional_wilson(both, na)
+    a_given_b, b_low, b_high = _conditional_wilson(both, nb)
     empirical_denominator = math.sqrt((na / n) * (1 - na / n) * (nb / n) * (1 - nb / n))
     errors = []
     for observed, expected in ((joint, j), (union, theory_union)):
@@ -155,12 +232,12 @@ def event_result(meta, counts):
                theory_union=theory_union, joint_low=float(jci.low), joint_high=float(jci.high),
                union_low=float(uci.low), union_high=float(uci.high),
                exact_joint_low=float(exact.low), exact_joint_high=float(exact.high),
-               conditional_b_given_a=both / na if na else None,
-               conditional_a_given_b=both / nb if nb else None,
-               conditional_b_given_a_low=float(aci.low) if aci else None,
-               conditional_b_given_a_high=float(aci.high) if aci else None,
-               conditional_a_given_b_low=float(bci.low) if bci else None,
-               conditional_a_given_b_high=float(bci.high) if bci else None,
+               conditional_b_given_a=b_given_a,
+               conditional_a_given_b=a_given_b,
+               conditional_b_given_a_low=a_low,
+               conditional_b_given_a_high=a_high,
+               conditional_a_given_b_low=b_low,
+               conditional_a_given_b_high=b_high,
                theory_conditional_b_given_a=j / pa, theory_conditional_a_given_b=j / pb,
                phi=(joint - na * nb / (n * n)) / empirical_denominator if empirical_denominator else None,
                theory_phi=(j - pa * pb) / math.sqrt(pa * (1 - pa) * pb * (1 - pb)),
