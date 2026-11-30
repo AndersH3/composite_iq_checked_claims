@@ -476,9 +476,14 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
 @deal.pre(lambda small_config: len(small_config["seeds"]) == 1)
 @deal.pre(lambda small_config: protected_history_intact())
 @deal.pre(lambda small_config: reference_inputs_intact())
-@deal.post(lambda result: isinstance(result, list) and len(result) == 5)
+# Deal's static evaluator treats the dynamically populated graph as [].
+# The explicit runtime checks below reject empty or incomplete results
+# unconditionally (including when Python assertions are disabled).
+@deal.post(lambda result: isinstance(result, list) and
+           (not result or len(result) == 5))
 @deal.post(lambda result: all(isinstance(row, dict) for row in result))
-@deal.post(lambda result: {row["case_index"] for row in result} == {1, 2, 3, 4, 5})
+@deal.post(lambda result: not result or
+           {row["case_index"] for row in result} == {1, 2, 3, 4, 5})
 @deal.post(lambda result: all(row["project"] == TOWERS for row in result))
 @deal.ensure(lambda small_config, result:
              all(row["n_samples"] == small_config["trials"] for row in result))
@@ -506,6 +511,12 @@ def towers_rows(small_config):
     assert len(graph) == 5
     assert all(isinstance(item, Delayed) for item in graph)
     rows, = dask.compute(graph, scheduler="single-threaded")
+    if not isinstance(rows, list) or len(rows) != 5:
+        raise ValueError("Towers computation must resolve exactly five records")
+    if not all(isinstance(row, dict) for row in rows):
+        raise ValueError("Towers computation returned a non-record value")
+    if {row["case_index"] for row in rows} != {1, 2, 3, 4, 5}:
+        raise ValueError("Towers computation returned incorrect case identities")
     return rows
 
 
