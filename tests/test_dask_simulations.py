@@ -193,6 +193,19 @@ def test_conditional_intervals_use_observed_marginal_denominators(event_meta):
     assert row["conditional_b_given_a_low"] == pytest.approx(interval.low)
     assert row["conditional_b_given_a_high"] == pytest.approx(interval.high)
     assert row["conditional_b_given_a_low"] < 0.5 < row["conditional_b_given_a_high"]
+    reverse = binomtest(100, 300).proportion_ci(method="wilson")
+    assert row["conditional_a_given_b_low"] == pytest.approx(reverse.low)
+    assert row["conditional_a_given_b_high"] == pytest.approx(reverse.high)
+
+    # Zero and full successes with a nonempty conditioning denominator
+    # must differ from an undefined conditional with no selected trials.
+    no_overlap = statistics.event_result(event_meta, (800, 100, 100, 0))
+    full_selection = statistics.event_result(event_meta, (900, 0, 0, 100))
+    for direction in ("conditional_b_given_a", "conditional_a_given_b"):
+        assert no_overlap[direction] == no_overlap[direction + "_low"] == 0
+        assert no_overlap[direction + "_high"] > 0
+        assert full_selection[direction] == full_selection[direction + "_high"] == 1
+        assert full_selection[direction + "_low"] < 1
 
 
 @pytest.mark.parametrize("counts", [(600, 100, 200, 99), (600, 100, 200, 101), (600, -1, 301, 100), (600, 100, 200, True)])
@@ -243,6 +256,9 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(event_m
     assert row["conditional_b_given_a"] is None
     assert row["conditional_a_given_b"] is None
     assert row["phi"] is None
+    for direction in ("conditional_b_given_a", "conditional_a_given_b"):
+        assert row[direction + "_low"] is None
+        assert row[direction + "_high"] is None
 
 
 @deal.pre(lambda moment_meta: protected_history_intact())
@@ -432,6 +448,12 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
         specific = next(row for row in first if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
         assert specific["theory_mean_iq"] == pytest.approx(1675 / 12)
         assert specific["theory_sd_iq"] ** 2 == pytest.approx(475 / 16)
+        # The observed SD interval must be computed on the same IQ scale.
+        for row in first:
+            assert row["mean_iq"] == pytest.approx(100 + 15 * row["mean"])
+            assert row["sd_iq"] ** 2 == pytest.approx(225 * row["variance"])
+            assert row["mean_se_iq"] == pytest.approx(15 * row["mean_se"])
+            assert row["sd_low_iq"] <= row["sd_iq"] <= row["sd_high_iq"]
         populations = [row for row in first if row["mode"].startswith("population")]
         assert all(row["theory_mean_iq"] == 100.0 for row in populations)
         # Render the real small Dask result into disposable test assets.
