@@ -54,6 +54,28 @@ Mandatory generated positive and negative controls verify that each installed ch
 
 Reference documentation: https://docs.basedpyright.com/ and https://mypy.readthedocs.io/en/stable/.
 
+## R22 library-assisted type refinement
+
+The analysis environment now pins the official scipy-stubs distribution at
+1.18.1.1, matching the existing SciPy 1.18.1 runtime. The runner records its
+installed package metadata and rejects a missing stub package. Runtime
+dependency pins and the two strict type-checker configurations are unchanged.
+
+The canonical finite_real predicate exposes successful validation using
+typing.TypeGuard[int | float]. This is one-way narrowing: rejection does not
+imply a nonnumeric input because nonfinite numbers are rejected too.
+Use existing typed named predicates at checked boundaries rather than
+duplicating validator logic or adding unreviewed casts.
+
+The Deal documentation also describes its optional deal.mypy plugin:
+https://deal.readthedocs.io/details/contracts.html#typing
+Compatibility with the pinned Mypy 2.4.1 and the repository's contract
+signatures still requires an isolated validation run before enabling the
+plugin in mandatory checks. BasedPyright remains independently configured.
+Installing additional stubs can expose previously invisible type errors;
+compare actual diagnostic categories rather than interpreting an increase
+as proof of a runtime regression.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
