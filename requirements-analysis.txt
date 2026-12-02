@@ -16,3 +16,6 @@ basedpyright==1.40.2
 # Official PEP 561 stubs matching the pinned SciPy 1.18.1 runtime.
 # Install only in the analysis environment; do not replace SciPy itself.
 scipy-stubs==1.18.1.1
+# Transitive typing dependencies validated in the R22 analysis environment.
+optype==0.19.0
+numpy-typing-compat==20260602.2.5
