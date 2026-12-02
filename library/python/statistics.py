@@ -51,7 +51,9 @@ EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cut
              variance != 0 or result["sd_low_iq"] == result["sd_high_iq"] == 0)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-def _sequential_iq_fields(n, mean, mu, variance, v, se):
+def _sequential_iq_fields(
+    n: int, mean: float, mu: float, variance: float, v: float, se: float
+) -> dict[str, float]:
     """Convert standardized sequential moments to IQ units and SD bounds.
 
     The affine shift applies only to means; standard deviations and standard
@@ -163,7 +165,9 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
              selected == 0 or both != 0 or result[2] > 0)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-def _conditional_wilson(both, selected):
+def _conditional_wilson(
+    both: int, selected: int
+) -> tuple[float, float, float] | tuple[None, None, None]:
     """Return the conditional rate and pointwise 95 percent Wilson bounds.
 
     The number selected by the conditioning event is the binomial
