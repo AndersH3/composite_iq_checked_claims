@@ -8,18 +8,37 @@ import argparse
 import json
 from json import JSONDecodeError
 from pathlib import Path
+from typing import TypedDict
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 import sys
 
 import deal
 
-try:
-    from verification.check_contract_coverage import ROOT, python_files
-except ModuleNotFoundError:
-    from check_contract_coverage import ROOT, python_files
+# Use one canonical import for both direct script execution and pytest.
+# Resolving the repository first avoids accidentally importing an unrelated
+# top-level check_contract_coverage module from the environment.
+_REPOSITORY = Path(__file__).resolve().parents[1]
+if str(_REPOSITORY) not in sys.path:
+    sys.path.insert(0, str(_REPOSITORY))
+from verification.check_contract_coverage import ROOT, python_files
 
 NEGATIVE_CONTROL = "tests/fixtures/contract_negative_control.py"
+
+
+class LintReport(TypedDict):
+    """Native Deal invocation evidence, before diagnostic acceptance.
+
+    Decoded JSON values remain untrusted objects until inspected. The
+    command, paths, exit status and captured text have fixed types.
+    """
+
+    argv: list[str]
+    paths: list[str]
+    returncode: int
+    stdout: str
+    stderr: str
+    diagnostics: list[object]
 
 # Use the independently contracted and tested AST normalization helper
 # for Deal 4.24.6. All 24+ source files still go through the full real linter;
@@ -60,7 +79,7 @@ raise SystemExit(main(sys.argv[1:]))
 @deal.ensure(lambda root, paths, result: result["argv"][0] == sys.executable)
 @deal.ensure(lambda root, paths, result: result["argv"][1:5] == ["-c", LINT_BOOTSTRAP, "lint", "--json"])
 @deal.ensure(lambda root, paths, result: len(result["argv"]) == 5 + len(paths))
-def lint_paths(root: Path, paths: list) -> dict:
+def lint_paths(root: Path, paths: list[Path]) -> LintReport:
     """Run the complete Deal linter with normalized synthetic AST locations.
 
     Invariants: each path is constrained by preconditions to remain under
@@ -81,7 +100,7 @@ def lint_paths(root: Path, paths: list) -> dict:
     # Keep the already lint-accepted standard-library decoder interface.
     # The installed Deal static analyzer cannot validate json.loads here,
     # whereas this form has the same fail-closed JSON error behavior.
-    diagnostics = [json.JSONDecoder().decode(line) for line in stdout.splitlines() if line.strip()]
+    diagnostics: list[object] = [json.JSONDecoder().decode(line) for line in stdout.splitlines() if line.strip()]
     return {"argv": command, "paths": relative, "returncode": code,
             "stdout": stdout, "stderr": stderr, "diagnostics": diagnostics}
 
@@ -112,7 +131,7 @@ def lint_paths(root: Path, paths: list) -> dict:
 @deal.ensure(lambda positive, negative, result: not result or negative["stdout"].strip() != "")
 @deal.ensure(lambda positive, negative, result: not result or isinstance(negative["diagnostics"][0].get("content"), str))
 @deal.ensure(lambda positive, negative, result: not result or negative["diagnostics"][0].get("code") == "DEL012")
-def accepted(positive: dict, negative: dict) -> bool:
+def accepted(positive: LintReport, negative: LintReport) -> bool:
     """Fail closed unless every source passed and the exact control failed.
 
     Accepting a run requires clean linting of every non-control source file,
