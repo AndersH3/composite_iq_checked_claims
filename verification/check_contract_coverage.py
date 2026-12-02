@@ -63,6 +63,111 @@ def is_contract(node: ast.expr, aliases: set) -> bool:
             and expression.value.id in aliases and expression.attr in CONTRACTS)
 
 
+# Audit a single parsed callable before aggregating file-level totals.
+# Keep the source-only identity algorithm independent of the filesystem.
+@deal.pre(lambda node, aliases:
+          isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)))
+@deal.pre(lambda node, aliases: node.lineno > 0)
+@deal.pre(lambda node, aliases:
+          isinstance(aliases, set) and all(isinstance(a, str) for a in aliases))
+@deal.pre(lambda node, aliases:
+          all(isinstance(d, ast.expr) for d in node.decorator_list))
+@deal.post(lambda result: set(result) == {
+    "name", "line", "documented", "contract_count",
+    "distinct_contract_count", "duplicate_contract_count",
+})
+@deal.ensure(lambda node, aliases, result: result["name"] == node.name)
+@deal.ensure(lambda node, aliases, result: result["line"] == node.lineno)
+@deal.ensure(lambda node, aliases, result:
+             result["documented"] ==
+             (len((ast.get_docstring(node) or "").split()) >= 6))
+@deal.ensure(lambda node, aliases, result:
+             result["contract_count"] ==
+             sum(is_contract(d, aliases) for d in node.decorator_list))
+@deal.post(lambda result:
+           0 <= result["distinct_contract_count"] <= result["contract_count"])
+@deal.post(lambda result:
+           result["contract_count"] == 0 or result["distinct_contract_count"] > 0)
+@deal.post(lambda result:
+           result["duplicate_contract_count"] ==
+           result["contract_count"] - result["distinct_contract_count"])
+@deal.post(lambda result: all(type(result[key]) is int for key in (
+    "contract_count", "distinct_contract_count", "duplicate_contract_count",
+)))
+@deal.raises(ValueError, TypeError)
+@deal.has("import")
+def audit_function(node, aliases):
+    """Audit one parsed callable without reading or executing its source.
+
+    Preserve decorator order, normalize imported Deal aliases and whitespace,
+    and identify equivalent closed lambdas with unused parameters. Retain
+    explicit defaults and keyword arguments in the structural identity.
+    Report both total and distinct contracts so repetition cannot inflate
+    the minimum-coverage metric. This is not a semantic equivalence proof.
+    """
+    decorators = [d for d in node.decorator_list if is_contract(d, aliases)]
+    identities = []
+    for decorator in decorators:
+        expression = decorator.func if isinstance(decorator, ast.Call) else decorator
+        # Normalize the imported Deal alias while retaining validator,
+        # exception, marker and keyword syntax. Locations/whitespace are
+        # not part of identity. This is a structural, not semantic, test.
+        normalized_arguments = []
+        if isinstance(decorator, ast.Call):
+            for argument in decorator.args:
+                # An unused lambda parameter never affects the checked
+                # proposition. Normalize closed predicates even when one
+                # validator accepts spare *args/**kwargs.
+                # Keep used parameters and defaults unchanged.
+                if isinstance(argument, ast.Lambda):
+                    formals = {
+                        parameter.arg for parameter in (
+                            argument.args.posonlyargs + argument.args.args
+                            + argument.args.kwonlyargs
+                        )
+                    }
+                    for parameter in (argument.args.vararg, argument.args.kwarg):
+                        if parameter is not None:
+                            formals.add(parameter.arg)
+                    referenced = {
+                        name.id for name in ast.walk(argument.body)
+                        if isinstance(name, ast.Name)
+                    }
+                    if (not formals.intersection(referenced)
+                            and not argument.args.defaults
+                            and not any(default is not None for default in argument.args.kw_defaults)):
+                        normalized_arguments.append((
+                            "closed-lambda", ast.dump(argument.body, include_attributes=False)
+                        ))
+                    else:
+                        normalized_arguments.append((
+                            "lambda", ast.dump(argument, include_attributes=False)
+                        ))
+                else:
+                    normalized_arguments.append((
+                        "expression", ast.dump(argument, include_attributes=False)
+                    ))
+        identity = (expression.attr,
+                    tuple(normalized_arguments) if isinstance(decorator, ast.Call) else None,
+                    tuple((keyword.arg, ast.dump(keyword.value, include_attributes=False))
+                          for keyword in decorator.keywords)
+                    if isinstance(decorator, ast.Call) else None)
+        identities.append(identity)
+    # Every nested or top-level function needs its own description.
+    # The AST excludes decorator-looking text inside strings/comments.
+    description = ast.get_docstring(node)
+    documented = bool(description and len(description.split()) >= 6)
+    distinct = len(set(identities))
+    return {
+        "name": node.name,
+        "line": node.lineno,
+        "documented": documented,
+        "contract_count": len(decorators),
+        "distinct_contract_count": distinct,
+        "duplicate_contract_count": len(identities) - distinct,
+    }
+
+
 @deal.pre(lambda path: isinstance(path, Path))
 @deal.pre(lambda path: path.suffix == '.py')
 @deal.post(lambda result: result["function_count"] >= 0 and isinstance(result["missing"], list)
@@ -102,65 +207,7 @@ def audit_file(path: Path) -> dict:
     aliases = {alias.asname or "deal" for node in tree.body if isinstance(node, ast.Import)
                for alias in node.names if alias.name == "deal"}
     functions = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
-    function_contracts = []
-    for node in functions:
-        decorators = [d for d in node.decorator_list if is_contract(d, aliases)]
-        identities = []
-        for decorator in decorators:
-            expression = decorator.func if isinstance(decorator, ast.Call) else decorator
-            # Normalize the imported Deal alias while retaining validator,
-            # exception, marker and keyword syntax. Locations/whitespace are
-            # not part of identity. This is a structural, not semantic, test.
-            normalized_arguments = []
-            if isinstance(decorator, ast.Call):
-                for argument in decorator.args:
-                    # An unused lambda parameter never affects the checked
-                    # proposition. Normalize closed predicates even when one
-                    # validator accepts spare *args/**kwargs.
-                    # Keep used parameters and defaults unchanged.
-                    if isinstance(argument, ast.Lambda):
-                        formals = {
-                            parameter.arg for parameter in (
-                                argument.args.posonlyargs + argument.args.args
-                                + argument.args.kwonlyargs
-                            )
-                        }
-                        for parameter in (argument.args.vararg, argument.args.kwarg):
-                            if parameter is not None:
-                                formals.add(parameter.arg)
-                        referenced = {
-                            name.id for name in ast.walk(argument.body)
-                            if isinstance(name, ast.Name)
-                        }
-                        if (not formals.intersection(referenced)
-                                and not argument.args.defaults
-                                and not any(default is not None for default in argument.args.kw_defaults)):
-                            normalized_arguments.append((
-                                "closed-lambda", ast.dump(argument.body, include_attributes=False)
-                            ))
-                        else:
-                            normalized_arguments.append((
-                                "lambda", ast.dump(argument, include_attributes=False)
-                            ))
-                    else:
-                        normalized_arguments.append((
-                            "expression", ast.dump(argument, include_attributes=False)
-                        ))
-            identity = (expression.attr,
-                        tuple(normalized_arguments) if isinstance(decorator, ast.Call) else None,
-                        tuple((keyword.arg, ast.dump(keyword.value, include_attributes=False))
-                              for keyword in decorator.keywords)
-                        if isinstance(decorator, ast.Call) else None)
-            identities.append(identity)
-        # Every nested or top-level function needs its own description.
-        # The AST excludes decorator-looking text inside strings/comments.
-        description = ast.get_docstring(node)
-        documented = bool(description and len(description.split()) >= 6)
-        function_contracts.append({"name": node.name, "line": node.lineno,
-                                   "documented": documented,
-                                   "contract_count": len(decorators),
-                                   "distinct_contract_count": len(set(identities)),
-                                   "duplicate_contract_count": len(identities) - len(set(identities))})
+    function_contracts = [audit_function(node, aliases) for node in functions]
     missing = [{"name": row["name"], "line": row["line"]} for row in function_contracts
                if row["contract_count"] == 0]
     insufficient = [row for row in function_contracts if row["distinct_contract_count"] < MINIMUM_CONTRACTS]
