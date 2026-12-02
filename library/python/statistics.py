@@ -16,7 +16,7 @@ import numbers
 import deal
 from scipy.stats import binomtest, chi2, norm
 
-from library.python.moments import merge_moments
+from library.python.moments import MomentSummary, merge_moments
 
 HOEFLIN = "hoeflin-ferguson"
 TOWERS = "towers-multiple-test-admissions"
@@ -287,13 +287,13 @@ def _pool_moment_group(meta, group):
     """
     # Convert unbiased replicate variances back to centered sums of squares.
     # The two-pass strategy preserves the historical report summation order.
-    parts = [
+    parts: list[MomentSummary] = [
         {"n": int(row["n_samples"]),
          "mean": row["mean"],
          "m2": (row["n_samples"] - 1) * row["variance"],
          "mse_sum": row["n_samples"] * row["mse"],
-         "counts": tuple(int(row[name])
-                         for name in ("count2", "count3", "count_rare"))}
+         "counts": (int(row["count2"]), int(row["count3"]),
+                    int(row["count_rare"]))}
         for row in group
     ]
     merged = merge_moments(parts, method="two_pass")
