@@ -15,7 +15,7 @@ python3 -m venv .venv-prospector
 make static-analysis PYTHON=.venv/bin/python
 ```
 
-All eight requested tools scan the tracked Python inventory, including tests and fixtures. The two requirements files retain the existing runtime/Deal/Astroid pins. All eight pinned analyzer installations passed pip check on computer10; full execution regression remains pending; transitive packages are recorded using pip freeze. No runtime pin is upgraded intentionally.
+All ten requested tools scan the tracked Python inventory, including tests and fixtures. The requirements files retain the existing runtime/Deal/Astroid pins. At R17 the original eight tools completed successfully in baseline mode on computer10; the two new type-checker installations and execution remain pending. Transitive packages are recorded using pip freeze. No runtime pin is upgraded intentionally.
 
 | Tool | Report | Initial policy |
 | --- | --- | --- |
@@ -27,12 +27,14 @@ All eight requested tools scan the tracked Python inventory, including tests and
 | Radon | CC, MI, raw and Halstead JSON metrics | Metrics; errors fail |
 | Prospector | High strictness, test and doc warnings, unblended JSON | Baseline; tool errors fail |
 | Ruff | E/F/W/I/UP/B/S/SIM/C90 JSON | Baseline; F63/F7/F82/B905 and unconditional syntax-error correctness gate |
+| BasedPyright 1.40.2 | Strict Python 3.13 JSON; explicit and inferred Any diagnostics | Baseline; positive/negative controls and complete scan mandatory |
+| Mypy 2.4.1 | Strict Python 3.13, unreachable code and Any from untyped imports | Baseline; positive/negative controls and complete scan mandatory |
 
 `make check` includes the extended suite in addition to all previous Deal checks and runtime tests. `make static-analysis` runs only the extended checks. `make static-analysis-strict` additionally fails on any baseline finding; Radon measurements themselves are not findings. No automatic edits or baseline-wide suppression. Strict mode is deliberately not the initial default because existing findings have not yet been triaged. Review each warning, especially Dask delayed objects, public compatibility imports, pytest fixtures and security warnings about deliberate test assertions or seeded numerical simulation. A heuristic finding is not proof of dead code or exploitability.
 
 The runner checks that every requested distribution is installed, validates machine-readable output, and retains native stdout, stderr, exit codes, tracked source list, Git commit/status, and package environments under `.analysis-results/` (override with ANALYSIS_OUTPUT). CI uploads that directory even on failure. The CI job is independent of the existing Deal and Dask test jobs. Only the existing mandatory Deal audit interprets the deliberate DEL012 fixture as a negative control. Flake8 loads the Deal plugin automatically, so it reuses the existing `compile_fixed_locations` compatibility helper and runs serially to retain the process-local patch. Its output excludes the duplicate DEL rule family, which the independent mandatory Deal audit checks in full. Other Flake8 rules and all tracked Python files remain in scope.
 
-Initial correctness/security gates are intentionally narrow, not a claim that all other issues are harmless. Establish the first diagnostic baseline, refactor genuine defects, and tighten the mandatory checks as findings are resolved. A zero exit from baseline mode is not proof that all eight analyzers reported no findings. No new mathematical proof development is authorized by this tooling change.
+Initial correctness/security gates are intentionally narrow, not a claim that all other issues are harmless. Establish the first diagnostic baseline, refactor genuine defects, and tighten the mandatory checks as findings are resolved. A zero exit from baseline mode is not proof that all ten analyzers reported no findings. No new mathematical proof development is authorized by this tooling change.
 
 ## Initial diagnostic triage
 
@@ -41,6 +43,16 @@ At 42a1814 all eight tools installed successfully. Seven completed their scans; 
 ## R4 regression and strengthened gates
 
 At 6108e96 the complete make check passed. All 26 positive Deal inputs were clean, the negative control was detected, 140 named functions retained 2232 contracts, and all 122 runtime tests passed. All eight analyzers completed. The R4 archive shows zero Pyflakes findings, zero Pylint E-category messages and zero Ruff B905 findings, so those previously clean categories now become mandatory gates. Full Pylint/Ruff diagnostic reports remain available and no style or security rule is silently suppressed. Radon metrics are still not pass/fail complexity thresholds. The new gates must be validated on the next run.
+
+## R18 independent static type checking
+
+Both BasedPyright and Mypy run from the same Python 3.13 virtual environment as NumPy, SciPy, Dask and Deal. The independently implemented checkers complement each other; neither proves program correctness. BasedPyright extends Pyright, and its PyPI distribution includes the checker rather than fetching an npm package on first execution. Versions are pinned in requirements-analysis.txt.
+
+The root pyrightconfig.json uses strict mode plus explicit and inferred Any checks and rule-specific ignore comments. The root mypy.ini uses strict mode, unreachable-code diagnostics and disallows Any from unresolved type imports. No blanket missing-import or untyped-code exemptions are added. Mypy checks the core/test files together and standalone analysis scripts separately to avoid duplicate module names in hyphenated directory trees. Both checkers receive the tracked source inventory; diagnostics, package versions, and control results are retained alongside the other tools.
+
+Mandatory generated positive and negative controls verify that each installed checker accepts an integer assignment and rejects a string assigned to an integer with the expected assignment diagnostic. Tool failures and incomplete scans fail baseline mode; ordinary repository type findings are initially retained as a baseline and fail strict mode. Establish a measured baseline, then resolve genuine defects, add specific types (including TypedDict and NumPy array types where appropriate), and tighten type-checking gates. Never use Any, cast, ignore comments, or weakened rules merely to achieve a clean result.
+
+Reference documentation: https://docs.basedpyright.com/ and https://mypy.readthedocs.io/en/stable/.
 
 ## Complete AI disclosure
 
