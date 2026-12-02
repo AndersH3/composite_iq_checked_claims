@@ -252,6 +252,7 @@ def event_result(meta, counts):
 @deal.pre(lambda meta, group: isinstance(meta, dict) and MOMENT_META <= meta.keys())
 @deal.pre(lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL))
 @deal.pre(lambda meta, group: isinstance(group, list) and bool(group))
+@deal.pre(lambda meta, group: type(meta["n_samples"]) is int and meta["n_samples"] >= 2)
 @deal.pre(lambda meta, group: meta["n_samples"] == sum(int(row["n_samples"]) for row in group))
 @deal.post(lambda result: isinstance(result, dict))
 @deal.post(lambda result: result["variance"] >= 0 and result["mse"] >= 0)
@@ -296,9 +297,20 @@ def _pool_moment_group(meta, group):
         for row in group
     ]
     merged = merge_moments(parts, method="two_pass")
-    total = merged["n"]
-    return moment_result(meta, merged["mean"], merged["m2"] / (total - 1),
-                         merged["mse_sum"] / total, merged["counts"])
+    # The caller independently computes the sample count from validated
+    # replicates. Check conservation before using it as a divisor, even
+    # when Deal runtime contracts are disabled.
+    total = meta["n_samples"]
+    if total < 2 or merged["n"] != total:
+        raise ValueError("Merged moments must conserve at least two observations")
+    # Translate any unexpected arithmetic-domain violation to the public
+    # validation exception; never substitute a different denominator.
+    try:
+        variance = merged["m2"] / (total - 1)
+        mse = merged["mse_sum"] / total
+    except ZeroDivisionError as error:
+        raise ValueError("Invalid pooled moment denominator") from error
+    return moment_result(meta, merged["mean"], variance, mse, merged["counts"])
 
 
 @deal.pre(lambda project, rows: project in PROJECTS)
