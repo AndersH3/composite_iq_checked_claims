@@ -90,6 +90,42 @@ provenance serialization use standard typed read-only interfaces. Existing
 runtime contracts still enforce the concrete container requirements.
 No cast, Any exemption or weakened checker configuration is introduced.
 
+## R26 experimental evidence and R27 contract-aware verification
+
+At d5046f8, computer10 completed all ten mandatory static-analysis
+gates, 127 runtime tests, and the structural audit of 150 named Python
+functions carrying 2398 Deal contracts. Both strict ordinary Mypy
+calculation entry points (Hoeflin and Towers) were clean. The ordinary
+Mypy scans reported 236 distinct error lines and BasedPyright reported
+10475 errors across 27 tracked files.
+
+The separate probe established that Deal 4.24.6's upstream Mypy plugin
+runs with Mypy 2.4.1 on Python 3.13.5. The copied contracted division
+fixture passed both configurations. Changing a single float validator
+from hex() to upper() was accepted by plain Mypy but rejected by the
+plugin with exactly one attr-defined error. The Hoeflin and Towers
+plugin scans reported 23 and 50 errors respectively, including 11 shared
+diagnostics in the numeric library. All eight invocations had empty
+stderr. These are type-checking findings, not proven runtime defects.
+
+R27 adds four independent Deal-enabled Mypy invocations over the same
+tracked inventory and strict options as ordinary Mypy, using a generated
+configuration and the repository's test import path. Existing ordinary
+Mypy and BasedPyright policies remain unchanged. The two new mandatory
+controls must accept the maintained positive fixture and reject its
+isolated invalid validator for precisely the expected float attribute
+error. The complete plugin scan is a baseline in ordinary mode; its
+findings fail strict mode. Incomplete scans, checker crashes and failed
+controls fail either mode. No blanket exemptions, unchecked casts or
+local replacement Deal stubs are added.
+
+The plugin may expose unsupported callable signatures or inference
+limitations as well as real mistakes. In particular, check defaulted and
+keyword-only ensure validators against actual runtime behavior before
+changing them. The finite_real postcondition now independently checks
+numeric membership before its bounds comparison; no accepted input
+domain changes. R27 repository-wide execution remains to be validated.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
