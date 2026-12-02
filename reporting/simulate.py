@@ -25,6 +25,7 @@ from subprocess import CalledProcessError, TimeoutExpired
 import sys
 import math
 import time
+from typing import TypedDict
 
 import dask
 import dask.array as da
@@ -50,6 +51,42 @@ SEEDS = (20261114, 20261115, 20261116, 20261117,
 DEFAULT_TRIALS = 5_000_000
 DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
+
+
+class PlanConfig(TypedDict):
+    """Inputs needed to size the lazy simulation graph and its raw arrays.
+
+    Trial and chunk counts are per replicate. Seeds identify independent
+    replicates; workers and scheduler describe execution, not the law.
+    """
+
+    trials: int
+    chunk: int
+    seeds: list[int]
+    workers: int
+    engine: str
+    scheduler: str
+
+
+class SimulationConfig(PlanConfig):
+    """Full run configuration, including the existing provenance fields."""
+
+    replicates: int
+    memory_limit: str | None
+    versions: dict[str, str]
+
+
+class ExecutionPlan(TypedDict):
+    """Dry-run estimates without sampled outcomes or measured memory use."""
+
+    config: PlanConfig
+    graph_tasks: int
+    blocks_per_replicate: int
+    samples_per_case: int
+    estimated_gaussian_input_bytes_per_sequential_block: int
+    expected_rare_events_per_case: float
+    relative_poisson_noise_at_rare_event: float
+    notes: str
 
 
 @deal.pre(lambda project: project in PROJECTS)
@@ -390,7 +427,7 @@ def graph_sequential_blocks(config):
 @deal.post(lambda result: result["graph_tasks"] > 0 and result["blocks_per_replicate"] > 0)
 @deal.raises(ZeroDivisionError)
 @deal.has("network")
-def execution_plan(config, task_count):
+def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
     """Report actual graph size and raw input allocation, without executing.
 
     Memory is ONLY raw Gaussian input arrays for the largest sequential
@@ -578,7 +615,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("the reference Dask Array engine is limited to <=1 million trials per replicate; use --engine blocks for scale")
     if args.scheduler != "distributed" and (args.dashboard_address or args.performance_report):
         parser.error("--dashboard-address and --performance-report require --scheduler distributed")
-    config = {"trials": args.trials, "chunk": min(args.chunk, args.trials),
+    config: SimulationConfig = {"trials": args.trials, "chunk": min(args.chunk, args.trials),
               "replicates": args.replicates, "seeds": list(SEEDS[:args.replicates]),
               "engine": args.engine, "scheduler": args.scheduler, "workers": args.workers,
               "memory_limit": args.memory_limit if args.scheduler == "distributed" else None,
