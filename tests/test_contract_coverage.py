@@ -396,6 +396,32 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
     assert closed_row["distinct_contract_count"] == 2
     assert closed_report["duplicated"] == [closed_row]
 
+    # Defaults and decorator keyword values are not erased by normalization.
+    # Async callables must receive exactly the same structural audit.
+    boundaries = tmp_path / "identity_boundaries.py"
+    boundaries.write_text(
+        'import deal as d\n'
+        '@d.pre(lambda unused=1: True)\n'
+        '@d.pre(lambda unused=2: True)\n'
+        '@d.post(lambda result: result is True, message="first")\n'
+        '@d.post(lambda result: result is True, message="second")\n'
+        '@d.post(lambda result: result is True, message="first")\n'
+        'async def checked():\n'
+        '    """Return true from this asynchronous audit fixture."""\n'
+        '    return True\n',
+        encoding="utf-8",
+    )
+    boundary_report = coverage_checker.audit_file(boundaries)
+    boundary_row, = boundary_report["function_contracts"]
+    assert boundary_row["name"] == "checked"
+    assert boundary_row["documented"] is True
+    assert boundary_row["contract_count"] == 5
+    assert boundary_row["distinct_contract_count"] == 4
+    assert boundary_row["duplicate_contract_count"] == 1
+    assert boundary_report["duplicated"] == [boundary_row]
+    assert boundary_report["insufficient"] == [boundary_row]
+
+
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
 @deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
