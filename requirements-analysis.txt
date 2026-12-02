@@ -12,3 +12,7 @@ ruff==0.15.10
 # Independent static type analyzers; retain runtime and Deal pins.
 mypy==2.4.1
 basedpyright==1.40.2
+
+# Official PEP 561 stubs matching the pinned SciPy 1.18.1 runtime.
+# Install only in the analysis environment; do not replace SciPy itself.
+scipy-stubs==1.18.1.1
