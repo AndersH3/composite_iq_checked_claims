@@ -107,10 +107,11 @@ core=()
 for file in "${files[@]}"; do
   if [[ "$file" == analyses/* ]]; then
     name="mypy-${file//\//_}"
-    # R22 verified this entry point clean under the same strict settings.
+    # R22 and R25 verified these entry points clean under strict settings.
     # Retain full scans of other files; their existing findings remain baseline.
     policy=baseline
-    if [[ "$file" == analyses/hoeflin-ferguson/scripts/verify_calculations.py ]]; then
+    if [[ "$file" == analyses/hoeflin-ferguson/scripts/verify_calculations.py ||
+          "$file" == analyses/towers-multiple-test-admissions/scripts/verify_calculations.py ]]; then
       policy=gate
     fi
     run_check "$name" "$policy" 1 "${mypy_command[@]}" "$file"
