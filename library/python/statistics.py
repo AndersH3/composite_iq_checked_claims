@@ -153,16 +153,20 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
              selected == 0 or result[0] == both / selected)
 @deal.ensure(lambda both, selected, result:
              selected == 0 or all(isinstance(value, float) for value in result))
+# Bounds must independently establish defined endpoints before comparing
+# them. A prior decorator cannot narrow the result inside this validator.
 @deal.ensure(lambda both, selected, result:
-             selected == 0 or 0 <= result[1] <= result[0])
+             selected == 0 or (result[1] is not None and result[0] is not None
+                               and 0 <= result[1] <= result[0]))
 @deal.ensure(lambda both, selected, result:
-             selected == 0 or result[0] <= result[2] <= 1)
+             selected == 0 or (result[0] is not None and result[2] is not None
+                               and result[0] <= result[2] <= 1))
 @deal.ensure(lambda both, selected, result:
              selected == 0 or both != 0 or result[1] == 0)
 @deal.ensure(lambda both, selected, result:
              selected == 0 or both != selected or result[2] == 1)
 @deal.ensure(lambda both, selected, result:
-             selected == 0 or both != 0 or result[2] > 0)
+             selected == 0 or both != 0 or (result[2] is not None and result[2] > 0))
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 def _conditional_wilson(
