@@ -30,7 +30,7 @@ printf '%s\n' "${files[@]}" > "$out/python-files.txt"
 "$python" -m pip freeze > "$out/environment.txt"
 "$prospector_python" -m pip freeze > "$out/prospector-environment.txt"
 # Missing distributions must not masquerade as a tool finding (exit 1).
-for tool in pylint flake8 pyflakes bandit vulture radon ruff mypy basedpyright; do
+for tool in pylint flake8 pyflakes bandit vulture radon ruff mypy basedpyright scipy-stubs; do
   "$python" -m pip show "$tool" > "$out/$tool.package.txt" || exit 2
 done
 "$prospector_python" -m pip show prospector > "$out/prospector.package.txt" || exit 2
