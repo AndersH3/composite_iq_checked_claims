@@ -135,8 +135,15 @@ def test_real_positive_and_negative_lint_controls_are_accepted(lint_checker, con
     assert lint_checker.accepted(positive, negative)
 
 
-@pytest.mark.parametrize("field,value", [("returncode", 0), ("diagnostics", []),
-                                         ("stderr", "linter crashed")])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("returncode", 0), ("diagnostics", []),
+        ("diagnostics", [None]), ("diagnostics", ["invalid"]),
+        ("diagnostics", [{}]), ("diagnostics", [[], {}]),
+        ("stderr", "linter crashed"),
+    ],
+)
 @deal.pre(lambda lint_checker, control_reports, field, value: protected_history_intact())
 @deal.ensure(lambda lint_checker, control_reports, field, value, *, result: protected_history_intact())
 @deal.ensure(lambda lint_checker, control_reports, field, value, *, result: reference_inputs_intact())
