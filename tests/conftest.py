@@ -127,6 +127,10 @@ def load_script(name: str, relative: str) -> ModuleType:
     Reject missing or invalid module specifications rather than borrowing cached code.
     """
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    # A missing specification or loader is a real import failure, not a
+    # nonoptional value that can safely be assumed by a static checker.
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load analysis module: {relative}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)
