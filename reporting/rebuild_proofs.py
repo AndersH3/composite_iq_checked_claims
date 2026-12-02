@@ -8,6 +8,7 @@ XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 """
 import argparse
 import csv
+from importlib.metadata import version
 import json
 from json import JSONDecodeError
 import os
@@ -17,7 +18,9 @@ import re
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
-import dask
+from dask.base import compute
+from dask.highlevelgraph import HighLevelGraph
+from dask.delayed import delayed
 from dask.multiprocessing import RemoteException
 import deal
 
@@ -257,7 +260,7 @@ def build_document(document: tuple[str, str], retained: RetainedData) -> ReportB
 @deal.has("network", "read", "write")
 @deal.post(lambda result: result["scheduler"] == "processes")
 @deal.post(lambda result: result["matplotlib_used"] is False)
-@deal.ensure(lambda results, retained, graph_tasks, result: result["dask_version"] == dask.__version__)
+@deal.ensure(lambda results, retained, graph_tasks, result: result["dask_version"] == version("dask"))
 def record_revision(
     results: list[ReportBuild], retained: RetainedData, graph_tasks: int,
 ) -> RevisionRecord:
@@ -279,7 +282,7 @@ def record_revision(
         folder = ROOT.joinpath("analyses", project)
         sources += list(folder.glob("*.tex")) + list(folder.glob("*.bib"))
     record: RevisionRecord = {"schema": "dask-python-report-build-v1", "date": "2026-11-16",
-              "scheduler": "processes", "dask_version": dask.__version__,
+              "scheduler": "processes", "dask_version": version("dask"),
               "graph_tasks": graph_tasks, "reports": results,
               "simulation_rerun": False, "matplotlib_used": False,
               "retained_dask_data": retained,
@@ -316,12 +319,12 @@ def main(argv: list[str] | None = None) -> int:
     # Select simulation books by their canonical declared style, not filenames.
     documents = tuple((project, stem) for project, stem, style in BOOK_ROWS
                       if not args.simulations_only or style == "simulation_style")
-    retained = dask.delayed(retained_data)()
-    builds = [dask.delayed(build_document)(document, retained) for document in documents]
-    graph_tasks = len(dask.highlevelgraph.HighLevelGraph.merge(*(item.dask for item in builds))) + 1
-    terminal = dask.delayed(record_revision)(builds, retained, graph_tasks)
+    retained = delayed(retained_data)()
+    builds = [delayed(build_document)(document, retained) for document in documents]
+    graph_tasks = len(HighLevelGraph.merge(*(item.dask for item in builds))) + 1
+    terminal = delayed(record_revision)(builds, retained, graph_tasks)
     try:
-        record = dask.compute(terminal, scheduler="processes", num_workers=args.workers)[0]
+        record = compute(terminal, scheduler="processes", num_workers=args.workers)[0]
     except RemoteException as error:
         raise RuntimeError("Dask report build failed; inspect reporting/build-records build logs") from error
     print(json.dumps(record, indent=2))
