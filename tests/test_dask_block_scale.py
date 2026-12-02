@@ -102,10 +102,13 @@ def test_centered_block_moment_merge_and_seeded_substreams():
 @deal.pre(lambda: len(set(simulate.SEEDS)) == 8)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
-def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
+def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None:
     """A tenfold sample increase must not create a larger task graph."""
-    config = {"trials": simulate.DEFAULT_TRIALS, "chunk": simulate.DEFAULT_CHUNK,
-              "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES])}
+    config: simulate.PlanConfig = {
+        "trials": simulate.DEFAULT_TRIALS, "chunk": simulate.DEFAULT_CHUNK,
+        "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES]),
+        "workers": 4, "engine": "blocks", "scheduler": "processes",
+    }
     ref = dask.delayed(simulate.reference_data)("towers-multiple-test-admissions")
     graphs = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
@@ -142,8 +145,11 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
         simulate.graph_sequential_blocks(boundary | {"seeds": [2**32 - 2300]})
 
     assert config["trials"] * len(config["seeds"]) == 40_000_000
-    plan = simulate.execution_plan(config | {"workers": 4, "engine": "blocks",
-                                             "scheduler": "processes"}, tasks)
+    plan = simulate.execution_plan(config, tasks)
+    # Retain the complete configuration and measured lazy graph size.
+    assert plan["config"] is config
+    assert plan["graph_tasks"] == tasks
+    assert plan["samples_per_case"] == 40_000_000
     assert plan["expected_rare_events_per_case"] == 40.0
     assert plan["blocks_per_replicate"] == 10
     assert plan["estimated_gaussian_input_bytes_per_sequential_block"] == 96_000_000
