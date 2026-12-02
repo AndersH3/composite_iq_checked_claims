@@ -58,6 +58,51 @@ class RetainedData(TypedDict):
     run_schema: Literal["dask-simulation-reports-v1"]
     inputs: list[InputDigest]
 
+class ReportBuild(TypedDict):
+    """Evidence returned by one document-only XeLaTeX task.
+
+    The digest identifies the PDF bytes, while page count, actual margins,
+    loaded packages, and layout diagnostics describe the inspected build.
+    These fields do not certify the mathematical claims in the document.
+    """
+
+    project: str
+    stem: str
+    pdf: str
+    sha256: str
+    pages: int
+    xelatex: bool
+    layout_diagnostics: list[str]
+    document_class: Literal["scrbook"]
+    required_packages: list[str]
+    toc: bool
+    final_ai_appendix: bool
+    margin_mm: int
+    actual_margins_pt: list[float]
+    author: str
+    name_only_author: bool
+
+
+class RevisionRecord(TypedDict):
+    """Content-addressed evidence for a document-only revision.
+
+    Keep report outputs, source hashes, and retained numerical-input hashes
+    distinct. The record must not represent retained simulation data as a
+    newly executed random experiment.
+    """
+
+    schema: Literal["dask-python-report-build-v1"]
+    date: str
+    scheduler: Literal["processes"]
+    dask_version: str
+    graph_tasks: int
+    reports: list[ReportBuild]
+    simulation_rerun: bool
+    matplotlib_used: bool
+    retained_dask_data: RetainedData
+    sources: list[InputDigest]
+
+
 REQUIRED_PACKAGES = (
     "fontspec", "unicode-math", "tcolorbox", "tabularray", "hyperref",
     "bookmark", "mathtools", "microtype", "scrlayer-scrpage", "cleveref",
@@ -123,7 +168,7 @@ def retained_data() -> RetainedData:
 @deal.post(lambda result: result["margin_mm"] == 16)
 @deal.post(lambda result: len(result["actual_margins_pt"]) == 4)
 @deal.post(lambda result: result["required_packages"] == list(REQUIRED_PACKAGES))
-def build_document(document, retained):
+def build_document(document: tuple[str, str], retained: RetainedData) -> ReportBuild:
     """Typeset, check the final engine log, and render every page in a task.
 
     Each report has separate output/intermediate paths. Shared appendices are
@@ -205,7 +250,7 @@ def build_document(document, retained):
 @deal.pre(lambda results, retained, graph_tasks: retained["verified"] is True)
 @deal.post(lambda result: result["schema"] == "dask-python-report-build-v1")
 @deal.post(lambda result: result["simulation_rerun"] is False)
-@deal.post(lambda result: result["reports"] and all(len(r["sha256"]) == 64 for r in result["reports"]))
+@deal.post(lambda result: bool(result["reports"]) and all(len(r["sha256"]) == 64 for r in result["reports"]))
 @deal.ensure(lambda results, retained, graph_tasks, result: result["reports"] == results and result["graph_tasks"] == graph_tasks)
 @deal.ensure(lambda results, retained, graph_tasks, result: result["retained_dask_data"] == retained)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
@@ -213,7 +258,9 @@ def build_document(document, retained):
 @deal.post(lambda result: result["scheduler"] == "processes")
 @deal.post(lambda result: result["matplotlib_used"] is False)
 @deal.ensure(lambda results, retained, graph_tasks, result: result["dask_version"] == dask.__version__)
-def record_revision(results, retained, graph_tasks):
+def record_revision(
+    results: list[ReportBuild], retained: RetainedData, graph_tasks: int,
+) -> RevisionRecord:
     """Hash document sources/outputs without relabeling old numerical draws."""
     if retained_data() != retained:
         raise ValueError("Dask numerical assets changed during document build")
@@ -231,7 +278,7 @@ def record_revision(results, retained, graph_tasks):
     for project in sorted({item[0] for item in DOCUMENTS}):
         folder = ROOT.joinpath("analyses", project)
         sources += list(folder.glob("*.tex")) + list(folder.glob("*.bib"))
-    record = {"schema": "dask-python-report-build-v1", "date": "2026-11-16",
+    record: RevisionRecord = {"schema": "dask-python-report-build-v1", "date": "2026-11-16",
               "scheduler": "processes", "dask_version": dask.__version__,
               "graph_tasks": graph_tasks, "reports": results,
               "simulation_rerun": False, "matplotlib_used": False,
@@ -248,7 +295,8 @@ def record_revision(results, retained, graph_tasks):
 @deal.pre(lambda argv=None: CAMPAIGN.is_file())
 @deal.pre(lambda argv=None: bool(DOCUMENTS) and len(DOCUMENTS) == 8)
 @deal.pre(lambda argv=None: RECORD.suffix == ".json")
-@deal.ensure(lambda argv=None, result=None: result != 0 or RECORD.is_file())
+# This output-side file obligation does not depend on the optional argv.
+@deal.post(lambda result: result != 0 or RECORD.is_file())
 @deal.post(lambda result: result == 0)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError, StopIteration, IndexError, OverflowError, csv.Error, subprocess.SubprocessError, CalledProcessError, TimeoutExpired, RuntimeError, SystemExit)
 @deal.has("network", "read", "write", "syscall", "import", "stdout", "stderr")
