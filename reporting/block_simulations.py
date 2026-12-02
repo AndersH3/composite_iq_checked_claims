@@ -20,6 +20,7 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
+from typing import TypedDict
 
 import deal
 import numpy as np
@@ -35,6 +36,40 @@ from library.python.moments import (
 # Vectorized worker tasks own these blocks; only dictionaries of scalar
 # sufficient statistics are transferred to the Dask scheduler.
 COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)
+
+
+# Ordered cells correspond to neither, A only, B only, and both.
+# Integers are exact sample counts, not estimated probabilities.
+EventCounts = tuple[int, int, int, int]
+
+
+class ReferenceCase(TypedDict):
+    """One calibrated or nominal Gaussian admission case for block tasks.
+
+    Each case retains its theoretical joint probability, both marginal
+    probabilities, standardized thresholds, and stable report identity.
+    """
+
+    case_index: int
+    case: str
+    label: str
+    p_a: float
+    p_b: float
+    cutoff_a: float
+    cutoff_b: float
+    theory_joint: float
+
+
+class ReferenceData(TypedDict):
+    """Serializable numerical-reference payload shared by Dask workers.
+
+    The sources record content-addressed calculation inputs. Non-Towers
+    projects carry empty case and source lists; Towers carries five cases.
+    """
+
+    project: str
+    sources: list[dict[str, str]]
+    cases: list[ReferenceCase]
 
 
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(seed) is int and 0 <= seed < 2**32)
@@ -88,7 +123,9 @@ def hoeflin_block(seed: int, block_index: int, size: int,
 @deal.has("network", "random", "import")
 @deal.pre(lambda seed, block_index, size, reference: all(math.isfinite(float(case["cutoff_a"])) for case in reference["cases"]))
 @deal.pre(lambda seed, block_index, size, reference: all(math.isfinite(float(case["cutoff_b"])) for case in reference["cases"]))
-def towers_block(seed, block_index, size, reference):
+def towers_block(
+    seed: int, block_index: int, size: int, reference: ReferenceData
+) -> dict[int, EventCounts]:
     """Classify each paired observation once per admission rule, in one task.
 
     Cutoffs are computed once by the shared lazy reference task and passed
@@ -97,7 +134,7 @@ def towers_block(seed, block_index, size, reference):
     rng = np.random.default_rng(np.random.SeedSequence((seed, block_index, 1002)))
     first = rng.standard_normal(size)
     second = .7 * first + math.sqrt(1 - .7**2) * rng.standard_normal(size)
-    result = {}
+    result: dict[int, EventCounts] = {}
     for index, case in enumerate(reference["cases"], 1):
         above_a, above_b = first > case["cutoff_a"], second > case["cutoff_b"]
         result[index] = (
