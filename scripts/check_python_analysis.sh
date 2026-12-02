@@ -161,6 +161,57 @@ if ! "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf
   failed=1
 fi
 
+# Deal's upstream Mypy plugin caught the invalid float validator in R26.
+# Preserve ordinary Mypy as an independent scan and add a separate,
+# contract-aware baseline with exactly the same strict options.
+deal_config="$out/mypy-deal.ini"
+sed -e '/^mypy_path = /d' \
+    -e '/^\[mypy\]$/a plugins = deal.mypy' mypy.ini > "$deal_config"
+deal_mypy_command=(env "MYPYPATH=$PWD/tests" "$python" -m mypy --config-file "$deal_config" --no-incremental --cache-dir /dev/null)
+
+for file in "${files[@]}"; do
+  if [[ "$file" == analyses/* ]]; then
+    name="deal-mypy-${file//\//_}"
+    run_check "$name" baseline 1 "${deal_mypy_command[@]}" "$file"
+    if ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file$' "$out/$name.log"; then
+      echo "$name: incomplete contract-aware Mypy scan" >&2
+      failed=1
+    fi
+  fi
+done
+run_check deal-mypy-core baseline 1 "${deal_mypy_command[@]}" "${core[@]}"
+if ! grep -Eq "checked ${#core[@]} source files\)|Success: no issues found in ${#core[@]} source files$" "$out/deal-mypy-core.log"; then
+  echo 'Incomplete contract-aware core Mypy scan' >&2
+  failed=1
+fi
+
+# Copy the maintained, fully contracted fixture; the negative source differs
+# only in one validator expression. Never execute these temporary sources.
+cp tests/fixtures/nonzero_division_lint_probe.py "$control_dir/deal_positive.py"
+sed 's/^@deal.post(lambda result: result.hex() == .*$/@deal.post(lambda result: result.upper() == "X")/' \
+    "$control_dir/deal_positive.py" > "$control_dir/deal_negative.py"
+if ! grep -Fqx '@deal.post(lambda result: result.upper() == "X")' "$control_dir/deal_negative.py" ||
+    [[ "$(grep -Fc 'result.upper()' "$control_dir/deal_negative.py")" != 1 ]]; then
+  echo 'Failed to generate the intended Deal validator control' >&2
+  failed=1
+fi
+run_check deal-mypy-positive gate 1 "${deal_mypy_command[@]}" "$control_dir/deal_positive.py"
+if [[ -s "$out/deal-mypy-positive.stderr" ]] ||
+    ! grep -Fxq 'Success: no issues found in 1 source file' "$out/deal-mypy-positive.log"; then
+  echo 'Incomplete Deal Mypy positive control' >&2
+  failed=1
+fi
+rc=0
+"${deal_mypy_command[@]}" "$control_dir/deal_negative.py" > "$out/deal-mypy-negative.log" 2> "$out/deal-mypy-negative.stderr" || rc=$?
+if [[ "$rc" == 1 && ! -s "$out/deal-mypy-negative.stderr" ]] &&
+    grep -Fq 'error: "float" has no attribute "upper"  [attr-defined]' "$out/deal-mypy-negative.log" &&
+    grep -Fxq 'Found 1 error in 1 file (checked 1 source file)' "$out/deal-mypy-negative.log"; then
+  printf 'deal-mypy-negative\tgate\t%s\texpected-finding\n' "$rc" >> "$out/status.tsv"
+else
+  printf 'deal-mypy-negative\tgate\t%s\tunexpected-result\n' "$rc" >> "$out/status.tsv"
+  failed=1
+fi
+
 # Enforce serious, relatively low-ambiguity findings from the first run.
 # Ruff reports syntax errors unconditionally. Undefined names, invalid
 # control flow and high-confidence/high-
