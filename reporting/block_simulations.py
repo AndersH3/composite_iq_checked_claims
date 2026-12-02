@@ -26,7 +26,7 @@ import numpy as np
 
 from library.python.statistics import event_result, moment_result
 # Public compatibility imports preserve the original worker/test interface.
-from library.python.moments import partial_moment, merge_moments
+from library.python.moments import MomentSummary, partial_moment, merge_moments
 
 # Vectorized worker tasks own these blocks; only dictionaries of scalar
 # sufficient statistics are transferred to the Dask scheduler.
@@ -48,7 +48,8 @@ COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)
 @deal.has("network", "random", "import")
 @deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(len(row["counts"]) == 3 for row in result.values()))
 @deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(math.isfinite(row["mse_sum"]) for row in result.values()))
-def hoeflin_block(seed, block_index, size, rare_threshold):
+def hoeflin_block(seed: int, block_index: int, size: int,
+                  rare_threshold: float) -> dict[int, MomentSummary]:
     """Compute all eight composite-score cases from one common pair of draws.
 
     The Gaussian aggregate law uses one normal latent factor and one normal
@@ -119,7 +120,8 @@ def towers_block(seed, block_index, size, reference):
 @deal.has("network", "random", "import")
 @deal.ensure(lambda seed, block_index, size, r, result: all(set(row) == {"n", "mean", "m2", "mse_sum", "counts"} for row in result.values()))
 @deal.ensure(lambda seed, block_index, size, r, result: all(math.isfinite(row["m2"]) for row in result.values()))
-def sequential_block(seed, block_index, size, r):
+def sequential_block(seed: int, block_index: int, size: int,
+                     r: float) -> dict[tuple[int, str], MomentSummary]:
     """Compute all eight conditional/population cases for one starting count.
 
     The task generates full finite residual vectors for the three requested
