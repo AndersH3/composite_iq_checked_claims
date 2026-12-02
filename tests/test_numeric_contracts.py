@@ -623,6 +623,30 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
         {"case": "first,case", "rho": 0.25, "source notes": "two\nlines"},
         {"case": "second", "rho": 0.5, "source notes": "has,comma"},
     ]
+    # Both supported outer containers use the shared schema guard.
+    assert towers._valid_fields_rows(records, fields)
+    assert towers._valid_fields_rows(tuple(records), fields)
+    assert towers._valid_fields_rows([], fields)
+    for bad_rows in (None, "invalid", [None], [{}],
+                     [{"case": "first", "rho": True, "source notes": ""}],
+                     [{"case": "first", "rho": float("inf"), "source notes": ""}]):
+        assert towers._valid_fields_rows(bad_rows, fields) is False
+    for bad_fields in (None, (), ("case", "case"), ("",), (1,)):
+        assert towers._valid_fields_rows(records, bad_fields) is False
+
+    # Model-specific numerical checks remain separate from generic CSV shape.
+    admissions = towers.admission_rows()
+    grid = towers.basic_grid()
+    assert towers._valid_admissions(tuple(admissions))
+    assert towers._valid_grid(tuple(grid))
+    for bad_rows in (None, [], [None, *admissions[1:]],
+                     [dict(admissions[0], joint="not numeric"), *admissions[1:]]):
+        assert towers._valid_admissions(bad_rows) is False
+    for bad_grid in (None, [], [None, *grid[1:]],
+                     [dict(grid[0], grid_joint="not numeric"), *grid[1:]],
+                     [dict(grid[0], published_joint="not numeric"), *grid[1:]],
+                     [dict(grid[0], published_rounded_denominator="not numeric"), *grid[1:]]):
+        assert towers._valid_grid(bad_grid) is False
     towers.write_csv(path, fields, records)
     with path.open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)
