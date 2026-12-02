@@ -658,8 +658,10 @@ def verify_known_results(
         raise ValueError("The original mixed union should violate the union bound")
     # Float64 reproduction is close to the printed legacy results, but does
     # not match all printed digits. Record the residual instead of hiding it.
-    for row in grid:
-        close(row["grid_joint"], row["published_joint"], "near-reproduction of published BASIC result",
+    # Keep the discretized record separate from the earlier admission
+    # record: these have different typed schemas and statistical meanings.
+    for grid_row in grid:
+        close(grid_row["grid_joint"], grid_row["published_joint"], "near-reproduction of published BASIC result",
               atol=0, rtol=3e-7)
     a = float(norm.isf(0.05))
     close(joint_tail(a, a), 0.01959930097779461, "equal top-5% cross-check")
