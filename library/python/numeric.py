@@ -10,6 +10,7 @@ central so specialized scripts cannot silently diverge.
 # transport permission avoids Deal's process-wide socket monkeypatch.
 import math
 from collections.abc import Collection
+from typing import TypeGuard
 
 import deal
 
@@ -45,13 +46,16 @@ import deal
              not isinstance(value, complex) or result is False)
 @deal.ensure(lambda value, result:
              not isinstance(value, (str, bytes, bytearray)) or result is False)
-def finite_real(value: object) -> bool:
+def finite_real(value: object) -> TypeGuard[int | float]:
     """Recognize only finite Python real numbers within the numerical working range.
     
     Reject booleans despite their integer subclass, strings, NaN, and both infinities.
     Handle integer-to-float overflow without coercing untrusted values into valid evidence.
     The object annotation is deliberate: validation accepts arbitrary inputs
     and narrows their type only after inspecting the runtime value.
+    TypeGuard exposes the successful narrowing to static analyzers; a false
+    result does not imply that the input is nonnumeric (NaN and infinity are
+    examples). The runtime domain and all Deal conditions are unchanged.
     """
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return False
