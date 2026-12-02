@@ -125,7 +125,7 @@ def _positive_ratio(numerator: float, denominator: float) -> float:
 @deal.ensure(lambda rows, result: not result or len({row[0] for row in rows}) == len(rows))
 @deal.ensure(lambda rows, result: not result or all(row[2] >= 100 for row in rows))
 @deal.ensure(lambda rows, result: not result or all(row[2] >= 16 * row[1] for row in rows))
-def _valid_rows(rows) -> bool:
+def _valid_rows(rows: object) -> bool:
     """Validate the complete Hoeflin reference-table schema and numerical domain.
     
     Require exactly the maintained composite-size rows plus the limiting case.
@@ -133,12 +133,16 @@ def _valid_rows(rows) -> bool:
     """
     if not isinstance(rows, (list, tuple)) or len(rows) != len(COUNTS) + 1:
         return False
+    # Keep unknown external values as objects until their shape and
+    # numerical domain have actually been checked by the shared predicate.
     for row, label in zip(rows, [str(n) for n in COUNTS] + ["infinity"], strict=True):
         if not isinstance(row, (list, tuple)) or len(row) != 3 or row[0] != label:
             return False
-        if not _finite(row[1]) or not _finite(row[2]) or row[1] < 0:
+        z: object = row[1]
+        score: object = row[2]
+        if not _finite(z) or not _finite(score) or z < 0:
             return False
-        if not math.isclose(row[2], 100 + 16 * row[1], rel_tol=0, abs_tol=1e-12):
+        if not math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12):
             return False
     return True
 
@@ -181,10 +185,10 @@ def thresholds() -> list[tuple[str, float, float]]:
         rows.append((str(n), z, 100 + 16 * z))
     z_limit = Q * math.sqrt(RHO)
     rows.append(("infinity", z_limit, 100 + 16 * z_limit))
-    # Assert nonempty construction independently of the postcondition.
-    # The remaining row-schema guarantees apply to the nonempty result.
-    if not rows:
-        raise ValueError("Computed threshold table is unexpectedly empty")
+    # Reuse the writer's contracted predicate at the computation boundary
+    # as well, including when runtime Deal checking is disabled.
+    if not _valid_rows(rows):
+        raise ValueError("Computed threshold table violates its expected schema")
     return rows
 
 
