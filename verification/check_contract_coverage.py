@@ -40,6 +40,37 @@ class FunctionAudit(TypedDict):
     duplicate_contract_count: int
 
 
+class CallableLocation(TypedDict):
+    """Identify a missing or undocumented callable by name and source line."""
+
+    name: str
+    line: int
+
+
+class FileAudit(TypedDict):
+    """Complete structural coverage and documentation evidence for one file.
+
+    The detailed callable records preserve the per-function minimum rule;
+    the location-only lists identify missing contracts and documentation.
+    All fields match the existing machine-readable JSON report schema.
+    """
+
+    path: str
+    function_count: int
+    missing: list[CallableLocation]
+    module_documented: bool
+    undocumented: list[CallableLocation]
+    imports_deal: bool
+    contract_count: int
+    file_distinct_contract_count: int
+    minimum_contracts: int
+    minimum_file_contracts: int
+    insufficient_file: bool
+    function_contracts: list[FunctionAudit]
+    insufficient: list[FunctionAudit]
+    duplicated: list[FunctionAudit]
+
+
 @deal.pre(lambda node, aliases: isinstance(node, ast.expr))
 @deal.pre(lambda node, aliases: isinstance(aliases, set))
 @deal.post(lambda result: isinstance(result, bool))
@@ -215,7 +246,7 @@ def audit_function(
 @deal.post(lambda result: all(row["line"] > 0 for row in result["function_contracts"]))
 @deal.post(lambda result: all(row["contract_count"] >= row["distinct_contract_count"] >= 0 for row in result["function_contracts"]))
 @deal.post(lambda result: len(result["insufficient"]) == sum(row["distinct_contract_count"] < MINIMUM_CONTRACTS for row in result["function_contracts"]))
-def audit_file(path: Path) -> dict:
+def audit_file(path: Path) -> FileAudit:
     """Audit every named function in a Python module using its parsed AST.
     
     Count distinct Deal preconditions, postconditions, effects, and other validators.
@@ -231,11 +262,11 @@ def audit_file(path: Path) -> dict:
                for alias in node.names if alias.name == "deal"}
     functions = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
     function_contracts = [audit_function(node, aliases) for node in functions]
-    missing = [{"name": row["name"], "line": row["line"]} for row in function_contracts
+    missing: list[CallableLocation] = [{"name": row["name"], "line": row["line"]} for row in function_contracts
                if row["contract_count"] == 0]
     insufficient = [row for row in function_contracts if row["distinct_contract_count"] < MINIMUM_CONTRACTS]
     duplicated = [row for row in function_contracts if row["duplicate_contract_count"]]
-    undocumented = [{"name": row["name"], "line": row["line"]}
+    undocumented: list[CallableLocation] = [{"name": row["name"], "line": row["line"]}
                     for row in function_contracts if not row["documented"]]
     count = sum(row["contract_count"] for row in function_contracts)
     distinct = sum(row["distinct_contract_count"] for row in function_contracts)
