@@ -108,33 +108,7 @@ for file in "${files[@]}"; do
   if [[ "$file" == analyses/* ]]; then
     name="mypy-${file//\//_}"
     run_check "$name" baseline 1 "${mypy_command[@]}" "$file"
-    if ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file
-# Ruff reports syntax errors unconditionally. Undefined names, invalid
-# control flow and high-confidence/high-
-# severity security findings are not merely style debt.
-run_check pylint-errors gate pylint "$python" -m pylint --errors-only --persistent=n "${files[@]}"
-run_check ruff-correctness gate 1 "$python" -m ruff check --isolated --target-version py313 --select F63,F7,F82,B905 "${files[@]}"
-run_check bandit-high gate 1 "$python" -m bandit -lll -iii "${files[@]}"
-
-# Validate machine-readable report structure; malformed reports fail,
-# without creating another custom Python analyzer or uncontracted functions.
-for name in bandit radon-cc radon-mi radon-raw radon-hal prospector ruff basedpyright basedpyright-positive basedpyright-negative; do
-  if ! "$python" -m json.tool "$out/$name.log" > /dev/null 2>&1; then
-    printf '%s: report was not valid JSON; inspect native output\n' "$name" >&2
-    failed=1
-  fi
-done
-
-# Radon can report syntax errors inside otherwise valid JSON. Reject these
-# and any incomplete Bandit scan even if the tool itself returned zero.
-if ! "$python" -c 'import json, pathlib, sys; root=pathlib.Path(sys.argv[1]); data=[json.loads((root / (name + ".log")).read_text()) for name in ("radon-cc","radon-mi","radon-raw","radon-hal")]; bandit=json.loads((root / "bandit.log").read_text()); sys.exit(int(any(isinstance(value, dict) and "error" in value for report in data for value in report.values()) or bool(bandit.get("errors"))))' "$out"; then
-  echo 'Incomplete Radon or Bandit scan; inspect reports' >&2
-  failed=1
-fi
-cat "$out/status.tsv"
-printf 'Reports: %s\n' "$out"
-exit "$failed"
- "$out/$name.log"; then
+    if ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file$' "$out/$name.log"; then
       echo "$name: incomplete Mypy scan" >&2
       failed=1
     fi
@@ -159,33 +133,7 @@ run_check mypy-positive gate 1 "${mypy_command[@]}" "$control_dir/positive.py"
 run_check basedpyright-positive gate 1 "${basedpyright_command[@]}" "$control_dir/positive.py"
 rc=0
 "${mypy_command[@]}" "$control_dir/negative.py" > "$out/mypy-negative.log" 2> "$out/mypy-negative.stderr" || rc=$?
-if [[ "$rc" == 1 ]] && grep -Eq 'error: .* \[assignment\]
-# Ruff reports syntax errors unconditionally. Undefined names, invalid
-# control flow and high-confidence/high-
-# severity security findings are not merely style debt.
-run_check pylint-errors gate pylint "$python" -m pylint --errors-only --persistent=n "${files[@]}"
-run_check ruff-correctness gate 1 "$python" -m ruff check --isolated --target-version py313 --select F63,F7,F82,B905 "${files[@]}"
-run_check bandit-high gate 1 "$python" -m bandit -lll -iii "${files[@]}"
-
-# Validate machine-readable report structure; malformed reports fail,
-# without creating another custom Python analyzer or uncontracted functions.
-for name in bandit radon-cc radon-mi radon-raw radon-hal prospector ruff; do
-  if ! "$python" -m json.tool "$out/$name.log" > /dev/null 2>&1; then
-    printf '%s: report was not valid JSON; inspect native output\n' "$name" >&2
-    failed=1
-  fi
-done
-
-# Radon can report syntax errors inside otherwise valid JSON. Reject these
-# and any incomplete Bandit scan even if the tool itself returned zero.
-if ! "$python" -c 'import json, pathlib, sys; root=pathlib.Path(sys.argv[1]); data=[json.loads((root / (name + ".log")).read_text()) for name in ("radon-cc","radon-mi","radon-raw","radon-hal")]; bandit=json.loads((root / "bandit.log").read_text()); sys.exit(int(any(isinstance(value, dict) and "error" in value for report in data for value in report.values()) or bool(bandit.get("errors"))))' "$out"; then
-  echo 'Incomplete Radon or Bandit scan; inspect reports' >&2
-  failed=1
-fi
-cat "$out/status.tsv"
-printf 'Reports: %s\n' "$out"
-exit "$failed"
- "$out/mypy-negative.log" &&
+if [[ "$rc" == 1 ]] && grep -Eq 'error: .* \[assignment\]$' "$out/mypy-negative.log" &&
     grep -Eq 'Found 1 error in 1 file \(checked 1 source file\)' "$out/mypy-negative.log"; then
   printf 'mypy-negative\tgate\t%s\texpected-finding\n' "$rc" >> "$out/status.tsv"
 else
@@ -216,7 +164,7 @@ run_check bandit-high gate 1 "$python" -m bandit -lll -iii "${files[@]}"
 
 # Validate machine-readable report structure; malformed reports fail,
 # without creating another custom Python analyzer or uncontracted functions.
-for name in bandit radon-cc radon-mi radon-raw radon-hal prospector ruff; do
+for name in bandit radon-cc radon-mi radon-raw radon-hal prospector ruff basedpyright basedpyright-positive basedpyright-negative; do
   if ! "$python" -m json.tool "$out/$name.log" > /dev/null 2>&1; then
     printf '%s: report was not valid JSON; inspect native output\n' "$name" >&2
     failed=1
