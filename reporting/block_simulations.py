@@ -121,13 +121,14 @@ def towers_block(seed, block_index, size, reference):
 @deal.ensure(lambda seed, block_index, size, r, result: all(set(row) == {"n", "mean", "m2", "mse_sum", "counts"} for row in result.values()))
 @deal.ensure(lambda seed, block_index, size, r, result: all(math.isfinite(row["m2"]) for row in result.values()))
 def sequential_block(seed: int, block_index: int, size: int,
-                     r: float) -> dict[tuple[int, str], MomentSummary]:
+                     r: int) -> dict[tuple[int, str], MomentSummary]:
     """Compute all eight conditional/population cases for one starting count.
 
     The task generates full finite residual vectors for the three requested
     future counts, sharing latent factors and prefix noise as in the recorded
     array method. The k=0 labels denote separate analytic limit laws, not
-    a finite empty test battery. No arrays leave the worker task.
+    a finite empty test battery. Here r is an integer initial-score count,
+    not a correlation coefficient. No arrays leave the worker task.
     """
     rng = np.random.default_rng(np.random.SeedSequence((seed, block_index, 1003, r)))
     latent = rng.standard_normal(size)
