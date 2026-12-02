@@ -244,7 +244,7 @@ def graph_sequential(config):
 @deal.has("network")
 @deal.ensure(lambda trials, chunk, result: 1 <= len(result) <= 1024)
 @deal.ensure(lambda trials, chunk, result: 1 <= result[-1] <= min(trials, chunk))
-def block_sizes(trials, chunk):
+def block_sizes(trials: int, chunk: int) -> list[int]:
     """Partition a single replicate into bounded-size, ordered sample blocks.
 
     Every sample contributes to exactly one block. Block index, not task
@@ -543,7 +543,7 @@ def finalize_run(results, config, task_count):
 @deal.pre(lambda argv=None: len(set(PROJECTS)) == len(PROJECTS))
 @deal.pre(lambda argv=None: ROOT.is_absolute())
 @deal.pre(lambda argv=None: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS))
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     """Execute one shared graph for all three sub-projects, not a case loop of compute calls."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trials", type=int, default=DEFAULT_TRIALS,
