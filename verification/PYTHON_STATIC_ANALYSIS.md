@@ -157,6 +157,41 @@ sound shared type boundary is established. No changes to analyzer
 policies, numerical calculations, or published data are intended.
 R28 execution on computer10 remains pending.
 
+## R28 measured results and R29 reusable schema guard
+
+Computer10 validated 486151ff98ecbc6228a5086fd7b494c9486a9771:
+131 passing tests, 150 named functions, 2398 Deal decorators, all
+12 mandatory gates passing, and all eight report template checks clean.
+The full check took 207.27 seconds with 739032 KiB peak RSS and no swaps.
+Ordinary Mypy reported 234 distinct error lines (231 core); Deal-enabled
+Mypy reported 383 aggregate and 335 distinct lines (293 core).
+The latter decreased from 385 distinct lines in R27. BasedPyright rose
+from 10472 to 10495 errors. The regression must not be hidden by weakening
+its configuration. Both ordinary-Mypy standalone calculation gates passed.
+The Hoeflin source itself was clean in the plugin invocation; its nine
+remaining errors were in the shared seed validator.
+
+R29 reuses the existing Towers scalar-row validator as a TypeGuard for a
+read-only Sequence of Mapping records. Its private positional argument
+order changes to put the narrowed rows first; all in-module callers are
+updated. The generic check deliberately does not assert that every cell is
+numeric. Admission/grid probability assertions retain their own numeric
+domain checks and reuse the named schema predicate. The body rejects
+non-exact-string row keys, in accordance with its existing key contract,
+and the grid validator explicitly rejects nonfinite or textual published
+probabilities, as required by its existing postconditions. Additional
+regression assertions cover supported list/tuple inputs, empty row sets,
+malformed headers, scalar domains and malformed model-specific records.
+No numerical reference formulas or persisted evidence change.
+
+The defaulted seed-contract signatures are not blindly rewritten:
+upstream Deal 4.24.6's explicit validator implementation calls the
+validator with the original positional and keyword arguments. Removing
+default values can therefore change valid runtime calls. Further plugin
+compatibility work must preserve that behavior. R29 remains to be
+validated on computer10, including the effect of the shared predicate
+on both static checkers and runtime contract execution.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
