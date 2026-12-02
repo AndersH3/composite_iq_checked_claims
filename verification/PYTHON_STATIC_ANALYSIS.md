@@ -272,6 +272,54 @@ changes to the sampling engine. No numerical formulas, persisted
 evidence, proof code or checker rules are changed. Runtime and
 static-analysis validation of R31 on computer10 remains outstanding.
 
+## R31 validated results and R32 corrected Deal type checking
+
+Computer10 validated a0a13cf1b745b868ea34b5fc2343aacf52aa5630:
+131 tests, 150 named functions, 2398 decorators, minimum 15 structurally
+distinct contracts, 12 mandatory gates, and eight report-template checks.
+The full check took 208.53 seconds, with 727528 KiB peak RSS and no swaps.
+BasedPyright reported 10395 errors, ordinary Mypy 225 distinct lines
+(222 core), and unmodified Deal-enabled Mypy 278 distinct lines
+(312 aggregate, 273 core). Both ordinary-Mypy calculation gates passed.
+
+The separate R31 signature probe ran fourteen checker invocations with
+empty stderr. Upstream versus corrected error counts were respectively
+0/0 for ordinary positive, 1/1 for ordinary negative, 20/0 for defaulted
+positive, 20/1 for defaulted negative, 18/0 for keyword-only seeds,
+11/9 for Towers, and 16/0 for the moment library. The corrected negative
+controls each identified precisely the nonexistent float.upper attribute.
+Both defaulted-argument runtime controls passed. The remaining nine
+Towers diagnostics were in the unchanged seed-validator source, not
+the calculation script.
+
+R32 adopts the tested required keyword-only result in all nine seed
+ensure validators, without changing the function's offset default or
+predicate expressions. The shared preparation script verifies the exact
+R31 upstream and corrected plugin SHA-256 digests, produces an isolated
+copy and patch evidence, and generates defaulted controls from the
+maintained division fixture. It is shared by the standalone probe and
+the static-analysis runner, and ShellChecked before invocation. The
+installed Deal package is never edited.
+
+The original upstream Mypy scans and all twelve existing gates remain.
+A separate corrected-plugin scan covers the complete tracked Python
+inventory with the same strict Mypy options. Four positive/negative
+static controls, one positive runtime control, two calculation-script
+gates, and one shared moment-library gate add eight mandatory checks.
+The latter three code gates are prospective and must be validated at
+R32. Corrected core and IQ-differences scans initially retain findings
+as a separate baseline. Strict mode continues to fail for findings
+from either plugin, including known upstream inference limitations.
+The correction is not a proof of the soundness of every conceivable
+validator signature. No blanket ignores, unchecked casts, changes to
+numerical formulas, or modified installed packages are introduced.
+A different installed upstream plugin digest deliberately fails closed
+until its compatibility is independently assessed.
+
+R32 execution on computer10 remains outstanding. Full-scale simulation
+execution, PDF generation and inspection, merge integration, and further
+Rocq proof work remain separate pending tasks.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
