@@ -101,6 +101,7 @@ def reference_inputs_intact() -> bool:
           and (ROOT / relative).is_file() and relative.endswith(".py"))
 @deal.ensure(lambda name, relative, *, result:
              isinstance(result, ModuleType) and result.__name__ == name
+             and isinstance(result.__file__, str)
              and Path(result.__file__).resolve() == (ROOT / relative).resolve())
 @deal.ensure(lambda name, relative, *, result: sys.modules.get(name) is result)
 @deal.raises(OSError, ImportError, SyntaxError, ValueError)
