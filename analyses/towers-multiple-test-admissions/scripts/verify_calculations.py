@@ -9,7 +9,7 @@ import io
 import math
 from pathlib import Path
 from collections.abc import Mapping, Sequence
-from typing import TypedDict
+from typing import TypeGuard, TypedDict
 
 import sys
 
@@ -230,29 +230,53 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
 @deal.post(lambda result: isinstance(result, bool))
 @deal.has("network")
 @deal.raises()
-@deal.ensure(lambda fields, rows, result: not result or len(fields) == len(set(fields)) and all(isinstance(field, str) and field for field in fields))
-@deal.ensure(lambda fields, rows, result: not result or all(isinstance(row, dict) and set(row) == set(fields) for row in rows))
-# Successful CSV-schema validation guarantees usable sequence types,
-# a nonempty header, safe typed values, and no absent field values.
-@deal.ensure(lambda fields, rows, result: not result or isinstance(fields, (list, tuple)))
-@deal.ensure(lambda fields, rows, result: not result or bool(fields))
-@deal.ensure(lambda fields, rows, result: not result or isinstance(rows, (list, tuple)))
-@deal.ensure(lambda fields, rows, result: not result or
-             all(isinstance(value, str) or _finite(value)
-                 for row in rows for value in row.values()))
-@deal.ensure(lambda fields, rows, result: not result or
-             all(value is not None for row in rows for value in row.values()))
-# Independent probability-domain, schema, and reconstruction properties.
-@deal.ensure(lambda fields, rows, result: not result or all(len(row) == len(fields) for row in rows))
-@deal.ensure(lambda fields, rows, result: not result or all(all(field in row for field in fields) for row in rows))
-@deal.ensure(lambda fields, rows, result: not result or all(all(field in fields for field in row) for row in rows))
-@deal.ensure(lambda fields, rows, result: not result or all(type(key) is str for row in rows for key in row))
-@deal.ensure(lambda fields, rows, result: not result or all(not isinstance(value, bool) for row in rows for value in row.values()))
-def _valid_fields_rows(fields: object, rows: object) -> bool:
-    """Validate column names and row dictionaries before Towers CSV serialization.
-    
-    Reject empty or duplicate schemas and records missing their required numeric fields.
-    The predicate is shared by admission and BASIC-grid reference table checks.
+# The reusable boundary narrows rows only after checking the header, row
+# shape, exact string keys and finite scalar cell domain. Each postcondition
+# independently guards the objects it inspects.
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple))
+              and all(isinstance(field, str) and field for field in fields)
+              and len(fields) == len(set(fields))))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and set(row) == set(fields) for row in rows)))
+@deal.ensure(lambda rows, fields, result: not result or isinstance(fields, (list, tuple)))
+@deal.ensure(lambda rows, fields, result: not result or bool(fields))
+@deal.ensure(lambda rows, fields, result: not result or isinstance(rows, (list, tuple)))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and
+                      all(isinstance(value, str) or _finite(value) for value in row.values())
+                      for row in rows)))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(value is not None for value in row.values()) for row in rows)))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and len(row) == len(fields) for row in rows)))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and all(field in row for field in fields) for row in rows)))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and all(field in fields for field in row) for row in rows)))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(type(key) is str for key in row) for row in rows)))
+@deal.ensure(lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(not isinstance(value, bool) for value in row.values()) for row in rows)))
+def _valid_fields_rows(
+    rows: object, fields: object,
+) -> TypeGuard[Sequence[Mapping[str, str | int | float]]]:
+    """Validate a complete CSV schema and narrow its read-only scalar rows.
+
+    The rows argument is first so TypeGuard can narrow that argument for
+    every caller. A successful result guarantees list/tuple storage,
+    dictionaries with exactly the supplied keys, and finite scalar cells.
+    An empty row sequence is valid for a nonempty schema. The predicate
+    does not claim that every cell is numeric; model-specific checks still
+    validate numerical fields before using them in probability identities.
     """
     if not isinstance(fields, (tuple, list)) or not fields:
         return False
@@ -263,7 +287,8 @@ def _valid_fields_rows(fields: object, rows: object) -> bool:
     if not isinstance(rows, (list, tuple)):
         return False
     for row in rows:
-        if not isinstance(row, dict) or set(row) != set(fields):
+        if (not isinstance(row, dict) or set(row) != set(fields)
+                or not all(type(key) is str for key in row)):
             return False
         if not all(isinstance(value, str) or _finite(value) for value in row.values()):
             return False
@@ -273,35 +298,45 @@ def _valid_fields_rows(fields: object, rows: object) -> bool:
 @deal.post(lambda result: isinstance(result, bool))
 @deal.has("network")
 @deal.raises()
-@deal.ensure(lambda rows, result: not result or len(rows) == len(CASES))
-@deal.ensure(lambda rows, result: not result or [(row["case"], row["p_a"], row["p_b"]) for row in rows] == list(CASES))
-# The accepted admissions table preserves its declared complete schema,
-# row label uniqueness, probability bounds, and correlation bounds.
+# Successful rows must satisfy the shared schema before each independent
+# model-specific cardinality, probability, or algebraic assertion.
 @deal.ensure(lambda rows, result: not result or
-             _valid_fields_rows(ADMISSION_FIELDS, rows))
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and len(rows) == len(CASES)))
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row["joint"]) and 0 <= row["joint"] <= 1 + 5e-14
-                 and _finite(row["union"]) and 0 <= row["union"] <= 1 + 5e-14
-                 for row in rows))
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and [(row["case"], row["p_a"], row["p_b"]) for row in rows] == list(CASES)))
+@deal.ensure(lambda rows, result: not result or _valid_fields_rows(rows, ADMISSION_FIELDS))
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row["conditional_b_given_a"])
-                 and 0 <= row["conditional_b_given_a"] <= 1 + 5e-14
-                 and _finite(row["conditional_a_given_b"])
-                 and 0 <= row["conditional_a_given_b"] <= 1 + 5e-14
-                 for row in rows))
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(row["joint"]) and 0 <= row["joint"] <= 1 + 5e-14
+                  and _finite(row["union"]) and 0 <= row["union"] <= 1 + 5e-14 for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row["phi"]) and abs(row["phi"]) <= 1 + 5e-14
-                 for row in rows))
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(row["conditional_b_given_a"]) and 0 <= row["conditional_b_given_a"] <= 1 + 5e-14
+                  and _finite(row["conditional_a_given_b"]) and 0 <= row["conditional_a_given_b"] <= 1 + 5e-14 for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             len({row["case"] for row in rows}) == len(CASES))
-# A valid admissions record must obey the probability identities, not
-# merely carry finite numbers within superficially plausible ranges.
-@deal.ensure(lambda rows, result: not result or all(row["rho"] == RHO for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["joint"] >= max(0, row["p_a"] + row["p_b"] - 1) - 5e-14 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["joint"] <= min(row["p_a"], row["p_b"]) + 5e-14 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(math.isclose(row["union"], row["p_a"] + row["p_b"] - row["joint"], rel_tol=0, abs_tol=5e-14) for row in rows))
-@deal.ensure(lambda rows, result: not result or all(math.isclose(row["conditional_b_given_a"] * row["p_a"], row["joint"], rel_tol=1e-12, abs_tol=1e-14) for row in rows))
-@deal.ensure(lambda rows, result: not result or all(math.isclose(row["conditional_a_given_b"] * row["p_b"], row["joint"], rel_tol=1e-12, abs_tol=1e-14) for row in rows))
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(row["phi"]) and abs(row["phi"]) <= 1 + 5e-14 for row in rows)))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and len({row["case"] for row in rows}) == len(CASES)))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(row["rho"] == RHO for row in rows)))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(j) and _finite(pa) and _finite(pb)
+                  and j >= max(0, pa + pb - 1) - 5e-14
+                  for j, pa, pb in ((row["joint"], row["p_a"], row["p_b"]) for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(j) and _finite(pa) and _finite(pb)
+                  and j <= min(pa, pb) + 5e-14
+                  for j, pa, pb in ((row["joint"], row["p_a"], row["p_b"]) for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(u) and _finite(pa) and _finite(pb) and _finite(j)
+                  and math.isclose(u, pa + pb - j, rel_tol=0, abs_tol=5e-14)
+                  for u, pa, pb, j in ((row["union"], row["p_a"], row["p_b"], row["joint"]) for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(q) and _finite(p) and _finite(j)
+                  and math.isclose(q * p, j, rel_tol=1e-12, abs_tol=1e-14)
+                  for q, p, j in ((row["conditional_b_given_a"], row["p_a"], row["joint"]) for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, ADMISSION_FIELDS) and all(_finite(q) and _finite(p) and _finite(j)
+                  and math.isclose(q * p, j, rel_tol=1e-12, abs_tol=1e-14)
+                  for q, p, j in ((row["conditional_a_given_b"], row["p_b"], row["joint"]) for row in rows))))
 def _valid_admissions(rows: object) -> bool:
     """Validate every expected admission-case record and its probability domain.
     
@@ -309,7 +344,7 @@ def _valid_admissions(rows: object) -> bool:
     Reject inconsistent conditional admissions or nonfinite numerical evidence.
     """
     if not isinstance(rows, (list, tuple)) or not _valid_fields_rows(
-        ADMISSION_FIELDS, rows
+        rows, ADMISSION_FIELDS
     ) or len(rows) != len(CASES):
         return False
     for candidate, (label, p_a, p_b) in zip(rows, CASES, strict=True):
@@ -349,27 +384,32 @@ def _valid_admissions(rows: object) -> bool:
 @deal.post(lambda result: isinstance(result, bool))
 @deal.has("network")
 @deal.raises()
-@deal.ensure(lambda rows, result: not result or tuple(row["cutoff_iq"] for row in rows) == (133, 150, 164))
-@deal.ensure(lambda rows, result: not result or all(_finite(row[field]) and 0 <= row[field] <= 1 for row in rows for field in ("marginal_continuous", "joint_continuous", "conditional_continuous", "grid_joint", "grid_marginal", "grid_conditional")))
-# Preserve the exact grid size, complete numeric schema, and independent
-# probability-domain checks for continuous and discretized outputs.
-@deal.ensure(lambda rows, result: not result or len(rows) == 3)
-@deal.ensure(lambda rows, result: not result or _valid_fields_rows(GRID_FIELDS, rows))
+# Reuse the same typed schema boundary for the historical grid.
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row["joint_continuous"]) and
-                 0 <= row["joint_continuous"] <= 1 for row in rows))
+             (_valid_fields_rows(rows, GRID_FIELDS) and tuple(row["cutoff_iq"] for row in rows) == (133, 150, 164)))
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row["grid_joint"]) and
-                 0 <= row["grid_joint"] <= 1 for row in rows))
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(value) and 0 <= value <= 1 for row in rows
+                  for value in (row[field] for field in ("marginal_continuous", "joint_continuous",
+                  "conditional_continuous", "grid_joint", "grid_marginal", "grid_conditional")))))
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row["conditional_continuous"]) and
-                 0 <= row["conditional_continuous"] <= 1 for row in rows))
-# Independent probability-domain, schema, and reconstruction properties.
-@deal.ensure(lambda rows, result: not result or all(row["grid_marginal"] >= 0 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["marginal_continuous"] >= 0 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["grid_joint"] <= 1 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(_finite(row["published_joint"]) for row in rows))
-@deal.ensure(lambda rows, result: not result or all(_finite(row["published_rounded_denominator"]) for row in rows))
+             (_valid_fields_rows(rows, GRID_FIELDS) and len(rows) == 3))
+@deal.ensure(lambda rows, result: not result or _valid_fields_rows(rows, GRID_FIELDS))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(value) and 0 <= value <= 1 for value in (row["joint_continuous"] for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(value) and 0 <= value <= 1 for value in (row["grid_joint"] for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(value) and 0 <= value <= 1 for value in (row["conditional_continuous"] for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(value) and value >= 0 for value in (row["grid_marginal"] for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(value) and value >= 0 for value in (row["marginal_continuous"] for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(value) and value <= 1 for value in (row["grid_joint"] for row in rows))))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(row["published_joint"]) for row in rows)))
+@deal.ensure(lambda rows, result: not result or
+             (_valid_fields_rows(rows, GRID_FIELDS) and all(_finite(row["published_rounded_denominator"]) for row in rows)))
 def _valid_grid(rows: object) -> bool:
     """Check the independently reproduced historical BASIC integration grid.
     
@@ -377,7 +417,7 @@ def _valid_grid(rows: object) -> bool:
     Keep this approximate quadrature distinct from the analytic Gaussian result.
     """
     if not isinstance(rows, (list, tuple)) or not _valid_fields_rows(
-        GRID_FIELDS, rows
+        rows, GRID_FIELDS
     ) or len(rows) != 3:
         return False
     # Narrow each external cell before comparing its probability range.
@@ -386,6 +426,9 @@ def _valid_grid(rows: object) -> bool:
             return False
         row: Mapping[str, object] = candidate
         if row["cutoff_iq"] != cutoff:
+            return False
+        if not (_finite(row["published_joint"]) and
+                _finite(row["published_rounded_denominator"])):
             return False
         for field in (
             "marginal_continuous", "joint_continuous", "conditional_continuous",
@@ -528,7 +571,7 @@ def basic_grid() -> list[GridRow]:
 
 
 @deal.pre(lambda path, fields, rows: isinstance(path, Path))
-@deal.pre(lambda path, fields, rows: _valid_fields_rows(fields, rows))
+@deal.pre(lambda path, fields, rows: _valid_fields_rows(rows, fields))
 @deal.post(lambda result: result is None)
 @deal.has("network", "write")
 @deal.raises(OSError, csv.Error)
@@ -571,7 +614,7 @@ def write_csv(
 
 
 @deal.pre(lambda path, fields, expected: isinstance(path, Path))
-@deal.pre(lambda path, fields, expected: _valid_fields_rows(fields, expected))
+@deal.pre(lambda path, fields, expected: _valid_fields_rows(expected, fields))
 @deal.post(lambda result: result is None)
 @deal.has("network", "read")
 @deal.raises(OSError, ValueError, csv.Error)
