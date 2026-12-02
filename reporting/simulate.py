@@ -40,7 +40,8 @@ from library.python.statistics import moment_result, event_result, pool_rows
 from reporting.assets import write_assets
 from reporting.provenance import digest, dump
 from reporting.block_simulations import (
-    COUNTS, hoeflin_block, towers_block, sequential_block, finish_moment, finish_event,
+    COUNTS, ReferenceCase, ReferenceData,
+    hoeflin_block, towers_block, sequential_block, finish_moment, finish_event,
 )
 
 PROJECTS = ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means")
@@ -66,14 +67,14 @@ DEFAULT_REPLICATES = 8
 @deal.post(lambda result: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in result["cases"]))
 @deal.post(lambda result: all(type(case["case_index"]) is int and 1 <= case["case_index"] <= 5 for case in result["cases"]))
 @deal.post(lambda result: all(source["path"].endswith(".py") for source in result["sources"]))
-def reference_data(project):
+def reference_data(project: str) -> ReferenceData:
     """Compute numerical reference cases without importing a retired simulator.
 
     SciPy/NumPy and the maintained Python calculation modules own the
     reference quadrature. Sources are SHA-256 recorded for reproducibility.
     """
-    sources = []
-    cases = []
+    sources: list[dict[str, str]] = []
+    cases: list[ReferenceCase] = []
     if project == PROJECTS[1]:
         script_path = ROOT.joinpath("analyses", project, "scripts", "verify_calculations.py")
         library = runpy.run_path(str(script_path))
