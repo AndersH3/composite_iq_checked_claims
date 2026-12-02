@@ -12,6 +12,7 @@ import json
 from json import JSONDecodeError
 import os
 from pathlib import Path
+from typing import Literal, TypedDict
 import re
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
@@ -37,6 +38,26 @@ DOCUMENTS = tuple((project, stem) for project, stem, _ in BOOK_ROWS)
 RECORD = ROOT.joinpath("reporting", "build-records", "revision.json")
 CAMPAIGN = ROOT.joinpath("reporting", "run.json")
 
+
+class InputDigest(TypedDict):
+    """Repository-relative input path and hexadecimal SHA-256 digest."""
+
+    path: str
+    sha256: str
+
+
+class RetainedData(TypedDict):
+    """Evidence of a checked numerical-input inventory for document rebuilds.
+
+    The manifest describes the retained simulation files, not a newly
+    executed simulation or a proof of the underlying statistical model.
+    """
+
+    verified: bool
+    campaign_sha256: str
+    run_schema: Literal["dask-simulation-reports-v1"]
+    inputs: list[InputDigest]
+
 REQUIRED_PACKAGES = (
     "fontspec", "unicode-math", "tcolorbox", "tabularray", "hyperref",
     "bookmark", "mathtools", "microtype", "scrlayer-scrpage", "cleveref",
@@ -60,7 +81,7 @@ REQUIRED_PACKAGES = (
 @deal.post(lambda result: all(row["path"].endswith((".csv", ".tex", ".json")) for row in result["inputs"]))
 @deal.post(lambda result: all(set(row) == {"path", "sha256"} for row in result["inputs"]))
 @deal.post(lambda result: all(all(character in "0123456789abcdef" for character in row["sha256"]) for row in result["inputs"]))
-def retained_data():
+def retained_data() -> RetainedData:
     """Snapshot current Python/Dask data without calling a native simulator.
 
     Input contents are version-controlled and hashed at build time. This
@@ -70,7 +91,7 @@ def retained_data():
     run = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
     if run["schema"] != "dask-simulation-reports-v1":
         raise ValueError("Expected the Python/Dask simulation source manifest")
-    paths = []
+    paths: list[Path] = []
     for project in sorted({row[0] for row in DOCUMENTS}):
         folder = ROOT.joinpath("analyses", project, "simulation-data")
         # A draft may legitimately have no new numerical assets yet.
@@ -81,10 +102,10 @@ def retained_data():
                      and not path.name.startswith("historical"))
     if len(paths) < 20:
         raise ValueError("Missing active Dask simulation assets")
-    inputs = [{"path": path.relative_to(ROOT).as_posix(), "sha256": digest(path)}
+    inputs: list[InputDigest] = [{"path": path.relative_to(ROOT).as_posix(), "sha256": digest(path)}
               for path in sorted(set(paths))]
     return {"verified": True, "campaign_sha256": digest(CAMPAIGN),
-            "run_schema": run["schema"], "inputs": inputs}
+            "run_schema": "dask-simulation-reports-v1", "inputs": inputs}
 
 
 @deal.pre(lambda document, retained: document in DOCUMENTS)
