@@ -320,6 +320,50 @@ R32 execution on computer10 remains outstanding. Full-scale simulation
 execution, PDF generation and inspection, merge integration, and further
 Rocq proof work remain separate pending tasks.
 
+## R32 measured results and R33 Dask import and interval refactoring
+
+Computer10 validated a6073a6623d6046b5c481ce215c4c4b61675ca4a:
+131 passing tests, 27 Python files, 150 named functions, 2398
+decorators, minimum 15 structurally distinct contracts, all 20 mandatory
+gates, and eight report-template checks. The full check took 272.62
+seconds with peak RSS 738984 KiB and zero swaps. The upstream and
+corrected plugin hashes matched. Ordinary Mypy reported 225 distinct
+diagnostic lines (222 core), BasedPyright 10395 errors, upstream
+Deal-enabled Mypy 287 distinct lines (339 aggregate, 282 core), and the
+corrected plugin 241 distinct lines (238 core). The nine additional
+upstream diagnostics relative to R31 follow the keyword-only seed
+signature change; the corrected seed diagnostics are zero. Both
+calculation entry points and the shared moment library passed the new
+corrected-plugin gates, as did four static controls and the positive
+runtime control. The corrected count is a separate R32 baseline.
+
+R33 imports delayed, compute, and HighLevelGraph from their defining
+Dask modules rather than relying on package-root implicit re-exports.
+The same scheduling calls, arguments and graph operations are retained
+in the simulation, report-build and regression code. Report-build
+version metadata now uses importlib.metadata.version, consistent with
+the installed-distribution metadata already used by simulation runs.
+The external compute function remains untyped upstream; changing its
+import cannot by itself resolve that obligation.
+
+The simulation CLI's redundant success ensure is replaced with a
+postcondition preserving the analysis-directory inventory; a dry run
+does not need the retained manifest to exist. Result-independent
+postconditions in the block-scale regression use deal.post, while the
+CLI's input-dependent validator uses a required keyword-only result.
+The three Wilson bound validators now independently establish that
+endpoints are defined before ordering them; the zero-denominator
+branch and SciPy computation remain unchanged.
+
+scripts/validate_refactor.sh is a versioned, reusable validation entry
+point accepting a numeric revision argument. It does not perform Git
+pulls or modify the branch and retains diagnostic evidence on analyzer
+or test failure. Callers must ShellCheck and syntax-check it before
+execution. No new Python functions, reduced contract counts, checker
+exemptions or changes to published data are intended. R33 has not yet
+been executed on computer10. In particular, the defining-module Dask
+imports and updated contracts require runtime regression validation.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
