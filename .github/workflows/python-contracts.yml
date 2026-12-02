@@ -122,7 +122,7 @@ jobs:
           python -m venv .venv-prospector
           .venv-prospector/bin/python -m pip install -r requirements-prospector.txt
           .venv-prospector/bin/python -m pip check
-      - name: Run eight analyzers and enforce correctness/security gates
+      - name: Run ten analyzers including strict type checks and mandatory controls
         run: make static-analysis PYTHON=python PROSPECTOR_PYTHON=.venv-prospector/bin/python
       - name: Retain complete analysis reports and exit status inventory
         if: always()
