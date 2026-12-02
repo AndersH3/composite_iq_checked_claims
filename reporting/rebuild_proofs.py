@@ -258,7 +258,7 @@ def record_revision(results, retained, graph_tasks):
 @deal.pre(lambda argv=None: isinstance(REQUIRED_PACKAGES, tuple) and len(REQUIRED_PACKAGES) >= 18)
 @deal.pre(lambda argv=None: all(isinstance(package, str) and bool(package) for package in REQUIRED_PACKAGES))
 @deal.pre(lambda argv=None: all(" " not in package for package in REQUIRED_PACKAGES))
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     """Schedule the chosen documents from existing versioned Dask data."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
