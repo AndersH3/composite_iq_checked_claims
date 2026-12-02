@@ -568,7 +568,7 @@ def finalize_run(results, config, task_count):
 @deal.pre(lambda argv=None: argv is None or len(argv) <= 128)
 @deal.pre(lambda argv=None: argv is None or all(bool(arg) for arg in argv))
 @deal.pre(lambda argv=None: argv is None or all(len(arg) <= 4096 for arg in argv))
-@deal.post(lambda result: ROOT.joinpath("reporting", "run.json").is_file())
+@deal.post(lambda result: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS))
 @deal.ensure(lambda argv=None, *, result: argv is None or all("\\x00" not in arg for arg in argv))
 @deal.post(lambda result: ROOT.is_dir())
 @deal.pre(lambda argv=None: argv is None or not any(arg.isspace() for arg in argv))
