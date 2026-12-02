@@ -15,7 +15,8 @@ import csv
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
-import dask
+from dask.base import compute
+from dask.delayed import delayed
 import deal
 import numpy as np
 import pytest
@@ -29,8 +30,8 @@ from library.python.numeric import valid_seed_values
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read", "random", "import", "syscall", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
@@ -91,8 +92,8 @@ def test_centered_block_moment_merge_and_seeded_substreams():
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
 @deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read", "import", "syscall", "random", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 # Check the independent seed, model and block-budget assumptions.
@@ -109,11 +110,11 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
         "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES]),
         "workers": 4, "engine": "blocks", "scheduler": "processes",
     }
-    ref = dask.delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    ref = delayed(simulate.reference_data)("towers-multiple-test-admissions")
     graphs = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    terminal = dask.delayed(lambda *rows: len(rows))(*[row for group in graphs for row in group])
+    terminal = delayed(lambda *rows: len(rows))(*[row for group in graphs for row in group])
     tasks = len(terminal.dask)
     assert len(graphs[0]) == 8 * 8
     assert len(graphs[1]) == 5 * 8
@@ -159,8 +160,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
 @deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read", "import", "random", "global", "syscall")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
@@ -174,11 +175,11 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
 def test_seeded_block_simulations_match_analytic_reference_laws():
     """Small out-of-core graphs retain the models and deterministic seeds."""
     config = {"trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]]}
-    ref = dask.delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    ref = delayed(simulate.reference_data)("towers-multiple-test-admissions")
     groups = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    rows = dask.compute(*(row for group in groups for row in group),
+    rows = compute(*(row for group in groups for row in group),
                         scheduler="single-threaded")
     assert len(rows) == 37
     assert all(row["n_samples"] == 12000 for row in rows)
