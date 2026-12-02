@@ -121,16 +121,32 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
 @deal.ensure(lambda positive, negative, result:
              not result or (negative["stderr"] == "" and
                             len(negative["diagnostics"]) == 1))
+# Each diagnostic assertion checks the untrusted JSON element locally;
+# no assertion relies on type narrowing performed by another decorator.
 @deal.ensure(lambda positive, negative, result:
-             not result or (negative["diagnostics"][0].get("path") ==
-                            NEGATIVE_CONTROL and
-                            negative["diagnostics"][0].get("code") == "DEL012" and
-                            negative["diagnostics"][0].get("value") == "-1"))
-@deal.ensure(lambda positive, negative, result: not result or negative["diagnostics"][0].get("text") == "post contract error")
-@deal.ensure(lambda positive, negative, result: not result or negative["diagnostics"][0].get("content", "").strip() == "return -1")
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and negative["diagnostics"][0].get("path") == NEGATIVE_CONTROL
+                            and negative["diagnostics"][0].get("code") == "DEL012"
+                            and negative["diagnostics"][0].get("value") == "-1"))
+@deal.ensure(lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and negative["diagnostics"][0].get("text") == "post contract error"))
+@deal.ensure(lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and isinstance(negative["diagnostics"][0].get("content"), str)
+                            and negative["diagnostics"][0]["content"].strip() == "return -1"))
 @deal.ensure(lambda positive, negative, result: not result or negative["stdout"].strip() != "")
-@deal.ensure(lambda positive, negative, result: not result or isinstance(negative["diagnostics"][0].get("content"), str))
-@deal.ensure(lambda positive, negative, result: not result or negative["diagnostics"][0].get("code") == "DEL012")
+@deal.ensure(lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and isinstance(negative["diagnostics"][0].get("content"), str)))
+@deal.ensure(lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and negative["diagnostics"][0].get("code") == "DEL012"))
 def accepted(positive: LintReport, negative: LintReport) -> bool:
     """Fail closed unless every source passed and the exact control failed.
 
