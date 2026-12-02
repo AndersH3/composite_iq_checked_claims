@@ -26,7 +26,11 @@ import numpy as np
 
 from library.python.statistics import event_result, moment_result
 # Public compatibility imports preserve the original worker/test interface.
-from library.python.moments import MomentSummary, partial_moment, merge_moments
+from library.python.moments import (
+    MomentSummary,
+    partial_moment as partial_moment,
+    merge_moments as merge_moments,
+)
 
 # Vectorized worker tasks own these blocks; only dictionaries of scalar
 # sufficient statistics are transferred to the Dask scheduler.
