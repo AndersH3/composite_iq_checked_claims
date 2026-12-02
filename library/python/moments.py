@@ -37,6 +37,8 @@ class MomentSummary(TypedDict):
     counts: TailCounts
 
 
+# Result-only invariants use post; ensure is reserved for relations to
+# the actual input arguments, including optional arrays and thresholds.
 @deal.pre(lambda values, mse=None, rare_threshold=None: isinstance(values, np.ndarray))
 @deal.pre(lambda values, mse=None, rare_threshold=None: values.ndim == 1 and values.size >= 1)
 @deal.pre(lambda values, mse=None, rare_threshold=None: np.issubdtype(values.dtype, np.floating))
@@ -45,12 +47,12 @@ class MomentSummary(TypedDict):
 @deal.pre(lambda values, mse=None, rare_threshold=None: mse is None or np.issubdtype(mse.dtype, np.floating))
 @deal.pre(lambda values, mse=None, rare_threshold=None: rare_threshold is None or isinstance(rare_threshold, float) and math.isfinite(rare_threshold) and rare_threshold > 3)
 @deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: result["n"] == values.size)
-@deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: math.isfinite(result["mean"]) and math.isfinite(result["m2"]))
-@deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: result["m2"] >= 0 and result["mse_sum"] >= 0)
-@deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: isinstance(result["counts"], tuple) and len(result["counts"]) == 3)
+@deal.post(lambda result: math.isfinite(result["mean"]) and math.isfinite(result["m2"]))
+@deal.post(lambda result: result["m2"] >= 0 and result["mse_sum"] >= 0)
+@deal.post(lambda result: isinstance(result["counts"], tuple) and len(result["counts"]) == 3)
 @deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: all(type(count) is int and 0 <= count <= values.size for count in result["counts"]))
 @deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: rare_threshold is not None or result["counts"] == (0, 0, 0))
-@deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: result["counts"][0] >= result["counts"][1] >= result["counts"][2])
+@deal.post(lambda result: result["counts"][0] >= result["counts"][1] >= result["counts"][2])
 @deal.ensure(lambda values, mse=None, rare_threshold=None, *, result: mse is not None or result["mse_sum"] == 0)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
@@ -91,11 +93,11 @@ def partial_moment(
 @deal.pre(lambda parts, method="chan": all(len(item["counts"]) == 3 for item in parts))
 @deal.pre(lambda parts, method="chan": all(item["counts"][0] >= item["counts"][1] >= item["counts"][2] >= 0 for item in parts))
 @deal.ensure(lambda parts, method="chan", *, result: result["n"] == sum(item["n"] for item in parts))
-@deal.ensure(lambda parts, method="chan", *, result: result["n"] > 0 and result["m2"] >= 0 and result["mse_sum"] >= 0)
-@deal.ensure(lambda parts, method="chan", *, result: math.isfinite(result["mean"]) and math.isfinite(result["m2"]))
+@deal.post(lambda result: result["n"] > 0 and result["m2"] >= 0 and result["mse_sum"] >= 0)
+@deal.post(lambda result: math.isfinite(result["mean"]) and math.isfinite(result["m2"]))
 @deal.ensure(lambda parts, method="chan", *, result: result["counts"] == tuple(sum(item["counts"][i] for item in parts) for i in range(3)))
 @deal.ensure(lambda parts, method="chan", *, result: math.isclose(result["mse_sum"], math.fsum(item["mse_sum"] for item in parts), rel_tol=1e-13, abs_tol=1e-12))
-@deal.ensure(lambda parts, method="chan", *, result: 0 <= result["counts"][2] <= result["counts"][1] <= result["counts"][0] <= result["n"])
+@deal.post(lambda result: 0 <= result["counts"][2] <= result["counts"][1] <= result["counts"][0] <= result["n"])
 @deal.ensure(lambda parts, method="chan", *, result:
              method != "two_pass" or result["mean"] ==
              math.fsum(item["n"] * item["mean"] for item in parts) / result["n"])
