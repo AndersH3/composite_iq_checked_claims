@@ -212,6 +212,83 @@ else
   failed=1
 fi
 
+# R31 verified this exact correction against positive/negative controls.
+# Retain all unmodified upstream diagnostics above for independent comparison.
+# The corrected scan uses a fresh digest-checked copy, never site-packages.
+compat_dir=$(mktemp -d "$out/deal-ensure-XXXXXXXX")
+shellcheck scripts/prepare_deal_ensure_plugin.sh
+bash -n scripts/prepare_deal_ensure_plugin.sh
+bash scripts/prepare_deal_ensure_plugin.sh "$python" "$compat_dir" > "$out/deal-ensure-prepare.log" 2>&1
+compat_command=(env "MYPYPATH=$PWD/tests" "PYTHONPATH=$compat_dir" "$python" -m mypy --config-file "$compat_dir/patched.ini" --no-incremental --cache-dir /dev/null)
+
+# Both ordinary and defaulted validator controls must still detect real
+# errors under the corrected plugin. Only inspect the negative sources.
+for kind in ordinary default; do
+  if [[ "$kind" == ordinary ]]; then
+    positive="$control_dir/deal_positive.py"
+    negative="$control_dir/deal_negative.py"
+  else
+    positive="$compat_dir/default_positive.py"
+    negative="$compat_dir/default_negative.py"
+  fi
+  name="deal-compat-$kind-positive"
+  run_check "$name" gate 1 "${compat_command[@]}" "$positive"
+  if [[ -s "$out/$name.stderr" ]] ||
+      ! grep -Fxq 'Success: no issues found in 1 source file' "$out/$name.log"; then
+    echo "$name: incomplete corrected Deal positive control" >&2
+    failed=1
+  fi
+  name="deal-compat-$kind-negative"
+  rc=0
+  "${compat_command[@]}" "$negative" > "$out/$name.log" 2> "$out/$name.stderr" || rc=$?
+  if [[ "$rc" == 1 && ! -s "$out/$name.stderr" ]] &&
+      grep -Fq 'error: "float" has no attribute "upper"  [attr-defined]' "$out/$name.log" &&
+      grep -Fxq 'Found 1 error in 1 file (checked 1 source file)' "$out/$name.log"; then
+    printf '%s\tgate\t%s\texpected-finding\n' "$name" "$rc" >> "$out/status.tsv"
+  else
+    printf '%s\tgate\t%s\tunexpected-result\n' "$name" "$rc" >> "$out/status.tsv"
+    failed=1
+  fi
+done
+
+# Validate the real defaulted contracts at runtime too, not only their
+# statically inferred signature. These positive controls use the actual
+# maintained seed function and a temporary copy of the division fixture.
+run_check deal-compat-runtime gate 1 "$python" -c 'import deal, runpy, sys; from library.python.numeric import valid_seed_values as s; deal.enable(warn=False); f=runpy.run_path(sys.argv[1])["positive_ratio"]; assert f(0.5) == f(0.5, 2.0) == f(numerator=0.5, denominator=2.0) == 0.25; assert f(0.5, 1.0) == 0.5; assert s([0, 2**32-1]); assert s([0], 0) == s([0], offset=0); assert s([2**32-2], offset=1); assert not s([2**32-1], offset=1); assert not s([True]); assert not s(["1"]); print("Defaulted validator runtime controls: PASS")' "$compat_dir/default_positive.py"
+
+# Corrected whole-inventory scans establish a separate baseline. Promote
+# only the two entry points whose remaining R31 diagnostics were all in
+# the validated signature correction and seed validator.
+for file in "${files[@]}"; do
+  if [[ "$file" == analyses/* ]]; then
+    name="deal-compat-${file//\//_}"
+    policy=baseline
+    if [[ "$file" == analyses/hoeflin-ferguson/scripts/verify_calculations.py ||
+          "$file" == analyses/towers-multiple-test-admissions/scripts/verify_calculations.py ]]; then
+      policy=gate
+    fi
+    run_check "$name" "$policy" 1 "${compat_command[@]}" "$file"
+    if [[ -s "$out/$name.stderr" ]] ||
+        ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file$' "$out/$name.log"; then
+      echo "$name: incomplete corrected Deal scan" >&2
+      failed=1
+    fi
+  fi
+done
+run_check deal-compat-core baseline 1 "${compat_command[@]}" "${core[@]}"
+if [[ -s "$out/deal-compat-core.stderr" ]] ||
+    ! grep -Eq "checked ${#core[@]} source files\)|Success: no issues found in ${#core[@]} source files$" "$out/deal-compat-core.log"; then
+  echo 'Incomplete corrected Deal core scan' >&2
+  failed=1
+fi
+# R31 independently verified the real shared moment library as clean.
+run_check deal-compat-moments gate 1 "${compat_command[@]}" library/python/moments.py
+if [[ -s "$out/deal-compat-moments.stderr" ]] ||
+    ! grep -Fxq 'Success: no issues found in 1 source file' "$out/deal-compat-moments.log"; then
+  echo 'Incomplete corrected Deal moment-library gate' >&2
+  failed=1
+fi
+
 # Enforce serious, relatively low-ambiguity findings from the first run.
 # Ruff reports syntax errors unconditionally. Undefined names, invalid
 # control flow and high-confidence/high-
