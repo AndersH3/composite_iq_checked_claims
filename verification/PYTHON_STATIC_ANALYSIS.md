@@ -15,7 +15,7 @@ python3 -m venv .venv-prospector
 make static-analysis PYTHON=.venv/bin/python
 ```
 
-All ten requested tools scan the tracked Python inventory, including tests and fixtures. The requirements files retain the existing runtime/Deal/Astroid pins. At R17 the original eight tools completed successfully in baseline mode on computer10; the two new type-checker installations and execution remain pending. Transitive packages are recorded using pip freeze. No runtime pin is upgraded intentionally.
+All ten requested tools scan the tracked Python inventory, including tests and fixtures. The requirements files retain the existing runtime/Deal/Astroid pins. At R22 all ten tools completed successfully in baseline mode on computer10, including the independently controlled strict type checkers. Transitive packages are recorded using pip freeze. No runtime pin is upgraded intentionally.
 
 | Tool | Report | Initial policy |
 | --- | --- | --- |
@@ -75,6 +75,20 @@ plugin in mandatory checks. BasedPyright remains independently configured.
 Installing additional stubs can expose previously invisible type errors;
 compare actual diagnostic categories rather than interpreting an increase
 as proof of a runtime regression.
+
+## R23 staged strict-type enforcement
+
+R22 verified the Hoeflin calculation entry point with zero Mypy diagnostics.
+The runner now requires this entry point to remain clean, even in baseline
+mode. Other Mypy entry points and BasedPyright retain their full diagnostic
+reports and existing strict-mode behavior. A clean Hoeflin invocation is
+not evidence that its BasedPyright scan or the entire repository is clean.
+
+The R22-resolved optype and numpy-typing-compat versions are pinned and
+recorded alongside scipy-stubs. Report formatting, CSV/TeX writing and
+provenance serialization use standard typed read-only interfaces. Existing
+runtime contracts still enforce the concrete container requirements.
+No cast, Any exemption or weakened checker configuration is introduced.
 
 ## Complete AI disclosure
 
