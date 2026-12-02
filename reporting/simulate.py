@@ -27,9 +27,10 @@ import math
 import time
 from typing import TypedDict
 
-import dask
+from dask.base import compute
+from dask.highlevelgraph import HighLevelGraph
 import dask.array as da
-from dask.delayed import Delayed
+from dask.delayed import Delayed, delayed
 from dask.multiprocessing import RemoteException
 import deal
 from scipy import optimize, stats
@@ -154,7 +155,7 @@ def graph_hoeflin(config):
     """
     rows = []
     n, chunk = config["trials"], config["chunk"]
-    rare_threshold = da.from_delayed(dask.delayed(stats.norm.isf)(1e-6), shape=(), dtype=float)
+    rare_threshold = da.from_delayed(delayed(stats.norm.isf)(1e-6), shape=(), dtype=float)
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = da.random.default_rng(seed)
         latent = generator.standard_normal(n, chunks=chunk)
@@ -168,7 +169,7 @@ def graph_hoeflin(config):
                     "n": count, "theory_mean": 0.0, "theory_variance": 1.0,
                     "theory_sd": variance ** .5, "theory_mse": 1 - da.divide(0.6, variance)}
             counts = ((composite > 2).sum(), (composite > 3).sum(), (composite > rare_threshold).sum())
-            rows.append(dask.delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
+            rows.append(delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
     return rows
 
 
@@ -208,7 +209,7 @@ def graph_towers(config, reference):
             # Dask delayed resolves nested mappings, preserving a single
             # shared reference task rather than recomputing quadrature.
             meta.update({key: case[key] for key in ("case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b")})
-            rows.append(dask.delayed(event_result)(meta, counts))
+            rows.append(delayed(event_result)(meta, counts))
     return rows
 
 
@@ -261,7 +262,7 @@ def graph_sequential(config):
                     meta = {"project": PROJECTS[2], "replicate": replicate, "seed": seed + 2000 + 100 * r,
                             "n_samples": n, "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    rows.append(dask.delayed(moment_result)(meta, values.mean(), values.var(ddof=1)))
+                    rows.append(delayed(moment_result)(meta, values.mean(), values.var(ddof=1)))
     return rows
 
 
@@ -317,7 +318,7 @@ def graph_hoeflin_blocks(config):
     sizes = block_sizes(config["trials"], config["chunk"])
     cutoff = float(stats.norm.isf(1e-6))
     for replicate, seed in enumerate(config["seeds"], 1):
-        blocks = [dask.delayed(hoeflin_block)(seed, index, size, cutoff)
+        blocks = [delayed(hoeflin_block)(seed, index, size, cutoff)
                   for index, size in enumerate(sizes)]
         for count in COUNTS:
             variance = .6 + .4 / count
@@ -325,7 +326,7 @@ def graph_hoeflin_blocks(config):
                     "n_samples": config["trials"], "n": count, "theory_mean": 0.0,
                     "theory_variance": 1.0, "theory_sd": math.sqrt(variance),
                     "theory_mse": 1.0 - .6 / variance}
-            rows.append(dask.delayed(finish_moment)(meta, blocks, count))
+            rows.append(delayed(finish_moment)(meta, blocks, count))
     return rows
 
 
@@ -350,12 +351,12 @@ def graph_towers_blocks(config, reference):
     rows = []
     sizes = block_sizes(config["trials"], config["chunk"])
     for replicate, seed in enumerate(config["seeds"], 1):
-        blocks = [dask.delayed(towers_block)(seed + 1000, index, size, reference)
+        blocks = [delayed(towers_block)(seed + 1000, index, size, reference)
                   for index, size in enumerate(sizes)]
         meta = {"project": PROJECTS[1], "replicate": replicate,
                 "seed": seed + 1000, "n_samples": config["trials"]}
         for index in range(1, 6):
-            rows.append(dask.delayed(finish_event)(meta, blocks, index, reference))
+            rows.append(delayed(finish_event)(meta, blocks, index, reference))
     return rows
 
 
@@ -387,7 +388,7 @@ def graph_sequential_blocks(config):
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
             block_seed = seed + 2000 + 100 * r
-            blocks = [dask.delayed(sequential_block)(block_seed, index, size, r)
+            blocks = [delayed(sequential_block)(block_seed, index, size, r)
                       for index, size in enumerate(sizes)]
             dr = 1 + (r - 1) * .6
             for k in (1, 2, 10, 0):
@@ -406,7 +407,7 @@ def graph_sequential_blocks(config):
                             "seed": block_seed, "n_samples": config["trials"],
                             "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    rows.append(dask.delayed(finish_moment)(meta, blocks, (k, mode)))
+                    rows.append(delayed(finish_moment)(meta, blocks, (k, mode)))
     return rows
 
 
@@ -567,9 +568,9 @@ def finalize_run(results, config, task_count):
 @deal.pre(lambda argv=None: argv is None or len(argv) <= 128)
 @deal.pre(lambda argv=None: argv is None or all(bool(arg) for arg in argv))
 @deal.pre(lambda argv=None: argv is None or all(len(arg) <= 4096 for arg in argv))
-@deal.ensure(lambda argv=None, result=None: result == 0)
-@deal.ensure(lambda argv=None, result=None: argv is None or all("\\x00" not in arg for arg in argv))
-@deal.ensure(lambda argv=None, result=None: ROOT.is_dir())
+@deal.post(lambda result: ROOT.joinpath("reporting", "run.json").is_file())
+@deal.ensure(lambda argv=None, *, result: argv is None or all("\\x00" not in arg for arg in argv))
+@deal.post(lambda result: ROOT.is_dir())
 @deal.pre(lambda argv=None: argv is None or not any(arg.isspace() for arg in argv))
 @deal.pre(lambda argv=None: argv is None or all(isinstance(arg, str) for arg in argv))
 # Dask may synthesize worker exceptions; @deal.raises would mask the cause
@@ -620,7 +621,7 @@ def main(argv: list[str] | None = None) -> int:
               "engine": args.engine, "scheduler": args.scheduler, "workers": args.workers,
               "memory_limit": args.memory_limit if args.scheduler == "distributed" else None,
               "versions": {name: importlib.metadata.version(name) for name in ("dask", "numpy", "scipy", "deal")}}
-    references = {project: dask.delayed(reference_data)(project) for project in PROJECTS}
+    references = {project: delayed(reference_data)(project) for project in PROJECTS}
     if args.engine == "blocks":
         graphs = {PROJECTS[0]: graph_hoeflin_blocks(config),
                   PROJECTS[1]: graph_towers_blocks(config, references[PROJECTS[1]]),
@@ -629,15 +630,15 @@ def main(argv: list[str] | None = None) -> int:
         graphs = {PROJECTS[0]: graph_hoeflin(config),
                   PROJECTS[1]: graph_towers(config, references[PROJECTS[1]]),
                   PROJECTS[2]: graph_sequential(config)}
-    terminals = [dask.delayed(analyze_and_write)(project, graphs[project], references[project], config) for project in PROJECTS]
+    terminals = [delayed(analyze_and_write)(project, graphs[project], references[project], config) for project in PROJECTS]
     if args.pdf:
-        terminals = [dask.delayed(build_report)(terminal) for terminal in terminals]
+        terminals = [delayed(build_report)(terminal) for terminal in terminals]
     # One shared graph shares each random block across all experimental cases.
-    task_count = len(dask.highlevelgraph.HighLevelGraph.merge(*(terminal.dask for terminal in terminals))) + 1
+    task_count = len(HighLevelGraph.merge(*(terminal.dask for terminal in terminals))) + 1
     if args.plan:
         print(json.dumps(execution_plan(config, task_count), indent=2))
         return 0
-    terminal = dask.delayed(finalize_run)(terminals, config, task_count)
+    terminal = delayed(finalize_run)(terminals, config, task_count)
     started = time.monotonic()
     # A scheduler context manager must not suppress a failed computation
     # and allow publication without a completed manifest.
@@ -659,9 +660,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.scheduler == "single-threaded":
             # Diagnostic path: preserve the original Python exception trace
             # without process-pool serialization masking contract failures.
-            record = dask.compute(terminal, scheduler="single-threaded")[0]
+            record = compute(terminal, scheduler="single-threaded")[0]
         else:
-            record = dask.compute(terminal, scheduler="processes", num_workers=args.workers)[0]
+            record = compute(terminal, scheduler="processes", num_workers=args.workers)[0]
     except RemoteException as error:
         # Dynamic remote exception classes need a stable typed failure boundary.
         raise RuntimeError("Dask worker task failed; inspect the chained error and build logs") from error
