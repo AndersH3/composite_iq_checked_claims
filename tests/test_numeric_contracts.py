@@ -581,6 +581,8 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     # malformed external objects without evaluating unsafe postconditions.
     assert hoeflin._valid_rows(rows)
     assert hoeflin._valid_rows(tuple(rows))
+    # Deliberately heterogeneous invalid inputs cross an object boundary.
+    bad_rows: object
     for bad_rows in (
         None, 1, "invalid", {}, [],
         [None, *rows[1:]],
@@ -627,6 +629,8 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     assert towers._valid_fields_rows(records, fields)
     assert towers._valid_fields_rows(tuple(records), fields)
     assert towers._valid_fields_rows([], fields)
+    # Deliberately heterogeneous invalid inputs cross an object boundary.
+    bad_rows: object
     for bad_rows in (None, "invalid", [None], [{}],
                      [{"case": "first", "rho": True, "source notes": ""}],
                      [{"case": "first", "rho": float("inf"), "source notes": ""}]):
