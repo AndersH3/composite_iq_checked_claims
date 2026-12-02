@@ -9,9 +9,32 @@ Researcher/requester: Anders Hellström.
 AI disclosure: AI-assisted source consolidation; regression checks pending.
 """
 import math
+from typing import TypedDict
 
 import deal
 import numpy as np
+from numpy.typing import NDArray
+
+# A centered summary stores scalar Python numbers, never sample arrays.
+# Keep the three nested event counts fixed in length and order.
+TailCounts = tuple[int, int, int]
+FloatArray = NDArray[np.float16 | np.float32 | np.float64 | np.longdouble]
+
+
+class MomentSummary(TypedDict):
+    """Serializable block or replicate summary with centered sum of squares.
+
+    n counts observations, mean is the sample mean, m2 is the unnormalized
+    centered sum of squares, and mse_sum is the sum of squared prediction
+    errors. counts records the three nested threshold events in order.
+    This schema has no runtime constructor or change to the dictionary format.
+    """
+
+    n: int
+    mean: float
+    m2: float
+    mse_sum: float
+    counts: TailCounts
 
 
 @deal.pre(lambda values, mse=None, rare_threshold=None: isinstance(values, np.ndarray))
@@ -31,7 +54,11 @@ import numpy as np
 @deal.ensure(lambda values, mse=None, rare_threshold=None, result=None: mse is not None or result["mse_sum"] == 0)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-def partial_moment(values, mse=None, rare_threshold=None):
+def partial_moment(
+    values: FloatArray,
+    mse: FloatArray | None = None,
+    rare_threshold: float | None = None,
+) -> MomentSummary:
     """Center each block before squaring to avoid unstable raw second moments.
 
     n, mean, and m2=sum((x-mean)^2) admit numerically stable parallel
@@ -43,7 +70,13 @@ def partial_moment(values, mse=None, rare_threshold=None):
     if rare_threshold is None:
         counts = (0, 0, 0)
     else:
-        counts = tuple(int(np.count_nonzero(values > cutoff)) for cutoff in (2.0, 3.0, rare_threshold))
+        # A fixed-size tuple preserves the threshold order and makes the
+        # arity explicit to both type checkers.
+        counts = (
+            int(np.count_nonzero(values > 2.0)),
+            int(np.count_nonzero(values > 3.0)),
+            int(np.count_nonzero(values > rare_threshold)),
+        )
     return {"n": int(values.size), "mean": mean, "m2": m2,
             "mse_sum": float(np.sum(mse)) if mse is not None else 0.0,
             "counts": counts}
@@ -68,7 +101,9 @@ def partial_moment(values, mse=None, rare_threshold=None):
              math.fsum(item["n"] * item["mean"] for item in parts) / result["n"])
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
 @deal.has("network")
-def merge_moments(parts, method="chan"):
+def merge_moments(
+    parts: list[MomentSummary], method: str = "chan"
+) -> MomentSummary:
     """Merge partial centered moments without ignoring between-block shifts.
 
     For block means m_A,m_B, counts n_A,n_B and sums M2_A,M2_B,
@@ -99,7 +134,11 @@ def merge_moments(parts, method="chan"):
             m2 += item["m2"] + delta * delta * (n * size / new_total)
             n = new_total
     # These additive quantities do not depend on the variance strategy.
-    counts = tuple(sum(item["counts"][i] for item in parts) for i in range(3))
+    counts = (
+        sum(item["counts"][0] for item in parts),
+        sum(item["counts"][1] for item in parts),
+        sum(item["counts"][2] for item in parts),
+    )
     return {"n": n, "mean": mean, "m2": m2,
             "mse_sum": math.fsum(item["mse_sum"] for item in parts),
             "counts": counts}
