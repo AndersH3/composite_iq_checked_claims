@@ -577,6 +577,18 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     destination = tmp_path / "thresholds.csv"
     monkeypatch.setattr(hoeflin, "CSV_PATH", destination)
     rows = hoeflin.thresholds()
+    # The predicate accepts both supported outer containers and rejects
+    # malformed external objects without evaluating unsafe postconditions.
+    assert hoeflin._valid_rows(rows)
+    assert hoeflin._valid_rows(tuple(rows))
+    for bad_rows in (
+        None, 1, "invalid", {}, [],
+        [None, *rows[1:]],
+        [(rows[0][0], "not numeric", rows[0][2]), *rows[1:]],
+        [(rows[0][0], rows[0][1], float("nan")), *rows[1:]],
+        [(rows[0][0], rows[0][1], rows[0][2] + 1), *rows[1:]],
+    ):
+        assert hoeflin._valid_rows(bad_rows) is False
     hoeflin.write_csv(rows)
     with destination.open(newline="", encoding="utf-8") as stream:
         stored = list(csv.reader(stream))
