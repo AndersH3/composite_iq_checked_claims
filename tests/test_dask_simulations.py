@@ -108,11 +108,19 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(moment_met
     assert pooled["mse"] == pytest.approx((3 * 0.2 + 2 * 0.7) / 5)
     assert [first, second] == untouched
 
+    # A single two-observation replicate is the smallest legal pool.
+    # Its unbiased variance and MSE must survive division unchanged.
+    minimum = statistics.pool_rows(HOEFLIN, [second])[0]
+    assert minimum["n_samples"] == 2
+    assert minimum["mean"] == second["mean"]
+    assert minimum["variance"] == second["variance"]
+    assert minimum["mse"] == second["mse"]
 
-@pytest.mark.parametrize("damage", ["duplicate", "theory", "project"])
+
+@pytest.mark.parametrize("damage", ["duplicate", "theory", "project", "zero_size", "one_size"])
 @deal.pre(lambda moment_meta, damage: protected_history_intact())
 @deal.pre(lambda moment_meta, damage: reference_inputs_intact())
-@deal.pre(lambda moment_meta, damage: damage in {"duplicate", "theory", "project"})
+@deal.pre(lambda moment_meta, damage: damage in {"duplicate", "theory", "project", "zero_size", "one_size"})
 @deal.ensure(lambda moment_meta, damage, result: protected_history_intact())
 @deal.ensure(lambda moment_meta, damage, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
@@ -134,6 +142,9 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(moment_meta, damage):
         second.update(replicate=1, seed=17, theory_variance=2.0)
     elif damage == "project":
         second.update(replicate=1, seed=17, project=SEQUENTIAL)
+    elif damage in ("zero_size", "one_size"):
+        second.update(replicate=1, seed=17,
+                      n_samples=0 if damage == "zero_size" else 1)
     with pytest.raises((ValueError, deal.PreContractError)):
         statistics.pool_rows(HOEFLIN, [first, second])
 
