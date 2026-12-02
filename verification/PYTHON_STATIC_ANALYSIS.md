@@ -192,6 +192,51 @@ compatibility work must preserve that behavior. R29 remains to be
 validated on computer10, including the effect of the shared predicate
 on both static checkers and runtime contract execution.
 
+## R29 measured results and R30 defaulted-signature investigation
+
+Computer10 validated 3d1d3d05a5cba23ad2488b2cb4a3666e91b948c9:
+131 passing tests, 150 named functions, 2398 Deal decorators, all
+12 mandatory gates passing, and all eight report template checks clean.
+Full verification took 208.09 seconds, with peak RSS 743788 KiB and no
+swaps. BasedPyright found 10460 errors. Ordinary Mypy found 235 distinct
+error lines (232 core). Deal-enabled Mypy found 347 aggregate and 299
+distinct error lines (294 core). The Towers plugin invocation decreased
+from 48 to 11 findings, eliminating all 37 schema-related diagnostics.
+Its remaining two local diagnostics concern the defaulted joint_tail
+ensure validator; the other nine originate in library/python/numeric.py.
+One additional ordinary-Mypy diagnostic arose in the malformed-input
+regression code. Both clean ordinary-Mypy entry-point gates passed.
+
+R30 expresses seven result-only moment invariants using deal.post instead
+of deal.ensure. The predicate expressions, public default arguments,
+sampling formulas and aggregation order remain unchanged. The existing
+contract counts are preserved. The heterogeneous malformed row tests
+now explicitly annotate their loop variables as object.
+
+Inspection of upstream Deal 4.24.6 (deal/mypy.py, _handle_ensure)
+shows that the signature hook appends a required positional result to
+the wrapped function's argument kinds, even if the input signature ends
+with optional positional parameters. Deal actually passes the result
+as a keyword. The invalid inferred signature explains the observed
+lambda diagnostics but does not establish that every remaining diagnostic
+is a false positive.
+
+scripts/probe_deal_ensure_signature.sh compares the installed plugin
+against an isolated copy with one targeted signature-hook change:
+append a required keyword-only result for functions with optional
+inputs. Nondefaulted signatures and all other hooks remain unchanged.
+The probe reuses the fully contracted division control, adds an input
+default in temporary copies, and mutates one ensure validator to call
+the nonexistent float.upper method. Only positive controls execute.
+It also tests the copied seed validator with a keyword-only result
+and verifies both runtime call styles and boundary behavior. The
+installed package, tracked Python inventory, mandatory analysis
+configuration and checker rules remain untouched. A successful
+experiment requires positive cases to pass and both negative cases
+to fail specifically on float.upper, not simply lower diagnostic counts.
+The experimental patch is not adopted by the production runner.
+R30 and the probe remain unvalidated on computer10.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
