@@ -8,6 +8,8 @@ import csv
 import io
 import math
 from pathlib import Path
+from collections.abc import Mapping, Sequence
+from typing import TypedDict
 
 import sys
 
@@ -42,6 +44,46 @@ GRID_FIELDS = (
     "grid_conditional", "published_rounded_denominator", "grid_div_rounded",
     "published_joint", "grid_minus_published",
 )
+
+
+class AdmissionRow(TypedDict):
+    """Analytic Gaussian admission probabilities and cutoffs for one case.
+
+    The case label is textual; all other fields are real-valued model
+    quantities. Declaration order matches ADMISSION_FIELDS for CSV output.
+    """
+
+    case: str
+    rho: float
+    cutoff_a_z: float
+    cutoff_b_z: float
+    p_a: float
+    p_b: float
+    joint: float
+    union: float
+    conditional_b_given_a: float
+    conditional_a_given_b: float
+    phi: float
+
+
+class GridRow(TypedDict):
+    """Historical BASIC grid comparison at one integer IQ cutoff.
+
+    Continuous and discretized probabilities retain distinct field names.
+    The schema mirrors GRID_FIELDS without changing the stored values.
+    """
+
+    cutoff_iq: int
+    marginal_continuous: float
+    joint_continuous: float
+    conditional_continuous: float
+    grid_joint: float
+    grid_marginal: float
+    grid_conditional: float
+    published_rounded_denominator: float
+    grid_div_rounded: float
+    published_joint: float
+    grid_minus_published: float
 
 
 @deal.pre(lambda p_a, p_b, joint: all(_finite(p) and 0 <= p <= 1 for p in (p_a, p_b, joint))
@@ -206,7 +248,7 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
 @deal.ensure(lambda fields, rows, result: not result or all(all(field in fields for field in row) for row in rows))
 @deal.ensure(lambda fields, rows, result: not result or all(type(key) is str for row in rows for key in row))
 @deal.ensure(lambda fields, rows, result: not result or all(not isinstance(value, bool) for row in rows for value in row.values()))
-def _valid_fields_rows(fields, rows) -> bool:
+def _valid_fields_rows(fields: object, rows: object) -> bool:
     """Validate column names and row dictionaries before Towers CSV serialization.
     
     Reject empty or duplicate schemas and records missing their required numeric fields.
@@ -260,34 +302,46 @@ def _valid_fields_rows(fields, rows) -> bool:
 @deal.ensure(lambda rows, result: not result or all(math.isclose(row["union"], row["p_a"] + row["p_b"] - row["joint"], rel_tol=0, abs_tol=5e-14) for row in rows))
 @deal.ensure(lambda rows, result: not result or all(math.isclose(row["conditional_b_given_a"] * row["p_a"], row["joint"], rel_tol=1e-12, abs_tol=1e-14) for row in rows))
 @deal.ensure(lambda rows, result: not result or all(math.isclose(row["conditional_a_given_b"] * row["p_b"], row["joint"], rel_tol=1e-12, abs_tol=1e-14) for row in rows))
-def _valid_admissions(rows) -> bool:
+def _valid_admissions(rows: object) -> bool:
     """Validate every expected admission-case record and its probability domain.
     
     Enforce the maintained case order, marginal probabilities, and joint/union relations.
     Reject inconsistent conditional admissions or nonfinite numerical evidence.
     """
-    if not _valid_fields_rows(ADMISSION_FIELDS, rows) or len(rows) != len(CASES):
+    if not isinstance(rows, (list, tuple)) or not _valid_fields_rows(
+        ADMISSION_FIELDS, rows
+    ) or len(rows) != len(CASES):
         return False
-    for row, (label, p_a, p_b) in zip(rows, CASES, strict=True):
+    for candidate, (label, p_a, p_b) in zip(rows, CASES, strict=True):
+        if not isinstance(candidate, dict):
+            return False
+        row: Mapping[str, object] = candidate
         if row["case"] != label or row["p_a"] != p_a or row["p_b"] != p_b:
             return False
-        for field in ("joint", "union", "conditional_b_given_a", "conditional_a_given_b"):
-            if not _finite(row[field]) or not 0 <= row[field] <= 1 + 5e-14:
-                return False
-        if not _finite(row["phi"]) or not -1 - 5e-14 <= row["phi"] <= 1 + 5e-14:
+        # Keep external cells typed as objects until finite_real narrows
+        # each local value. This avoids unchecked casts of CSV-like data.
+        joint, union = row["joint"], row["union"]
+        given_a, given_b = row["conditional_b_given_a"], row["conditional_a_given_b"]
+        phi = row["phi"]
+        if not (_finite(joint) and _finite(union) and _finite(given_a)
+                and _finite(given_b)):
+            return False
+        if not all(0 <= value <= 1 + 5e-14
+                   for value in (joint, union, given_a, given_b)):
+            return False
+        if not _finite(phi) or not -1 - 5e-14 <= phi <= 1 + 5e-14:
             return False
         if row["rho"] != RHO:
             return False
         # All arithmetic follows the finite-value checks; untrusted string or
         # malformed CSV fields must yield False rather than raising TypeError.
-        joint = row["joint"]
         if not max(0, p_a + p_b - 1) - 5e-14 <= joint <= min(p_a, p_b) + 5e-14:
             return False
-        if not math.isclose(row["union"], p_a + p_b - joint, rel_tol=0, abs_tol=5e-14):
+        if not math.isclose(union, p_a + p_b - joint, rel_tol=0, abs_tol=5e-14):
             return False
-        if not math.isclose(row["conditional_b_given_a"] * p_a, joint, rel_tol=1e-12, abs_tol=1e-14):
+        if not math.isclose(given_a * p_a, joint, rel_tol=1e-12, abs_tol=1e-14):
             return False
-        if not math.isclose(row["conditional_a_given_b"] * p_b, joint, rel_tol=1e-12, abs_tol=1e-14):
+        if not math.isclose(given_b * p_b, joint, rel_tol=1e-12, abs_tol=1e-14):
             return False
     return True
 
@@ -316,17 +370,31 @@ def _valid_admissions(rows) -> bool:
 @deal.ensure(lambda rows, result: not result or all(row["grid_joint"] <= 1 for row in rows))
 @deal.ensure(lambda rows, result: not result or all(_finite(row["published_joint"]) for row in rows))
 @deal.ensure(lambda rows, result: not result or all(_finite(row["published_rounded_denominator"]) for row in rows))
-def _valid_grid(rows) -> bool:
+def _valid_grid(rows: object) -> bool:
     """Check the independently reproduced historical BASIC integration grid.
     
     Require the three IQ cutoffs and all reported proportions to lie in valid ranges.
     Keep this approximate quadrature distinct from the analytic Gaussian result.
     """
-    return (_valid_fields_rows(GRID_FIELDS, rows) and len(rows) == 3
-            and tuple(row["cutoff_iq"] for row in rows) == (133, 150, 164)
-            and all(_finite(row[field]) and 0 <= row[field] <= 1 for row in rows for field in (
-                "marginal_continuous", "joint_continuous", "conditional_continuous",
-                "grid_joint", "grid_marginal", "grid_conditional")))
+    if not isinstance(rows, (list, tuple)) or not _valid_fields_rows(
+        GRID_FIELDS, rows
+    ) or len(rows) != 3:
+        return False
+    # Narrow each external cell before comparing its probability range.
+    for candidate, cutoff in zip(rows, (133, 150, 164), strict=True):
+        if not isinstance(candidate, dict):
+            return False
+        row: Mapping[str, object] = candidate
+        if row["cutoff_iq"] != cutoff:
+            return False
+        for field in (
+            "marginal_continuous", "joint_continuous", "conditional_continuous",
+            "grid_joint", "grid_marginal", "grid_conditional",
+        ):
+            value = row[field]
+            if not _finite(value) or not 0 <= value <= 1:
+                return False
+    return True
 
 
 @deal.post(_valid_admissions)
@@ -362,13 +430,13 @@ def _valid_grid(rows) -> bool:
 @deal.post(lambda result: all(row["union"] + 5e-14 >= max(row["p_a"], row["p_b"]) for row in result))
 @deal.post(lambda result: all(row["conditional_b_given_a"] <= 1 + 5e-14 for row in result))
 @deal.post(lambda result: all(row["conditional_a_given_b"] <= 1 + 5e-14 for row in result))
-def admission_rows() -> list[dict]:
+def admission_rows() -> list[AdmissionRow]:
     """Recompute the Towers admission table from the Gaussian joint upper tail.
     
     Translate marginal selection fractions into SciPy inverse-survival cutoffs.
     Retain joint, union, and conditional masses for independent source verification.
     """
-    rows = []
+    rows: list[AdmissionRow] = []
     for label, p_a, p_b in CASES:
         a, b = float(norm.isf(p_a)), float(norm.isf(p_b))
         j = joint_tail(a, b)
@@ -379,10 +447,14 @@ def admission_rows() -> list[dict]:
         if not max(p_a, p_b) <= union <= min(1, p_a + p_b):
             raise ValueError("Union probability violates an event bound")
         phi = (j - p_a*p_b) / math.sqrt(p_a*(1-p_a)*p_b*(1-p_b))
-        rows.append(dict(zip(ADMISSION_FIELDS, (
-            label, RHO, a, b, p_a, p_b, j, union,
-            conditional_probability(j, p_a), conditional_probability(j, p_b), phi,
-        ), strict=True)))
+        # Explicit named fields preserve the original CSV column order.
+        rows.append({
+            "case": label, "rho": RHO, "cutoff_a_z": a, "cutoff_b_z": b,
+            "p_a": p_a, "p_b": p_b, "joint": j, "union": union,
+            "conditional_b_given_a": conditional_probability(j, p_a),
+            "conditional_a_given_b": conditional_probability(j, p_b),
+            "phi": phi,
+        })
     return rows
 
 
@@ -415,7 +487,7 @@ def admission_rows() -> list[dict]:
 @deal.post(lambda result: all(row["grid_marginal"] > 0 for row in result))
 @deal.post(lambda result: all(row["published_rounded_denominator"] > 0 for row in result))
 @deal.post(lambda result: all(abs(row["grid_joint"] - row["grid_conditional"] * row["grid_marginal"]) <= 1e-12 for row in result))
-def basic_grid() -> list[dict]:
+def basic_grid() -> list[GridRow]:
     """Reproduce Q..199 STEP .5 point sums in the published BASIC program.
 
     The omitted IQ-scale Jacobian and cell area are common to numerator and
@@ -430,7 +502,7 @@ def basic_grid() -> list[dict]:
     total = float(density.sum())
     if len(iq) != 397 or density.size != 157609:
         raise ValueError("BASIC grid dimensions do not match the specified loops")
-    rows = []
+    rows: list[GridRow] = []
     for cutoff, rounded_p, published in (
         (133, 0.02, 0.0064061692),
         (150, 0.001, 0.00014748463),
@@ -442,12 +514,16 @@ def basic_grid() -> list[dict]:
         a = (cutoff - 100) * 0.0625
         p = float(norm.sf(a))
         j = joint_tail(a, a)
-        rows.append(dict(zip(GRID_FIELDS, (
-            cutoff, p, j, conditional_probability(j, p), grid_joint, grid_marginal,
-            conditional_probability(grid_joint, grid_marginal), rounded_p,
-            conditional_probability(grid_joint, rounded_p),
-            published, grid_joint-published,
-        ), strict=True)))
+        rows.append({
+            "cutoff_iq": cutoff, "marginal_continuous": p,
+            "joint_continuous": j,
+            "conditional_continuous": conditional_probability(j, p),
+            "grid_joint": grid_joint, "grid_marginal": grid_marginal,
+            "grid_conditional": conditional_probability(grid_joint, grid_marginal),
+            "published_rounded_denominator": rounded_p,
+            "grid_div_rounded": conditional_probability(grid_joint, rounded_p),
+            "published_joint": published, "grid_minus_published": grid_joint-published,
+        })
     return rows
 
 
@@ -479,7 +555,9 @@ def basic_grid() -> list[dict]:
 @deal.pre(lambda *args, **kwargs: len(CASES) == 4)
 @deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
 @deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-def write_csv(path: Path, fields: tuple[str, ...], rows: list[dict]) -> None:
+def write_csv(
+    path: Path, fields: tuple[str, ...], rows: Sequence[Mapping[str, object]]
+) -> None:
     """Serialize Towers reference rows using an explicit field-order contract.
     
     Create the data directory and write UTF-8 CSV with a reproducible canonical header.
@@ -508,7 +586,9 @@ def write_csv(path: Path, fields: tuple[str, ...], rows: list[dict]) -> None:
 @deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
 @deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
 @deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
-def verify_csv(path: Path, fields: tuple[str, ...], expected: list[dict]) -> None:
+def verify_csv(
+    path: Path, fields: tuple[str, ...], expected: Sequence[Mapping[str, object]]
+) -> None:
     """Compare a published Towers CSV with independently computed reference rows.
     
     Check field order and numerical values for every admissions or grid record.
@@ -534,6 +614,8 @@ def verify_csv(path: Path, fields: tuple[str, ...], expected: list[dict]) -> Non
                     raise ValueError(f"Missing numeric CSV value: {field}") from error
                 if not _finite(number):
                     raise ValueError(f"Non-finite CSV value: {field}")
+                if not _finite(value):
+                    raise ValueError(f"Invalid calculated numeric value: {field}")
                 close(number, float(value), f"{path.name}: {field}")
 
 
@@ -553,7 +635,9 @@ def verify_csv(path: Path, fields: tuple[str, ...], expected: list[dict]) -> Non
 @deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
 @deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
 @deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
-def verify_known_results(admissions: list[dict], grid: list[dict]) -> None:
+def verify_known_results(
+    admissions: Sequence[AdmissionRow], grid: Sequence[GridRow]
+) -> None:
     """Check published joint-tail benchmarks and historical BASIC-grid outputs.
     
     Verify the reference admission numbers rather than trusting a self-consistent CSV.
