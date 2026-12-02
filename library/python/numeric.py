@@ -19,7 +19,10 @@ import deal
 @deal.has()
 @deal.raises()
 @deal.ensure(lambda value, result: not result or isinstance(value, (int, float)) and not isinstance(value, bool))
-@deal.ensure(lambda value, result: not result or -math.inf < value < math.inf)
+# A successful result implies a numeric input; check this locally rather
+# than depending on another decorator to narrow an arbitrary object.
+@deal.ensure(lambda value, result: not result or
+             (isinstance(value, (int, float)) and -math.inf < value < math.inf))
 # Explicitly guard each non-finite input category, including the Boolean
 # subclass of int, without strengthening finite numeric input preconditions.
 @deal.ensure(lambda value, result: not isinstance(value, bool) or result is False)
