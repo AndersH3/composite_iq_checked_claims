@@ -10,7 +10,8 @@ from pathlib import Path
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
 
-import dask
+from dask.base import compute
+from dask.delayed import delayed
 import deal
 import numpy as np
 from scipy.integrate import quad
@@ -202,12 +203,12 @@ if __name__ == "__main__":
     started = time.perf_counter()
     for index, (label, k, rho, mode) in enumerate(scenarios):
         tasks = [
-            dask.delayed(simulate_block, pure=False)(
+            delayed(simulate_block, pure=False)(
                 int(streams[(index * args.replicates + rep) * blocks + j].generate_state(1, dtype=np.uint64)[0]),
                 args.block, k, rho, 100.0, 15.0, mode)
             for rep in range(args.replicates) for j in range(blocks)
         ]
-        results = dask.compute(*tasks, scheduler="threads", num_workers=args.workers)
+        results = compute(*tasks, scheduler="threads", num_workers=args.workers)
         # Pool in submission order, first within each replicate and then across
         # replicates. Shared merge_moments retains between-block variation.
         per_rep = [
