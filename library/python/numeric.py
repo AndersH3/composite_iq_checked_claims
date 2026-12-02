@@ -45,11 +45,13 @@ import deal
              not isinstance(value, complex) or result is False)
 @deal.ensure(lambda value, result:
              not isinstance(value, (str, bytes, bytearray)) or result is False)
-def finite_real(value) -> bool:
+def finite_real(value: object) -> bool:
     """Recognize only finite Python real numbers within the numerical working range.
     
     Reject booleans despite their integer subclass, strings, NaN, and both infinities.
     Handle integer-to-float overflow without coercing untrusted values into valid evidence.
+    The object annotation is deliberate: validation accepts arbitrary inputs
+    and narrows their type only after inspecting the runtime value.
     """
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return False
@@ -93,13 +95,15 @@ def finite_real(value) -> bool:
 @deal.ensure(lambda seeds, offset=0, result=None:
              not any(type(seed) is int and seed >= 2**32 - offset
                      for seed in seeds) or result is False)
-def valid_seed_values(seeds, offset=0) -> bool:
+def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     """Check whether all base and shifted seeds fit the worker's uint32 domain.
 
     Require a sized, reiterable collection and a nonnegative integer offset.
     Only exact Python integers are accepted as seeds; bool and noninteger
     values are rejected without coercion. The largest admissible base seed
     is 2**32 - 1 - offset. No random draws or I/O are performed.
+    Collection[object] documents that invalid elements are inspected rather
+    than excluded by a misleading integer-only input annotation.
     Empty collections are accepted here; uniqueness and replicate count
     remain separate graph-level preconditions.
     """
