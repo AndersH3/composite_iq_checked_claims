@@ -11,11 +11,16 @@ precision; TeX tables round only their displayed representations.
 # Source-level numeric invariants and exception contracts remain in force.
 import csv
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import deal
 
 ROOT = Path(__file__).resolve().parents[1]
+# Public scalar cells exclude nested provenance; CSV can also serialize
+# arbitrary object values at the writer boundary via the standard library.
+ScalarCell = str | int | float | bool | None
+
 PROJECTS = frozenset({"hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means"})
 
 
@@ -24,17 +29,17 @@ PROJECTS = frozenset({"hoeflin-ferguson", "towers-multiple-test-admissions", "se
 @deal.pre(lambda value, digits=6: type(digits) is int and 0 <= digits <= 12)
 @deal.post(lambda result: isinstance(result, str) and bool(result))
 @deal.post(lambda result: "\n" not in result and "&" not in result and "%" not in result)
-@deal.ensure(lambda value, digits=6, result=None: value is not None or result == "---")
-@deal.ensure(lambda value, digits=6, result=None: value is None or result.startswith("$") and result.endswith("$"))
+@deal.ensure(lambda value, digits=6, *, result: value is not None or result == "---")
+@deal.ensure(lambda value, digits=6, *, result: value is None or result.startswith("$") and result.endswith("$"))
 @deal.raises()
 @deal.has("network")
 @deal.post(lambda result: "\r" not in result)
 @deal.post(lambda result: "\x00" not in result)
 @deal.post(lambda result: result == "---" or (result.startswith("$") and result.endswith("$")))
-@deal.ensure(lambda value, digits=6, result=None: value is None or not isinstance(value, int) or result == f"${value}$")
-@deal.ensure(lambda value, digits=6, result=None: value is None or value == 0 or result != "$0$")
-@deal.ensure(lambda value, digits=6, result=None: value is None or isinstance(value, int) or value == 0 or abs(value) < 0.001 or abs(value) >= 1e7 or "\\times10^{" not in result)
-def format_number(value, digits=6):
+@deal.ensure(lambda value, digits=6, *, result: value is None or not isinstance(value, int) or result == f"${value}$")
+@deal.ensure(lambda value, digits=6, *, result: value is None or value == 0 or result != "$0$")
+@deal.ensure(lambda value, digits=6, *, result: value is None or isinstance(value, int) or value == 0 or abs(value) < 0.001 or abs(value) >= 1e7 or "\\times10^{" not in result)
+def format_number(value: int | float | None, digits: int = 6) -> str:
     """Render a finite scalar, with explicit missing values and TeX-safe powers.
 
     The scalar range excludes nonfinite or astronomically large inputs. A
@@ -68,7 +73,7 @@ def format_number(value, digits=6):
 @deal.ensure(lambda path, rows, result: path.read_text(encoding="utf-8").count("\n") >= len(rows) + 1)
 @deal.ensure(lambda path, rows, result: len(list(csv.DictReader(path.read_text(encoding="utf-8").splitlines(keepends=True)))) == len(rows))
 @deal.ensure(lambda path, rows, result: next(csv.reader(path.read_text(encoding="utf-8").splitlines(keepends=True))) == list(rows[0]))
-def write_csv(path, rows):
+def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
     """Delegate quoting, column order and missing-cell serialization to csv."""
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
@@ -91,7 +96,9 @@ def write_csv(path, rows):
 @deal.ensure(lambda path, headers, rows, title, result: path.read_text(encoding="utf-8").count(r"\endfirsthead") == 1)
 @deal.ensure(lambda path, headers, rows, title, result: path.read_text(encoding="utf-8").count(r"\endhead") == 1)
 @deal.ensure(lambda path, headers, rows, title, result: all(header in path.read_text(encoding="utf-8") for header in headers))
-def write_table(path, headers, rows, title):
+def write_table(
+    path: Path, headers: list[str], rows: list[list[str]], title: str
+) -> None:
     """Write a complete, page-breakable booktabs table with repeated headings.
 
     Headers and titles are maintained TeX source. Data cells are preformatted
@@ -136,7 +143,9 @@ def write_table(path, headers, rows, title):
     row is not rows[index] for index, row in enumerate(result)))
 @deal.raises()
 @deal.has("network")
-def public_scalar_rows(rows):
+def public_scalar_rows(
+    rows: Sequence[Mapping[str, object]],
+) -> list[dict[str, ScalarCell]]:
     """Project report records onto their public scalar CSV columns.
 
     Preserve the number and order of rows, the original insertion order
@@ -144,6 +153,9 @@ def public_scalar_rows(rows):
     coercion. Exclude private keys and nested values. Return new list
     and dictionary containers; the full input remains available for
     the JSON provenance record. No files or samples are produced.
+    The read-only input protocol admits callers with heterogeneous record
+    value types; the existing Deal checks still require concrete lists
+    of dictionaries at runtime.
     """
     return [
         {
