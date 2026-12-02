@@ -4,6 +4,7 @@ import argparse
 import ast
 import json
 from pathlib import Path
+from typing import TypedDict
 import subprocess
 from subprocess import CalledProcessError
 
@@ -21,6 +22,22 @@ MINIMUM_FILE_CONTRACTS = 15
 # The reporting target equals the mandatory per-function floor; a greater
 # number of meaningful contracts is always allowed, never rejected.
 TARGET_CONTRACTS = MINIMUM_CONTRACTS
+
+
+class FunctionAudit(TypedDict):
+    """Structural coverage evidence for one named callable in a parsed AST.
+
+    Counts distinguish all recognized decorators from unique identities.
+    Line and name identify the callable; documented records the six-word
+    minimum description check. This is a schema, not a semantic proof.
+    """
+
+    name: str
+    line: int
+    documented: bool
+    contract_count: int
+    distinct_contract_count: int
+    duplicate_contract_count: int
 
 
 @deal.pre(lambda node, aliases: isinstance(node, ast.expr))
@@ -52,7 +69,7 @@ TARGET_CONTRACTS = MINIMUM_CONTRACTS
 @deal.ensure(lambda node, aliases, result: not isinstance(node, ast.Compare) or not result)
 @deal.ensure(lambda node, aliases, result: not isinstance(node, ast.Lambda) or not result)
 @deal.ensure(lambda node, aliases, result: not isinstance(node, ast.Dict) or not result)
-def is_contract(node: ast.expr, aliases: set) -> bool:
+def is_contract(node: ast.expr, aliases: set[str]) -> bool:
     """Identify only AST decorators actually imported from the Deal module.
     
     Normalize valid import aliases while rejecting unrelated names and syntax nodes.
@@ -96,7 +113,9 @@ def is_contract(node: ast.expr, aliases: set) -> bool:
 )))
 @deal.raises(ValueError, TypeError)
 @deal.has("import")
-def audit_function(node, aliases):
+def audit_function(
+    node: ast.FunctionDef | ast.AsyncFunctionDef, aliases: set[str]
+) -> FunctionAudit:
     """Audit one parsed callable without reading or executing its source.
 
     Preserve decorator order, normalize imported Deal aliases and whitespace,
@@ -109,6 +128,10 @@ def audit_function(node, aliases):
     identities = []
     for decorator in decorators:
         expression = decorator.func if isinstance(decorator, ast.Call) else decorator
+        # The recognizer guarantees a direct Deal attribute. Make this
+        # invariant explicit for static typing and fail closed if it changes.
+        if not isinstance(expression, ast.Attribute):
+            raise ValueError("Recognized contract must be a Deal attribute")
         # Normalize the imported Deal alias while retaining validator,
         # exception, marker and keyword syntax. Locations/whitespace are
         # not part of identity. This is a structural, not semantic, test.
@@ -253,7 +276,7 @@ def audit_file(path: Path) -> dict:
 @deal.ensure(lambda root, result: all(path.resolve().is_relative_to(root.resolve()) for path in result))
 @deal.post(lambda result: all(path.parent.is_dir() for path in result))
 @deal.post(lambda result: all(path.resolve().is_file() for path in result))
-def python_files(root: Path) -> list:
+def python_files(root: Path) -> list[Path]:
     """Enumerate every relevant tracked Python file within the repository root.
     
     Use the Git index when present and a constrained local fallback otherwise.
