@@ -30,7 +30,7 @@ printf '%s\n' "${files[@]}" > "$out/python-files.txt"
 "$python" -m pip freeze > "$out/environment.txt"
 "$prospector_python" -m pip freeze > "$out/prospector-environment.txt"
 # Missing distributions must not masquerade as a tool finding (exit 1).
-for tool in pylint flake8 pyflakes bandit vulture radon ruff mypy basedpyright scipy-stubs; do
+for tool in pylint flake8 pyflakes bandit vulture radon ruff mypy basedpyright scipy-stubs optype numpy-typing-compat; do
   "$python" -m pip show "$tool" > "$out/$tool.package.txt" || exit 2
 done
 "$prospector_python" -m pip show prospector > "$out/prospector.package.txt" || exit 2
@@ -107,7 +107,13 @@ core=()
 for file in "${files[@]}"; do
   if [[ "$file" == analyses/* ]]; then
     name="mypy-${file//\//_}"
-    run_check "$name" baseline 1 "${mypy_command[@]}" "$file"
+    # R22 verified this entry point clean under the same strict settings.
+    # Retain full scans of other files; their existing findings remain baseline.
+    policy=baseline
+    if [[ "$file" == analyses/hoeflin-ferguson/scripts/verify_calculations.py ]]; then
+      policy=gate
+    fi
+    run_check "$name" "$policy" 1 "${mypy_command[@]}" "$file"
     if ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file$' "$out/$name.log"; then
       echo "$name: incomplete Mypy scan" >&2
       failed=1
