@@ -151,7 +151,8 @@ def audit_function(
 
     Preserve decorator order, normalize imported Deal aliases and whitespace,
     and identify equivalent closed lambdas with unused parameters. Retain
-    explicit defaults and keyword arguments in the structural identity.
+    explicit defaults and behavior-related keyword arguments in the structural
+    identity, excluding diagnostic message text.
     Report both total and distinct contracts so repetition cannot inflate
     the minimum-coverage metric. This is not a semantic equivalence proof.
     """
@@ -201,10 +202,15 @@ def audit_function(
                     normalized_arguments.append((
                         "expression", ast.dump(argument, include_attributes=False)
                     ))
+        # A diagnostic message does not create a new checked proposition.
+        # Preserve exception behavior and all other keyword arguments, but
+        # do not let different message text inflate a predicate's identity.
         identity = (expression.attr,
                     tuple(normalized_arguments) if isinstance(decorator, ast.Call) else None,
                     tuple((keyword.arg, ast.dump(keyword.value, include_attributes=False))
-                          for keyword in decorator.keywords)
+                          for keyword in decorator.keywords
+                          if not (expression.attr in {"pre", "post", "ensure", "inv", "reason"}
+                                  and keyword.arg == "message"))
                     if isinstance(decorator, ast.Call) else None)
         identities.append(identity)
     # Every nested or top-level function needs its own description.

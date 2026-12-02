@@ -396,7 +396,7 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
     assert closed_row["distinct_contract_count"] == 2
     assert closed_report["duplicated"] == [closed_row]
 
-    # Defaults and decorator keyword values are not erased by normalization.
+    # Preserve lambda defaults but ignore diagnostic-only message differences.
     # Async callables must receive exactly the same structural audit.
     boundaries = tmp_path / "identity_boundaries.py"
     boundaries.write_text(
@@ -416,8 +416,8 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
     assert boundary_row["name"] == "checked"
     assert boundary_row["documented"] is True
     assert boundary_row["contract_count"] == 5
-    assert boundary_row["distinct_contract_count"] == 4
-    assert boundary_row["duplicate_contract_count"] == 1
+    assert boundary_row["distinct_contract_count"] == 3
+    assert boundary_row["duplicate_contract_count"] == 2
     assert boundary_report["duplicated"] == [boundary_row]
     assert boundary_report["insufficient"] == [boundary_row]
 
