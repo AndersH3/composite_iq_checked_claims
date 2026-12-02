@@ -237,6 +237,41 @@ to fail specifically on float.upper, not simply lower diagnostic counts.
 The experimental patch is not adopted by the production runner.
 R30 and the probe remain unvalidated on computer10.
 
+## R30 measured results and R31 typed execution evidence
+
+Computer10 validated f8797616be4249907ae5a2116792a9c99f3eac1e:
+131 passing tests, 150 named functions, 2398 Deal decorators, all
+12 mandatory gates passing, and all eight report-template checks clean.
+The full check took 207.03 seconds, with 738576 KiB peak RSS and zero
+swaps. BasedPyright reported 10445 errors. Ordinary Mypy reported 233
+distinct diagnostic lines (230 core); Deal-enabled Mypy reported 317
+aggregate and 283 distinct lines (278 core). The shared moment library
+had 16 contract-aware errors, down from 30 in R29. Both ordinary-Mypy
+standalone calculation gates remained clean. These findings remain
+baseline diagnostics, not a certificate of repository-wide type safety.
+
+The separate ensure-signature probe archive was not supplied with the
+R30 verification archive. The experimental plugin correction therefore
+remains unvalidated and is not adopted by the mandatory runner.
+
+R31 adds typed records for the document-build evidence and final
+revision manifest, preserving the existing JSON field names and
+values. The successful CLI exit's output-file assertion is now a
+result-only postcondition rather than an ensure validator with an
+unused optional argv argument. The manifest's nonempty report check
+returns an explicit Boolean. The actual document builds and visual
+inspection remain outstanding.
+
+The dry-run simulation estimator now accepts a typed PlanConfig and
+returns an ExecutionPlan. The full SimulationConfig extends the plan
+inputs with the existing replicate, memory and dependency-version
+fields. Regression assertions confirm that the estimator preserves the
+configuration object, actual task cardinality and per-case sample
+count. The typed records are annotations, not new serializers or
+changes to the sampling engine. No numerical formulas, persisted
+evidence, proof code or checker rules are changed. Runtime and
+static-analysis validation of R31 on computer10 remains outstanding.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
