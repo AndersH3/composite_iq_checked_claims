@@ -105,26 +105,56 @@ def _positive_ratio(numerator: float, denominator: float) -> float:
 @deal.post(lambda result: isinstance(result, bool))
 @deal.has()
 @deal.raises()
-@deal.ensure(lambda rows, result: not result or len(rows) == len(COUNTS) + 1)
-@deal.ensure(lambda rows, result: not result or [row[0] for row in rows] == [str(n) for n in COUNTS] + ["infinity"])
-# Accepted rows must preserve tuple width, finite numerical content,
-# nonnegative mean values, the IQ transform, and list-like shape.
+# Every implication narrows its own arbitrary object before inspecting it.
+# A false result still accepts malformed inputs; a true result must satisfy
+# the same individual schema and arithmetic obligations as before.
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and len(rows) == len(COUNTS) + 1))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (list, tuple)) and len(row) == 3 for row in rows)
+              and [row[0] for row in rows] == [str(n) for n in COUNTS] + ["infinity"]))
 @deal.ensure(lambda rows, result: not result or isinstance(rows, (list, tuple)))
 @deal.ensure(lambda rows, result: not result or
-             all(isinstance(row, (tuple, list)) and len(row) == 3 for row in rows))
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3 for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row[1]) and _finite(row[2]) for row in rows))
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and _finite(row[2]) for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             all(row[1] >= 0 for row in rows))
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and row[1] >= 0 for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             all(math.isclose(row[2], 100 + 16 * row[1], rel_tol=0, abs_tol=1e-12)
-                 for row in rows))
-# Independent algebraic, extremal-domain and table-integrity laws.
-@deal.ensure(lambda rows, result: not result or rows[0][0] == str(COUNTS[0]))
-@deal.ensure(lambda rows, result: not result or rows[-1][0] == "infinity")
-@deal.ensure(lambda rows, result: not result or len({row[0] for row in rows}) == len(rows))
-@deal.ensure(lambda rows, result: not result or all(row[2] >= 100 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row[2] >= 16 * row[1] for row in rows))
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and _finite(row[2])
+                  and math.isclose(row[2], 100 + 16 * row[1], rel_tol=0, abs_tol=1e-12)
+                  for row in rows)))
+# Retain independent endpoint, uniqueness, and affine-scale assertions.
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and bool(rows)
+              and isinstance(rows[0], (tuple, list)) and len(rows[0]) == 3
+              and rows[0][0] == str(COUNTS[0])))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and bool(rows)
+              and isinstance(rows[-1], (tuple, list)) and len(rows[-1]) == 3
+              and rows[-1][0] == "infinity"))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and isinstance(row[0], str) for row in rows)
+              and len({row[0] for row in rows}) == len(rows)))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[2]) and row[2] >= 100 for row in rows)))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and _finite(row[2])
+                  and row[2] >= 16 * row[1] for row in rows)))
 def _valid_rows(rows: object) -> bool:
     """Validate the complete Hoeflin reference-table schema and numerical domain.
     
