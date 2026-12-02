@@ -126,6 +126,37 @@ changing them. The finite_real postcondition now independently checks
 numeric membership before its bounds comparison; no accepted input
 domain changes. R27 repository-wide execution remains to be validated.
 
+## R27 validated baseline and R28 contract-boundary refinement
+
+Computer10 validated commit 835d5872deaa7f7a065be89cc531670df6b98d39
+with 127 passing tests, 150 named functions, 2398 Deal decorators,
+and all 12 mandatory static-analysis gates passing. BasedPyright found
+10472 errors across 27 source files. Ordinary Mypy found 235 distinct
+diagnostic lines (232 in the core invocation); Deal-enabled Mypy found
+433 aggregate error lines, 385 distinct, across the same four scans.
+The latter is a separate baseline, not a regression in ordinary Mypy.
+Both clean ordinary-Mypy entry-point gates remained clean. The complete
+verification took 206.66 seconds with peak RSS 740232 KiB and zero swaps.
+
+R28 strengthens local runtime shape guards inside Hoeflin and lint
+acceptance postconditions so a successful result must establish the
+original assertions without assuming another decorator has narrowed
+the input. The validators still accept arbitrary objects and reject
+malformed values. Fixture ensure signatures allow positional result
+arguments as expected by the upstream plugin without changing the
+predicate expressions. AST metadata repair uses setattr only after
+the existing location-presence and range checks.
+
+Regression tests exercise supported Hoeflin outer containers, malformed
+row contents and malformed JSON diagnostic elements. All existing
+decorators remain; no new named function is introduced. Defaulted
+ensure signatures in the seed and moment utilities remain unchanged
+pending a dedicated compatibility check. Repeated shape checks are
+candidates for extraction into reusable contracted predicates once a
+sound shared type boundary is established. No changes to analyzer
+policies, numerical calculations, or published data are intended.
+R28 execution on computer10 remains pending.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
