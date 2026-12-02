@@ -78,28 +78,30 @@ def finite_real(value: object) -> TypeGuard[int | float]:
 @deal.post(lambda result: type(result) is bool)
 @deal.raises()
 @deal.has()
+# Deal supplies result by keyword; the required keyword-only parameter
+# retains omitted, positional and keyword offset call styles.
 # Acceptance and rejection domains are checked independently; empty
 # collections are vacuously valid here (replicate count is a graph rule).
-@deal.ensure(lambda seeds, offset=0, result=None: len(seeds) != 0 or result is True)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result: len(seeds) != 0 or result is True)
+@deal.ensure(lambda seeds, offset=0, *, result:
              len(seeds) == 0 or not all(type(seed) is int and 0 <= seed < 2**32 - offset
                                   for seed in seeds) or result is True)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result:
              not any(type(seed) is bool for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result:
              not any(isinstance(seed, float) for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result:
              not any(isinstance(seed, int) and type(seed) not in (int, bool)
                      for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result:
              not any(isinstance(seed, (str, bytes, bytearray))
                      for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result:
              not any(not isinstance(seed, (int, float, str, bytes, bytearray))
                      for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result:
              not any(type(seed) is int and seed < 0 for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, result=None:
+@deal.ensure(lambda seeds, offset=0, *, result:
              not any(type(seed) is int and seed >= 2**32 - offset
                      for seed in seeds) or result is False)
 def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
