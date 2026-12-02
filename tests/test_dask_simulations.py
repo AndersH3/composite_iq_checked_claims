@@ -10,7 +10,8 @@ import csv
 import json
 from pathlib import Path
 
-import dask
+from dask.base import compute
+from dask.delayed import delayed
 import dask.array as da
 import deal
 import pytest
@@ -100,7 +101,7 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(moment_met
     # [-2,-1,0] and [3,7] have the moments supplied above. Dask's reduction
     # supplies an independent combined-array calculation with ddof=1.
     combined = da.from_array([-2.0, -1.0, 0.0, 3.0, 7.0], chunks=2)
-    expected_mean, expected_variance = dask.compute(combined.mean(), combined.var(ddof=1), scheduler="single-threaded")
+    expected_mean, expected_variance = compute(combined.mean(), combined.var(ddof=1), scheduler="single-threaded")
     assert pooled["n_samples"] == 5
     assert pooled["mean"] == pytest.approx(float(expected_mean))
     assert pooled["variance"] == pytest.approx(float(expected_variance))
@@ -199,8 +200,8 @@ def test_conditional_intervals_use_observed_marginal_denominators(event_meta):
     assert row["union"] == pytest.approx(0.4)
     assert row["conditional_b_given_a"] == pytest.approx(0.5)
     assert row["conditional_a_given_b"] == pytest.approx(1 / 3)
-    reference = dask.delayed(binomtest)(100, 200).proportion_ci(confidence_level=0.95, method="wilson")
-    interval = dask.compute(reference, scheduler="single-threaded")[0]
+    reference = delayed(binomtest)(100, 200).proportion_ci(confidence_level=0.95, method="wilson")
+    interval = compute(reference, scheduler="single-threaded")[0]
     assert row["conditional_b_given_a_low"] == pytest.approx(interval.low)
     assert row["conditional_b_given_a_high"] == pytest.approx(interval.high)
     assert row["conditional_b_given_a_low"] < 0.5 < row["conditional_b_given_a_high"]
@@ -422,8 +423,8 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
     builder = simulate.graph_hoeflin if project == HOEFLIN else simulate.graph_sequential
     first_graph = builder(small_config)
     assert first_graph and all(isinstance(row, Delayed) for row in first_graph)
-    first = dask.compute(*first_graph, scheduler="single-threaded")
-    second = dask.compute(*builder(small_config), scheduler="single-threaded")
+    first = compute(*first_graph, scheduler="single-threaded")
+    second = compute(*builder(small_config), scheduler="single-threaded")
     assert first == second
     assert len(first) == (8 if project == HOEFLIN else 24)
     for row in first:
@@ -539,12 +540,12 @@ def towers_rows(small_config):
     No published simulation files are written.
     """
     from reporting import simulate
-    reference = dask.delayed(simulate.reference_data)(TOWERS)
+    reference = delayed(simulate.reference_data)(TOWERS)
     graph = simulate.graph_towers(small_config, reference)
     from dask.delayed import Delayed
     assert len(graph) == 5
     assert all(isinstance(item, Delayed) for item in graph)
-    rows, = dask.compute(graph, scheduler="single-threaded")
+    rows, = compute(graph, scheduler="single-threaded")
     if not isinstance(rows, list) or len(rows) != 5:
         raise ValueError("Towers computation must resolve exactly five records")
     if not all(isinstance(row, dict) for row in rows):
