@@ -25,7 +25,7 @@ from subprocess import CalledProcessError, TimeoutExpired
 import sys
 import math
 import time
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from dask.base import compute
 from dask.highlevelgraph import HighLevelGraph
@@ -39,8 +39,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from library.python.numeric import valid_seed_values
 from library.python.statistics import moment_result, event_result, pool_rows
-from reporting.assets import write_assets
-from reporting.provenance import digest, dump
+from reporting.assets import AssetBuild, write_assets
+from reporting.provenance import InputDigest, digest, dump
 from reporting.block_simulations import (
     COUNTS, ReferenceCase, ReferenceData,
     hoeflin_block, towers_block, sequential_block, finish_moment, finish_event,
@@ -85,6 +85,37 @@ class SimulationConfig(PlanConfig):
     replicates: int
     memory_limit: str | None
     versions: dict[str, str]
+
+
+class SimulationPDF(TypedDict):
+    """Result of a simulation report build, separate from its data assets.
+
+    The PDF digest and page count identify the generated document. They do
+    not establish visual quality or formal validity of the report claims.
+    """
+
+    project: str
+    xelatex: Literal[True]
+    pdf_pages: int
+    pdf_sha256: str
+    pdf: str
+
+
+class SimulationRun(TypedDict):
+    """Final content-addressed manifest for an actual simulation campaign.
+
+    Each terminal result is either the data-asset inventory or the PDF
+    build record. Source and output hashes remain separate, and the
+    manifest never includes its own digest.
+    """
+
+    schema: Literal["dask-simulation-reports-v1"]
+    config: SimulationConfig
+    graph_tasks: int
+    results: list[AssetBuild | SimulationPDF]
+    matplotlib_used: Literal[False]
+    sources: list[InputDigest]
+    outputs: list[InputDigest]
 
 
 class ExecutionPlan(TypedDict):
@@ -518,7 +549,7 @@ def analyze_and_write(project, rows, reference, config):
 @deal.post(lambda result: Path(ROOT.joinpath(result["pdf"])).is_file())
 @deal.post(lambda result: set(result) == {"project", "xelatex", "pdf_pages", "pdf_sha256", "pdf"})
 @deal.post(lambda result: result["pdf_pages"] < 200)
-def build_report(result):
+def build_report(result: AssetBuild) -> SimulationPDF:
     """Run XeLaTeX/BibTeX and Poppler only after Dask has written the assets."""
     project = result["project"]
     stem = {PROJECTS[0]: "hoeflin_simulations", PROJECTS[1]: "towers_simulations", PROJECTS[2]: "sequential_simulations"}[project]
@@ -550,7 +581,10 @@ def build_report(result):
 @deal.post(lambda result: all(entry["path"] and not entry["path"].startswith("/") for entry in result["sources"] + result["outputs"]))
 @deal.post(lambda result: result["graph_tasks"] > 0)
 @deal.post(lambda result: all(set(entry) == {"path", "sha256"} for entry in result["sources"] + result["outputs"]))
-def finalize_run(results, config, task_count):
+def finalize_run(
+    results: list[AssetBuild | SimulationPDF], config: SimulationConfig,
+    task_count: int,
+) -> SimulationRun:
     """Hash the actual source/data/PDF artifacts in the final Dask task.
 
     This manifest is excluded from its own output list to avoid a circular
@@ -569,8 +603,13 @@ def finalize_run(results, config, task_count):
         output_paths += [path for path in directory.joinpath("simulation-data").iterdir() if path.is_file()]
     for result in results:
         if "pdf" in result:
-            output_paths.append(ROOT.joinpath(result["pdf"]))
-    record = {"schema": "dask-simulation-reports-v1", "config": config, "graph_tasks": task_count,
+            # TypedDict union membership alone need not narrow the value.
+            # Reject an invalid resolved PDF path rather than coerce it.
+            pdf_path = result.get("pdf")
+            if not isinstance(pdf_path, str):
+                raise TypeError("Resolved PDF path must be a string")
+            output_paths.append(ROOT.joinpath(pdf_path))
+    record: SimulationRun = {"schema": "dask-simulation-reports-v1", "config": config, "graph_tasks": task_count,
               "results": results, "matplotlib_used": False,
               "sources": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(source_paths))],
               "outputs": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(output_paths))]}
