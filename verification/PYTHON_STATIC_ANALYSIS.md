@@ -411,6 +411,58 @@ weakened. The new annotations may reveal previously latent findings.
 Full-scale simulation runs, report regeneration/inspection, integration
 with main, and subsequent Rocq formalization remain outstanding.
 
+## R34 measured results and R35 publication and numeric-boundary typing
+
+Computer10 validated a2e9a16e345cf9b7a33a530f7756deb114e3744a:
+131 passing targeted and full-suite tests, 27 Python files, 150 named
+functions, 2398 decorators, minimum 15 structurally distinct contracts,
+all 20 mandatory gates and eight report-template checks. Full verification
+took 269.97 seconds with peak RSS 738696 KiB and zero swaps.
+BasedPyright reported 10092 errors across all 27 files. Ordinary Mypy
+reported 154 distinct lines (153 core and one IQ entry-point error).
+Upstream Deal Mypy reported 258 aggregate and 206 distinct lines
+(203 core). Corrected Deal Mypy reported 158 aggregate/distinct lines
+(157 core and one IQ entry-point error). Four additional corrected
+diagnostics arise from two result-independent integrity ensure
+validators on the newly typed small_config fixture. The contract-auditor
+and exact sequential regression modules were clean in both ordinary
+and corrected Mypy. All previously mandatory controls remained clean.
+
+R35 replaces those two result-independent ensure validators with post
+validators, retaining their expressions. The static-lint regression
+fixtures and tests also receive explicit parameter/return annotations,
+with the shared LintReport schema for the original control evidence.
+Deliberately corrupted control records are separate raw object-valued
+mappings. Dynamically imported module attributes remain incompletely
+typed; the annotations do not constitute independent proof of their
+signatures.
+
+The shared provenance module owns InputDigest, re-exported by the
+document-only builder for compatibility. AssetBuild and SimulationPDF
+describe the two existing terminal task record shapes; SimulationRun
+describes the final campaign manifest. The file keys, schema identifiers,
+and hash calculation are unchanged. An invalid resolved PDF path is
+explicitly rejected rather than coerced. write_assets now declares its
+output schema but still needs a fully typed input record and numeric
+cell accessors. No new serialization format is introduced.
+
+The statistical summaries and pooling checks exclude bool before
+testing numeric ABC membership. Count bounds are compared using Python
+integers after Integral membership, avoiding mixed NumPy signed/unsigned
+comparison behavior. This is a domain-validation change, not a change
+to the statistical estimators. The existing zero-event and nested-tail
+tests compare ordinary and NumPy integer reductions and reject Boolean
+and oversized unsigned counts. The change assumes standard Integral
+implementations with exact int conversion; behavior of adversarial
+custom virtual Integral subclasses is not established.
+
+R35 has not been executed on computer10. The existing 2398 contract
+decorators and 20 gates are intended to remain; no checker settings,
+published simulation data or formal proofs are changed. Complete
+statistical input/result typing, dependency typing, full-scale simulation,
+PDF regeneration and inspection, merge integration, and further Rocq
+formalization remain outstanding.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
