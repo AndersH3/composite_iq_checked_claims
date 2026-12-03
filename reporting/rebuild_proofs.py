@@ -24,7 +24,7 @@ from dask.delayed import delayed
 from dask.multiprocessing import RemoteException
 import deal
 
-from reporting.provenance import digest, dump
+from reporting.provenance import InputDigest as InputDigest, digest, dump
 ROOT = Path(__file__).resolve().parents[1]
 BOOK_MANIFEST = ROOT.joinpath("library", "latex", "books.txt")
 # The structural audit validates both book types per project; this consumer
@@ -40,13 +40,6 @@ if (len(BOOK_ROWS) != 8 or any(len(row) != 3 for row in BOOK_ROWS)
 DOCUMENTS = tuple((project, stem) for project, stem, _ in BOOK_ROWS)
 RECORD = ROOT.joinpath("reporting", "build-records", "revision.json")
 CAMPAIGN = ROOT.joinpath("reporting", "run.json")
-
-
-class InputDigest(TypedDict):
-    """Repository-relative input path and hexadecimal SHA-256 digest."""
-
-    path: str
-    sha256: str
 
 
 class RetainedData(TypedDict):
