@@ -1,6 +1,7 @@
 """Exercise the actual lint process and its fail-closed acceptance boundary."""
 from conftest import protected_history_intact, reference_inputs_intact
 from copy import deepcopy
+from pathlib import Path
 from types import ModuleType
 import sys
 
@@ -8,12 +9,13 @@ import deal
 import pytest
 
 from conftest import ROOT, load_script
+from verification.check_static_lint import LintReport
 
 
 @pytest.fixture(scope="module")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, ModuleType)
            and callable(result.lint_paths) and callable(result.accepted))
 @deal.has("read", "write", "import", "global")
@@ -32,7 +34,7 @@ from conftest import ROOT, load_script
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def lint_checker():
+def lint_checker() -> ModuleType:
     """Import the maintained Deal static-lint verification utility into pytest.
     
     Use the real source module so lint regressions cannot hide behind mocks.
@@ -43,8 +45,8 @@ def lint_checker():
 
 @pytest.fixture(scope="module")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, ModuleType) and callable(result.safe_half))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -62,7 +64,7 @@ def lint_checker():
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def division_probe():
+def division_probe() -> ModuleType:
     """Import the positive contracted-division control into pytest.
     
     Use the original arithmetic source rather than duplicating its calculation.
@@ -73,8 +75,8 @@ def division_probe():
 
 @pytest.fixture(scope="module")
 @deal.pre(lambda lint_checker: protected_history_intact())
-@deal.ensure(lambda lint_checker, *, result: protected_history_intact())
-@deal.ensure(lambda lint_checker, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, tuple) and len(result) == 2)
 @deal.has("read", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -92,7 +94,7 @@ def division_probe():
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def control_reports(lint_checker):
+def control_reports(lint_checker: ModuleType) -> tuple[LintReport, LintReport]:
     """Run the real Deal linter on positive and deliberately negative controls.
     
     Return complete exit status and diagnostic JSON for both source files.
@@ -104,8 +106,8 @@ def control_reports(lint_checker):
 
 
 @deal.pre(lambda lint_checker, control_reports: protected_history_intact())
-@deal.ensure(lambda lint_checker, control_reports, *, result: protected_history_intact())
-@deal.ensure(lambda lint_checker, control_reports, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -123,7 +125,9 @@ def control_reports(lint_checker):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_real_positive_and_negative_lint_controls_are_accepted(lint_checker, control_reports):
+def test_real_positive_and_negative_lint_controls_are_accepted(
+    lint_checker: ModuleType, control_reports: tuple[LintReport, LintReport],
+) -> None:
     """Verify the linter's complete positive/negative control acceptance rule.
     
     A safe quotient must pass, while the intentionally bad probability must fail.
@@ -145,8 +149,8 @@ def test_real_positive_and_negative_lint_controls_are_accepted(lint_checker, con
     ],
 )
 @deal.pre(lambda lint_checker, control_reports, field, value: protected_history_intact())
-@deal.ensure(lambda lint_checker, control_reports, field, value, *, result: protected_history_intact())
-@deal.ensure(lambda lint_checker, control_reports, field, value, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("io")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -164,20 +168,26 @@ def test_real_positive_and_negative_lint_controls_are_accepted(lint_checker, con
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_missing_or_broken_negative_diagnostic_cannot_pass(lint_checker, control_reports, field, value):
+def test_missing_or_broken_negative_diagnostic_cannot_pass(
+    lint_checker: ModuleType, control_reports: tuple[LintReport, LintReport],
+    field: str, value: object,
+) -> None:
     """Reject a diagnostic record with a missing or corrupted expected violation.
     
     Mutate isolated control reports without altering the real negative fixture.
     The overall acceptance predicate must fail closed on every changed field.
     """
-    positive, negative = deepcopy(control_reports)
+    positive, original_negative = deepcopy(control_reports)
+    # Deliberately malformed diagnostics are not a valid LintReport. Keep
+    # the typed control evidence intact and mutate a separate raw mapping.
+    negative: dict[str, object] = dict(original_negative)
     negative[field] = value
     assert not lint_checker.accepted(positive, negative)
 
 
 @deal.pre(lambda lint_checker, tmp_path, control_reports: protected_history_intact())
-@deal.ensure(lambda lint_checker, tmp_path, control_reports, *, result: protected_history_intact())
-@deal.ensure(lambda lint_checker, tmp_path, control_reports, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -195,7 +205,10 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(lint_checker, control
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_new_unsafe_implementation_is_reported_by_the_real_linter(lint_checker, tmp_path, control_reports):
+def test_new_unsafe_implementation_is_reported_by_the_real_linter(
+    lint_checker: ModuleType, tmp_path: Path,
+    control_reports: tuple[LintReport, LintReport],
+) -> None:
     """Ensure newly introduced unsafe source is detected by the actual Deal linter.
     
     Construct a disposable example and inspect the returned error diagnostics.
@@ -212,8 +225,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(lint_checker, 
 
 
 @deal.pre(lambda lint_checker, tmp_path, monkeypatch: protected_history_intact())
-@deal.ensure(lambda lint_checker, tmp_path, monkeypatch, *, result: protected_history_intact())
-@deal.ensure(lambda lint_checker, tmp_path, monkeypatch, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "syscall", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -231,7 +244,9 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(lint_checker, 
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_missing_negative_control_cannot_pass(lint_checker, tmp_path, monkeypatch):
+def test_missing_negative_control_cannot_pass(
+    lint_checker: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Fail the static-lint acceptance gate when its required negative control is absent.
     
     A passing positive file alone is insufficient to certify the checker.
@@ -244,8 +259,8 @@ def test_missing_negative_control_cannot_pass(lint_checker, tmp_path, monkeypatc
 
 
 @deal.pre(lambda division_probe: protected_history_intact())
-@deal.ensure(lambda division_probe, *, result: protected_history_intact())
-@deal.ensure(lambda division_probe, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("io")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -263,7 +278,9 @@ def test_missing_negative_control_cannot_pass(lint_checker, tmp_path, monkeypatc
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_division_control_checks_its_domain_without_changing_arithmetic(division_probe):
+def test_division_control_checks_its_domain_without_changing_arithmetic(
+    division_probe: ModuleType,
+) -> None:
     """Check the validated positive quotient keeps its exact arithmetic result.
     
     The probe returns one half and must reject invalid denominator inputs.
