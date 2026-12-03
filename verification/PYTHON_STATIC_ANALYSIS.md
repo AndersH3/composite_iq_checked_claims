@@ -364,6 +364,53 @@ exemptions or changes to published data are intended. R33 has not yet
 been executed on computer10. In particular, the defining-module Dask
 imports and updated contracts require runtime regression validation.
 
+## R33 measured results and R34 typed lazy graph interfaces
+
+Computer10 validated ae0080aa9ee1e8d01f8169462ffe7bbd16a8551b:
+131 passing targeted and full-suite tests, 27 Python files, 150 named
+functions, 2398 decorators, minimum 15 structurally distinct contracts,
+all 20 mandatory gates, and all eight report-template checks. The full
+check took 269.98 seconds with peak RSS 742648 KiB and no swaps.
+BasedPyright reported 10326 errors across all 27 files. Ordinary Mypy
+reported 190 distinct error lines (189 core and one in the IQ simulation).
+Upstream Deal Mypy reported 290 aggregate and 238 distinct error lines
+(235 core). Corrected Deal Mypy reported 190 aggregate/distinct lines.
+Its core diagnostic lines exactly matched ordinary Mypy, not just
+the count. This agreement does not certify validator type correctness.
+The corrected-plugin controls, runtime test and all three previously
+clean code gates passed. The one IQ entry-point error is an untyped
+external Dask compute call. The corrected core still includes 78
+missing-function-annotation and 75 untyped-call diagnostics.
+
+R34 introduces GraphConfig as the minimal typed mapping for the sampling
+inputs of both Dask engines. PlanConfig extends it with the existing
+scheduler/resource fields and SimulationConfig continues to extend
+PlanConfig. All six graph builders declare list[Delayed] results and
+the Towers builders accept a Delayed reference. This records graph
+construction rather than promising a resolved numerical record type.
+No sampling formula, seed, scheduling argument, or contract expression
+in those builders is changed. The scaled-block and small-array regression
+inputs use the shared schema; deliberately out-of-domain seed cases
+remain tested with the same values.
+
+Ten contract-auditor tests declare their Path and ModuleType fixture
+arguments and None return type. Their result-independent protected-input
+and protected-history checks become postconditions without changing
+their predicates. Dynamically loaded module attributes remain a type
+boundary; the ModuleType annotations are not proof that those attributes
+have the intended signatures. The exact sequential regression declares
+Fraction input and expected-result types, reads the four TypedDict fields
+using literal keys, and retains the intentionally invalid runtime calls
+via inspect.signature binding (an explicitly dynamic argument boundary,
+not static verification of those invalid arguments). The existing
+numerical assertions and expected exceptions remain intact.
+
+R34 has not yet been executed on computer10. All 2398 decorators are
+intended to remain, and no type-checker configuration or gates have been
+weakened. The new annotations may reveal previously latent findings.
+Full-scale simulation runs, report regeneration/inspection, integration
+with main, and subsequent Rocq formalization remain outstanding.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
