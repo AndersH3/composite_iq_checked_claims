@@ -14,8 +14,20 @@ import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from typing import TypedDict
 
 import deal
+
+
+class InputDigest(TypedDict):
+    """Repository-relative artifact path and hexadecimal SHA-256 digest.
+
+    Used by simulation and document-only manifests. The hash identifies
+    bytes, not the validity of the mathematical claims in those bytes.
+    """
+
+    path: str
+    sha256: str
 
 
 @deal.pre(lambda path: isinstance(path, Path))
