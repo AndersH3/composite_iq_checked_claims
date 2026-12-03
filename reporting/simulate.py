@@ -54,16 +54,26 @@ DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
 
 
-class PlanConfig(TypedDict):
-    """Inputs needed to size the lazy simulation graph and its raw arrays.
+class GraphConfig(TypedDict):
+    """Minimal sampling inputs shared by both lazy Dask graph engines.
 
     Trial and chunk counts are per replicate. Seeds identify independent
-    replicates; workers and scheduler describe execution, not the law.
+    replicates; the existing contracts enforce each model's numeric domain.
+    No scheduler, file output, or resolved sample data is required here.
     """
 
     trials: int
     chunk: int
     seeds: list[int]
+
+
+class PlanConfig(GraphConfig):
+    """Extend sampling inputs with execution-plan resource parameters.
+
+    Worker count and scheduler describe execution, not the probability law.
+    Retain the original configuration mapping in the returned dry-run plan.
+    """
+
     workers: int
     engine: str
     scheduler: str
@@ -145,7 +155,7 @@ def reference_data(project: str) -> ReferenceData:
 @deal.ensure(lambda config, result: all(bool(row.dask) for row in result))
 @deal.ensure(lambda config, result: len(result) % len(COUNTS) == 0)
 @deal.ensure(lambda config, result: len(result) >= len(COUNTS))
-def graph_hoeflin(config):
+def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     """Construct the exact Gaussian aggregate law with common random numbers.
 
     Under joint normality, a mean of N residuals has the same distribution as
@@ -153,7 +163,8 @@ def graph_hoeflin(config):
     tests. Shared G/E couples the eight marginal experiments; the eight rows
     are not eight independent replications of rare-tail evidence.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
     rare_threshold = da.from_delayed(delayed(stats.norm.isf)(1e-6), shape=(), dtype=float)
     for replicate, seed in enumerate(config["seeds"], 1):
@@ -188,9 +199,10 @@ def graph_hoeflin(config):
 @deal.ensure(lambda config, reference, result: len({row.key for row in result}) == len(result))
 @deal.ensure(lambda config, reference, result: len(result) % 5 == 0)
 @deal.ensure(lambda config, reference, result: bool(result))
-def graph_towers(config, reference):
+def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Count disjoint event cells on shared correlated Dask random arrays."""
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = da.random.default_rng(seed + 1000)
@@ -228,7 +240,7 @@ def graph_towers(config, reference):
 @deal.ensure(lambda config, result: len(result) % 24 == 0)
 @deal.ensure(lambda config, result: bool(result))
 @deal.ensure(lambda config, result: len(result) >= 24)
-def graph_sequential(config):
+def graph_sequential(config: GraphConfig) -> list[Delayed]:
     """Generate full finite test/future vectors, plus limiting latent laws.
 
     Conditional sampling draws the posterior common factor directly. Rejecting
@@ -236,7 +248,8 @@ def graph_sequential(config):
     continuous model. Finite vectors supply an independent implementation of
     a separate implementation using maintained Gaussian algebra.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
@@ -307,14 +320,15 @@ def block_sizes(trials: int, chunk: int) -> list[int]:
 @deal.ensure(lambda config, result: len(result) >= len(COUNTS))
 @deal.ensure(lambda config, result: all(isinstance(row.key, str) for row in result))
 @deal.ensure(lambda config, result: len(result) % len(COUNTS) == 0)
-def graph_hoeflin_blocks(config):
+def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     """Create one Dask worker task per common-random-number block and replicate.
 
     A block evaluates all eight composite sizes, returns centered moments,
     MSEs and nested exceedance counts. Only scalar statistics cross worker
     boundaries; no per-sample or per-case scalar reduction is scheduled.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     cutoff = float(stats.norm.isf(1e-6))
     for replicate, seed in enumerate(config["seeds"], 1):
@@ -346,9 +360,10 @@ def graph_hoeflin_blocks(config):
 @deal.pre(lambda config, reference: valid_seed_values(config["seeds"], offset=1000))
 @deal.ensure(lambda config, reference, result: all(isinstance(row.key, str) for row in result))
 @deal.ensure(lambda config, reference, result: len(result) % 5 == 0)
-def graph_towers_blocks(config, reference):
+def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Share one lazy cutoff reference and one Gaussian pair across five rules."""
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     for replicate, seed in enumerate(config["seeds"], 1):
         blocks = [delayed(towers_block)(seed + 1000, index, size, reference)
@@ -376,14 +391,15 @@ def graph_towers_blocks(config, reference):
 @deal.ensure(lambda config, result: len(result) >= 24)
 @deal.ensure(lambda config, result: all(isinstance(row.key, str) for row in result))
 @deal.ensure(lambda config, result: len(result) % 24 == 0)
-def graph_sequential_blocks(config):
+def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     """Generate finite score vectors within each worker, never across workers.
 
     All four k configurations and both population/conditional modes reuse
     each block's latent and Gaussian residual draws. The last configuration
     samples the separately derived limiting law, not an empty test battery.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
