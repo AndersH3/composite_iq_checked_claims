@@ -14,6 +14,7 @@ from dask.base import compute
 from dask.delayed import delayed
 import dask.array as da
 import deal
+import numpy as np
 import pytest
 from scipy.stats import binomtest
 
@@ -263,6 +264,11 @@ def test_event_partition_corruption_is_rejected(event_meta, counts):
 def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(event_meta):
     """No observed joint event does not imply zero theoretical probability."""
     row = statistics.event_result(event_meta, (1000, 0, 0, 0))
+    # NumPy integer reductions must conserve exactly the same event cells
+    # as Python integers, including an unsigned count.
+    assert statistics.event_result(
+        event_meta, (np.uint64(1000), np.int64(0), np.int64(0), np.int64(0))
+    ) == row
     assert row["joint"] == 0.0
     assert row["joint_high"] > 0.0
     assert row["exact_joint_low"] == 0.0 < row["exact_joint_high"]
@@ -292,7 +298,15 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(event_m
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
 def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(moment_meta):
     """A more extreme threshold cannot have more exceedances than a lower one."""
-    for counts in ((1, 2, 0), (2, 1, 2), (4, 0, 0)):
+    # Exact integer bounds must not accept Boolean or overflowing unsigned
+    # counts, while ordinary NumPy integral reductions remain admissible.
+    expected = statistics.moment_result(moment_meta, 0.0, 1.0, counts=(2, 1, 0))
+    assert statistics.moment_result(
+        moment_meta, 0.0, 1.0,
+        counts=(np.int64(2), np.uint64(1), np.int64(0)),
+    ) == expected
+    for counts in ((1, 2, 0), (2, 1, 2), (4, 0, 0),
+                   (True, 0, 0), (np.uint64(2**64 - 1), 0, 0)):
         with pytest.raises((ValueError, deal.PreContractError)):
             statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
     with pytest.raises((ValueError, deal.PreContractError)):
