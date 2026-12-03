@@ -19,6 +19,7 @@ from scipy.stats import binomtest
 
 from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
+from reporting.simulate import GraphConfig
 
 
 HOEFLIN = "hoeflin-ferguson"
@@ -394,7 +395,7 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(tmp_
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def small_config():
+def small_config() -> GraphConfig:
     """Retain multiple blocks while making the numerical smoke tests cheap."""
     return {"trials": 2000, "chunk": 500, "seeds": [20261114]}
 
