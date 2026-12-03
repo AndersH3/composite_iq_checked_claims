@@ -13,6 +13,7 @@ import csv
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import TypedDict
 
 import deal
 
@@ -20,6 +21,21 @@ ROOT = Path(__file__).resolve().parents[1]
 # Public scalar cells exclude nested provenance; CSV can also serialize
 # arbitrary object values at the writer boundary via the standard library.
 ScalarCell = str | int | float | bool | None
+
+class AssetBuild(TypedDict):
+    """Resolved data/TeX asset inventory returned by a publication task.
+
+    The counts describe pooled rows and individual replicate records,
+    not the number of independent random seeds. Paths are the actual
+    output paths returned by the existing writer.
+    """
+
+    project: str
+    directory: str
+    files: list[str]
+    n_rows: int
+    n_replicates: int
+
 
 PROJECTS = frozenset({"hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means"})
 
@@ -448,7 +464,7 @@ def write_sequential_tables(directory, pooled, replicas, config):
 @deal.ensure(lambda project, data, result: any(Path(path).name == "summary.json" for path in result["files"]))
 @deal.ensure(lambda project, data, result: all(Path(path).suffix in {".csv", ".tex", ".json"} for path in result["files"]))
 @deal.ensure(lambda project, data, result: result["n_rows"] > 0 and result["n_replicates"] > 0)
-def write_assets(project, data):
+def write_assets(project: str, data) -> AssetBuild:
     """Create the report's CSV/TeX/JSON assets from the Dask terminal record.
 
     Every report retains its Dask-pooled and replicate CSVs and its
