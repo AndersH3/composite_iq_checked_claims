@@ -136,14 +136,20 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
     assert valid_seed_values([2**32 - 2301], offset=2300)
     assert not valid_seed_values([2**32 - 2300], offset=2300)
     # These are lazy graph operations: no samples or production assets change.
-    boundary = {"trials": 2, "chunk": 2, "seeds": [2**32 - 1001]}
+    boundary: simulate.GraphConfig = {
+        "trials": 2, "chunk": 2, "seeds": [2**32 - 1001],
+    }
     assert len(simulate.graph_towers_blocks(boundary, ref)) == 5
     with pytest.raises(deal.PreContractError):
-        simulate.graph_towers_blocks(boundary | {"seeds": [2**32 - 1000]}, ref)
-    boundary = boundary | {"seeds": [2**32 - 2301]}
+        simulate.graph_towers_blocks(
+            {"trials": 2, "chunk": 2, "seeds": [2**32 - 1000]}, ref
+        )
+    boundary = {"trials": 2, "chunk": 2, "seeds": [2**32 - 2301]}
     assert len(simulate.graph_sequential_blocks(boundary)) == 24
     with pytest.raises(deal.PreContractError):
-        simulate.graph_sequential_blocks(boundary | {"seeds": [2**32 - 2300]})
+        simulate.graph_sequential_blocks(
+            {"trials": 2, "chunk": 2, "seeds": [2**32 - 2300]}
+        )
 
     assert config["trials"] * len(config["seeds"]) == 40_000_000
     plan = simulate.execution_plan(config, tasks)
@@ -174,7 +180,9 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
 @deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
 def test_seeded_block_simulations_match_analytic_reference_laws():
     """Small out-of-core graphs retain the models and deterministic seeds."""
-    config = {"trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]]}
+    config: simulate.GraphConfig = {
+        "trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]],
+    }
     ref = delayed(simulate.reference_data)("towers-multiple-test-admissions")
     groups = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
