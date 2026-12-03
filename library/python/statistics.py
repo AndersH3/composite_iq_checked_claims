@@ -93,21 +93,23 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
     division by a zero standard error.
     """
     values = (mean, variance, mse, meta["theory_mean"], meta["theory_variance"])
-    if not all(isinstance(value, numbers.Real) and not isinstance(value, bool)
+    if not all(not isinstance(value, bool) and isinstance(value, numbers.Real)
                and math.isfinite(float(value)) and abs(value) <= 1e12 for value in values):
         raise ValueError("Moment inputs must be finite bounded real values")
     if variance < 0 or mse < 0 or meta["theory_variance"] < 0:
         raise ValueError("Variances and mean squared errors must be nonnegative")
-    if not all(isinstance(meta[key], numbers.Integral) and not isinstance(meta[key], bool)
+    if not all(not isinstance(meta[key], bool) and isinstance(meta[key], numbers.Integral)
                and meta[key] >= 0 for key in ("n_samples", "replicate", "seed")) or meta["n_samples"] < 2:
         raise ValueError("Moment counts and seed identifiers are outside their domain")
     n = int(meta["n_samples"])
-    if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= n for count in counts):
+    if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= n for count in counts):
         raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
+    # Compare integer counts in Python's exact integer domain, including
+    # NumPy integer scalars, before computing any floating-point rates.
     c2, c3, cr = (int(count) for count in counts)
     if not c2 >= c3 >= cr:
         raise ValueError("Nested threshold counts are inconsistent")
-    clean = {key: int(value) if isinstance(value, numbers.Integral) and not isinstance(value, bool)
+    clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
     mu, v = float(meta["theory_mean"]), float(meta["theory_variance"])
@@ -128,11 +130,11 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
                rate3_low=float(interval3.low), rate3_high=float(interval3.high),
                theory_rate2=float(norm.sf(2)), theory_rate3=float(norm.sf(3)), theory_rate_rare=1e-6)
     if meta["project"] == HOEFLIN:
-        if not {"n", "theory_sd", "theory_mse"} <= meta.keys() or not isinstance(meta["n"], numbers.Integral) or isinstance(meta["n"], bool) or meta["n"] < 1 or not 0 < float(meta["theory_sd"]) <= 1 or not 0 <= float(meta["theory_mse"]) <= 1:
+        if not {"n", "theory_sd", "theory_mse"} <= meta.keys() or isinstance(meta["n"], bool) or not isinstance(meta["n"], numbers.Integral) or meta["n"] < 1 or not 0 < float(meta["theory_sd"]) <= 1 or not 0 <= float(meta["theory_mse"]) <= 1:
             raise ValueError("Hoeflin metadata must include the raw-mean scale and MSE target")
         row["observed_sd"] *= float(meta["theory_sd"])
     else:
-        if not {"r", "k", "mode"} <= meta.keys() or not all(isinstance(meta[name], numbers.Integral) and not isinstance(meta[name], bool) for name in ("r", "k")) or meta["r"] < 1 or meta["k"] < 0 or not isinstance(meta["mode"], str) or not meta["mode"]:
+        if not {"r", "k", "mode"} <= meta.keys() or not all(not isinstance(meta[name], bool) and isinstance(meta[name], numbers.Integral) for name in ("r", "k")) or meta["r"] < 1 or meta["k"] < 0 or not isinstance(meta["mode"], str) or not meta["mode"]:
             raise ValueError("Sequential metadata must identify its starting block and count")
         row.update(_sequential_iq_fields(
             n, observed_mean, mu, observed_variance, v, se
@@ -208,11 +210,11 @@ def event_result(meta, counts):
     pointwise Wilson intervals use SciPy, and rare-joint exact intervals use
     binomial inversion. Neither interpretation proves pseudorandom normality.
     """
-    if not all(isinstance(meta[key], numbers.Integral) and not isinstance(meta[key], bool)
+    if not all(not isinstance(meta[key], bool) and isinstance(meta[key], numbers.Integral)
                and meta[key] >= 0 for key in ("n_samples", "replicate", "seed")) or meta["n_samples"] < 2:
         raise ValueError("Event counts and identifiers are outside their domain")
     n = int(meta["n_samples"])
-    if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= n for count in counts) or sum(counts) != n:
+    if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= n for count in counts) or sum(counts) != n:
         raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
     pa, pb, j = (float(meta[key]) for key in ("p_a", "p_b", "theory_joint"))
     if not all(math.isfinite(value) for value in (pa, pb, j)) or not 0 < pa < 1 or not 0 < pb < 1 or not max(0, pa + pb - 1) <= j <= min(pa, pb):
@@ -233,7 +235,7 @@ def event_result(meta, counts):
         if not se and abs(observed - expected) > 1e-12:
             raise ValueError("A deterministic event probability has inconsistent counts")
         errors.append(abs(observed - expected) / se if se else 0.0)
-    clean = {key: int(value) if isinstance(value, numbers.Integral) and not isinstance(value, bool)
+    clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
     row = dict(clean)
@@ -370,13 +372,13 @@ def pool_rows(project, rows):
                 raise ValueError("Every replicate must have at least two observations")
             if project == TOWERS:
                 cells = tuple(row[name] for name in ("neither", "a_only", "b_only", "both"))
-                if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= row["n_samples"] for count in cells) or sum(cells) != row["n_samples"]:
+                if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in cells) or sum(cells) != row["n_samples"]:
                     raise ValueError("An individual replicate has an invalid event partition")
             else:
-                if not all(isinstance(row[name], numbers.Real) and not isinstance(row[name], bool) and math.isfinite(float(row[name])) for name in ("mean", "variance", "mse")) or row["variance"] < 0 or row["mse"] < 0:
+                if not all(not isinstance(row[name], bool) and isinstance(row[name], numbers.Real) and math.isfinite(float(row[name])) for name in ("mean", "variance", "mse")) or row["variance"] < 0 or row["mse"] < 0:
                     raise ValueError("An individual replicate has invalid moment summaries")
                 tails = tuple(row[name] for name in ("count2", "count3", "count_rare"))
-                if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= row["n_samples"] for count in tails) or not tails[0] >= tails[1] >= tails[2]:
+                if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in tails) or not tails[0] >= tails[1] >= tails[2]:
                     raise ValueError("An individual replicate has invalid nested event counts")
         total = sum(int(row["n_samples"]) for row in group)
         meta.update(n_samples=total, replicate=0, seed=0)
