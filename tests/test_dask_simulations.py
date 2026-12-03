@@ -383,8 +383,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(tmp_
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, dict) and result["trials"] == 2000)
 @deal.post(lambda result: result["chunk"] == 500 and len(result["seeds"]) == 1)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda *args, **kwargs: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
