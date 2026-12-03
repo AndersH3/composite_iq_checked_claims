@@ -7,6 +7,7 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
 from fractions import Fraction as F
+from inspect import signature
 
 import deal
 import numpy as np
@@ -46,16 +47,19 @@ from library.python.sequential import equal_initial_scores
 @deal.ensure(lambda n, k, a, c, expected, result: reference_inputs_intact())
 @deal.raises(AssertionError, LinAlgError)
 @deal.has("read", "import")
-def test_general_n_exact_values_and_gaussian_schur_complement(n, k, a, c, expected):
+def test_general_n_exact_values_and_gaussian_schur_complement(
+    n: int, k: int, a: F, c: F, expected: tuple[F, F, F, F],
+) -> None:
     """Check eight exact cases and an independent finite-matrix calculation."""
     observed = equal_initial_scores(n, k, a, c)
     assert observed["initial_count"] == n
     assert observed["future_count"] == k
     assert observed["total_count"] == n + k
-    assert tuple(observed[key] for key in (
-        "next_prediction", "inclusive_mean", "population_variance",
-        "conditional_variance",
-    )) == expected
+    # Explicit literal keys retain the distinct fields of SequentialMoments.
+    assert (
+        observed["next_prediction"], observed["inclusive_mean"],
+        observed["population_variance"], observed["conditional_variance"],
+    ) == expected
 
     # For c<1 the observed block is positive definite, including when
     # the *full* covariance is singular at its negative lower endpoint.
@@ -95,4 +99,7 @@ def test_general_n_exact_values_and_gaussian_schur_complement(n, k, a, c, expect
         )
         for args in bad_inputs:
             with pytest.raises(deal.PreContractError):
-                equal_initial_scores(*args)
+                # Binding models the untyped external call boundary without
+                # asserting that invalid arguments satisfy the public signature.
+                bound = signature(equal_initial_scores).bind(*args)
+                equal_initial_scores(*bound.args, **bound.kwargs)
