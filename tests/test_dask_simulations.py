@@ -384,6 +384,26 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(tmp_
     assert source == original
     assert assets.public_scalar_rows([]) == []
     assert assets.public_scalar_rows([{"_hidden": 1}]) == [{}]
+    # Numeric calculations must not coerce an exact count into binary64,
+    # confuse a Boolean with an integer, or discard the chosen field order.
+    numeric_source: dict[str, object] = {
+        "count": 2**53 + 1, "rate": 0.125, "label": "case", "missing": None,
+    }
+    numeric_before = copy.deepcopy(numeric_source)
+    selected = assets._numeric_fields(numeric_source, ("rate", "count"))
+    assert tuple(selected) == ("rate", "count")
+    assert selected["count"] == 2**53 + 1
+    assert type(selected["count"]) is int
+    assert selected["rate"] == 0.125
+    assert selected is not numeric_source
+    assert numeric_source == numeric_before
+    for malformed in ("0.125", True, None, float("nan"), float("inf")):
+        invalid_row = dict(numeric_source, rate=malformed)
+        with pytest.raises((TypeError, deal.PreContractError)):
+            assets._numeric_fields(invalid_row, ("rate",))
+    for invalid_fields in ((), ("rate", "rate"), ("absent",), ("_meta",)):
+        with pytest.raises((KeyError, ValueError, deal.PreContractError)):
+            assets._numeric_fields(numeric_source, invalid_fields)
     # Parameterized negative cases exercise the runtime precondition, just
     # as the numeric domain tests do, without a statically invalid literal
     # call in the positive Deal lint inventory.
