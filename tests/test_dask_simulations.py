@@ -367,6 +367,13 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(moment_
             _sample_identifiers(damaged)
         with pytest.raises(ValueError):
             statistics.moment_result(damaged, 0.0, 1.0)
+    # Every required identifier must be present; an absent key is a
+    # rejected domain, never an invented default or an accepted stream.
+    for field in ("n_samples", "replicate", "seed"):
+        missing = dict(metadata)
+        del missing[field]
+        with pytest.raises((ValueError, deal.PreContractError)):
+            _sample_identifiers(missing)
 
 
 
