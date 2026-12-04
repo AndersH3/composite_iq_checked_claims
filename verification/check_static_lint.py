@@ -47,6 +47,9 @@ class LintReport(TypedDict):
 # the real Deal linter in a disposable, out-of-tree temporary directory.
 LINT_BOOTSTRAP = f"""\
 import sys
+# Deal evaluates concrete postconditions outside pytest. Resolve the
+# repository-owned conftest, never a conftest in the inspected scratch root.
+sys.path.insert(0, {str(ROOT.joinpath("tests"))!r})
 sys.path.insert(0, {str(ROOT)!r})
 from deal._cached_property import cached_property
 from deal.linter._contract import Contract
