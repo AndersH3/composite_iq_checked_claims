@@ -12,6 +12,7 @@ perform no I/O and never draw or replace random seeds after seeing a result.
 import json
 import math
 import numbers
+from collections.abc import Mapping
 
 import deal
 from scipy.stats import binomtest, chi2, norm
@@ -25,6 +26,46 @@ PROJECTS = (HOEFLIN, TOWERS, SEQUENTIAL)
 COMMON = {"project", "n_samples", "replicate", "seed"}
 MOMENT_META = COMMON | {"theory_mean", "theory_variance"}
 EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b"}
+
+
+# Validate and normalize stream identifiers at the statistical boundary.
+# NumPy Integral values are accepted here and converted to exact Python
+# integers; the downstream JSON report projection is deliberately stricter.
+@deal.pre(lambda meta: isinstance(meta, dict))
+@deal.pre(lambda meta: "n_samples" in meta)
+@deal.pre(lambda meta: "replicate" in meta)
+@deal.pre(lambda meta: "seed" in meta)
+@deal.post(lambda result: isinstance(result, tuple) and len(result) == 3)
+@deal.post(lambda result: type(result[0]) is int)
+@deal.post(lambda result: type(result[1]) is int)
+@deal.post(lambda result: type(result[2]) is int)
+@deal.post(lambda result: result[0] >= 2)
+@deal.post(lambda result: result[1] >= 0)
+@deal.post(lambda result: result[2] >= 0)
+@deal.ensure(lambda meta, result: result[0] == meta["n_samples"])
+@deal.ensure(lambda meta, result: result[1] == meta["replicate"])
+@deal.ensure(lambda meta, result: result[2] == meta["seed"])
+@deal.raises(ValueError, TypeError, KeyError, OverflowError)
+@deal.has("network")
+def _sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
+    """Return the exact sample size, replicate index and stream seed.
+
+    The minimum size of two is required for the unbiased sample variance
+    and is also the established event-summary domain. Both identifiers
+    are nonnegative. Reject bool before Integral membership and normalize
+    NumPy integer scalars without passing them through binary64.
+    Missing metadata is an error; no identifier is invented or reassigned.
+    """
+    values: list[int] = []
+    for field in ("n_samples", "replicate", "seed"):
+        value = meta[field]
+        if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+            raise ValueError(f"{field} must be an integer")
+        exact = int(value)
+        if exact < (2 if field == "n_samples" else 0):
+            raise ValueError(f"{field} is outside its domain")
+        values.append(exact)
+    return values[0], values[1], values[2]
 
 
 # Sequential reporting uses a single affine IQ scale. Keeping the
@@ -98,10 +139,7 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
         raise ValueError("Moment inputs must be finite bounded real values")
     if variance < 0 or mse < 0 or meta["theory_variance"] < 0:
         raise ValueError("Variances and mean squared errors must be nonnegative")
-    if not all(not isinstance(meta[key], bool) and isinstance(meta[key], numbers.Integral)
-               and meta[key] >= 0 for key in ("n_samples", "replicate", "seed")) or meta["n_samples"] < 2:
-        raise ValueError("Moment counts and seed identifiers are outside their domain")
-    n = int(meta["n_samples"])
+    n, _, _ = _sample_identifiers(meta)
     if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= n for count in counts):
         raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
     # Compare integer counts in Python's exact integer domain, including
@@ -210,10 +248,7 @@ def event_result(meta, counts):
     pointwise Wilson intervals use SciPy, and rare-joint exact intervals use
     binomial inversion. Neither interpretation proves pseudorandom normality.
     """
-    if not all(not isinstance(meta[key], bool) and isinstance(meta[key], numbers.Integral)
-               and meta[key] >= 0 for key in ("n_samples", "replicate", "seed")) or meta["n_samples"] < 2:
-        raise ValueError("Event counts and identifiers are outside their domain")
-    n = int(meta["n_samples"])
+    n, _, _ = _sample_identifiers(meta)
     # Mixed signed and unsigned NumPy scalars can promote a sum to float.
     # Validate each cell before converting, and sum only exact Python integers.
     if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= n for count in counts) or sum(int(count) for count in counts) != n:
@@ -330,7 +365,9 @@ def _pool_moment_group(meta, group):
 @deal.pre(lambda project, rows: all(row.get("project") == project for row in rows))
 @deal.post(lambda result: isinstance(result, list))
 @deal.post(lambda result: all(row["replicate"] == 0 and row["seed"] == 0 for row in result))
-@deal.ensure(lambda project, rows, result: sum(row["n_samples"] for row in result) == sum(row["n_samples"] for row in rows))
+@deal.ensure(lambda project, rows, result:
+             sum(int(row["n_samples"]) for row in result)
+             == sum(int(row["n_samples"]) for row in rows))
 @deal.ensure(lambda project, rows, result: bool(result) and len(result) <= len(rows))
 @deal.post(lambda result: all(row["replicates"] == len(row["seeds"]) and row["replicates"] >= 1 for row in result))
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
@@ -339,7 +376,7 @@ def _pool_moment_group(meta, group):
 @deal.post(lambda result: all("_meta" in row and isinstance(row["_meta"], dict) for row in result))
 @deal.post(lambda result: all(row["project"] in PROJECTS for row in result))
 @deal.post(lambda result: all("seeds" in row and isinstance(row["seeds"], list) for row in result))
-@deal.post(lambda result: all(row["replicates"] >= 1 for row in result))
+@deal.post(lambda result: all(len(set(row["seeds"])) == row["replicates"] for row in result))
 def pool_rows(project, rows):
     """Pool complete equal-design replicates, including between-run variation.
 
@@ -355,9 +392,13 @@ def pool_rows(project, rows):
     result = []
     for key in sorted(groups):
         group = groups[key]
-        ids = [row["replicate"] for row in group]
-        if len(set(ids)) != len(ids):
+        # Reject duplicate streams even if a caller relabels the replicate.
+        # A new identifier does not make repeated random draws independent.
+        identifiers = [_sample_identifiers(row) for row in group]
+        if len({replicate for _, replicate, _ in identifiers}) != len(group):
             raise ValueError("A case contains duplicate replicate identifiers")
+        if len({seed for _, _, seed in identifiers}) != len(group):
+            raise ValueError("A case contains duplicate stream seeds")
         first = group[0]
         # Result constructors preserve the original metadata separately so
         # derived statistics cannot accidentally become new theory inputs.
@@ -370,8 +411,6 @@ def pool_rows(project, rows):
         for row in group:
             if any(row.get(name) != value for name, value in identity.items()):
                 raise ValueError("Replicates disagree about their case identity or theoretical model")
-            if isinstance(row["n_samples"], bool) or not isinstance(row["n_samples"], numbers.Integral) or int(row["n_samples"]) < 2:
-                raise ValueError("Every replicate must have at least two observations")
             if project == TOWERS:
                 cells = tuple(row[name] for name in ("neither", "a_only", "b_only", "both"))
                 if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in cells) or sum(int(count) for count in cells) != int(row["n_samples"]):
@@ -382,13 +421,15 @@ def pool_rows(project, rows):
                 tails = tuple(row[name] for name in ("count2", "count3", "count_rare"))
                 if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in tails) or not tails[0] >= tails[1] >= tails[2]:
                     raise ValueError("An individual replicate has invalid nested event counts")
-        total = sum(int(row["n_samples"]) for row in group)
+        total = sum(size for size, _, _ in identifiers)
         meta.update(n_samples=total, replicate=0, seed=0)
         if project == TOWERS:
             counts = tuple(sum(int(row[name]) for row in group) for name in ("neither", "a_only", "b_only", "both"))
             pooled = event_result(meta, counts)
         else:
             pooled = _pool_moment_group(meta, group)
-        pooled.update(replicates=len(group), seeds=[int(row["seed"]) for row in sorted(group, key=lambda row: row["replicate"])])
+        # Report seed order follows exact replicate indices, not input order.
+        ordered = sorted(identifiers, key=lambda identity: identity[1])
+        pooled.update(replicates=len(group), seeds=[seed for _, _, seed in ordered])
         result.append(pooled)
     return result
