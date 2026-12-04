@@ -20,7 +20,7 @@ from scipy.stats import binomtest
 
 from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
-from library.python.statistics import _sample_identifiers
+from library.python.statistics import _event_estimates, _sample_identifiers
 from reporting.simulate import GraphConfig
 
 
@@ -219,6 +219,19 @@ def test_invalid_moments_are_rejected(
 def test_conditional_intervals_use_observed_marginal_denominators(event_meta):
     """Conditioning on A uses 200 successes of A, not all 1,000 trials."""
     row = statistics.event_result(event_meta, (600, 100, 200, 100))
+    # The typed numerical kernel must retain every derived field of the
+    # public flat record; metadata remains the caller's responsibility.
+    estimates = _event_estimates(1000, (600, 100, 200, 100), event_meta)
+    assert len(estimates) == 27
+    assert all(row[key] == value for key, value in estimates.items())
+    assert "_meta" not in estimates
+    # Never reinterpret text or Boolean model parameters as probabilities.
+    for field in ("p_a", "p_b", "theory_joint"):
+        for invalid in ("0.1", True, None, float("nan")):
+            damaged = dict(event_meta)
+            damaged[field] = invalid
+            with pytest.raises(ValueError):
+                statistics.event_result(damaged, (600, 100, 200, 100))
     assert row["marginal_a"] == 200 and row["marginal_b"] == 300
     assert row["union_count"] == 400
     assert row["joint"] == pytest.approx(0.1)
