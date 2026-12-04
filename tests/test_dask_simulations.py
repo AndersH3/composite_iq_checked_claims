@@ -20,6 +20,7 @@ from scipy.stats import binomtest
 
 from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
+from library.python.statistics import _sample_identifiers
 from reporting.simulate import GraphConfig
 
 
@@ -33,8 +34,8 @@ SEQUENTIAL = "sequential-conditional-means"
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, dict) and result["project"] == HOEFLIN)
 @deal.post(lambda result: result["n_samples"] == 3 and result["n"] == 2)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda *args, **kwargs: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
@@ -45,7 +46,7 @@ SEQUENTIAL = "sequential-conditional-means"
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def moment_meta():
+def moment_meta() -> dict[str, str | int | float]:
     """Supply standardized-composite metadata independently of the simulator."""
     return {"project": HOEFLIN, "n_samples": 3, "replicate": 0, "seed": 11,
             "n": 2, "theory_mean": 0.0, "theory_variance": 1.0,
@@ -57,8 +58,8 @@ def moment_meta():
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, dict) and result["project"] == TOWERS)
 @deal.post(lambda result: result["n_samples"] == 1000 and result["p_a"] != result["p_b"])
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda *args, **kwargs: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
@@ -69,7 +70,7 @@ def moment_meta():
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def event_meta():
+def event_meta() -> dict[str, str | int | float]:
     """Use unequal marginal probabilities to reveal denominator substitutions."""
     return {"project": TOWERS, "n_samples": 1000, "replicate": 0, "seed": 13,
             "case_index": 0, "label": "synthetic_asymmetric",
@@ -93,7 +94,9 @@ def event_meta():
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_moment_pool_matches_combined_sample_not_average_of_variances(moment_meta):
+def test_moment_pool_matches_combined_sample_not_average_of_variances(
+    moment_meta: dict[str, str | int | float],
+) -> None:
     """Between-replicate displacement contributes to pooled unbiased variance."""
     first = statistics.moment_result(moment_meta, -1.0, 1.0, 0.2)
     second_meta = dict(moment_meta, n_samples=2, replicate=1, seed=17)
@@ -110,6 +113,9 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(moment_met
     assert pooled["variance"] != pytest.approx((1.0 + 8.0) / 2)
     assert pooled["mse"] == pytest.approx((3 * 0.2 + 2 * 0.7) / 5)
     assert [first, second] == untouched
+    # Seed ordering is independent of the supplied replicate order.
+    reversed_pool = statistics.pool_rows(HOEFLIN, [second, first])[0]
+    assert reversed_pool["seeds"] == pooled["seeds"] == [11, 17]
 
     # A single two-observation replicate is the smallest legal pool.
     # Its unbiased variance and MSE must survive division unchanged.
@@ -120,10 +126,16 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(moment_met
     assert minimum["mse"] == second["mse"]
 
 
-@pytest.mark.parametrize("damage", ["duplicate", "theory", "project", "zero_size", "one_size"])
+@pytest.mark.parametrize("damage", [
+    "duplicate", "duplicate_seed", "boolean_replicate", "negative_seed",
+    "theory", "project", "zero_size", "one_size",
+])
 @deal.pre(lambda moment_meta, damage: protected_history_intact())
 @deal.pre(lambda moment_meta, damage: reference_inputs_intact())
-@deal.pre(lambda moment_meta, damage: damage in {"duplicate", "theory", "project", "zero_size", "one_size"})
+@deal.pre(lambda moment_meta, damage: damage in {
+    "duplicate", "duplicate_seed", "boolean_replicate", "negative_seed",
+    "theory", "project", "zero_size", "one_size",
+})
 @deal.ensure(lambda moment_meta, damage, result: protected_history_intact())
 @deal.ensure(lambda moment_meta, damage, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
@@ -137,11 +149,20 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(moment_met
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_pool_rejects_duplicate_or_incompatible_replicates(moment_meta, damage):
+def test_pool_rejects_duplicate_or_incompatible_replicates(
+    moment_meta: dict[str, str | int | float], damage: str,
+) -> None:
     """One stream cannot be counted twice, and incompatible targets cannot pool."""
     first = statistics.moment_result(moment_meta, 0.0, 1.0)
     second = copy.deepcopy(first)
-    if damage == "theory":
+    if damage == "duplicate_seed":
+        # A different replicate index cannot legitimize identical streams.
+        second.update(replicate=1)
+    elif damage == "boolean_replicate":
+        second.update(replicate=True, seed=17)
+    elif damage == "negative_seed":
+        second.update(replicate=1, seed=-1)
+    elif damage == "theory":
         second.update(replicate=1, seed=17, theory_variance=2.0)
     elif damage == "project":
         second.update(replicate=1, seed=17, project=SEQUENTIAL)
@@ -169,7 +190,9 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(moment_meta, damage):
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_invalid_moments_are_rejected(moment_meta, field, value):
+def test_invalid_moments_are_rejected(
+    moment_meta: dict[str, str | int | float], field: str, value: float,
+) -> None:
     """Nonfinite observations and negative variances/MSEs are not report data."""
     arguments = {"mean": 0.0, "variance": 1.0, "mse": 0.1}
     arguments[field] = value
@@ -277,6 +300,11 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(event_m
         statistics.event_result(
             huge_meta, (np.uint64(2**53), np.int64(1), 0, 0)
         )
+    # An event replicate relabeled with a distinct ID still uses the same
+    # seed; reject before pooling its counts a second time.
+    duplicate_stream = dict(row, replicate=1)
+    with pytest.raises(ValueError, match="duplicate stream seeds"):
+        statistics.pool_rows(TOWERS, [row, duplicate_stream])
     assert row["joint"] == 0.0
     assert row["joint_high"] > 0.0
     assert row["exact_joint_low"] == 0.0 < row["exact_joint_high"]
@@ -319,6 +347,27 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(moment_
             statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
     with pytest.raises((ValueError, deal.PreContractError)):
         statistics.moment_result(dict(moment_meta, n_samples=1), 0.0, 1.0)
+    # The statistical boundary accepts NumPy Integral inputs, unlike the
+    # serialized report count boundary, and preserves large IDs exactly.
+    metadata: dict[str, object] = dict(
+        moment_meta, n_samples=np.uint64(3),
+        replicate=np.int64(2), seed=np.uint64(2**53 + 1),
+    )
+    exact = _sample_identifiers(metadata)
+    assert exact == (3, 2, 2**53 + 1)
+    assert all(type(value) is int for value in exact)
+    for field, invalid in (
+        ("n_samples", True), ("n_samples", 1.0),
+        ("replicate", False), ("replicate", -1),
+        ("seed", "11"), ("seed", -1),
+    ):
+        damaged = dict(metadata)
+        damaged[field] = invalid
+        with pytest.raises(ValueError):
+            _sample_identifiers(damaged)
+        with pytest.raises(ValueError):
+            statistics.moment_result(damaged, 0.0, 1.0)
+
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
@@ -338,7 +387,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(moment_
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value):
+def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value: float) -> None:
     """Formatting must fail rather than conceal NaN or infinity in a table."""
     with pytest.raises((ValueError, deal.PreContractError)):
         assets.format_number(value)
@@ -787,7 +836,9 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(mome
 @deal.ensure(lambda tmp_path, monkeypatch, result:
              tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
                                "macros.tex").is_file())
-def test_hoeflin_retained_rare_count_range(tmp_path, monkeypatch):
+def test_hoeflin_retained_rare_count_range(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Rebuild the Hoeflin narrative from its original recorded observations.
 
     Check the actual pooled counts independently against the retained CSV
