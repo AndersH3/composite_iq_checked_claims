@@ -723,6 +723,69 @@ dependency interfaces, full-scale simulation, PDF regeneration
 and inspection, branch integration, and Rocq formalization remain
 outstanding.
 
+## R41 measured results and R42 exact stream identity
+
+Computer10 validated 1ae4557113fad4d401783c45f735e3baafdff408:
+131 targeted tests (30.05 s), 131 full-suite tests (24.84 s),
+27 Python files, 152 named functions, 2428 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory gates and eight
+template checks. Full make check took 301.96 s, with peak RSS
+748232 KiB, zero swaps and exit 0. Ordinary and corrected Deal
+Mypy each reported 79 distinct diagnostic lines (78 core and one
+IQ entry point); upstream Deal Mypy reported 179 aggregate and
+127 distinct lines. BasedPyright reported 9722 errors, up 61 from
+R40. The asset module increased by 61 BasedPyright findings,
+the Dask regression module by five and the block-scale regression
+module decreased by five. Across the repository, unknown lambda
+types increased by 30. Both ordinary and corrected Deal Mypy
+remain clean in the asset module. Exact count and retained Hoeflin
+output regressions passed.
+
+R42 extracts _sample_identifiers, a typed shared statistical
+boundary with sixteen decorators. It normalizes Python/NumPy
+Integral sample sizes, replicate indices and stream seeds into
+exact Python integers, rejects Boolean values and checks size
+at least two and nonnegative identifiers. Missing metadata is
+not fabricated. Both statistical constructors and the pooling
+routine reuse the same validator. The statistical boundary
+accepts NumPy Integral values while the serialized report count
+projection requires Python ints.
+
+Pooling previously rejected duplicate replicate IDs but allowed
+the same seed to be reused under distinct IDs within a case.
+R42 explicitly rejects both duplicate identifiers and duplicate
+stream seeds. This is necessary to avoid knowingly counting an
+identical configured stream twice, but distinct seeds alone do
+not prove stochastic independence or disjoint PRNG streams.
+The pooled sample count and the corresponding conservation
+contract use exact Python integer addition. Seed order is
+determined by normalized replicate index. The previously
+redundant replicate-count postcondition is replaced by the
+distinct seed-cardinality obligation, without reducing the
+contract count. The Gaussian models, estimators and intervals
+are unchanged.
+
+Regression coverage adds duplicate-seed, Boolean-replicate and
+negative-seed cases to the existing moment-pooling test, a
+duplicate-seed event-pooling assertion, exact normalization of
+a NumPy unsigned identifier above 2**53, invalid metadata
+rejection, and seed-order invariance. The two metadata fixtures
+and five existing regression signatures receive explicit
+annotations. The fixture integrity predicates become
+result-independent postconditions, retaining their expressions.
+Other statistical constructor signatures and heterogeneous
+result records remain incompletely typed.
+
+R42 is committed for validation, not yet executed on computer10.
+Expected inventory: 27 Python files, 153 named functions, 2444
+decorators, 134 parametrized test cases, 20 mandatory gates,
+eight template checks. This is a deliberate input-domain tightening
+for repeated seeds and malformed pooling identifiers; valid
+existing distinct-seed inputs are intended to remain unchanged.
+No published data, PDFs or Rocq proof files are modified. Full
+simulation execution, PDF regeneration/inspection, branch
+integration and subsequent proof work remain outstanding.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
