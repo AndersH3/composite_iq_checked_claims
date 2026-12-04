@@ -495,6 +495,40 @@ still require execution on computer10; any further evaluator or
 runtime failure must be diagnosed rather than classified as a pass.
 No fresh type-analysis counts are available for R35 or R36.
 
+## R36 measured failure and R37 dynamic fixture recovery
+
+Computer10 attempted 3a7ce1c797e9037c02d9a1295d03bdf4b041872d.
+The standalone positive Deal scan no longer crashed: stderr was empty,
+but it exited 2 with two DEL012 diagnostics in
+tests/test_static_lint_contracts.py (lines 43 and 73). Both report an
+inferred None at a return of load_script. The deliberate negative
+fixture still returned exactly its expected DEL012 with exit 1.
+The overall lint acceptance remained false and validation exited 2.
+No subsequent tests, contract inventory, type scans or template
+checks were reached. R34 remains the last fully validated baseline.
+
+R37 uses the existing conftest dynamic-import contract convention:
+the two module-interface post predicates become ensure predicates
+with identical expressions and a result-only signature. This retains
+the runtime return obligations, but no longer relies on the static
+post evaluator's apparent approximation of dynamically loaded
+modules as None. This is a targeted change in where those two
+obligations are evaluated, not a claim of a repaired upstream
+inference engine. Both fixtures now also explicitly reject a
+non-module or missing/noncallable required interface before returning,
+independently of runtime decorator activation. The tests check the
+actual imported modules' names and canonical source paths, and the
+standalone lint regression checks both affected test source files
+with the existing fail-closed acceptance criteria. The R36 import
+path correction and negative control remain in place.
+
+The R37 changes have not been executed on computer10. No new type
+analysis counts are available. Retain the R35 and R36 archives and
+run scripts/validate_refactor.sh 37 after ShellCheck and syntax
+validation. Do not treat a new positive-scan failure as an expected
+negative. The R35 numerical and reporting changes remain awaiting
+runtime validation.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
