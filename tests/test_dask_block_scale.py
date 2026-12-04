@@ -43,7 +43,7 @@ from library.python.numeric import valid_seed_values
 @deal.pre(lambda: len(simulate.SEEDS) >= simulate.DEFAULT_REPLICATES)
 @deal.pre(lambda: len(set(simulate.SEEDS)) == len(simulate.SEEDS))
 @deal.pre(lambda: 0 < simulate.DEFAULT_CHUNK <= simulate.DEFAULT_TRIALS)
-def test_centered_block_moment_merge_and_seeded_substreams():
+def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     """Merging blocks must preserve between-block variation and tail counts."""
     left = np.array([1_000_001.0, 1_000_003.0])
     right = np.array([1_000_011.0, 1_000_013.0, 1_000_015.0])
@@ -178,7 +178,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
 @deal.pre(lambda: tuple(simulate.PROJECTS) == ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means"))
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
-def test_seeded_block_simulations_match_analytic_reference_laws():
+def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     """Small out-of-core graphs retain the models and deterministic seeds."""
     config: simulate.GraphConfig = {
         "trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]],
@@ -224,7 +224,9 @@ def test_seeded_block_simulations_match_analytic_reference_laws():
 @deal.pre(lambda capsys: len(simulate.SEEDS) >= 8)
 @deal.pre(lambda capsys: len(set(simulate.SEEDS[:8])) == 8)
 @deal.pre(lambda capsys: len(simulate.PROJECTS) == 3)
-def test_dry_run_reports_scaling_without_touching_published_results(capsys):
+def test_dry_run_reports_scaling_without_touching_published_results(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     """--plan must produce a reproducible graph budget without computation."""
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
                           "--replicates", "8", "--workers", "4"]) == 0
