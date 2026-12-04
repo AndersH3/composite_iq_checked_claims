@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from library.python.numeric import valid_seed_values
 from library.python.statistics import moment_result, event_result, pool_rows
-from reporting.assets import AssetBuild, write_assets
+from reporting.assets import AssetBuild, AssetData, write_assets
 from reporting.provenance import InputDigest, digest, dump
 from reporting.block_simulations import (
     COUNTS, ReferenceCase, ReferenceData,
@@ -511,7 +511,10 @@ def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
 @deal.ensure(lambda project, rows, reference, config, result: len(result["files"]) >= 3)
 @deal.ensure(lambda project, rows, reference, config, result: all(Path(path).is_file() for path in result["files"]))
 @deal.ensure(lambda project, rows, reference, config, result: Path(result["directory"]).name == "simulation-data")
-def analyze_and_write(project, rows, reference, config):
+def analyze_and_write(
+    project: str, rows: list[dict[str, object]], reference: ReferenceData,
+    config: SimulationConfig,
+) -> AssetBuild:
     """Pool equal-design replicates and serialize assets as a terminal task."""
     pooled = pool_rows(project, rows)
     # Fail on gross implementation discrepancies, separately from the 95%
@@ -528,7 +531,9 @@ def analyze_and_write(project, rows, reference, config):
             for count, probability in ((row["both"], row["theory_joint"]), (row["union_count"], row["theory_union"])):
                 if float(stats.binomtest(count, row["n_samples"], probability).pvalue) < 1e-10:
                     raise ValueError("Event count differs from its fixed binomial diagnostic")
-    data = {"pooled": pooled, "replicates": rows,
+    # Keep the full rows and configuration in the JSON evidence record;
+    # the writer separately validates its public numeric projection.
+    data: AssetData = {"pooled": pooled, "replicates": rows,
             "config": config, "sources": reference["sources"], "diagnostics_passed": True,
             "diagnostic_tail": 1e-10}
     return write_assets(project, data)
