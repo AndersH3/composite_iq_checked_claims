@@ -72,7 +72,12 @@ run_check pylint baseline pylint "$python" -m pylint --reports=y --score=y --per
 # Serial execution keeps the process-local compatibility patch active
 # regardless of multiprocessing start method. Deal diagnostics (including
 # DEL012) remain the responsibility of the separate mandatory Deal audit.
-flake8_bootstrap='from deal._cached_property import cached_property
+# Deal also evaluates concrete fixture postconditions through Flake8.
+# Match the standalone lint runner's repository-owned test import path.
+flake8_bootstrap='import sys
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd().joinpath("tests")))
+from deal._cached_property import cached_property
 from deal.linter._contract import Contract
 from verification.deal_lint_compat import compile_fixed_locations
 from flake8.main.cli import main
