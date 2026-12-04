@@ -17,6 +17,8 @@ from typing import TypedDict
 
 import deal
 
+from library.python.numeric import finite_real
+
 ROOT = Path(__file__).resolve().parents[1]
 # Public scalar cells exclude nested provenance; CSV can also serialize
 # arbitrary object values at the writer boundary via the standard library.
@@ -182,6 +184,49 @@ def public_scalar_rows(
         }
         for row in rows
     ]
+
+
+# Select numeric report fields without parsing strings, rounding counts, or
+# losing their association with the requested column names. This is a
+# formatting boundary, not a new estimator.
+@deal.pre(lambda row, keys: isinstance(row, dict))
+@deal.pre(lambda row, keys: isinstance(keys, tuple))
+@deal.pre(lambda row, keys: bool(keys))
+@deal.pre(lambda row, keys: all(isinstance(key, str) for key in keys))
+@deal.pre(lambda row, keys: all(bool(key) for key in keys))
+@deal.pre(lambda row, keys: len(set(keys)) == len(keys))
+@deal.pre(lambda row, keys: all(not key.startswith("_") for key in keys))
+@deal.pre(lambda row, keys: all(key in row for key in keys))
+@deal.pre(lambda row, keys: all(finite_real(row[key]) for key in keys))
+@deal.post(lambda result: isinstance(result, dict))
+@deal.ensure(lambda row, keys, result: tuple(result) == keys)
+@deal.ensure(lambda row, keys, result: result is not row)
+@deal.ensure(lambda row, keys, result:
+             all(result[key] is row[key] for key in keys))
+@deal.raises(KeyError, TypeError, ValueError)
+@deal.has("network")
+def _numeric_fields(
+    row: Mapping[str, object], keys: tuple[str, ...],
+) -> dict[str, int | float]:
+    """Project required public finite numeric fields into a fresh ordered map.
+
+    Preserve the original Python int/float objects, including exact integer
+    counts, rather than converting every field to float. Missing keys fail
+    explicitly; absent optional quantities must be handled by the caller.
+    Reject text, Boolean, None and nonfinite values even with Deal disabled.
+    The caller supplies distinct, nonempty public column names in display order.
+    """
+    if not keys or len(set(keys)) != len(keys) or any(
+        not isinstance(key, str) or not key or key.startswith("_") for key in keys
+    ):
+        raise ValueError("Numeric report columns must be distinct public names")
+    selected: dict[str, int | float] = {}
+    for key in keys:
+        value = row[key]
+        if not finite_real(value):
+            raise TypeError(f"Report column {key!r} requires a finite real number")
+        selected[key] = value
+    return selected
 
 
 # Preserve the Hoeflin standardized-moment and rare-event tables independently
@@ -481,18 +526,43 @@ def write_assets(project: str, data) -> AssetBuild:
     pooled = public_scalar_rows(pooled)
     replicas = public_scalar_rows(replicas)
     write_csv(directory.joinpath("replicate-records.csv"), replicas)
-    max_mean = max(abs(float(row.get("mean_error_se", 0))) for row in pooled)
-    max_event = max(abs(float(row.get("mean_error_se", 0))) for row in pooled + replicas)
-    ratios = [abs(float(row["sd_iq"]) / float(row["theory_sd_iq"]) - 1) for row in pooled if row.get("theory_sd_iq", 0) > 0]
-    variance_ratios = [abs(float(row["variance"]) / float(row.get("theory_variance", 1)) - 1) for row in pooled if "variance" in row and row.get("theory_variance", 1) > 0]
+    # Preserve the historical defaults only for absent diagnostic fields.
+    # An explicitly present malformed value is not an absent observation.
+    pooled_errors: list[float] = []
+    replica_errors: list[float] = []
+    for rows, errors in ((pooled, pooled_errors), (replicas, replica_errors)):
+        for row in rows:
+            error = row.get("mean_error_se", 0)
+            if not finite_real(error):
+                raise TypeError("Mean-error diagnostic requires a finite real")
+            errors.append(abs(float(error)))
+    max_mean = max(pooled_errors)
+    max_event = max(pooled_errors + replica_errors)
+    ratios: list[float] = []
+    variance_ratios: list[float] = []
+    for row in pooled:
+        target_sd = row.get("theory_sd_iq", 0)
+        if not finite_real(target_sd):
+            raise TypeError("Theoretical IQ SD requires a finite real")
+        if target_sd > 0:
+            sd = _numeric_fields(row, ("sd_iq",))["sd_iq"]
+            ratios.append(abs(float(sd) / float(target_sd) - 1))
+        if "variance" in row:
+            target_variance = row.get("theory_variance", 1)
+            if not finite_real(target_variance):
+                raise TypeError("Theoretical variance requires a finite real")
+            if target_variance > 0:
+                variance = _numeric_fields(row, ("variance",))["variance"]
+                variance_ratios.append(abs(float(variance) / float(target_variance) - 1))
     rare_min, rare_max = 0, 0
 
     if project == "hoeflin-ferguson":
         write_hoeflin_tables(directory, pooled, replicas, config)
         # Hoeflin's narrative concerns the eight pooled battery sizes,
         # not the individual replicate counts used by the Towers writer.
-        rare_min = min(int(row["count_rare"]) for row in pooled)
-        rare_max = max(int(row["count_rare"]) for row in pooled)
+        rare_counts = [int(_numeric_fields(row, ("count_rare",))["count_rare"])
+                       for row in pooled]
+        rare_min, rare_max = min(rare_counts), max(rare_counts)
     elif project == "towers-multiple-test-admissions":
         calibrated, rare_case, rare_min, rare_max = write_towers_tables(
             directory, pooled, replicas
@@ -504,21 +574,28 @@ def write_assets(project: str, data) -> AssetBuild:
     if project == "hoeflin-ferguson":
         first = next(row for row in pooled if row["n"] == 1)
         last = next(row for row in pooled if row["n"] == 1000)
+        first_numbers = _numeric_fields(first, ("mse",))
+        last_numbers = _numeric_fields(last, ("mse", "observed_sd"))
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "At $n=1$ and $n=1000$, the observed factor-prediction MSEs are "
-            + format_number(first["mse"]) + " and " + format_number(last["mse"])
-            + ", respectively. The raw-mean SD at $n=1000$ is " + format_number(last["observed_sd"])
+            + format_number(first_numbers["mse"]) + " and " + format_number(last_numbers["mse"])
+            + ", respectively. The raw-mean SD at $n=1000$ is " + format_number(last_numbers["observed_sd"])
             + r", close to its positive correlation floor $\sqrt{0.6}$; the decreasing MSE concerns recovery of the simulated factor, not removal of population differences. "
             + "The pooled rare count ranges from " + str(rare_min) + " to " + str(rare_max)
             + r" across the eight coupled sizes. A count on this scale is sensitive to individual extreme draws; the exact intervals quantify that uncertainty. The shared draws prevent adding these eight counts as independent evidence." + "\n")
     elif project == "towers-multiple-test-admissions":
         nominal = next(row for row in pooled if row["label"] == "E2")
-        target_inside = calibrated["union_low"] <= calibrated["theory_union"] <= calibrated["union_high"]
+        nominal_numbers = _numeric_fields(nominal, ("union",))
+        calibrated_numbers = _numeric_fields(
+            calibrated, ("union_low", "theory_union", "union_high", "union", "mean_error_se")
+        )
+        target_inside = (calibrated_numbers["union_low"] <= calibrated_numbers["theory_union"]
+                         <= calibrated_numbers["union_high"])
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "The nominal E2 rule admits " + str(nominal["union_count"]) + " of " + str(nominal["n_samples"])
-            + " pairs (" + format_number(100 * nominal["union"], 4) + r"\%), while OR2 admits "
-            + str(calibrated["union_count"]) + " (" + format_number(100 * calibrated["union"], 4)
-            + r"\%). The latter is " + format_number(calibrated["mean_error_se"], 3)
+            + " pairs (" + format_number(100 * nominal_numbers["union"], 4) + r"\%), while OR2 admits "
+            + str(calibrated["union_count"]) + " (" + format_number(100 * calibrated_numbers["union"], 4)
+            + r"\%). The latter is " + format_number(calibrated_numbers["mean_error_se"], 3)
             + " binomial standard errors from its fixed model target. The target "
             + ("is inside" if target_inside else "is outside")
             + r" this run's displayed 95\% Wilson interval. Such a pointwise interval can miss a known target in a correctly specified simulation; the much more conservative, predeclared implementation diagnostic still passes. The cutoff and seeds were not retuned." + "\n\n"
@@ -528,13 +605,17 @@ def write_assets(project: str, data) -> AssetBuild:
     else:
         selected = next(row for row in pooled if row["r"] == 2 and row["k"] == 10 and row["mode"] == "conditional")
         limit = next(row for row in pooled if row["r"] == 1 and row["mode"] == "conditional_limit")
+        selected_numbers = _numeric_fields(
+            selected, ("mean_iq", "sd_iq", "theory_mean_iq", "theory_sd_iq")
+        )
+        limit_numbers = _numeric_fields(limit, ("mean_iq", "mean_error_se"))
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "With two observed IQ-150 scores and ten future scores, the simulated actual-mean centre is "
-            + format_number(selected["mean_iq"], 4) + " IQ and its outcome SD is " + format_number(selected["sd_iq"], 4)
-            + " IQ, compared with targets " + format_number(selected["theory_mean_iq"], 4) + " and "
-            + format_number(selected["theory_sd_iq"], 4) + ". These SD units describe a single actual mean, not its Monte Carlo estimation error. "
-            + "For the one-start limiting law, the observed centre " + format_number(limit["mean_iq"], 4)
-            + " differs from target 130 by " + format_number(limit["mean_error_se"], 3)
+            + format_number(selected_numbers["mean_iq"], 4) + " IQ and its outcome SD is " + format_number(selected_numbers["sd_iq"], 4)
+            + " IQ, compared with targets " + format_number(selected_numbers["theory_mean_iq"], 4) + " and "
+            + format_number(selected_numbers["theory_sd_iq"], 4) + ". These SD units describe a single actual mean, not its Monte Carlo estimation error. "
+            + "For the one-start limiting law, the observed centre " + format_number(limit_numbers["mean_iq"], 4)
+            + " differs from target 130 by " + format_number(limit_numbers["mean_error_se"], 3)
             + " Monte Carlo standard errors. This small centre-estimation discrepancy is distinct from the limiting outcome SD of approximately 7.35 IQ. The largest relative SD discrepancy over all laws is "
             + format_number(100 * max(ratios, default=0), 4) + r"\%; pointwise 95\% intervals are not simultaneous guarantees across all 24 laws." + "\n")
     directory.joinpath("results-discussion.tex").write_text(discussion, encoding="utf-8")
