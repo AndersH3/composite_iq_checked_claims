@@ -786,6 +786,39 @@ No published data, PDFs or Rocq proof files are modified. Full
 simulation execution, PDF regeneration/inspection, branch
 integration and subsequent proof work remain outstanding.
 
+## R42 failed lint and R43 exception-domain recovery
+
+Computer10 attempted d78a43a24f010f35639651f7128b1d5a0ce29490.
+The positive Deal scan exited 2 with empty stderr and two DEL021
+diagnostics in library/python/statistics.py, lines 142 and 251.
+Both callers of _sample_identifiers declared ValueError, TypeError
+and OverflowError, whereas the extracted helper additionally
+declared KeyError. The intentional DEL012 negative control passed.
+Validation exited 2 before pytest, the structural contract audit,
+type analysis or report template checks. R41 remains the latest
+fully validated baseline. Preserve the R42 failure archive.
+
+R43 reconciles the exception domain at its source rather than
+broadening the two statistical constructors' raises contracts.
+The shared helper now looks up identifier fields with Mapping.get.
+Absent and explicit None values both fail the integer-domain
+check with ValueError in the undecorated body. When Deal is active,
+its original key-presence preconditions can reject missing keys
+before the body runs. No missing key becomes a default valid
+identifier. The helper removes KeyError from its raises declaration
+and retains its other fifteen decorators. The existing statistical
+regression additionally tests removal of each of the three required
+identifier fields. No diagnostic is suppressed or excluded.
+
+R43 retains the R42 exact identifier normalization, duplicate-seed
+rejection and all other R42 changes. Expected structural inventory:
+153 named functions, 2444 decorators, 134 test cases, 20 mandatory
+gates, eight template checks. These are targets, not new measured
+results. Run scripts/validate_refactor.sh 43 after ShellCheck and
+Bash syntax validation. No runtime verification of R42 or R43,
+new analyzer counts, simulation rerun or Rocq proof completion
+is claimed here.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
