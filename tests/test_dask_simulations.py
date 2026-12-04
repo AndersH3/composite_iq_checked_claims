@@ -269,6 +269,14 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(event_m
     assert statistics.event_result(
         event_meta, (np.uint64(1000), np.int64(0), np.int64(0), np.int64(0))
     ) == row
+    # At the binary64 integer-precision boundary, mixed NumPy signed and
+    # unsigned scalars can conceal one excess observation in a rounded sum.
+    # This invalid partition must fail before any SciPy interval evaluation.
+    huge_meta = dict(event_meta, n_samples=2**53)
+    with pytest.raises(ValueError, match="integer partition"):
+        statistics.event_result(
+            huge_meta, (np.uint64(2**53), np.int64(1), 0, 0)
+        )
     assert row["joint"] == 0.0
     assert row["joint_high"] > 0.0
     assert row["exact_joint_low"] == 0.0 < row["exact_joint_high"]
