@@ -16,8 +16,10 @@ from verification.check_static_lint import LintReport
 @deal.pre(lambda: protected_history_intact())
 @deal.post(lambda result: protected_history_intact())
 @deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: isinstance(result, ModuleType)
-           and callable(result.lint_paths) and callable(result.accepted))
+# Dynamic imports are checked on actual runtime returns, as in conftest.
+# Deal 4.24.6 incorrectly infers None from load_script in a static post check.
+@deal.ensure(lambda result: isinstance(result, ModuleType)
+             and callable(result.lint_paths) and callable(result.accepted))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
@@ -40,14 +42,19 @@ def lint_checker() -> ModuleType:
     Use the real source module so lint regressions cannot hide behind mocks.
     Fixture identity is distinct from the two numerical report verifiers.
     """
-    return load_script("checked_static_lint", "verification/check_static_lint.py")
+    module = load_script("checked_static_lint", "verification/check_static_lint.py")
+    # Reject malformed module interfaces even if runtime contracts are disabled.
+    if not isinstance(module, ModuleType) or not callable(module.lint_paths) or not callable(module.accepted):
+        raise TypeError("The static-lint fixture requires the maintained checker interface")
+    return module
 
 
 @pytest.fixture(scope="module")
 @deal.pre(lambda: protected_history_intact())
 @deal.post(lambda result: protected_history_intact())
 @deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: isinstance(result, ModuleType) and callable(result.safe_half))
+# Use the same runtime module-interface obligation as the lint fixture.
+@deal.ensure(lambda result: isinstance(result, ModuleType) and callable(result.safe_half))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
@@ -70,7 +77,11 @@ def division_probe() -> ModuleType:
     Use the original arithmetic source rather than duplicating its calculation.
     This fixture verifies that a safe denominator remains lint-accepted.
     """
-    return load_script("checked_lint_positive", "tests/fixtures/nonzero_division_lint_probe.py")
+    module = load_script("checked_lint_positive", "tests/fixtures/nonzero_division_lint_probe.py")
+    # Validate the actual imported interface independently of Deal inference.
+    if not isinstance(module, ModuleType) or not callable(module.safe_half):
+        raise TypeError("The division fixture requires the maintained positive control")
+    return module
 
 
 @pytest.fixture(scope="module")
@@ -133,6 +144,11 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     A safe quotient must pass, while the intentionally bad probability must fail.
     Do not accept missing, malformed, or ambiguous failure diagnostics.
     """
+    # Check the actual dynamically imported module and its canonical source.
+    assert isinstance(lint_checker, ModuleType)
+    assert lint_checker.__name__ == "checked_static_lint"
+    assert isinstance(lint_checker.__file__, str)
+    assert Path(lint_checker.__file__).resolve() == ROOT.joinpath("verification", "check_static_lint.py")
     positive, negative = control_reports
     assert positive["returncode"] == 0 and positive["diagnostics"] == []
     assert negative["returncode"] == 1
@@ -141,9 +157,11 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     # R35 exposed a subprocess-only import failure when Deal evaluated
     # the small_config fixture's integrity postconditions. Exercise the
     # actual maintained source in isolation, not a mock of the evaluator.
-    path = ROOT.joinpath("tests", "test_dask_simulations.py")
-    fixture_report: LintReport = lint_checker.lint_paths(ROOT, [path])
-    assert fixture_report["paths"] == ["tests/test_dask_simulations.py"]
+    fixture_paths = ["tests/test_dask_simulations.py", "tests/test_static_lint_contracts.py"]
+    fixture_report: LintReport = lint_checker.lint_paths(
+        ROOT, [ROOT.joinpath(path) for path in fixture_paths]
+    )
+    assert fixture_report["paths"] == fixture_paths
     assert fixture_report["returncode"] == 0, fixture_report["stderr"]
     assert fixture_report["stderr"] == ""
     assert fixture_report["stdout"] == ""
@@ -297,6 +315,12 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
     The probe returns one half and must reject invalid denominator inputs.
     Contract refactoring must never change numerical meaning to satisfy lint.
     """
+    assert isinstance(division_probe, ModuleType)
+    assert division_probe.__name__ == "checked_lint_positive"
+    assert isinstance(division_probe.__file__, str)
+    assert Path(division_probe.__file__).resolve() == ROOT.joinpath(
+        "tests", "fixtures", "nonzero_division_lint_probe.py"
+    )
     assert division_probe.safe_half() == 0.5
     assert division_probe.positive_ratio(1.0, 1.5) == 1.0 / 1.5
     with pytest.raises(deal.PreContractError):
