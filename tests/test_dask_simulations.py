@@ -499,6 +499,14 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
             tmp_path.joinpath("tails.tex").read_text(encoding="utf-8")
         )
         assert (pooled, replicas, small_config) == before
+        # A text-valued number cannot become a reported numerical observation.
+        malformed = copy.deepcopy(pooled)
+        malformed[0]["mean"] = "0.125"
+        scratch = tmp_path.joinpath("invalid-hoeflin")
+        scratch.mkdir()
+        with pytest.raises((TypeError, deal.PreContractError)):
+            assets.write_hoeflin_tables(scratch, malformed, replicas, small_config)
+        assert (pooled, replicas, small_config) == before
     if project == SEQUENTIAL:
         specific = next(row for row in first if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
         assert specific["theory_mean_iq"] == pytest.approx(1675 / 12)
@@ -540,6 +548,14 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
         assert r"\input{simulation-data/population-means.tex}" in (
             tmp_path.joinpath("means.tex").read_text(encoding="utf-8")
         )
+        assert (pooled, replicas, small_config) == before
+        # Unknown law tags must not silently vanish from the finite/limit views.
+        malformed = copy.deepcopy(pooled)
+        malformed[0]["mode"] = "unknown-law"
+        scratch = tmp_path.joinpath("invalid-sequential")
+        scratch.mkdir()
+        with pytest.raises(ValueError, match="maintained law"):
+            assets.write_sequential_tables(scratch, malformed, replicas, small_config)
         assert (pooled, replicas, small_config) == before
 
 
@@ -653,6 +669,14 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_confi
     assert r"\input{simulation-data/reverse-conditionals.tex}" in (
         tmp_path.joinpath("conditionals.tex").read_text(encoding="utf-8")
     )
+    assert (pooled, replicas) == before
+    # A numeric case label must not be stringified into a new report rule.
+    malformed = copy.deepcopy(pooled)
+    malformed[0]["label"] = 123
+    scratch = tmp_path.joinpath("invalid-towers")
+    scratch.mkdir()
+    with pytest.raises(TypeError, match="nonempty strings"):
+        assets.write_towers_tables(scratch, malformed, replicas)
     assert (pooled, replicas) == before
 
 
@@ -777,4 +801,7 @@ def test_hoeflin_retained_rare_count_range(tmp_path, monkeypatch):
     )
     assert discussion.read_bytes() == retained.joinpath(discussion.name).read_bytes()
     assert macros.read_bytes() == retained.joinpath(macros.name).read_bytes()
+    for name in ("moments.csv", "tails.csv", "moments.tex", "tails.tex",
+                 "rare.tex", "replicates.tex"):
+        assert generated.joinpath(name).read_bytes() == retained.joinpath(name).read_bytes(), name
     assert data == before
