@@ -819,6 +819,60 @@ Bash syntax validation. No runtime verification of R42 or R43,
 new analyzer counts, simulation rerun or Rocq proof completion
 is claimed here.
 
+## R43 validated recovery and R44 typed event-estimate kernel
+
+Computer10 validated d1c0316ebcac44e6b12fc5c6e473e3857d79d545:
+134 targeted tests (23.69 s), 134 full-suite tests (25.83 s),
+27 Python files, 153 named functions, 2444 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory analyzer gates
+and eight report-template checks. Full make check took 353.67
+seconds, peak RSS 757264 KiB, zero swaps, exit status 0.
+The positive Deal scan covered all 26 positive files without
+diagnostics or stderr; the negative control retained DEL012.
+The R42 exception-contract failure is resolved, and the exact
+identifier and duplicate-seed regressions passed.
+
+The R43 archive reports 75 ordinary and corrected Deal Mypy
+diagnostic lines each (74 core, one IQ simulation entry point).
+Upstream Deal Mypy reports 175 aggregate and 123 distinct lines.
+BasedPyright reports 9723 errors across 27 files, including 5122
+unknown-lambda, 2655 unknown-member and 932 unknown-argument
+diagnostics. No diagnostic rule is disabled. The asset writer
+remains clean in ordinary and corrected Mypy. These counts
+are not proof coverage or a guarantee of correctness.
+
+R44 separates the numerical event-estimate kernel from the
+heterogeneous flat public record. EventEstimates is a TypedDict
+containing the 27 existing derived fields, including exact integer
+cells, floating probabilities and interval bounds, and optional
+conditional probabilities and phi. The new _event_estimates
+function has nineteen decorators, typed inputs and output, and
+validates each Integral cell before exact conversion and sum.
+It checks the partition length even if runtime preconditions are
+disabled. The three model probabilities are required to be actual
+Real values, excluding Boolean and text, before float conversion.
+This tightens the earlier coercive input domain. Existing Frechet
+bounds, Wilson and exact binomial intervals, conditional denominators,
+and floating arithmetic expressions are retained. The original
+event_result wrapper retains its metadata normalization, insertion
+order and flat result format; the arbitrary-metadata wrapper itself
+is still not fully typed.
+
+The existing asymmetric conditional regression now compares all
+27 kernel fields against the public wrapper, checks that metadata
+is absent from the kernel, and exercises rejection of strings,
+Boolean, None and NaN for each theoretical probability field.
+The existing independent SciPy interval and conditional-denominator
+assertions remain in place. No reports or retained data are altered.
+
+R44 has not been executed on computer10. Expected inventory:
+27 Python files, 154 named functions, 2463 decorators, 134 tests,
+20 mandatory gates and eight template checks. The new kernel's
+contract evaluation, typed body, stricter probability domain and
+record equivalence require validation. No fresh type counts,
+full-scale simulations, PDF builds, branch integration or Rocq
+proof progress are claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
