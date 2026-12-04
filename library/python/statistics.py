@@ -115,6 +115,118 @@ def _sequential_iq_fields(
                 mean_se_iq=15 * se, sd_low_iq=15 * low, sd_high_iq=15 * high)
 
 
+class MomentEstimates(TypedDict):
+    """Common derived moment fields before project-specific rescaling.
+
+    Mean, variance, MSE and SD are in the standardized simulation units.
+    Counts remain exact integers. The rare-event interval is exact binomial;
+    the two less extreme threshold intervals use Wilson's method.
+    """
+
+    mean: float
+    variance: float
+    mse: float
+    mean_se: float
+    mean_error_se: float
+    observed_sd: float
+    count2: int
+    count3: int
+    count_rare: int
+    rate2: float
+    rate3: float
+    rate_rare: float
+    rare_low: float
+    rare_high: float
+    rate2_low: float
+    rate2_high: float
+    rate3_low: float
+    rate3_high: float
+    theory_rate2: float
+    theory_rate3: float
+    theory_rate_rare: float
+
+
+# Separate model-independent moment calculations from case metadata and
+# project-specific IQ units. The flat publication record remains unchanged.
+@deal.pre(lambda n, mean, variance, mse, counts, meta: type(n) is int and n >= 2)
+@deal.pre(lambda n, mean, variance, mse, counts, meta:
+          isinstance(counts, (tuple, list)) and len(counts) == 3)
+@deal.pre(lambda n, mean, variance, mse, counts, meta:
+          isinstance(meta, dict) and {"theory_mean", "theory_variance"} <= meta.keys())
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result:
+             (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result:
+             0 <= result["count_rare"] <= result["count3"] <= result["count2"] <= n)
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate2"] == result["count2"] / n)
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate3"] == result["count3"] / n)
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate_rare"] == result["count_rare"] / n)
+@deal.post(lambda result: math.isfinite(result["mean"]))
+@deal.post(lambda result: math.isfinite(result["variance"]) and result["variance"] >= 0)
+@deal.post(lambda result: math.isfinite(result["mse"]) and result["mse"] >= 0)
+@deal.post(lambda result: result["observed_sd"] == math.sqrt(result["variance"]))
+@deal.post(lambda result: result["mean_se"] >= 0)
+@deal.post(lambda result: result["mean_error_se"] >= 0)
+@deal.post(lambda result: 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
+@deal.post(lambda result: result["theory_rate_rare"] == 1e-6)
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+def _moment_estimates(
+    n: int, mean: object, variance: object, mse: object,
+    counts: Sequence[object], meta: Mapping[str, object],
+) -> MomentEstimates:
+    """Calculate common moment estimates from checked real observations.
+
+    Normalize real inputs once to the binary64 scale used by the estimators.
+    Reject Boolean, nonreal, nonfinite and out-of-range values. Normalize
+    tail counts separately to Python integers, so nesting and bounds never
+    depend on floating-point conversion. Preserve the existing SciPy
+    confidence intervals and deterministic-law tolerance.
+    """
+    raw = (mean, variance, mse, meta.get("theory_mean"), meta.get("theory_variance"))
+    values: list[float] = []
+    for value in raw:
+        if isinstance(value, bool) or not isinstance(value, numbers.Real):
+            raise ValueError("Moment inputs must be finite bounded real values")
+        numeric = float(value)
+        if not math.isfinite(numeric) or abs(numeric) > 1e12:
+            raise ValueError("Moment inputs must be finite bounded real values")
+        values.append(numeric)
+    observed_mean, observed_variance, observed_mse, mu, v = values
+    if observed_variance < 0 or observed_mse < 0 or v < 0:
+        raise ValueError("Variances and mean squared errors must be nonnegative")
+    tails: list[int] = []
+    for count in counts:
+        if isinstance(count, bool) or not isinstance(count, numbers.Integral):
+            raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
+        exact = int(count)
+        if not 0 <= exact <= n:
+            raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
+        tails.append(exact)
+    if len(tails) != 3:
+        raise ValueError("Exactly three nested tail counts are required")
+    c2, c3, cr = tails
+    if not c2 >= c3 >= cr:
+        raise ValueError("Nested threshold counts are inconsistent")
+    se = math.sqrt(v / n)
+    if se == 0 and (abs(observed_mean - mu) > 1e-8 or observed_variance > 1e-8):
+        raise ValueError("A deterministic law produced nonconstant moment summaries")
+    rare = binomtest(cr, n).proportion_ci(confidence_level=0.95, method="exact")
+    interval2 = binomtest(c2, n).proportion_ci(confidence_level=0.95, method="wilson")
+    interval3 = binomtest(c3, n).proportion_ci(confidence_level=0.95, method="wilson")
+    return {
+        "mean": observed_mean, "variance": observed_variance, "mse": observed_mse,
+        "mean_se": se, "mean_error_se": abs(observed_mean - mu) / se if se else 0.0,
+        "observed_sd": math.sqrt(observed_variance), "count2": c2,
+        "count3": c3, "count_rare": cr,
+        "rate2": c2 / n, "rate3": c3 / n, "rate_rare": cr / n,
+        "rare_low": float(rare.low), "rare_high": float(rare.high),
+        "rate2_low": float(interval2.low), "rate2_high": float(interval2.high),
+        "rate3_low": float(interval3.low), "rate3_high": float(interval3.high),
+        "theory_rate2": float(norm.sf(2)), "theory_rate3": float(norm.sf(3)),
+        "theory_rate_rare": 1e-6,
+    }
+
+
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(meta, dict))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): MOMENT_META <= meta.keys() and meta["project"] in (HOEFLIN, SEQUENTIAL))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(counts, (list, tuple)) and len(counts) == 3)
@@ -139,40 +251,15 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
     on the affine IQ scale. A deterministic theoretical law is checked without
     division by a zero standard error.
     """
-    values = (mean, variance, mse, meta["theory_mean"], meta["theory_variance"])
-    if not all(not isinstance(value, bool) and isinstance(value, numbers.Real)
-               and math.isfinite(float(value)) and abs(value) <= 1e12 for value in values):
-        raise ValueError("Moment inputs must be finite bounded real values")
-    if variance < 0 or mse < 0 or meta["theory_variance"] < 0:
-        raise ValueError("Variances and mean squared errors must be nonnegative")
     n, _, _ = _sample_identifiers(meta)
-    if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= n for count in counts):
-        raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
-    # Compare integer counts in Python's exact integer domain, including
-    # NumPy integer scalars, before computing any floating-point rates.
-    c2, c3, cr = (int(count) for count in counts)
-    if not c2 >= c3 >= cr:
-        raise ValueError("Nested threshold counts are inconsistent")
+    estimates = _moment_estimates(n, mean, variance, mse, counts, meta)
     clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
-    mu, v = float(meta["theory_mean"]), float(meta["theory_variance"])
-    observed_mean, observed_variance = float(mean), float(variance)
-    se = math.sqrt(v / n)
-    if se == 0 and (abs(observed_mean - mu) > 1e-8 or observed_variance > 1e-8):
-        raise ValueError("A deterministic law produced nonconstant moment summaries")
-    rare = binomtest(cr, n).proportion_ci(confidence_level=0.95, method="exact")
-    interval2 = binomtest(c2, n).proportion_ci(confidence_level=0.95, method="wilson")
-    interval3 = binomtest(c3, n).proportion_ci(confidence_level=0.95, method="wilson")
+    # Merge the derived values in their historical order, then apply
+    # the project-specific unit transformation without changing metadata.
     row = dict(clean)
-    row.update(_meta=dict(clean), mean=observed_mean, variance=observed_variance, mse=float(mse),
-               mean_se=se, mean_error_se=abs(observed_mean - mu) / se if se else 0.0,
-               observed_sd=math.sqrt(observed_variance), count2=c2, count3=c3, count_rare=cr,
-               rate2=c2 / n, rate3=c3 / n, rate_rare=cr / n,
-               rare_low=float(rare.low), rare_high=float(rare.high),
-               rate2_low=float(interval2.low), rate2_high=float(interval2.high),
-               rate3_low=float(interval3.low), rate3_high=float(interval3.high),
-               theory_rate2=float(norm.sf(2)), theory_rate3=float(norm.sf(3)), theory_rate_rare=1e-6)
+    row.update(_meta=dict(clean), **estimates)
     if meta["project"] == HOEFLIN:
         if not {"n", "theory_sd", "theory_mse"} <= meta.keys() or isinstance(meta["n"], bool) or not isinstance(meta["n"], numbers.Integral) or meta["n"] < 1 or not 0 < float(meta["theory_sd"]) <= 1 or not 0 <= float(meta["theory_mse"]) <= 1:
             raise ValueError("Hoeflin metadata must include the raw-mean scale and MSE target")
@@ -181,7 +268,8 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
         if not {"r", "k", "mode"} <= meta.keys() or not all(not isinstance(meta[name], bool) and isinstance(meta[name], numbers.Integral) for name in ("r", "k")) or meta["r"] < 1 or meta["k"] < 0 or not isinstance(meta["mode"], str) or not meta["mode"]:
             raise ValueError("Sequential metadata must identify its starting block and count")
         row.update(_sequential_iq_fields(
-            n, observed_mean, mu, observed_variance, v, se
+            n, estimates["mean"], float(meta["theory_mean"]),
+            estimates["variance"], float(meta["theory_variance"]), estimates["mean_se"]
         ))
     return row
 
