@@ -672,6 +672,57 @@ Expected inventory remains 151 named functions, 2413 decorators,
 simulation, report rebuild, merge or Rocq proof milestone is claimed.
 The statistical constructors and external Dask typing remain open.
 
+## R40 measured results and R41 exact integer report fields
+
+Computer10 validated 8856aaabb23a52d8dc421a2d05750057ff1575fa:
+131 targeted tests (23.39 seconds), 131 full-suite tests (23.40 seconds),
+27 Python files, 151 named functions, 2413 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory gates and eight
+report-template checks. Full make check took 286.23 seconds, with
+peak RSS 727456 KiB, zero swaps and exit status 0.
+BasedPyright reported 9661 errors across 27 files. Ordinary and
+corrected Deal Mypy each reported 84 distinct diagnostic lines
+(83 core and one IQ simulation entry-point finding). Upstream Deal
+Mypy reported 184 aggregate and 132 distinct lines. The complete
+reporting/assets.py module is now clean in ordinary and corrected
+Mypy; its ten upstream Deal plugin diagnostics remain. All eight
+retained Hoeflin byte comparisons and the three malformed table
+input regressions passed.
+
+R41 separates exact count and identifier projection from finite-real
+projection. The new _count_fields helper has fifteen decorators
+and preserves original nonnegative Python integer objects in a
+fresh ordered mapping. It rejects fractional and integral-valued
+floats, Boolean, text, negative values and missing/private columns.
+Twenty-four int(_numeric_fields(...)) conversion sites are replaced,
+including the Towers rare-count postconditions. This prevents silent
+truncation and avoids passing integers through binary64. Unlike
+_numeric_fields, the exact integer helper does not require that an
+integer be representable as a finite float. The existing formatter
+range contract still applies to displayed values. No count upper
+bound, sample partition validity or positive sample size follows
+solely from this helper; the statistical layer enforces those
+separate obligations.
+
+Regression assertions exercise exact formatting of 2**53 + 1,
+preserved ordering and identity, zero and malformed counts, and
+rejection of a fractional Hoeflin count by the actual table writer.
+The Towers rare-count test independently inspects integer cell
+types before calculating its extrema. The remaining three block
+regression function signatures are annotated without suppressing
+untyped external dependency calls.
+
+R41 remains unexecuted on computer10. Expected structural inventory
+is 27 Python files, 152 named functions, 2428 decorators, 131 tests,
+20 mandatory gates and eight template checks. Existing published
+simulation records contain Python integer counts; deliberately
+rejecting integral-valued floats is a tightening of the accepted
+input domain and requires regression verification. Publication
+remains nontransactional. Statistical constructor typing, external
+dependency interfaces, full-scale simulation, PDF regeneration
+and inspection, branch integration, and Rocq formalization remain
+outstanding.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
