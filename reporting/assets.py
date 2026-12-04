@@ -260,7 +260,8 @@ def _numeric_fields(
 @deal.pre(lambda row, keys: all(not key.startswith("_") for key in keys))
 @deal.pre(lambda row, keys: all(key in row for key in keys))
 @deal.pre(lambda row, keys: all(type(row[key]) is int for key in keys))
-@deal.pre(lambda row, keys: all(type(row[key]) is int and row[key] >= 0 for key in keys))
+@deal.pre(lambda row, keys: all(type(value) is int and value >= 0
+                              for value in (row[key] for key in keys)))
 @deal.ensure(lambda row, keys, result: tuple(result) == keys)
 @deal.ensure(lambda row, keys, result: result is not row)
 @deal.ensure(lambda row, keys, result:
