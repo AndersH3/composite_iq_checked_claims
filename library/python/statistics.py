@@ -45,7 +45,7 @@ EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cut
 @deal.ensure(lambda meta, result: result[0] == meta["n_samples"])
 @deal.ensure(lambda meta, result: result[1] == meta["replicate"])
 @deal.ensure(lambda meta, result: result[2] == meta["seed"])
-@deal.raises(ValueError, TypeError, KeyError, OverflowError)
+@deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 def _sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
     """Return the exact sample size, replicate index and stream seed.
@@ -54,11 +54,16 @@ def _sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
     and is also the established event-summary domain. Both identifiers
     are nonnegative. Reject bool before Integral membership and normalize
     NumPy integer scalars without passing them through binary64.
-    Missing metadata is an error; no identifier is invented or reassigned.
+    Missing metadata is a domain error, not a lookup exception: the
+    runtime preconditions require all three keys, and the body rejects
+    absent values even if contracts are disabled. No identifier is invented
+    or reassigned. The exception set agrees with both summary constructors.
     """
     values: list[int] = []
     for field in ("n_samples", "replicate", "seed"):
-        value = meta[field]
+        # None is outside the identifier domain, whether absent or explicit.
+        # Using get avoids introducing a KeyError into either constructor.
+        value = meta.get(field)
         if isinstance(value, bool) or not isinstance(value, numbers.Integral):
             raise ValueError(f"{field} must be an integer")
         exact = int(value)
