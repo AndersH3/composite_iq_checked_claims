@@ -138,6 +138,17 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     assert negative["returncode"] == 1
     assert lint_checker.accepted(positive, negative)
 
+    # R35 exposed a subprocess-only import failure when Deal evaluated
+    # the small_config fixture's integrity postconditions. Exercise the
+    # actual maintained source in isolation, not a mock of the evaluator.
+    path = ROOT.joinpath("tests", "test_dask_simulations.py")
+    fixture_report: LintReport = lint_checker.lint_paths(ROOT, [path])
+    assert fixture_report["paths"] == ["tests/test_dask_simulations.py"]
+    assert fixture_report["returncode"] == 0, fixture_report["stderr"]
+    assert fixture_report["stderr"] == ""
+    assert fixture_report["stdout"] == ""
+    assert fixture_report["diagnostics"] == []
+
 
 @pytest.mark.parametrize(
     "field,value",
