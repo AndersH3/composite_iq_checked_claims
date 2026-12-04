@@ -184,12 +184,17 @@ def _moment_estimates(
     """
     raw = (mean, variance, mse, meta.get("theory_mean"), meta.get("theory_variance"))
     values: list[float] = []
-    for value in raw:
+    for index, value in enumerate(raw):
         if isinstance(value, bool) or not isinstance(value, numbers.Real):
             raise ValueError("Moment inputs must be finite bounded real values")
         numeric = float(value)
-        if not math.isfinite(numeric) or abs(numeric) > 1e12:
+        # Preserve the original real-domain bounds before rounding to
+        # binary64. In particular a tiny negative Fraction or longdouble
+        # must not become a valid zero variance merely by underflow.
+        if not math.isfinite(numeric) or not abs(value) <= 1e12:
             raise ValueError("Moment inputs must be finite bounded real values")
+        if index in (1, 2, 4) and value < 0:
+            raise ValueError("Variances and mean squared errors must be nonnegative")
         values.append(numeric)
     observed_mean, observed_variance, observed_mse, mu, v = values
     if observed_variance < 0 or observed_mse < 0 or v < 0:
