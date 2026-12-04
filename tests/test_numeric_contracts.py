@@ -3,6 +3,8 @@ from conftest import ROOT, protected_history_intact, reference_inputs_intact
 import math
 import csv
 from itertools import pairwise
+from pathlib import Path
+from types import ModuleType
 
 import deal
 from hypothesis import given, settings, strategies as st
@@ -18,8 +20,8 @@ UNIT = st.floats(min_value=0, max_value=1, allow_nan=False, allow_infinity=False
     (3, -.1), (3, 1.1), (3, math.nan), (3, math.inf), (3, True),
 ])
 @deal.pre(lambda hoeflin, n, rho: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, n, rho, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, n, rho, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -33,7 +35,9 @@ UNIT = st.floats(min_value=0, max_value=1, allow_nan=False, allow_infinity=False
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_variance_rejects_invalid_domain(hoeflin, n, rho):
+def test_variance_rejects_invalid_domain(
+    hoeflin: ModuleType, n: int | float, rho: float,
+) -> None:
     """Reject sample-size and correlation values outside the Gaussian variance domain.
     
     Parametrized invalid cases must raise Deal's runtime precondition error.
@@ -45,8 +49,8 @@ def test_variance_rejects_invalid_domain(hoeflin, n, rho):
 
 @pytest.mark.parametrize("quantile", [-1.0, 10.1, math.nan, math.inf, True])
 @deal.pre(lambda hoeflin, quantile: protected_history_intact())
-@deal.ensure(lambda hoeflin, quantile, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, quantile, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, quantile, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, quantile, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -60,7 +64,9 @@ def test_variance_rejects_invalid_domain(hoeflin, n, rho):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_threshold_rejects_invalid_quantile(hoeflin, quantile):
+def test_threshold_rejects_invalid_quantile(
+    hoeflin: ModuleType, quantile: float,
+) -> None:
     """Reject invalid quantiles before computing the Hoeflin component threshold.
     
     The required positive finite upper-tail cutoff is part of the model domain.
@@ -73,8 +79,8 @@ def test_threshold_rejects_invalid_quantile(hoeflin, quantile):
 @PROPERTY
 @given(n=st.integers(1, 1_000_000), rho=UNIT)
 @deal.pre(lambda hoeflin, n, rho: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, n, rho, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, n, rho, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -88,7 +94,9 @@ def test_threshold_rejects_invalid_quantile(hoeflin, quantile):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_variance_between_independent_and_identical_limits(hoeflin, n, rho):
+def test_variance_between_independent_and_identical_limits(
+    hoeflin: ModuleType, n: int, rho: float,
+) -> None:
     """Bound composite variance between independent and completely shared limits.
     
     For the maintained nonnegative-correlation model, the factor must be finite and ordered.
@@ -104,8 +112,8 @@ def test_variance_between_independent_and_identical_limits(hoeflin, n, rho):
 @PROPERTY
 @given(n=st.integers(1, 500_000), extra=st.integers(1, 500_000), rho=UNIT)
 @deal.pre(lambda hoeflin, n, extra, rho: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, extra, rho, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, extra, rho, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, n, extra, rho, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, n, extra, rho, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -119,7 +127,9 @@ def test_variance_between_independent_and_identical_limits(hoeflin, n, rho):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_more_tests_reduce_required_mean_at_fixed_correlation(hoeflin, n, extra, rho):
+def test_more_tests_reduce_required_mean_at_fixed_correlation(
+    hoeflin: ModuleType, n: int, extra: int, rho: float,
+) -> None:
     """Check monotonic improvement as an equal-weight battery gains more tests.
     
     At fixed admissible correlation and tail quantile, the threshold cannot increase.
@@ -133,8 +143,8 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(hoeflin, n, extra,
 @PROPERTY
 @given(rho=UNIT, quantile=st.floats(0, 10, allow_nan=False, allow_infinity=False))
 @deal.pre(lambda hoeflin, rho, quantile: protected_history_intact())
-@deal.ensure(lambda hoeflin, rho, quantile, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, rho, quantile, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, rho, quantile, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, rho, quantile, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -148,7 +158,9 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(hoeflin, n, extra,
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_one_test_is_unaffected_by_intertest_correlation(hoeflin, rho, quantile):
+def test_one_test_is_unaffected_by_intertest_correlation(
+    hoeflin: ModuleType, rho: float, quantile: float,
+) -> None:
     """Verify that a single standardized result has unit variance.
     
     Intertest correlation is irrelevant when the battery contains one score.
@@ -159,8 +171,8 @@ def test_one_test_is_unaffected_by_intertest_correlation(hoeflin, rho, quantile)
 
 
 @deal.pre(lambda hoeflin: protected_history_intact())
-@deal.ensure(lambda hoeflin, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -174,7 +186,9 @@ def test_one_test_is_unaffected_by_intertest_correlation(hoeflin, rho, quantile)
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_corrected_hundred_test_threshold_and_stored_table(hoeflin):
+def test_corrected_hundred_test_threshold_and_stored_table(
+    hoeflin: ModuleType,
+) -> None:
     """Reproduce the corrected hundred-test Hoeflin threshold and report table.
     
     Independently calculate the extreme Gaussian tail and IQ-scale transformation.
@@ -194,8 +208,8 @@ def test_corrected_hundred_test_threshold_and_stored_table(hoeflin):
     (.2, math.inf, 0), (True, .2, 0),
 ])
 @deal.pre(lambda towers, p_a, p_b, joint: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, joint, *, result: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, joint, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, p_a, p_b, joint, result: protected_history_intact())
+@deal.ensure(lambda towers, p_a, p_b, joint, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -209,7 +223,9 @@ def test_corrected_hundred_test_threshold_and_stored_table(hoeflin):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_union_rejects_impossible_probabilities(towers, p_a, p_b, joint):
+def test_union_rejects_impossible_probabilities(
+    towers: ModuleType, p_a: float, p_b: float, joint: float,
+) -> None:
     """Reject impossible marginals and intersections for two selection events.
     
     Require a feasible joint mass relative to both component probabilities.
@@ -223,8 +239,8 @@ def test_union_rejects_impossible_probabilities(towers, p_a, p_b, joint):
     (0, 0), (.3, .2), (-.1, .2), (math.nan, .2), (.1, math.inf), (False, .2),
 ])
 @deal.pre(lambda towers, joint, marginal: protected_history_intact())
-@deal.ensure(lambda towers, joint, marginal, *, result: protected_history_intact())
-@deal.ensure(lambda towers, joint, marginal, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, joint, marginal, result: protected_history_intact())
+@deal.ensure(lambda towers, joint, marginal, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -238,7 +254,9 @@ def test_union_rejects_impossible_probabilities(towers, p_a, p_b, joint):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_conditional_rejects_invalid_domain(towers, joint, marginal):
+def test_conditional_rejects_invalid_domain(
+    towers: ModuleType, joint: float, marginal: float,
+) -> None:
     """Reject undefined or impossible conditional admission probabilities.
     
     The conditioning marginal must be positive and its joint event feasible.
@@ -251,8 +269,8 @@ def test_conditional_rejects_invalid_domain(towers, joint, marginal):
 @PROPERTY
 @given(a=st.sets(st.integers(0, 15)), b=st.sets(st.integers(0, 15)))
 @deal.pre(lambda towers, a, b: protected_history_intact())
-@deal.ensure(lambda towers, a, b, *, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, a, b, result: protected_history_intact())
+@deal.ensure(lambda towers, a, b, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -266,7 +284,9 @@ def test_conditional_rejects_invalid_domain(towers, joint, marginal):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_union_matches_independent_finite_set_counting(towers, a, b):
+def test_union_matches_independent_finite_set_counting(
+    towers: ModuleType, a: set[int], b: set[int],
+) -> None:
     """Verify inclusion-exclusion using explicit finite-set cardinalities.
     
     Exact intersections and unions on a finite universe provide an independent oracle.
@@ -286,8 +306,8 @@ def test_union_matches_independent_finite_set_counting(towers, a, b):
     (1, 1, 1.0), (1, 1, -.951), (True, 1, .7),
 ])
 @deal.pre(lambda towers, a, b, rho: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, *, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, a, b, rho, result: protected_history_intact())
+@deal.ensure(lambda towers, a, b, rho, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -301,7 +321,9 @@ def test_union_matches_independent_finite_set_counting(towers, a, b):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_joint_tail_rejects_invalid_domain(towers, a, b, rho):
+def test_joint_tail_rejects_invalid_domain(
+    towers: ModuleType, a: float, b: float, rho: float,
+) -> None:
     """Reject nonfinite cutoffs and inadmissible Gaussian correlations.
     
     Strict covariance positivity is required for the quadrature's denominator.
@@ -315,8 +337,8 @@ def test_joint_tail_rejects_invalid_domain(towers, a, b, rho):
 @given(a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
        b=st.floats(0, 4, allow_nan=False, allow_infinity=False))
 @deal.pre(lambda towers, a, b: protected_history_intact())
-@deal.ensure(lambda towers, a, b, *, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, a, b, result: protected_history_intact())
+@deal.ensure(lambda towers, a, b, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -330,7 +352,9 @@ def test_joint_tail_rejects_invalid_domain(towers, a, b, rho):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_independent_gaussian_tail_factorizes(towers, a, b):
+def test_independent_gaussian_tail_factorizes(
+    towers: ModuleType, a: float, b: float,
+) -> None:
     """Verify that zero correlation yields a product of two Gaussian upper tails.
     
     The SciPy survival functions serve as an independent closed-form comparison.
@@ -344,8 +368,8 @@ def test_independent_gaussian_tail_factorizes(towers, a, b):
        b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
        rho=st.floats(-.5, .8, allow_nan=False, allow_infinity=False))
 @deal.pre(lambda towers, a, b, rho: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, *, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, a, b, rho, result: protected_history_intact())
+@deal.ensure(lambda towers, a, b, rho, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -359,7 +383,9 @@ def test_independent_gaussian_tail_factorizes(towers, a, b):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_joint_tail_is_symmetric_and_bounded(towers, a, b, rho):
+def test_joint_tail_is_symmetric_and_bounded(
+    towers: ModuleType, a: float, b: float, rho: float,
+) -> None:
     """Check exchangeability and Fréchet bounds for Gaussian joint exceedance.
     
     Swapping the cutoffs must preserve probability at fixed correlation.
@@ -375,8 +401,8 @@ def test_joint_tail_is_symmetric_and_bounded(towers, a, b, rho):
     (.02, .001, .0006585888039150674),
 ])
 @deal.pre(lambda towers, p_a, p_b, expected: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, expected, *, result: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, expected, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, p_a, p_b, expected, result: protected_history_intact())
+@deal.ensure(lambda towers, p_a, p_b, expected, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -390,7 +416,9 @@ def test_joint_tail_is_symmetric_and_bounded(towers, a, b, rho):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_admission_reference_overlaps(towers, p_a, p_b, expected):
+def test_admission_reference_overlaps(
+    towers: ModuleType, p_a: float, p_b: float, expected: float,
+) -> None:
     """Compare selected Towers admission overlaps to independent numeric anchors.
     
     Translate each marginal probability into its normal survival cutoff.
@@ -401,8 +429,8 @@ def test_admission_reference_overlaps(towers, p_a, p_b, expected):
 
 
 @deal.pre(lambda towers: protected_history_intact())
-@deal.ensure(lambda towers, *, result: protected_history_intact())
-@deal.ensure(lambda towers, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, result: protected_history_intact())
+@deal.ensure(lambda towers, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -416,7 +444,9 @@ def test_admission_reference_overlaps(towers, p_a, p_b, expected):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_higher_correlation_increases_mixed_overlap(towers):
+def test_higher_correlation_increases_mixed_overlap(
+    towers: ModuleType,
+) -> None:
     """Test the expected positive dependence of Gaussian exceedance events.
     
     Hold both selection thresholds fixed while increasing the correlation.
@@ -428,8 +458,8 @@ def test_higher_correlation_increases_mixed_overlap(towers):
 
 
 @deal.pre(lambda towers: protected_history_intact())
-@deal.ensure(lambda towers, *, result: protected_history_intact())
-@deal.ensure(lambda towers, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, result: protected_history_intact())
+@deal.ensure(lambda towers, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -443,7 +473,9 @@ def test_higher_correlation_increases_mixed_overlap(towers):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_towers_reference_csvs(towers):
+def test_towers_reference_csvs(
+    towers: ModuleType,
+) -> None:
     """Verify that published Towers admission and grid CSVs match recalculation.
     
     The analytic tail and historical BASIC grid are independent reference forms.
@@ -469,6 +501,7 @@ def test_towers_reference_csvs(towers):
     assert not towers._valid_admissions([])
     assert not towers._valid_admissions(admissions[:-1])
     assert not towers._valid_admissions(admissions + [dict(admissions[-1])])
+    bad_value: object
     for field, bad_value in (
         ("rho", 0.6),
         ("joint", admissions[0]["p_a"] + 0.001),
@@ -487,8 +520,8 @@ def test_towers_reference_csvs(towers):
 
 @pytest.mark.parametrize("kernel", ["variance", "conditional"])
 @deal.pre(lambda hoeflin, towers, kernel: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, kernel, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, kernel, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, towers, kernel, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, towers, kernel, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', 'read', 'write', 'import', 'global', 'random', 'time')
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -502,7 +535,9 @@ def test_towers_reference_csvs(towers):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_deal_generated_contract_cases(hoeflin, towers, kernel):
+def test_deal_generated_contract_cases(
+    hoeflin: ModuleType, towers: ModuleType, kernel: str,
+) -> None:
     """Exercise Deal-generated inputs on both maintained report validators.
     
     Check contracted Hoeflin variance and Towers event probability functions.
@@ -529,8 +564,8 @@ def test_deal_generated_contract_cases(hoeflin, towers, kernel):
     (10 ** 500, False),
 ])
 @deal.pre(lambda hoeflin, towers, value, expected: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, value, expected, *, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, value, expected, *, result: reference_inputs_intact())
+@deal.ensure(lambda hoeflin, towers, value, expected, result: protected_history_intact())
+@deal.ensure(lambda hoeflin, towers, value, expected, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -544,16 +579,18 @@ def test_deal_generated_contract_cases(hoeflin, towers, kernel):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-def test_legacy_finite_number_guards_reject_invalid_types(hoeflin, towers, value, expected):
+def test_legacy_finite_number_guards_reject_invalid_types(
+    hoeflin: ModuleType, towers: ModuleType, value: object, expected: bool,
+) -> None:
     """Both original model scripts must reject non-finite input categories."""
     assert hoeflin._finite(value) is expected
     assert towers._finite(value) is expected
 
 
 @deal.pre(lambda hoeflin, tmp_path, monkeypatch: protected_history_intact())
-@deal.ensure(lambda hoeflin, tmp_path, monkeypatch, *, result:
+@deal.ensure(lambda hoeflin, tmp_path, monkeypatch, result:
              protected_history_intact())
-@deal.ensure(lambda hoeflin, tmp_path, monkeypatch, *, result:
+@deal.ensure(lambda hoeflin, tmp_path, monkeypatch, result:
              reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "global", "import")
@@ -572,7 +609,8 @@ def test_legacy_finite_number_guards_reject_invalid_types(hoeflin, towers, value
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","composite_iq_analysis.tex").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data").is_dir())
 def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
-        hoeflin, tmp_path, monkeypatch):
+    hoeflin: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Write only into a temporary path and independently parse every field."""
     destination = tmp_path / "thresholds.csv"
     monkeypatch.setattr(hoeflin, "CSV_PATH", destination)
@@ -601,8 +639,8 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
 
 
 @deal.pre(lambda towers, tmp_path: protected_history_intact())
-@deal.ensure(lambda towers, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda towers, tmp_path, *, result: reference_inputs_intact())
+@deal.ensure(lambda towers, tmp_path, result: protected_history_intact())
+@deal.ensure(lambda towers, tmp_path, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -617,7 +655,8 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
 @deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
 @deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
 def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
-        towers, tmp_path):
+    towers: ModuleType, tmp_path: Path,
+) -> None:
     """Exercise csv.DictWriter with a real embedded delimiter/newline."""
     path = tmp_path / "quoted-original-model.csv"
     fields = ("case", "rho", "source notes")
@@ -635,6 +674,7 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
                      [{"case": "first", "rho": True, "source notes": ""}],
                      [{"case": "first", "rho": float("inf"), "source notes": ""}]):
         assert towers._valid_fields_rows(bad_rows, fields) is False
+    bad_fields: object
     for bad_fields in (None, (), ("case", "case"), ("",), (1,)):
         assert towers._valid_fields_rows(records, bad_fields) is False
 
@@ -646,6 +686,7 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     for bad_rows in (None, [], [None, *admissions[1:]],
                      [dict(admissions[0], joint="not numeric"), *admissions[1:]]):
         assert towers._valid_admissions(bad_rows) is False
+    bad_grid: object
     for bad_grid in (None, [], [None, *grid[1:]],
                      [dict(grid[0], grid_joint="not numeric"), *grid[1:]],
                      [dict(grid[0], published_joint="not numeric"), *grid[1:]],
