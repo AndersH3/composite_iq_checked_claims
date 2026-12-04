@@ -569,6 +569,66 @@ The 2398 contract decorators and all 20 mandatory gates are intended
 to remain. No full-scale simulation, PDF regeneration, branch merge
 or Rocq proof work is claimed in this revision.
 
+## R38 measured results and R39 typed report-data boundary
+
+Computer10 validated bfa35a876b72c836633946a54a12092f087a86ce:
+131 targeted tests (22.93 seconds), 131 full-suite tests (23.12
+seconds), 27 Python files, 150 named functions, 2398 decorators,
+minimum 15 structurally distinct contracts, all 20 mandatory
+gates and eight report-template checks. Full make check took
+283.02 seconds with peak RSS 743748 KiB and zero swaps.
+BasedPyright reported 9866 errors across 27 files. Ordinary and
+corrected Deal Mypy each reported 115 distinct diagnostic lines
+(114 core and one IQ simulation entry-point finding). Upstream
+Deal Mypy reported 215 aggregate and 163 distinct lines. The
+nineteen numerical regression functions now have no reported
+ordinary or corrected Deal Mypy findings. The exact partition
+regression at 2**53 passed. These counts measure analyzer findings,
+not mathematical proof coverage.
+
+R39 adds a single shared _numeric_fields helper with fifteen
+distinct decorators. Its ordered projection preserves the original
+finite Python integer and float values, rejects missing or private
+requested keys, duplicate field names and nonnumeric observations,
+and creates a separate mapping. Existing finite_real validation
+is reused. Required report diagnostics and narrative calculations
+use checked numeric values instead of treating arbitrary scalar CSV
+cells as numbers. Historical defaults for absent diagnostic fields
+are retained; explicitly malformed values are not accepted as
+defaults. The existing scalar CSV projection still preserves
+strings, Boolean cells, and None for serialization. The two
+projections therefore have deliberately different domains.
+Explicitly present numeric strings previously convertible by
+float are now rejected in the affected diagnostic calculations;
+this is intentional input-domain tightening, not a change to
+the valid numerical evidence or report formulas.
+
+The existing CSV regression exercises the new helper with an exact
+integer larger than 2**53, field ordering, input preservation,
+nonfinite values, strings, Boolean and None, absent/private keys,
+and duplicate/empty selections. The retained Hoeflin byte-level
+narrative and macro regression remains enabled.
+
+AssetData specifies the terminal input record, preserving nested
+JSON metadata and the existing optional provenance fields.
+Configuration is a read-only Mapping at this boundary rather than
+a second definition of SimulationConfig. The exact positive Python
+integer trial, replicate and chunk counts are checked before file
+creation, and are reused in the macro expressions. analyze_and_write
+declares its resolved asset return and input types and constructs
+the same AssetData mapping. The three project-specific table
+writers and the heterogeneous statistical constructors still need
+complete typing. No scheduler arguments, random streams, estimators,
+published results or formal proofs are changed.
+
+R39 has not been executed on computer10. Expected structural
+inventory is 27 Python files, 151 named functions and 2413
+decorators; all existing 20 mandatory gates are retained. The
+new contracts, diagnostic selection logic, and typed boundary
+require validation, including the retained-output comparison.
+Full-scale distributed execution and regeneration/inspection
+of all eight reports remain outstanding.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
