@@ -463,6 +463,38 @@ statistical input/result typing, dependency typing, full-scale simulation,
 PDF regeneration and inspection, merge integration, and further Rocq
 formalization remain outstanding.
 
+## R35 failed lint and recovery revision R36 (R35b)
+
+Computer10 attempted 28e8c551eeedba2c478e3f32005d3a064429859f.
+The initial standalone Deal lint exited nonzero, with a traceback
+ending in ModuleNotFoundError: No module named 'conftest'. Its per-file
+isolation identified tests/test_dask_simulations.py. The positive scan
+was incomplete (26 requested positive files, no emitted diagnostics);
+the deliberate DEL012 negative control still produced its expected
+diagnostic. The validation script preserved the failure archive and
+returned status 2. Neither pytest nor the subsequent contract audit,
+type checkers, report checks or other mandatory analyzer gates ran.
+R34 remains the latest validated baseline; zero emitted diagnostics
+from a crashed analyzer must never be interpreted as a clean scan.
+
+The R35 conversion of small_config integrity ensures to concrete
+postconditions exposed a missing test-support import path in the
+standalone evaluator. R36 adds the repository-owned tests directory
+to its bootstrap, independently of the inspected working directory,
+and adds the corresponding path to the serial Flake8 Deal bootstrap.
+The same actual postconditions and mandatory acceptance rule remain
+enabled. No exception is swallowed or source file excluded. The real
+static-linter regression now independently lints the affected source
+and checks its exact path, successful exit, empty stdout/stderr and
+empty diagnostic list.
+
+R36 is a recovery revision, not a new numerical or proof milestone.
+Use scripts/validate_refactor.sh 36 after ShellCheck and Bash syntax
+validation so the failed R35 archive is preserved. All R35 changes
+still require execution on computer10; any further evaluator or
+runtime failure must be diagnosed rather than classified as a pass.
+No fresh type-analysis counts are available for R35 or R36.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
