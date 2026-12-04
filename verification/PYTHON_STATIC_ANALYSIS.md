@@ -873,6 +873,65 @@ record equivalence require validation. No fresh type counts,
 full-scale simulations, PDF builds, branch integration or Rocq
 proof progress are claimed.
 
+## R44 measured results and R45 typed common moments
+
+Computer10 validated 1e794b0025e6e6f596887c6fab68755b5d93e95a:
+134 targeted tests (29.03 s), 134 full-suite tests (27.57 s),
+27 Python files, 154 named functions, 2463 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 336.75 seconds,
+peak RSS 761364 KiB, zero swaps, exit 0. Both Deal controls passed.
+The event-estimate kernel and invalid probability regressions passed.
+BasedPyright reported 9796 errors across 27 files, up 73 from R43.
+Its unknown-lambda diagnostics increased from 5122 to 5170.
+Ordinary and corrected Deal Mypy reported 76 distinct lines each
+(75 core and one IQ simulation entry point); upstream Deal Mypy
+reported 176 aggregate and 124 distinct lines. All three distinct
+Mypy counts increased by one. These regressions are reported
+rather than hidden. The event kernel itself has no ordinary or
+corrected Deal Mypy diagnostic.
+
+R45 extracts the analogous _moment_estimates kernel and
+MomentEstimates TypedDict with 21 fields, three exact integer
+counts and eighteen floating-point fields. The kernel carries
+eighteen decorators. It validates the real-domain magnitude and
+nonnegative variance/MSE requirements before accepting the
+binary64 representation, rejects nonfinite or nonreal inputs,
+and normalizes nested tail counts as Python integers. Existing
+SciPy interval methods, deterministic-law tolerance, and moment
+formulas are retained. The outer moment_result wrapper preserves
+the flat metadata format and the Hoeflin raw-mean SD and
+sequential IQ rescaling. Its dynamic metadata interface remains
+incompletely typed. The order of validation and metadata
+serialization is changed, so multiple simultaneous invalid
+inputs need not fail in precisely the former order.
+
+The moment regression checks all common fields, allowing the
+existing Hoeflin observed-SD scale conversion. It tests a
+negative Fraction whose float representation is zero, and a
+Fraction above the magnitude bound whose float representation
+equals the bound. Text, Boolean, None and infinity remain
+invalid observations. This preserves the original real-domain
+constraints rather than weakening them to simplify typing.
+
+R45 also adds an explicit merged-sample-size check to
+finish_moment before its variance and MSE divisions. This
+guards the numerical body independently of enabled contracts.
+A semantically redundant mean-error postcondition is replaced
+with exact rare-event count conservation. The block regression
+checks a valid two-block finalization and rejects mismatched
+sample-size metadata.
+
+R45 remains unexecuted on computer10. Expected inventory:
+27 Python files, 155 named functions, 2481 decorators, 134
+tests, 20 mandatory gates and eight template checks. These
+are structural targets, not measured results. No diagnostic
+rule is disabled. The extraction does not yet complete typing
+of the public summary wrappers, pooling or Dask worker
+interfaces, and may introduce additional diagnostics. Full
+simulation execution, PDF builds and inspection, integration
+with main and Rocq formalization remain outstanding.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
