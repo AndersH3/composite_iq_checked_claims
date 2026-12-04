@@ -13,7 +13,7 @@ import csv
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 import deal
 
@@ -23,6 +23,23 @@ ROOT = Path(__file__).resolve().parents[1]
 # Public scalar cells exclude nested provenance; CSV can also serialize
 # arbitrary object values at the writer boundary via the standard library.
 ScalarCell = str | int | float | bool | None
+
+class AssetData(TypedDict):
+    """Input record consumed by the terminal asset writer.
+
+    Keep the full heterogeneous records for JSON serialization. The scalar
+    CSV projection and numeric field selection are separate checked
+    operations. Configuration is a read-only mapping here because its
+    full simulation schema belongs to the graph-construction module.
+    """
+
+    pooled: Sequence[Mapping[str, object]]
+    replicates: Sequence[Mapping[str, object]]
+    config: Mapping[str, object]
+    sources: NotRequired[list[dict[str, str]]]
+    diagnostics_passed: NotRequired[bool]
+    diagnostic_tail: NotRequired[float]
+
 
 class AssetBuild(TypedDict):
     """Resolved data/TeX asset inventory returned by a publication task.
@@ -493,8 +510,12 @@ def write_sequential_tables(directory, pooled, replicas, config):
 
 @deal.pre(lambda project, data: isinstance(project, str) and project in PROJECTS)
 @deal.pre(lambda project, data: isinstance(data, dict) and {"pooled", "replicates", "config"} <= data.keys())
-@deal.pre(lambda project, data: all(isinstance(data[key], list) and bool(data[key]) and all(isinstance(row, dict) for row in data[key]) for key in ("pooled", "replicates")))
-@deal.pre(lambda project, data: isinstance(data["config"], dict) and all(type(data["config"][key]) is int and data["config"][key] > 0 for key in ("trials", "replicates", "chunk")))
+@deal.pre(lambda project, data:
+          all(isinstance(rows, list) and bool(rows) and all(isinstance(row, dict) for row in rows)
+              for rows in (data["pooled"], data["replicates"])))
+@deal.pre(lambda project, data: isinstance(data["config"], dict) and
+          all(type(value) is int and value > 0 for value in
+              (data["config"]["trials"], data["config"]["replicates"], data["config"]["chunk"])))
 @deal.post(lambda result: isinstance(result, dict) and result.keys() == {"project", "directory", "files", "n_rows", "n_replicates"})
 @deal.ensure(lambda project, data, result: result["project"] == project and result["n_rows"] == len(data["pooled"]) and result["n_replicates"] == len(data["replicates"]))
 @deal.ensure(lambda project, data, result: Path(result["directory"]) == ROOT.joinpath("analyses", project, "simulation-data"))
@@ -509,7 +530,7 @@ def write_sequential_tables(directory, pooled, replicas, config):
 @deal.ensure(lambda project, data, result: any(Path(path).name == "summary.json" for path in result["files"]))
 @deal.ensure(lambda project, data, result: all(Path(path).suffix in {".csv", ".tex", ".json"} for path in result["files"]))
 @deal.ensure(lambda project, data, result: result["n_rows"] > 0 and result["n_replicates"] > 0)
-def write_assets(project: str, data) -> AssetBuild:
+def write_assets(project: str, data: AssetData) -> AssetBuild:
     """Create the report's CSV/TeX/JSON assets from the Dask terminal record.
 
     Every report retains its Dask-pooled and replicate CSVs and its
@@ -517,14 +538,23 @@ def write_assets(project: str, data) -> AssetBuild:
     with population/conditional labels and trial denominators kept explicit.
     This is an output boundary, rather than a new statistical calculator.
     """
+    config = data["config"]
+    trials, replicate_count, chunk = (
+        config["trials"], config["replicates"], config["chunk"]
+    )
+    # Do not rely on enabled decorators to narrow untrusted JSON values.
+    # The three count fields must be exact positive Python integers.
+    if type(trials) is not int or type(replicate_count) is not int or type(chunk) is not int:
+        raise TypeError("Report simulation counts must be Python integers")
+    if min(trials, replicate_count, chunk) <= 0:
+        raise ValueError("Report simulation counts must be positive")
     directory = ROOT.joinpath("analyses", project, "simulation-data")
     directory.mkdir(parents=True, exist_ok=True)
-    pooled, replicas, config = (data[key] for key in ("pooled", "replicates", "config"))
     directory.joinpath("summary.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     # Private per-case metadata is retained losslessly in summary.json. Plot
     # CSVs contain scalar fields only: PGFPlots is not a general JSON decoder.
-    pooled = public_scalar_rows(pooled)
-    replicas = public_scalar_rows(replicas)
+    pooled = public_scalar_rows(data["pooled"])
+    replicas = public_scalar_rows(data["replicates"])
     write_csv(directory.joinpath("replicate-records.csv"), replicas)
     # Preserve the historical defaults only for absent diagnostic fields.
     # An explicitly present malformed value is not an absent observation.
@@ -622,8 +652,8 @@ def write_assets(project: str, data) -> AssetBuild:
 
     # Counts use plain TeX thin spaces so the same macro is valid in prose or
     # mathematics. Scalar diagnostics retain ordinary decimal displays.
-    macros = {"SimTrials": f'{config["trials"]:,}'.replace(",", r"\,"), "SimReplicates": str(config["replicates"]),
-              "SimPooledTrials": f'{config["trials"] * config["replicates"]:,}'.replace(",", r"\,"), "SimChunk": f'{config["chunk"]:,}'.replace(",", r"\,"),
+    macros = {"SimTrials": f'{trials:,}'.replace(",", r"\,"), "SimReplicates": str(replicate_count),
+              "SimPooledTrials": f'{trials * replicate_count:,}'.replace(",", r"\,"), "SimChunk": f'{chunk:,}'.replace(",", r"\,"),
               "SimMaxMeanSE": f"{max_mean:.3f}", "SimMaxVarianceRatio": f"{max(variance_ratios, default=0):.6f}",
               "SimRareMin": str(rare_min), "SimRareMax": str(rare_max), "SimMaxEventSE": f"{max_event:.3f}",
               "SimMaxSDRelativeError": f"{max(ratios, default=0):.6f}"}
