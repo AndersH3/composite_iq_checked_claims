@@ -529,6 +529,46 @@ validation. Do not treat a new positive-scan failure as an expected
 negative. The R35 numerical and reporting changes remain awaiting
 runtime validation.
 
+## R37 validated recovery and R38 exact integer partitions
+
+Computer10 validated 1829921a24e6d762d40cee644f92ee47035792fb:
+131 targeted tests (22.69 s), 131 full tests (22.92 s), 27 Python files,
+150 named functions, 2398 decorators, minimum 15 structurally distinct
+contracts, all 20 mandatory gates and eight report-template checks.
+The full make check took 282.86 seconds, with peak RSS 740868 KiB and
+zero swaps. The positive Deal scan covered all 26 non-negative files
+with zero diagnostics and empty stderr, and the negative control
+reported the expected DEL012. R35 and R36 remain failed historical
+runs. Ordinary and corrected Deal Mypy each reported 133 distinct
+diagnostic lines (132 core and one IQ simulation entry-point finding).
+Upstream Deal Mypy reported 233 aggregate and 181 distinct lines.
+BasedPyright reported 9999 errors across 27 files. Both dynamic-module
+fixtures and the NumPy integer count regressions passed runtime testing.
+
+R38 annotates all nineteen existing numerical regression functions,
+including deliberately invalid input parameters, and uses ordinary
+result parameters for ensure validators with required input arguments.
+The predicates and numerical assertions are retained. Dynamic module
+attributes and Deal-generated test cases remain typing boundaries;
+additional findings may arise when the bodies become fully checked.
+
+R38 also extends R35 exact integer bound validation to conservation:
+event_result and pool_rows sum validated Integral cells as Python
+integers rather than permitting mixed NumPy signed/unsigned promotion
+or fixed-width overflow. The event postconditions calculate joint and
+conditional probabilities from the same exact integer counts and
+denominators used by the implementation. The existing event regression
+tests rejection of an oversized partition at the binary64 precision
+boundary, without running a large simulation. A Boolean sample size
+is explicitly rejected by the pooling domain check. The estimators,
+sampling laws, confidence-interval algorithms, and valid ordinary
+integer inputs remain unchanged.
+
+R38 is committed for validation, not yet executed on computer10.
+The 2398 contract decorators and all 20 mandatory gates are intended
+to remain. No full-scale simulation, PDF regeneration, branch merge
+or Rocq proof work is claimed in this revision.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
