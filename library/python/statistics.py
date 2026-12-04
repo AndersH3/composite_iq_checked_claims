@@ -192,13 +192,13 @@ def _conditional_wilson(
 @deal.pre(lambda meta, counts: meta["project"] == TOWERS)
 @deal.pre(lambda meta, counts: isinstance(counts, (tuple, list)) and len(counts) == 4)
 @deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
-@deal.ensure(lambda meta, counts, result: sum(counts) == result["n_samples"])
+@deal.ensure(lambda meta, counts, result: sum(int(count) for count in counts) == result["n_samples"])
 @deal.ensure(lambda meta, counts, result: (result["neither"], result["a_only"], result["b_only"], result["both"]) == tuple(counts))
-@deal.ensure(lambda meta, counts, result: result["joint"] == counts[3] / meta["n_samples"])
+@deal.ensure(lambda meta, counts, result: result["joint"] == int(counts[3]) / int(meta["n_samples"]))
 @deal.post(lambda result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
 @deal.post(lambda result: 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
-@deal.ensure(lambda meta, counts, result: result["conditional_b_given_a"] == (counts[3] / (counts[1] + counts[3]) if counts[1] + counts[3] else None))
-@deal.ensure(lambda meta, counts, result: result["conditional_a_given_b"] == (counts[3] / (counts[2] + counts[3]) if counts[2] + counts[3] else None))
+@deal.ensure(lambda meta, counts, result: result["conditional_b_given_a"] == (int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) + int(counts[3]) else None))
+@deal.ensure(lambda meta, counts, result: result["conditional_a_given_b"] == (int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) + int(counts[3]) else None))
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 @deal.post(lambda result: result["marginal_a"] == result["a_only"] + result["both"])
@@ -214,7 +214,9 @@ def event_result(meta, counts):
                and meta[key] >= 0 for key in ("n_samples", "replicate", "seed")) or meta["n_samples"] < 2:
         raise ValueError("Event counts and identifiers are outside their domain")
     n = int(meta["n_samples"])
-    if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= n for count in counts) or sum(counts) != n:
+    # Mixed signed and unsigned NumPy scalars can promote a sum to float.
+    # Validate each cell before converting, and sum only exact Python integers.
+    if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= n for count in counts) or sum(int(count) for count in counts) != n:
         raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
     pa, pb, j = (float(meta[key]) for key in ("p_a", "p_b", "theory_joint"))
     if not all(math.isfinite(value) for value in (pa, pb, j)) or not 0 < pa < 1 or not 0 < pb < 1 or not max(0, pa + pb - 1) <= j <= min(pa, pb):
@@ -368,11 +370,11 @@ def pool_rows(project, rows):
         for row in group:
             if any(row.get(name) != value for name, value in identity.items()):
                 raise ValueError("Replicates disagree about their case identity or theoretical model")
-            if not isinstance(row["n_samples"], numbers.Integral) or row["n_samples"] < 2:
+            if isinstance(row["n_samples"], bool) or not isinstance(row["n_samples"], numbers.Integral) or int(row["n_samples"]) < 2:
                 raise ValueError("Every replicate must have at least two observations")
             if project == TOWERS:
                 cells = tuple(row[name] for name in ("neither", "a_only", "b_only", "both"))
-                if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in cells) or sum(cells) != row["n_samples"]:
+                if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in cells) or sum(int(count) for count in cells) != int(row["n_samples"]):
                     raise ValueError("An individual replicate has an invalid event partition")
             else:
                 if not all(not isinstance(row[name], bool) and isinstance(row[name], numbers.Real) and math.isfinite(float(row[name])) for name in ("mean", "variance", "mse")) or row["variance"] < 0 or row["mse"] < 0:
