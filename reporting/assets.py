@@ -23,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # Public scalar cells exclude nested provenance; CSV can also serialize
 # arbitrary object values at the writer boundary via the standard library.
 ScalarCell = str | int | float | bool | None
+# The public CSV projection retains heterogeneous cells. Table arithmetic
+# must select validated numeric fields instead of assuming every cell is a number.
+ScalarRow = dict[str, ScalarCell]
 
 class AssetData(TypedDict):
     """Input record consumed by the terminal asset writer.
@@ -278,7 +281,10 @@ def _numeric_fields(
 @deal.ensure(lambda directory, pooled, replicas, config, result:
              r"\input{simulation-data/rare.tex}"
              in directory.joinpath("tails.tex").read_text(encoding="utf-8"))
-def write_hoeflin_tables(directory, pooled, replicas, config):
+def write_hoeflin_tables(
+    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+    config: Mapping[str, object],
+) -> None:
     """Write the Hoeflin moments, tail frequencies and per-seed tables.
 
     Preserve the historical pair of identical CSV views and the separate
@@ -290,34 +296,39 @@ def write_hoeflin_tables(directory, pooled, replicas, config):
     write_csv(directory.joinpath("tails.csv"), pooled)
     write_table(directory.joinpath("moments.tex"),
                 ["$n$", "$\\bar Z_C$", "$S^2_{Z_C}$", "SD target", "SD observed", "MSE target", "MSE observed"],
-                [[format_number(int(row["n"])), format_number(float(row["mean"])), format_number(float(row["variance"])),
-                  format_number(float(row["theory_sd"])), format_number(float(row["observed_sd"])),
-                  format_number(float(row["theory_mse"])), format_number(float(row["mse"]))] for row in pooled],
+                [[format_number(int(_numeric_fields(row, ("n",))["n"])), format_number(float(_numeric_fields(row, ("mean",))["mean"])), format_number(float(_numeric_fields(row, ("variance",))["variance"])),
+                  format_number(float(_numeric_fields(row, ("theory_sd",))["theory_sd"])), format_number(float(_numeric_fields(row, ("observed_sd",))["observed_sd"])),
+                  format_number(float(_numeric_fields(row, ("theory_mse",))["theory_mse"])), format_number(float(_numeric_fields(row, ("mse",))["mse"]))] for row in pooled],
                 "Pooled standardized moments, raw-mean SD and factor-prediction MSE")
     write_table(directory.joinpath("tails.tex"),
                 ["$n$", "$K_2$", "$K_2/T$", "$K_3$", "$K_3/T$"],
-                [[format_number(int(row["n"])), format_number(int(row["count2"])), format_number(float(row["rate2"])),
-                  format_number(int(row["count3"])), format_number(float(row["rate3"]))] for row in pooled],
+                [[format_number(int(_numeric_fields(row, ("n",))["n"])), format_number(int(_numeric_fields(row, ("count2",))["count2"])), format_number(float(_numeric_fields(row, ("rate2",))["rate2"])),
+                  format_number(int(_numeric_fields(row, ("count3",))["count3"])), format_number(float(_numeric_fields(row, ("rate3",))["rate3"]))] for row in pooled],
                 "Pooled moderate-tail exceedances")
     # A second complete table keeps the tiny probabilities legible rather
     # than squeezing all moderate and rare columns into one overwide table.
     rare_path = directory.joinpath("rare.tex")
     write_table(rare_path, ["$n$", "$K_q$", "$10^6 K_q/T$", "Exact 95\\% lower", "Exact 95\\% upper"],
-                [[format_number(int(row["n"])), format_number(int(row["count_rare"])), format_number(1e6 * float(row["rate_rare"]), 3),
-                  format_number(1e6 * float(row["rare_low"]), 3), format_number(1e6 * float(row["rare_high"]), 3)] for row in pooled],
+                [[format_number(int(_numeric_fields(row, ("n",))["n"])), format_number(int(_numeric_fields(row, ("count_rare",))["count_rare"])), format_number(1e6 * float(_numeric_fields(row, ("rate_rare",))["rate_rare"]), 3),
+                  format_number(1e6 * float(_numeric_fields(row, ("rare_low",))["rare_low"]), 3), format_number(1e6 * float(_numeric_fields(row, ("rare_high",))["rare_high"]), 3)] for row in pooled],
                 "Rare-event frequencies and exact bounds, all rates per million")
     with directory.joinpath("tails.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/rare.tex}\n")
     seed_rows = []
-    for seed in config["seeds"]:
+    seeds = config["seeds"]
+    if not isinstance(seeds, (list, tuple)) or not seeds:
+        raise TypeError("Hoeflin base seeds must be a nonempty list or tuple")
+    for seed in seeds:
+        if type(seed) is not int:
+            raise TypeError("Hoeflin base seeds must be Python integers")
         subset = [row for row in replicas if row["seed"] == seed]
-        selected = next((row for row in subset if int(row["n"]) == 1000), None)
+        selected = next((row for row in subset if int(_numeric_fields(row, ("n",))["n"]) == 1000), None)
         if selected is None:
             raise ValueError("Each Hoeflin replicate must include n=1000")
-        seed_rows.append([format_number(int(selected["replicate"])), format_number(int(seed)),
-                          format_number(max(abs(float(row["mean_error_se"])) for row in subset), 3),
-                          format_number(max(abs(float(row["variance"]) - 1) for row in subset)),
-                          format_number(int(selected["count_rare"]))])
+        seed_rows.append([format_number(int(_numeric_fields(selected, ("replicate",))["replicate"])), format_number(int(seed)),
+                          format_number(max(abs(float(_numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
+                          format_number(max(abs(float(_numeric_fields(row, ("variance",))["variance"]) - 1) for row in subset)),
+                          format_number(int(_numeric_fields(selected, ("count_rare",))["count_rare"]))])
     write_table(directory.joinpath("replicates.tex"), ["Replicate", "Seed", "Max $|z_{mean}|$", "Max $|S^2-1|$", "$K_q$ at $n=1000$"], seed_rows,
                 "Individual seeded runs; maxima are over the eight coupled sizes")
 
@@ -358,12 +369,14 @@ def write_hoeflin_tables(directory, pooled, replicas, config):
 @deal.ensure(lambda directory, pooled, replicas, result:
              result[1] in pooled and result[1]["label"] == "Rare")
 @deal.ensure(lambda directory, pooled, replicas, result:
-             result[2] == min(int(row["both"]) for row in replicas
+             result[2] == min(int(_numeric_fields(row, ("both",))["both"]) for row in replicas
                               if row["label"] == "Rare"))
 @deal.ensure(lambda directory, pooled, replicas, result:
-             result[3] == max(int(row["both"]) for row in replicas
+             result[3] == max(int(_numeric_fields(row, ("both",))["both"]) for row in replicas
                               if row["label"] == "Rare"))
-def write_towers_tables(directory, pooled, replicas):
+def write_towers_tables(
+    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+) -> tuple[ScalarRow, ScalarRow, int, int]:
     """Write the Towers event and conditional-probability report tables.
 
     Keep the original four-cell counts, calibration case, rare-event
@@ -375,52 +388,57 @@ def write_towers_tables(directory, pooled, replicas):
     """
     # PGFPlots consumes events.csv as well as its TeX table; overwrite
     # both from these same pooled counts on each new simulation.
+    # Reject a malformed display label rather than stringify arbitrary cells.
+    if any(not isinstance(row["label"], str) or not row["label"]
+           for row in pooled + replicas):
+        raise TypeError("Towers labels must be nonempty strings")
     write_csv(directory.joinpath("events.csv"), pooled)
     # Event tables use the validated reference-case labels directly;
     # no second, potentially inconsistent display-name mapping is needed.
     write_table(directory.joinpath("events.tex"), ["Rule", "Neither", "$A$ only", "$B$ only", "Both"],
-                [[row["label"]] + [format_number(int(row[key])) for key in ("neither", "a_only", "b_only", "both")] for row in pooled],
+                [[str(row["label"])] + [format_number(int(_numeric_fields(row, (key,))[key])) for key in ("neither", "a_only", "b_only", "both")] for row in pooled],
                 "Pooled event-cell counts")
     for name, estimate, target, low, high, title in [
         ("joint", "joint", "theory_joint", "joint_low", "joint_high", "Joint probabilities and 95\\% Wilson bounds"),
         ("union", "union", "theory_union", "union_low", "union_high", "OR-rule probabilities and 95\\% Wilson bounds")]:
         write_table(directory.joinpath(name + ".tex"), ["Rule", "Target", "Observed", "95\\% lower", "95\\% upper"],
-                    [[row["label"]] + [format_number(None if row[key] is None else float(row[key])) for key in (target, estimate, low, high)] for row in pooled], title)
+                    [[str(row["label"])] + [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in (target, estimate, low, high)] for row in pooled], title)
         with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
             stream.write("\\input{simulation-data/" + name + ".tex}\n")
     write_table(directory.joinpath("conditionals.tex"), ["Rule", "$N_A$", "$P(B|A)$ target", "Observed", "95\\% lower", "95\\% upper"],
-                [[row["label"], format_number(int(row["marginal_a"]))] +
-                 [format_number(None if row[key] is None else float(row[key])) for key in ("theory_conditional_b_given_a", "conditional_b_given_a", "conditional_b_given_a_low", "conditional_b_given_a_high")] for row in pooled],
+                [[str(row["label"]), format_number(int(_numeric_fields(row, ("marginal_a",))["marginal_a"]))] +
+                 [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in ("theory_conditional_b_given_a", "conditional_b_given_a", "conditional_b_given_a_low", "conditional_b_given_a_high")] for row in pooled],
                 "Repeat qualification among passers of test A")
     write_table(directory.joinpath("reverse-conditionals.tex"), ["Rule", "$N_B$", "$P(A|B)$ target", "Observed", "95\\% lower", "95\\% upper"],
-                [[row["label"], format_number(int(row["marginal_b"]))] +
-                 [format_number(None if row[key] is None else float(row[key])) for key in ("theory_conditional_a_given_b", "conditional_a_given_b", "conditional_a_given_b_low", "conditional_a_given_b_high")] for row in pooled],
+                [[str(row["label"]), format_number(int(_numeric_fields(row, ("marginal_b",))["marginal_b"]))] +
+                 [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in ("theory_conditional_a_given_b", "conditional_a_given_b", "conditional_a_given_b_low", "conditional_a_given_b_high")] for row in pooled],
                 "Repeat qualification among passers of test B")
     with directory.joinpath("conditionals.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/reverse-conditionals.tex}\n")
     write_table(directory.joinpath("replicates.tex"), ["Replicate", "Rule", "$N_A$", "$N_B$", "Both", "Union"],
-                [[format_number(int(row["replicate"])), row["label"]] +
-                 [format_number(int(row[key])) for key in ("marginal_a", "marginal_b", "both", "union_count")] for row in replicas],
+                [[format_number(int(_numeric_fields(row, ("replicate",))["replicate"])), str(row["label"])] +
+                 [format_number(int(_numeric_fields(row, (key,))[key])) for key in ("marginal_a", "marginal_b", "both", "union_count")] for row in replicas],
                 "Each seeded replicate retains its own event denominators")
     calibrated = next((row for row in pooled if row["label"] in {"Calibrated", "OR2"}), None)
     if calibrated is None:
         raise ValueError("Calibrated OR rule is absent")
     write_table(directory.joinpath("calibration.tex"), ["Cutoff $t$", "SD-16 score", "Target OR", "Observed OR", "95\\% lower", "95\\% upper"],
-                [[format_number(float(calibrated["cutoff_a"])), format_number(100 + 16 * float(calibrated["cutoff_a"])), "$0.02$",
-                  format_number(float(calibrated["union"])), format_number(float(calibrated["union_low"])), format_number(float(calibrated["union_high"]))]],
+                [[format_number(float(_numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), format_number(100 + 16 * float(_numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), "$0.02$",
+                  format_number(float(_numeric_fields(calibrated, ("union",))["union"])), format_number(float(_numeric_fields(calibrated, ("union_low",))["union_low"])), format_number(float(_numeric_fields(calibrated, ("union_high",))["union_high"]))]],
                 "Calibrated common cutoff and observed combined eligibility")
     write_table(directory.joinpath("phi.tex"), ["Rule", "Continuous correlation", "Binary phi target", "Binary phi observed"],
-                [[row["label"], "$0.7$", format_number(row["theory_phi"]), format_number(row["phi"])] for row in pooled],
+                [[str(row["label"]), "$0.7$", format_number(None if row["theory_phi"] is None else _numeric_fields(row, ("theory_phi",))["theory_phi"]),
+                  format_number(None if row["phi"] is None else _numeric_fields(row, ("phi",))["phi"])] for row in pooled],
                 "Continuous-score correlation and thresholded indicator correlation")
     rare_case = next((row for row in pooled if row["label"] == "Rare"), None)
     if rare_case is None:
         raise ValueError("Rare joint-event case is absent")
     write_table(directory.joinpath("rare-event.tex"), ["Joint target", "Observed", "Exact 95\\% lower", "Exact 95\\% upper"],
-                [[format_number(float(rare_case[key])) for key in ("theory_joint", "joint", "exact_joint_low", "exact_joint_high")]],
+                [[format_number(float(_numeric_fields(rare_case, (key,))[key])) for key in ("theory_joint", "joint", "exact_joint_low", "exact_joint_high")]],
                 "Rare-rule joint probability: exact binomial interval")
     with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/rare-event.tex}\n")
-    rare_counts = [int(row["both"]) for row in replicas if row["label"] == "Rare"]
+    rare_counts = [int(_numeric_fields(row, ("both",))["both"]) for row in replicas if row["label"] == "Rare"]
     rare_min, rare_max = min(rare_counts), max(rare_counts)
     return calibrated, rare_case, rare_min, rare_max
 
@@ -459,7 +477,10 @@ def write_towers_tables(directory, pooled, replicas):
 @deal.ensure(lambda directory, pooled, replicas, config, result:
              r"\input{simulation-data/population-sds.tex}"
              in directory.joinpath("sds.tex").read_text(encoding="utf-8"))
-def write_sequential_tables(directory, pooled, replicas, config):
+def write_sequential_tables(
+    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+    config: Mapping[str, object],
+) -> None:
     """Serialize the Sequential project's finite and limiting-law tables.
 
     Inputs are scalar pooled and replicate records, in their established
@@ -471,6 +492,11 @@ def write_sequential_tables(directory, pooled, replicas, config):
     than inventing a numerical observation. No random sampling is done.
     """
     write_csv(directory.joinpath("moments.csv"), pooled)
+    # Mode tags determine which rows appear in finite and limiting-law views.
+    if any(not isinstance(row["mode"], str) or row["mode"] not in {
+        "population", "conditional", "population_limit", "conditional_limit"
+    } for row in pooled + replicas):
+        raise ValueError("Sequential mode must identify a maintained law")
     finite = [row for row in pooled if row["mode"] in {"population", "conditional"}]
     for mode in ("population", "conditional"):
         for r in (1, 2, 3):
@@ -478,32 +504,37 @@ def write_sequential_tables(directory, pooled, replicas, config):
     for filename, mode, title in [("means", "conditional", "Conditional centres after the observed IQ-150 block"),
                                   ("population-means", "population", "Whole-battery population centres")]:
         write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target IQ", "Observed IQ", "MC SE (IQ)", "$|z_{mean}|$"],
-                    [[format_number(int(row["r"])), format_number(int(row["k"]))] +
-                     [format_number(float(row[key]), 4) for key in ("theory_mean_iq", "mean_iq", "mean_se_iq", "mean_error_se")] for row in finite if row["mode"] == mode], title)
+                    [[format_number(int(_numeric_fields(row, ("r",))["r"])), format_number(int(_numeric_fields(row, ("k",))["k"]))] +
+                     [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "mean_se_iq", "mean_error_se")] for row in finite if row["mode"] == mode], title)
     with directory.joinpath("means.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/population-means.tex}\n")
     for filename, mode, title in [("sds", "conditional", "Conditional SD of actual outcomes (IQ points)"),
                                   ("population-sds", "population", "Whole-battery population SD (IQ points)")]:
         write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target SD", "Observed SD", "95\\% lower", "95\\% upper"],
-                    [[format_number(int(row["r"])), format_number(int(row["k"]))] +
-                     [format_number(float(row[key]), 4) for key in ("theory_sd_iq", "sd_iq", "sd_low_iq", "sd_high_iq")] for row in finite if row["mode"] == mode], title)
+                    [[format_number(int(_numeric_fields(row, ("r",))["r"])), format_number(int(_numeric_fields(row, ("k",))["k"]))] +
+                     [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_sd_iq", "sd_iq", "sd_low_iq", "sd_high_iq")] for row in finite if row["mode"] == mode], title)
     with directory.joinpath("sds.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/population-sds.tex}\n")
     write_table(directory.joinpath("limits.tex"), ["$r$", "Law", "Target IQ", "Observed IQ", "Target SD", "Observed SD"],
-                [[format_number(int(row["r"])), "Pop." if row["mode"] == "population_limit" else "Cond."] +
-                 [format_number(float(row[key]), 4) for key in ("theory_mean_iq", "mean_iq", "theory_sd_iq", "sd_iq")] for row in pooled if row["mode"].endswith("_limit")],
+                [[format_number(int(_numeric_fields(row, ("r",))["r"])), "Pop." if row["mode"] == "population_limit" else "Cond."] +
+                 [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "theory_sd_iq", "sd_iq")] for row in pooled if str(row["mode"]).endswith("_limit")],
                 "Gaussian laws with the analytically calculated limiting parameters")
     seed_rows = []
-    for replicate, seed in enumerate(config["seeds"], 1):
+    seeds = config["seeds"]
+    if not isinstance(seeds, (list, tuple)) or not seeds:
+        raise TypeError("Sequential base seeds must be a nonempty list or tuple")
+    for replicate, seed in enumerate(seeds, 1):
+        if type(seed) is not int:
+            raise TypeError("Sequential base seeds must be Python integers")
         # Each r has a derived stream seed; group by replicate identity,
         # and display the base seed alongside the selected r=3 result.
         subset = [row for row in replicas if row["replicate"] == replicate]
         selected = next((row for row in subset if row["r"] == 3 and row["k"] == 10 and row["mode"] == "conditional"), None)
         if selected is None:
             raise ValueError("Each sequential replicate must include r=3,k=10 conditional")
-        seed_rows.append([format_number(int(selected["replicate"])), format_number(int(seed)),
-                          format_number(max(abs(float(row["mean_error_se"])) for row in subset), 3),
-                          format_number(float(selected["mean_iq"]), 4), format_number(float(selected["sd_iq"]), 4)])
+        seed_rows.append([format_number(int(_numeric_fields(selected, ("replicate",))["replicate"])), format_number(int(seed)),
+                          format_number(max(abs(float(_numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
+                          format_number(float(_numeric_fields(selected, ("mean_iq",))["mean_iq"]), 4), format_number(float(_numeric_fields(selected, ("sd_iq",))["sd_iq"]), 4)])
     write_table(directory.joinpath("replicates.tex"), ["Replicate", "Base seed", "Max $|z_{mean}|$", "$r=3,k=10$ mean IQ", "SD IQ"], seed_rows,
                 "Separate seeded runs; maxima cover all 24 laws")
 
