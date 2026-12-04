@@ -9,6 +9,7 @@ import copy
 import csv
 import json
 from pathlib import Path
+from fractions import Fraction
 
 from dask.base import compute
 from dask.delayed import delayed
@@ -20,7 +21,7 @@ from scipy.stats import binomtest
 
 from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
-from library.python.statistics import _event_estimates, _sample_identifiers
+from library.python.statistics import _event_estimates, _moment_estimates, _sample_identifiers
 from reporting.simulate import GraphConfig
 
 
@@ -350,6 +351,26 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(moment_
     # Exact integer bounds must not accept Boolean or overflowing unsigned
     # counts, while ordinary NumPy integral reductions remain admissible.
     expected = statistics.moment_result(moment_meta, 0.0, 1.0, counts=(2, 1, 0))
+    estimates = _moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
+    assert len(estimates) == 21
+    for key, value in estimates.items():
+        if key == "observed_sd":
+            assert expected[key] == value * moment_meta["theory_sd"]
+        else:
+            assert expected[key] == value
+    # Test the original real domain rather than merely its rounded image.
+    tiny_negative = Fraction(-1, 10**400)
+    assert float(tiny_negative) == 0.0
+    with pytest.raises(ValueError, match="nonnegative"):
+        _moment_estimates(3, 0.0, tiny_negative, 0.0, (0, 0, 0), moment_meta)
+    beyond_bound = Fraction(10**12) + Fraction(1, 10**20)
+    assert float(beyond_bound) == 1e12
+    with pytest.raises(ValueError, match="bounded real"):
+        _moment_estimates(3, beyond_bound, 1.0, 0.0, (0, 0, 0), moment_meta)
+    # Boolean and text-valued estimates are not mathematical observations.
+    for invalid in (True, "0.0", None, float("inf")):
+        with pytest.raises(ValueError):
+            _moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
     assert statistics.moment_result(
         moment_meta, 0.0, 1.0,
         counts=(np.int64(2), np.uint64(1), np.int64(0)),
