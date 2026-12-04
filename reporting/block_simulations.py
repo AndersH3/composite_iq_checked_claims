@@ -207,10 +207,21 @@ def sequential_block(seed: int, block_index: int, size: int,
 @deal.ensure(lambda meta, parts, key, result: all(result[field] == meta[field] for field in ("replicate", "seed", "project")))
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.has("network")
-@deal.ensure(lambda meta, parts, key, result: result["mean_error_se"] >= 0)
+@deal.ensure(lambda meta, parts, key, result:
+             result["count_rare"] == sum(block[key]["counts"][2] for block in parts))
 def finish_moment(meta, parts, key):
-    """Return the same statistics schema as the canonical array engine."""
+    """Finalize merged blocks without changing their count or estimator.
+
+    The exact merged size must agree with the experiment metadata before
+    dividing the centered sums of squares. Retain the historical summary
+    schema and delegate the common moment and interval calculations.
+    """
     summary = merge_moments([block[key] for block in parts])
+    # Do not depend exclusively on enabled runtime preconditions for
+    # sample conservation or for the unbiased variance denominator.
+    total = meta.get("n_samples")
+    if type(total) is not int or total < 2 or summary["n"] != total:
+        raise ValueError("Merged blocks must conserve the declared sample size")
     return moment_result(meta, summary["mean"], summary["m2"] / (summary["n"] - 1),
                          summary["mse_sum"] / summary["n"], summary["counts"])
 
