@@ -85,6 +85,18 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     assert first == second
     assert first != third
     assert all(entry["n"] == 1000 for entry in first.values())
+    # Finalization must agree with the declared sample size, including
+    # between-block variation. A corrupted metadata count is not a
+    # permissible denominator even when the underlying blocks are valid.
+    meta = {"project": "hoeflin-ferguson", "n_samples": 2000,
+            "replicate": 1, "seed": 20261114, "n": 2,
+            "theory_mean": 0.0, "theory_variance": 1.0,
+            "theory_sd": 0.8 ** 0.5, "theory_mse": 0.25}
+    finalized = block_simulations.finish_moment(meta, [first, third], 2)
+    assert finalized["n_samples"] == 2000
+    assert finalized["count_rare"] == first[2]["counts"][2] + third[2]["counts"][2]
+    with pytest.raises((ValueError, deal.PreContractError)):
+        block_simulations.finish_moment(dict(meta, n_samples=2001), [first, third], 2)
 
 
 @deal.pre(lambda: protected_history_intact())
