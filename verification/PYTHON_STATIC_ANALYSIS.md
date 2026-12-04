@@ -629,6 +629,49 @@ require validation, including the retained-output comparison.
 Full-scale distributed execution and regeneration/inspection
 of all eight reports remain outstanding.
 
+## R39 measured results and R40 typed project table writers
+
+Computer10 validated ee75611b8adfd2c99327bb84e93e74863dff90a3:
+131 targeted tests (22.86 s), 131 full-suite tests (22.78 s), 27
+Python files, 151 named functions, 2413 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory gates and eight
+report-template checks. Full make check took 286.56 seconds,
+peak RSS 752780 KiB, zero swaps, exit 0. BasedPyright reported 9836
+errors across 27 files. Ordinary and corrected Deal Mypy each
+reported 93 distinct diagnostic lines (92 core and one IQ entry
+point); upstream Deal Mypy reported 193 aggregate and 141 distinct
+lines. The report-assets module decreased from 27 to six ordinary
+and corrected diagnostics. The retained Hoeflin discussion and
+macro byte comparisons and checked numeric projection tests passed.
+
+R40 gives all three project-specific table writers explicit scalar
+row and configuration interfaces. The Towers writer returns the
+original selected rows and two integer extrema, rather than a new
+record format. The table writers reuse _numeric_fields at numerical
+conversion sites and retain existing float/int formatting and rounding.
+The optional probability and phi cells still permit None, which
+means undefined rather than zero. String labels are checked before
+formatting; sequential modes must identify one of the four existing
+laws. Both moment-table writers validate the base seed collection
+and Python integer elements. Previously coercible text-valued numeric
+cells and malformed tags are intentionally rejected. This does not
+constitute full count-integrality validation: existing int conversions
+of finite float-valued count cells still need a separate domain audit.
+
+The existing small-graph regressions now exercise malformed Hoeflin
+numeric cells, sequential law tags and Towers labels in separate
+temporary directories, without modifying the original input records.
+The retained Hoeflin regression additionally compares all six table
+and CSV files byte-for-byte. Publication is not transactional: an
+invalid record can still leave partial files in the chosen output
+directory, as before. Tests deliberately use disposable directories.
+
+R40 is committed for validation, not yet executed on computer10.
+Expected inventory remains 151 named functions, 2413 decorators,
+131 tests and 20 mandatory gates. No new analyzer counts, full-scale
+simulation, report rebuild, merge or Rocq proof milestone is claimed.
+The statistical constructors and external Dask typing remain open.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
