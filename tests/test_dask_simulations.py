@@ -397,6 +397,18 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(tmp_
     assert selected["rate"] == 0.125
     assert selected is not numeric_source
     assert numeric_source == numeric_before
+    # The count projection is stricter than the real-valued projection.
+    # In particular, a representable float is not evidence of an exact count.
+    count_source: dict[str, object] = {"count": 2**53 + 1, "zero": 0}
+    counts = assets._count_fields(count_source, ("zero", "count"))
+    assert tuple(counts) == ("zero", "count")
+    assert counts == {"zero": 0, "count": 2**53 + 1}
+    assert counts["count"] is count_source["count"]
+    assert counts is not count_source
+    assert assets.format_number(counts["count"]) == "$9007199254740993$"
+    for invalid_count in (0.5, 1.0, -1, True, "1", None, float("inf")):
+        with pytest.raises((TypeError, ValueError, deal.PreContractError)):
+            assets._count_fields({"count": invalid_count}, ("count",))
     for malformed in ("0.125", True, None, float("nan"), float("inf")):
         invalid_row = dict(numeric_source, rate=malformed)
         with pytest.raises((TypeError, deal.PreContractError)):
@@ -503,6 +515,12 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small
         malformed = copy.deepcopy(pooled)
         malformed[0]["mean"] = "0.125"
         scratch = tmp_path.joinpath("invalid-hoeflin")
+        scratch.mkdir()
+        with pytest.raises((TypeError, deal.PreContractError)):
+            assets.write_hoeflin_tables(scratch, malformed, replicas, small_config)
+        malformed = copy.deepcopy(pooled)
+        malformed[0]["count2"] = 1.5
+        scratch = tmp_path.joinpath("invalid-hoeflin-count")
         scratch.mkdir()
         with pytest.raises((TypeError, deal.PreContractError)):
             assets.write_hoeflin_tables(scratch, malformed, replicas, small_config)
@@ -653,7 +671,13 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_confi
     )
     assert selected["theory_union"] == pytest.approx(0.02, abs=1e-12)
     assert rare["label"] == "Rare"
-    rare_counts = [row["both"] for row in replicas if row["label"] == "Rare"]
+    # Narrow count cells by independent runtime inspection in this oracle.
+    rare_counts: list[int] = []
+    for row in replicas:
+        if row["label"] == "Rare":
+            count = row["both"]
+            assert type(count) is int
+            rare_counts.append(count)
     assert (minimum, maximum) == (min(rare_counts), max(rare_counts))
     assert {path.name for path in tmp_path.iterdir()} == {
         "events.csv", "events.tex", "joint.tex", "union.tex",
