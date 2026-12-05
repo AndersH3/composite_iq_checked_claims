@@ -117,6 +117,14 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     # Seed ordering is independent of the supplied replicate order.
     reversed_pool = statistics.pool_rows(HOEFLIN, [second, first])[0]
     assert reversed_pool["seeds"] == pooled["seeds"] == [11, 17]
+    # Legacy flat records retain the same sufficient statistics and theory
+    # when their original metadata must be reconstructed from public keys.
+    legacy = [{name: value for name, value in row.items() if name != "_meta"}
+              for row in (first, second)]
+    assert statistics.pool_rows(HOEFLIN, legacy)[0] == pooled
+    # Mixed NumPy integer cells normalize to the identical canonical pool.
+    integral = dict(first, count2=np.uint64(0), count3=np.int64(0), count_rare=np.int64(0))
+    assert statistics.pool_rows(HOEFLIN, [integral, second])[0] == pooled
 
     # A single two-observation replicate is the smallest legal pool.
     # Its unbiased variance and MSE must survive division unchanged.
@@ -198,7 +206,7 @@ def test_invalid_moments_are_rejected(
     arguments = {"mean": 0.0, "variance": 1.0, "mse": 0.1}
     arguments[field] = value
     with pytest.raises((ValueError, deal.PreContractError)):
-        statistics.moment_result(moment_meta, **arguments)
+        statistics.moment_result(moment_meta, arguments["mean"], arguments["variance"], arguments["mse"])
 
 
 @deal.pre(lambda event_meta: protected_history_intact())
@@ -906,6 +914,19 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
         # The pooled counts satisfy count2 >= count3, but the first row does not.
         first["count3"] = 1
         second["count2"] = 1
+        # Mixed signed/unsigned comparisons can round at the binary64
+        # integer precision boundary. The invalid nesting must be detected
+        # before any interval routine receives the enormous sample size.
+        huge = dict(first, n_samples=2**53 + 1, count2=np.uint64(2**53),
+                    count3=np.int64(2**53 + 1), count_rare=0)
+        with pytest.raises(ValueError, match="invalid nested event counts"):
+            statistics.pool_rows(project, [huge])
+        # The pooling boundary consumes canonical published moment cells.
+        # It must not reinterpret a malformed scalar or metadata container.
+        with pytest.raises(ValueError, match="invalid moment summaries"):
+            statistics.pool_rows(project, [dict(first, mean=Fraction(1, 3))])
+    with pytest.raises(ValueError, match="metadata must be a dictionary"):
+        statistics.pool_rows(project, [dict(first, _meta="not metadata")])
     with pytest.raises(ValueError):
         statistics.pool_rows(project, [first, second])
 
