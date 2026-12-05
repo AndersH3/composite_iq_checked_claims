@@ -1102,6 +1102,38 @@ operations. Pooling, long contract predicate extraction, external
 Dask typing, full-scale simulation, PDF builds and inspection,
 main integration, and Rocq formalization remain open.
 
+## R48 syntax failure and R49 recovery
+
+Computer10 attempted 06f8f65f1a349f3ea35143f3d5a97aa71217e9e9.
+The R48 archive records a clean branch and exit status 2. The
+positive Deal scan stopped with a Python SyntaxError at line 240
+of library/python/statistics.py: the moment_result ensure
+decorator containing all(...) was missing its outer closing
+parenthesis. The isolated-file scan identified the affected
+module; the DEL012 negative control still behaved as expected.
+Neither pytest nor the structural contract audit or type analyzer
+stage was reached. R47 remains the last fully validated baseline.
+
+R49 corrects the malformed decorator, formatting the generator,
+all call and decorator call with explicit closing delimiters.
+Its predicate, argument defaults and required keyword-only result
+parameter are unchanged. The corrected decorator was parsed and
+compiled with Python ast.parse and compile in an isolated snippet;
+the AST confirmed the required keyword-only result argument.
+This is a syntax check of the changed decorator, not a full
+repository compilation or runtime verification. The previous
+text substitution failed to preserve the outer closing delimiter;
+future Python edits should be parsed before committing.
+
+No function, contract, estimator, dependency, diagnostic rule
+or published evidence is removed or changed by this recovery.
+Retain the failed R48 archive. R49 must pass the complete
+validation pipeline on computer10 before further refactoring.
+Expected inventory remains 27 Python files, 155 named functions,
+2481 decorators, 134 test cases, 20 mandatory analyzer gates
+and eight report-template checks. No new measured analyzer counts
+or formal proof milestones are claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
