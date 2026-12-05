@@ -298,7 +298,9 @@ def test_conditional_intervals_use_observed_marginal_denominators(
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_event_partition_corruption_is_rejected(event_meta, counts):
+def test_event_partition_corruption_is_rejected(
+    event_meta: dict[str, str | int | float], counts: tuple[int, int, int, int],
+) -> None:
     """Cells must be integer nonnegative counts partitioning the sample exactly."""
     with pytest.raises((ValueError, deal.PreContractError)):
         statistics.event_result(event_meta, counts)
@@ -306,7 +308,8 @@ def test_event_partition_corruption_is_rejected(event_meta, counts):
 
 @deal.pre(lambda event_meta: protected_history_intact())
 @deal.pre(lambda event_meta: reference_inputs_intact())
-@deal.pre(lambda event_meta: isinstance(event_meta, dict) and event_meta["n_samples"] >= 2)
+@deal.pre(lambda event_meta: isinstance(event_meta, dict)
+          and type(event_meta["n_samples"]) is int and event_meta["n_samples"] >= 2)
 @deal.ensure(lambda event_meta, result: protected_history_intact())
 @deal.ensure(lambda event_meta, result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
@@ -372,18 +375,40 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(moment_meta):
+def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
+    moment_meta: dict[str, str | int | float],
+) -> None:
     """A more extreme threshold cannot have more exceedances than a lower one."""
     # Exact integer bounds must not accept Boolean or overflowing unsigned
     # counts, while ordinary NumPy integral reductions remain admissible.
     expected = statistics.moment_result(moment_meta, 0.0, 1.0, counts=(2, 1, 0))
     estimates = _moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
     assert len(estimates) == 21
+    scale = moment_meta["theory_sd"]
+    assert isinstance(scale, float)
     for key, value in estimates.items():
         if key == "observed_sd":
-            assert expected[key] == value * moment_meta["theory_sd"]
+            assert expected[key] == estimates["observed_sd"] * scale
         else:
             assert expected[key] == value
+    # Preserve the historical defaults and arbitrary JSON-compatible metadata.
+    annotated_meta: dict[str, object] = dict(moment_meta, annotation={"source": "synthetic"})
+    before = copy.deepcopy(annotated_meta)
+    annotated = statistics.moment_result(annotated_meta, 0.0, 1.0)
+    assert annotated == statistics.moment_result(annotated_meta, 0.0, 1.0, 0.0, (0, 0, 0))
+    assert annotated["_meta"] == before
+    assert annotated["annotation"] == before["annotation"]
+    assert annotated_meta == before
+    # Public summary identity and project-specific scales are independently
+    # checked; do not silently coerce text or Boolean theoretical values.
+    with pytest.raises((ValueError, deal.PreContractError)):
+        statistics.moment_result(dict(moment_meta, project=TOWERS), 0.0, 1.0)
+    for scale_field in ("theory_sd", "theory_mse"):
+        for invalid_scale in ("0.5", True, None, float("inf")):
+            damaged_scale: dict[str, object] = dict(moment_meta)
+            damaged_scale[scale_field] = invalid_scale
+            with pytest.raises(ValueError):
+                statistics.moment_result(damaged_scale, 0.0, 1.0)
     # Test the original real domain rather than merely its rounded image.
     tiny_negative = Fraction(-1, 10**400)
     assert float(tiny_negative) == 0.0
@@ -862,14 +887,19 @@ def test_invalid_dask_simulation_domains_are_rejected(small_config, change):
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(moment_meta, event_meta, project):
+def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
+    moment_meta: dict[str, str | int | float],
+    event_meta: dict[str, str | int | float], project: str,
+) -> None:
     """Valid-looking totals must not conceal impossible individual replicates."""
     if project == TOWERS:
         first = statistics.event_result(event_meta, (600, 100, 200, 100))
         second = statistics.event_result(dict(event_meta, replicate=1, seed=17), (600, 100, 200, 100))
         # The two damaged cell totals still sum to the pooled sample size.
-        first["neither"] -= 1
-        second["neither"] += 1
+        first_count, second_count = first["neither"], second["neither"]
+        assert type(first_count) is int and type(second_count) is int
+        first["neither"] = first_count - 1
+        second["neither"] = second_count + 1
     else:
         first = statistics.moment_result(moment_meta, 0.0, 1.0)
         second = statistics.moment_result(dict(moment_meta, replicate=1, seed=17), 0.0, 1.0)
