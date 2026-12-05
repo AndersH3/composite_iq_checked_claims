@@ -1134,6 +1134,72 @@ Expected inventory remains 27 Python files, 155 named functions,
 and eight report-template checks. No new measured analyzer counts
 or formal proof milestones are claimed.
 
+## R49 validated recovery and R50 typed replicate pooling
+
+Computer10 validated 8c4f8696874559270ba2d3b06b4572c7cb0a7864:
+134 targeted tests (23.66 s), 134 full-suite tests (23.41 s),
+27 Python files, 155 named functions, 2481 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 292.47 seconds,
+peak RSS 756568 KiB, zero swaps and exit 0. Explicit Python
+compilation and the two Deal lint controls passed. The syntax
+failure in R48 is resolved.
+
+The R49 archive reports 9665 BasedPyright errors across 27 files.
+Ordinary and corrected Deal Mypy each report 43 distinct diagnostic
+lines (42 core and one IQ entry-point finding); upstream Deal Mypy
+reports 149 aggregate and 97 distinct lines. The ordinary and
+corrected scans agree. The block_simulations and assets modules
+are clean in both ordinary and corrected Mypy. These are baseline
+counts, not strict type compliance.
+
+R50 types pool_rows and its private moment helper. The grouping
+keys are normalized Python integer indices or an integer pair and
+mode string. Duplicate stream checks, sorted case order, original
+metadata preservation and seed order remain. The moment helper
+consumes the existing MomentSummary records rather than
+duplicating their schema. The pool validates individual replicate
+cells, normalizes Integral counts to exact Python integers before
+checking their nesting, and reconstructs centered sums and
+weighted squared errors in the same order for the canonical
+int/float report records. The two-pass merge and public formulas
+remain. Event cells are accumulated only after individual
+partition validation. The aggregate result keeps its historical
+heterogeneous dictionary schema. All existing decorators remain;
+weighted moment conservation contracts now refer to sufficient
+statistics at the changed private interface.
+
+The public pool now independently rejects wrong-project input,
+invalid case indices and malformed nested metadata containers.
+Moment cells must be non-Boolean int/float values at this boundary,
+as produced by the maintained summary constructors. This is a
+deliberate tightening: some previously accepted noncanonical Real
+inputs (for example Fraction) are rejected by the pool; callers
+can use the public moment constructor to normalize them. The
+constructor's wider checked real-number domain is unchanged.
+This avoids changing the arithmetic silently by rounding such
+values during pooling.
+
+The existing simulation diagnostic task reuses the contracted
+numeric and count projections from reporting/assets.py before
+performing the same fixed-threshold checks. Existing tests now
+check legacy flat-record equivalence, valid mixed NumPy integer
+cells, rejection of a nonnested tail partition at 2**53, noncanonical
+moment cells, and invalid metadata. The malformed-observation
+test passes the three explicit arguments instead of an ambiguous
+keyword dictionary. The exact-count regression is not a claim
+that the earlier mixed-type comparison fails on every NumPy version.
+
+R50 is committed for validation, not yet executed on computer10.
+Expected inventory remains 27 files, 155 named functions, 2481
+decorators, 134 test cases, 20 mandatory gates and eight template
+checks. No diagnostic rules are disabled. Full repository
+compilation and tests must be performed using the pinned project
+environment; no new measured diagnostic counts are claimed.
+The named-predicate cleanup, external Dask typing, full simulation
+execution, PDF regeneration and inspection, main integration and
+Rocq formalization remain open.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
