@@ -217,7 +217,9 @@ def test_invalid_moments_are_rejected(
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_conditional_intervals_use_observed_marginal_denominators(event_meta):
+def test_conditional_intervals_use_observed_marginal_denominators(
+    event_meta: dict[str, str | int | float],
+) -> None:
     """Conditioning on A uses 200 successes of A, not all 1,000 trials."""
     row = statistics.event_result(event_meta, (600, 100, 200, 100))
     # The typed numerical kernel must retain every derived field of the
@@ -226,10 +228,26 @@ def test_conditional_intervals_use_observed_marginal_denominators(event_meta):
     assert len(estimates) == 27
     assert all(row[key] == value for key, value in estimates.items())
     assert "_meta" not in estimates
+    # Unknown JSON-compatible case annotations must survive the public
+    # wrapper without becoming part of its numerical kernel.
+    extended: dict[str, object] = dict(event_meta, annotation={"source": "synthetic"})
+    before = copy.deepcopy(extended)
+    annotated = statistics.event_result(extended, (600, 100, 200, 100))
+    assert annotated["annotation"] == extended["annotation"]
+    assert annotated["_meta"] == before
+    assert extended == before
+    for key, value in estimates.items():
+        assert annotated[key] == value
+    with pytest.raises((ValueError, deal.PreContractError)):
+        statistics.event_result(dict(event_meta, project=HOEFLIN), (600, 100, 200, 100))
+    missing: dict[str, object] = dict(event_meta)
+    del missing["label"]
+    with pytest.raises((ValueError, deal.PreContractError)):
+        statistics.event_result(missing, (600, 100, 200, 100))
     # Never reinterpret text or Boolean model parameters as probabilities.
     for field in ("p_a", "p_b", "theory_joint"):
         for invalid in ("0.1", True, None, float("nan")):
-            damaged = dict(event_meta)
+            damaged: dict[str, object] = dict(event_meta)
             damaged[field] = invalid
             with pytest.raises(ValueError):
                 statistics.event_result(damaged, (600, 100, 200, 100))
@@ -243,7 +261,9 @@ def test_conditional_intervals_use_observed_marginal_denominators(event_meta):
     interval = compute(reference, scheduler="single-threaded")[0]
     assert row["conditional_b_given_a_low"] == pytest.approx(interval.low)
     assert row["conditional_b_given_a_high"] == pytest.approx(interval.high)
-    assert row["conditional_b_given_a_low"] < 0.5 < row["conditional_b_given_a_high"]
+    low, high = row["conditional_b_given_a_low"], row["conditional_b_given_a_high"]
+    assert isinstance(low, float) and isinstance(high, float)
+    assert low < 0.5 < high
     reverse = binomtest(100, 300).proportion_ci(method="wilson")
     assert row["conditional_a_given_b_low"] == pytest.approx(reverse.low)
     assert row["conditional_a_given_b_high"] == pytest.approx(reverse.high)
@@ -254,9 +274,11 @@ def test_conditional_intervals_use_observed_marginal_denominators(event_meta):
     full_selection = statistics.event_result(event_meta, (900, 0, 0, 100))
     for direction in ("conditional_b_given_a", "conditional_a_given_b"):
         assert no_overlap[direction] == no_overlap[direction + "_low"] == 0
-        assert no_overlap[direction + "_high"] > 0
+        upper = no_overlap[direction + "_high"]
+        assert isinstance(upper, float) and upper > 0
         assert full_selection[direction] == full_selection[direction + "_high"] == 1
-        assert full_selection[direction + "_low"] < 1
+        lower = full_selection[direction + "_low"]
+        assert isinstance(lower, float) and lower < 1
 
 
 @pytest.mark.parametrize("counts", [(600, 100, 200, 99), (600, 100, 200, 101), (600, -1, 301, 100), (600, 100, 200, True)])
@@ -298,7 +320,9 @@ def test_event_partition_corruption_is_rejected(event_meta, counts):
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(event_meta):
+def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
+    event_meta: dict[str, str | int | float],
+) -> None:
     """No observed joint event does not imply zero theoretical probability."""
     row = statistics.event_result(event_meta, (1000, 0, 0, 0))
     # NumPy integer reductions must conserve exactly the same event cells
@@ -320,8 +344,10 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(event_m
     with pytest.raises(ValueError, match="duplicate stream seeds"):
         statistics.pool_rows(TOWERS, [row, duplicate_stream])
     assert row["joint"] == 0.0
-    assert row["joint_high"] > 0.0
-    assert row["exact_joint_low"] == 0.0 < row["exact_joint_high"]
+    joint_high, exact_high = row["joint_high"], row["exact_joint_high"]
+    assert isinstance(joint_high, float) and joint_high > 0.0
+    assert row["exact_joint_low"] == 0.0
+    assert isinstance(exact_high, float) and exact_high > 0.0
     assert row["conditional_b_given_a"] is None
     assert row["conditional_a_given_b"] is None
     assert row["phi"] is None
