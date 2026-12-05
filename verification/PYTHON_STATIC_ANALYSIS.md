@@ -932,6 +932,58 @@ interfaces, and may introduce additional diagnostics. Full
 simulation execution, PDF builds and inspection, integration
 with main and Rocq formalization remain outstanding.
 
+## R45 measured results and R46 event-block finalization
+
+Computer10 validated 5262d4d07313eba1414b4a283612326d9552747f:
+134 targeted tests (23.21 s), 134 full-suite tests (23.08 s),
+27 Python files, 155 named functions, 2481 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 287.60 seconds,
+peak RSS 761988 KiB, zero swaps, exit 0. The original-real-domain
+moment regressions, block finalization regressions and retained
+publication comparisons passed. Ordinary and corrected Deal Mypy
+each reported 78 distinct diagnostic lines (77 core, one IQ entry
+point); upstream Deal Mypy reported 178 aggregate and 126 distinct
+lines. BasedPyright reported 9900 errors across 27 files, including
+5242 unknown-lambda, 2693 unknown-member and 952 unknown-argument
+diagnostics. Compared with R44, the three distinct Mypy counts
+each increased by two and BasedPyright increased by 104. These
+remain baseline findings, not successful strict type verification.
+
+R46 annotates the event block completion interface using the
+existing ReferenceData and EventCounts schemas and a heterogeneous
+dictionary return. It constructs the known reference fields
+explicitly and verifies the selected case identity. It checks
+that every block contains exactly four nonnegative Python integer
+cells, rejects empty blocks, and verifies the exact aggregate
+sample size before calling event_result. The existing partition
+contract now uses exact integer arithmetic and the output
+conservation contract requires each cell to match the sum of
+the corresponding block cells. The two probability range
+contracts explicitly guard the types of their operands. No
+decorator is removed or added. The public event_result wrapper
+is still untyped; assigning its result to the annotated dictionary
+does not prove its entire dynamic metadata schema.
+
+The small block regression compares a known exact event partition
+with its expected joint and union rates and rejects negative-cell
+cancellation and an empty block that leave the aggregate partition
+unchanged. It also rejects a mismatched declared sample size.
+The block payload does not independently record the requested
+size of each individual block, so valid individual cells and
+aggregate size cannot establish per-block sample-size provenance.
+Requiring Python int cells is consistent with the maintained
+towers_block worker, but intentionally rejects noncanonical
+external count representations.
+
+R46 is committed for validation, not yet executed on computer10.
+Expected inventory remains 27 Python files, 155 named functions,
+2481 decorators, 134 tests, 20 mandatory gates and eight template
+checks. No diagnostics are suppressed. Newly annotated interfaces
+may expose further typing issues. No new full-scale numerical
+campaign, PDF regeneration, branch integration or Rocq proof
+milestone is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
