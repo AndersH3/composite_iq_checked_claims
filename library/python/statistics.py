@@ -528,64 +528,55 @@ def event_result(
     return row
 
 
-# This boundary receives only replicate groups already validated by pool_rows.
-# Keep the weighted reductions and their conservation laws together.
+# This boundary receives sufficient statistics already validated by pool_rows.
+# Reuse MomentSummary for the two-pass merge rather than duplicate its schema.
 @deal.pre(lambda meta, group: isinstance(meta, dict) and MOMENT_META <= meta.keys())
 @deal.pre(lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL))
 @deal.pre(lambda meta, group: isinstance(group, list) and bool(group))
 @deal.pre(lambda meta, group: type(meta["n_samples"]) is int and meta["n_samples"] >= 2)
-@deal.pre(lambda meta, group: meta["n_samples"] == sum(int(row["n_samples"]) for row in group))
+@deal.pre(lambda meta, group: meta["n_samples"] == sum(part["n"] for part in group))
 @deal.post(lambda result: isinstance(result, dict))
-@deal.post(lambda result: result["variance"] >= 0 and result["mse"] >= 0)
+@deal.post(lambda result: all(isinstance(value, float) and value >= 0
+                              for value in (result["variance"], result["mse"])))
 @deal.ensure(lambda meta, group, result: result["n_samples"] == meta["n_samples"])
+@deal.ensure(
+    lambda meta, group, result: result["mean"] ==
+    math.fsum(part["n"] * part["mean"] for part in group) / sum(part["n"] for part in group)
+)
+@deal.ensure(
+    lambda meta, group, result: isinstance(result["mean"], float)
+    and result["variance"] == (
+        math.fsum(part["m2"] for part in group)
+        + math.fsum(part["n"] * (part["mean"] - result["mean"]) ** 2 for part in group)
+    ) / (sum(part["n"] for part in group) - 1)
+)
+@deal.ensure(
+    lambda meta, group, result: result["mse"] ==
+    math.fsum(part["mse_sum"] for part in group) / sum(part["n"] for part in group)
+)
 @deal.ensure(lambda meta, group, result:
-             result["mean"] == math.fsum(row["n_samples"] * row["mean"]
-                                         for row in group) / meta["n_samples"])
+             result["count2"] == sum(part["counts"][0] for part in group))
 @deal.ensure(lambda meta, group, result:
-             result["variance"] == (
-                 math.fsum((row["n_samples"] - 1) * row["variance"] for row in group)
-                 + math.fsum(row["n_samples"] * (row["mean"] - result["mean"]) ** 2
-                             for row in group)
-             ) / (meta["n_samples"] - 1))
+             result["count3"] == sum(part["counts"][1] for part in group))
 @deal.ensure(lambda meta, group, result:
-             result["mse"] == math.fsum(row["n_samples"] * row["mse"]
-                                        for row in group) / meta["n_samples"])
-@deal.ensure(lambda meta, group, result:
-             result["count2"] == sum(int(row["count2"]) for row in group))
-@deal.ensure(lambda meta, group, result:
-             result["count3"] == sum(int(row["count3"]) for row in group))
-@deal.ensure(lambda meta, group, result:
-             result["count_rare"] == sum(int(row["count_rare"]) for row in group))
+             result["count_rare"] == sum(part["counts"][2] for part in group))
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
 @deal.has("network")
-def _pool_moment_group(meta, group):
-    """Reconstruct the moments and nested event totals of validated replicates.
+def _pool_moment_group(
+    meta: Mapping[str, object], group: list[MomentSummary],
+) -> dict[str, object]:
+    """Pool validated replicate sufficient statistics using the two-pass merge.
 
-    Weight the means and MSE by sample size. Reconstruct unbiased sample
-    variance from both within-replicate and between-replicate contributions,
-    using the canonical two-pass merge to preserve the existing summation order.
-    Delegate confidence intervals and project-specific reporting to moment_result.
+    The centered sums and weighted errors were reconstructed from the
+    unbiased replicate variances and MSEs by pool_rows. The original
+    within-plus-between summation order and public result schema remain.
     """
-    # Convert unbiased replicate variances back to centered sums of squares.
-    # The two-pass strategy preserves the historical report summation order.
-    parts: list[MomentSummary] = [
-        {"n": int(row["n_samples"]),
-         "mean": row["mean"],
-         "m2": (row["n_samples"] - 1) * row["variance"],
-         "mse_sum": row["n_samples"] * row["mse"],
-         "counts": (int(row["count2"]), int(row["count3"]),
-                    int(row["count_rare"]))}
-        for row in group
-    ]
-    merged = merge_moments(parts, method="two_pass")
-    # The caller independently computes the sample count from validated
-    # replicates. Check conservation before using it as a divisor, even
-    # when Deal runtime contracts are disabled.
-    total = meta["n_samples"]
-    if total < 2 or merged["n"] != total:
+    total = meta.get("n_samples")
+    if type(total) is not int or total < 2 or not group:
         raise ValueError("Merged moments must conserve at least two observations")
-    # Translate any unexpected arithmetic-domain violation to the public
-    # validation exception; never substitute a different denominator.
+    merged = merge_moments(group, method="two_pass")
+    if merged["n"] != total:
+        raise ValueError("Merged moments must conserve at least two observations")
     try:
         variance = merged["m2"] / (total - 1)
         mse = merged["mse_sum"] / total
@@ -600,68 +591,123 @@ def _pool_moment_group(meta, group):
 @deal.post(lambda result: isinstance(result, list))
 @deal.post(lambda result: all(row["replicate"] == 0 and row["seed"] == 0 for row in result))
 @deal.ensure(lambda project, rows, result:
-             sum(int(row["n_samples"]) for row in result)
-             == sum(int(row["n_samples"]) for row in rows))
+             sum(_sample_identifiers(row)[0] for row in result)
+             == sum(_sample_identifiers(row)[0] for row in rows))
 @deal.ensure(lambda project, rows, result: bool(result) and len(result) <= len(rows))
-@deal.post(lambda result: all(row["replicates"] == len(row["seeds"]) and row["replicates"] >= 1 for row in result))
+@deal.post(
+    lambda result: all(
+        type(row["replicates"]) is int and row["replicates"] >= 1
+        and isinstance(row["seeds"], list) and row["replicates"] == len(row["seeds"])
+        for row in result
+    )
+)
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: all(row["n_samples"] >= 2 for row in result))
+@deal.post(lambda result: all(type(row["n_samples"]) is int and row["n_samples"] >= 2 for row in result))
 @deal.post(lambda result: all("_meta" in row and isinstance(row["_meta"], dict) for row in result))
 @deal.post(lambda result: all(row["project"] in PROJECTS for row in result))
 @deal.post(lambda result: all("seeds" in row and isinstance(row["seeds"], list) for row in result))
-@deal.post(lambda result: all(len(set(row["seeds"])) == row["replicates"] for row in result))
-def pool_rows(project, rows):
-    """Pool complete equal-design replicates, including between-run variation.
+@deal.post(lambda result: all(isinstance(row["seeds"], list) and len(set(row["seeds"])) == row["replicates"] for row in result))
+def pool_rows(
+    project: str, rows: Sequence[Mapping[str, object]],
+) -> list[dict[str, object]]:
+    """Pool complete equal-design replicates without losing between-run variation.
 
-    Averaging SDs discards information. The within-plus-between decomposition
-    in _pool_moment_group reconstructs the unbiased variance from counts,
-    means and unbiased replicate variances. Exact event counts and weighted MSEs pool by addition.
-    Duplicate stream identifiers and inconsistent case theories are rejected.
+    Validate case keys, stream identities and individual partitions before
+    aggregation. Convert integer cells exactly. Moment records produced by
+    the public constructors contain Python real scalars; retain that
+    canonical int/float domain when reconstructing sufficient statistics.
+    Do not coerce text or arbitrary objects into published observations.
     """
-    groups = {}
+    if project not in PROJECTS or not rows:
+        raise ValueError("Pooling requires a supported project and nonempty rows")
+    groups: dict[tuple[int] | tuple[int, int, str], list[Mapping[str, object]]] = {}
     for row in rows:
-        key = (row["n"],) if project == HOEFLIN else (row["case_index"],) if project == TOWERS else (row["r"], row["k"], row["mode"])
+        if row.get("project") != project:
+            raise ValueError("Replicate project does not match the requested analysis")
+        if project == SEQUENTIAL:
+            r, k, mode = row.get("r"), row.get("k"), row.get("mode")
+            if (isinstance(r, bool) or not isinstance(r, numbers.Integral)
+                    or isinstance(k, bool) or not isinstance(k, numbers.Integral)
+                    or int(r) < 1 or int(k) < 0 or not isinstance(mode, str) or not mode):
+                raise ValueError("Invalid sequential case identity")
+            key: tuple[int] | tuple[int, int, str] = (int(r), int(k), mode)
+        else:
+            index = row.get("n" if project == HOEFLIN else "case_index")
+            if (isinstance(index, bool) or not isinstance(index, numbers.Integral)
+                    or int(index) < (1 if project == HOEFLIN else 0)):
+                raise ValueError("Invalid pooled case index")
+            key = (int(index),)
         groups.setdefault(key, []).append(row)
-    result = []
+    result: list[dict[str, object]] = []
     for key in sorted(groups):
         group = groups[key]
-        # Reject duplicate streams even if a caller relabels the replicate.
-        # A new identifier does not make repeated random draws independent.
         identifiers = [_sample_identifiers(row) for row in group]
         if len({replicate for _, replicate, _ in identifiers}) != len(group):
             raise ValueError("A case contains duplicate replicate identifiers")
         if len({seed for _, _, seed in identifiers}) != len(group):
             raise ValueError("A case contains duplicate stream seeds")
         first = group[0]
-        # Result constructors preserve the original metadata separately so
-        # derived statistics cannot accidentally become new theory inputs.
+        meta: dict[str, object]
+        # Preserve legacy records that predate the nested metadata field.
         if "_meta" not in first:
-            required = EVENT_META if project == TOWERS else MOMENT_META | ({"n", "theory_sd", "theory_mse"} if project == HOEFLIN else {"r", "k", "mode"})
+            required = EVENT_META if project == TOWERS else MOMENT_META | (
+                {"n", "theory_sd", "theory_mse"} if project == HOEFLIN else {"r", "k", "mode"}
+            )
             meta = {name: first[name] for name in required}
         else:
-            meta = dict(first["_meta"])
-        identity = {name: value for name, value in meta.items() if name not in {"n_samples", "replicate", "seed"}}
-        for row in group:
+            raw_meta = first["_meta"]
+            if not isinstance(raw_meta, dict) or not all(isinstance(name, str) for name in raw_meta):
+                raise ValueError("Replicate metadata must be a dictionary with string keys")
+            meta = dict(raw_meta)
+        identity = {name: value for name, value in meta.items()
+                    if name not in {"n_samples", "replicate", "seed"}}
+        parts: list[MomentSummary] = []
+        event_totals = [0, 0, 0, 0]
+        for row, (size, _, _) in zip(group, identifiers, strict=True):
             if any(row.get(name) != value for name, value in identity.items()):
                 raise ValueError("Replicates disagree about their case identity or theoretical model")
             if project == TOWERS:
-                cells = tuple(row[name] for name in ("neither", "a_only", "b_only", "both"))
-                if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in cells) or sum(int(count) for count in cells) != int(row["n_samples"]):
+                cells: list[int] = []
+                for name in ("neither", "a_only", "b_only", "both"):
+                    count = row[name]
+                    if (isinstance(count, bool) or not isinstance(count, numbers.Integral)
+                            or not 0 <= int(count) <= size):
+                        raise ValueError("An individual replicate has an invalid event partition")
+                    cells.append(int(count))
+                if sum(cells) != size:
                     raise ValueError("An individual replicate has an invalid event partition")
+                for j, cell in enumerate(cells):
+                    event_totals[j] += cell
             else:
-                if not all(not isinstance(row[name], bool) and isinstance(row[name], numbers.Real) and math.isfinite(float(row[name])) for name in ("mean", "variance", "mse")) or row["variance"] < 0 or row["mse"] < 0:
+                mean, variance, mse = (row[name] for name in ("mean", "variance", "mse"))
+                if (isinstance(mean, bool) or not isinstance(mean, (int, float))
+                        or isinstance(variance, bool) or not isinstance(variance, (int, float))
+                        or isinstance(mse, bool) or not isinstance(mse, (int, float))
+                        or not all(math.isfinite(value) for value in (mean, variance, mse))
+                        or variance < 0 or mse < 0):
                     raise ValueError("An individual replicate has invalid moment summaries")
-                tails = tuple(row[name] for name in ("count2", "count3", "count_rare"))
-                if not all(not isinstance(count, bool) and isinstance(count, numbers.Integral) and 0 <= int(count) <= int(row["n_samples"]) for count in tails) or not tails[0] >= tails[1] >= tails[2]:
+                tails: list[int] = []
+                for name in ("count2", "count3", "count_rare"):
+                    count = row[name]
+                    if (isinstance(count, bool) or not isinstance(count, numbers.Integral)
+                            or not 0 <= int(count) <= size):
+                        raise ValueError("An individual replicate has invalid nested event counts")
+                    tails.append(int(count))
+                c2, c3, rare = tails
+                # Compare exact Python ints, not mixed signed/unsigned NumPy scalars.
+                if not c2 >= c3 >= rare:
                     raise ValueError("An individual replicate has invalid nested event counts")
+                parts.append({
+                    "n": size, "mean": mean, "m2": (size - 1) * variance,
+                    "mse_sum": size * mse, "counts": (c2, c3, rare),
+                })
         total = sum(size for size, _, _ in identifiers)
         meta.update(n_samples=total, replicate=0, seed=0)
         if project == TOWERS:
-            counts = tuple(sum(int(row[name]) for row in group) for name in ("neither", "a_only", "b_only", "both"))
-            pooled = event_result(meta, counts)
+            pooled = event_result(meta, tuple(event_totals))
         else:
-            pooled = _pool_moment_group(meta, group)
+            pooled = _pool_moment_group(meta, parts)
         # Report seed order follows exact replicate indices, not input order.
         ordered = sorted(identifiers, key=lambda identity: identity[1])
         pooled.update(replicates=len(group), seeds=[seed for _, _, seed in ordered])
