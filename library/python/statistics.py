@@ -12,9 +12,13 @@ perform no I/O and never draw or replace random seeds after seeing a result.
 import json
 import math
 import numbers
+from collections.abc import Mapping, Sequence
+from typing import SupportsIndex, TypedDict
 
 import deal
 from scipy.stats import binomtest, chi2, norm
+
+from library.python.moments import MomentSummary, merge_moments
 
 HOEFLIN = "hoeflin-ferguson"
 TOWERS = "towers-multiple-test-admissions"
@@ -25,22 +29,240 @@ MOMENT_META = COMMON | {"theory_mean", "theory_variance"}
 EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b"}
 
 
+# Validate and normalize stream identifiers at the statistical boundary.
+# NumPy Integral values are accepted here and converted to exact Python
+# integers; the downstream JSON report projection is deliberately stricter.
+@deal.pre(lambda meta: isinstance(meta, dict))
+@deal.pre(lambda meta: "n_samples" in meta)
+@deal.pre(lambda meta: "replicate" in meta)
+@deal.pre(lambda meta: "seed" in meta)
+@deal.post(lambda result: isinstance(result, tuple) and len(result) == 3)
+@deal.post(lambda result: type(result[0]) is int)
+@deal.post(lambda result: type(result[1]) is int)
+@deal.post(lambda result: type(result[2]) is int)
+@deal.post(lambda result: result[0] >= 2)
+@deal.post(lambda result: result[1] >= 0)
+@deal.post(lambda result: result[2] >= 0)
+@deal.ensure(lambda meta, result: result[0] == meta["n_samples"])
+@deal.ensure(lambda meta, result: result[1] == meta["replicate"])
+@deal.ensure(lambda meta, result: result[2] == meta["seed"])
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+def _sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
+    """Return the exact sample size, replicate index and stream seed.
+
+    The minimum size of two is required for the unbiased sample variance
+    and is also the established event-summary domain. Both identifiers
+    are nonnegative. Reject bool before Integral membership and normalize
+    NumPy integer scalars without passing them through binary64.
+    Missing metadata is a domain error, not a lookup exception: the
+    runtime preconditions require all three keys, and the body rejects
+    absent values even if contracts are disabled. No identifier is invented
+    or reassigned. The exception set agrees with both summary constructors.
+    """
+    values: list[int] = []
+    for field in ("n_samples", "replicate", "seed"):
+        # None is outside the identifier domain, whether absent or explicit.
+        # Using get avoids introducing a KeyError into either constructor.
+        value = meta.get(field)
+        if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+            raise ValueError(f"{field} must be an integer")
+        exact = int(value)
+        if exact < (2 if field == "n_samples" else 0):
+            raise ValueError(f"{field} is outside its domain")
+        values.append(exact)
+    return values[0], values[1], values[2]
+
+
+# Sequential reporting uses a single affine IQ scale. Keeping the
+# transformation separate makes the model-independent moment logic clearer.
+@deal.pre(lambda n, mean, mu, variance, v, se: type(n) is int and n >= 2)
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(mean))
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(mu))
+@deal.pre(lambda n, mean, mu, variance, v, se:
+          math.isfinite(variance) and variance >= 0)
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(v) and v >= 0)
+@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(se) and se >= 0)
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["mean_iq"] == 100 + 15 * mean)
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["theory_mean_iq"] == 100 + 15 * mu)
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["sd_iq"] == 15 * math.sqrt(variance))
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["theory_sd_iq"] == 15 * math.sqrt(v))
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             result["mean_se_iq"] == 15 * se)
+@deal.post(lambda result: 0 <= result["sd_low_iq"] <= result["sd_high_iq"])
+@deal.ensure(lambda n, mean, mu, variance, v, se, result:
+             variance != 0 or result["sd_low_iq"] == result["sd_high_iq"] == 0)
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+def _sequential_iq_fields(
+    n: int, mean: float, mu: float, variance: float, v: float, se: float
+) -> dict[str, float]:
+    """Convert standardized sequential moments to IQ units and SD bounds.
+
+    The affine shift applies only to means; standard deviations and standard
+    errors scale by fifteen. The pointwise normal-model variance interval
+    uses SciPy chi-square quantiles with n minus one degrees of freedom.
+    Preserve zero-width intervals for a deterministic observed sample.
+    """
+    low = math.sqrt((n - 1) * variance / float(chi2.ppf(0.975, n - 1)))
+    high = math.sqrt((n - 1) * variance / float(chi2.ppf(0.025, n - 1)))
+    return dict(mean_iq=100 + 15 * mean, theory_mean_iq=100 + 15 * mu,
+                sd_iq=15 * math.sqrt(variance), theory_sd_iq=15 * math.sqrt(v),
+                mean_se_iq=15 * se, sd_low_iq=15 * low, sd_high_iq=15 * high)
+
+
+class MomentEstimates(TypedDict):
+    """Common derived moment fields before project-specific rescaling.
+
+    Mean, variance, MSE and SD are in the standardized simulation units.
+    Counts remain exact integers. The rare-event interval is exact binomial;
+    the two less extreme threshold intervals use Wilson's method.
+    """
+
+    mean: float
+    variance: float
+    mse: float
+    mean_se: float
+    mean_error_se: float
+    observed_sd: float
+    count2: int
+    count3: int
+    count_rare: int
+    rate2: float
+    rate3: float
+    rate_rare: float
+    rare_low: float
+    rare_high: float
+    rate2_low: float
+    rate2_high: float
+    rate3_low: float
+    rate3_high: float
+    theory_rate2: float
+    theory_rate3: float
+    theory_rate_rare: float
+
+
+# Separate model-independent moment calculations from case metadata and
+# project-specific IQ units. The flat publication record remains unchanged.
+@deal.pre(lambda n, mean, variance, mse, counts, meta: type(n) is int and n >= 2)
+@deal.pre(lambda n, mean, variance, mse, counts, meta:
+          isinstance(counts, (tuple, list)) and len(counts) == 3)
+@deal.pre(lambda n, mean, variance, mse, counts, meta:
+          isinstance(meta, dict) and {"theory_mean", "theory_variance"} <= meta.keys())
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result:
+             (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result:
+             0 <= result["count_rare"] <= result["count3"] <= result["count2"] <= n)
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate2"] == result["count2"] / n)
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate3"] == result["count3"] / n)
+@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate_rare"] == result["count_rare"] / n)
+@deal.post(lambda result: math.isfinite(result["mean"]))
+@deal.post(lambda result: math.isfinite(result["variance"]) and result["variance"] >= 0)
+@deal.post(lambda result: math.isfinite(result["mse"]) and result["mse"] >= 0)
+@deal.post(lambda result: result["observed_sd"] == math.sqrt(result["variance"]))
+@deal.post(lambda result: result["mean_se"] >= 0)
+@deal.post(lambda result: result["mean_error_se"] >= 0)
+@deal.post(lambda result: 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
+@deal.post(lambda result: result["theory_rate_rare"] == 1e-6)
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+def _moment_estimates(
+    n: int, mean: object, variance: object, mse: object,
+    counts: Sequence[object], meta: Mapping[str, object],
+) -> MomentEstimates:
+    """Calculate common moment estimates from checked real observations.
+
+    Normalize real inputs once to the binary64 scale used by the estimators.
+    Reject Boolean, nonreal, nonfinite and out-of-range values. Normalize
+    tail counts separately to Python integers, so nesting and bounds never
+    depend on floating-point conversion. Preserve the existing SciPy
+    confidence intervals and deterministic-law tolerance.
+    """
+    raw = (mean, variance, mse, meta.get("theory_mean"), meta.get("theory_variance"))
+    values: list[float] = []
+    for index, value in enumerate(raw):
+        if isinstance(value, bool) or not isinstance(value, numbers.Real):
+            raise ValueError("Moment inputs must be finite bounded real values")
+        numeric = float(value)
+        # Preserve the original real-domain bounds before rounding to
+        # binary64. In particular a tiny negative Fraction or longdouble
+        # must not become a valid zero variance merely by underflow.
+        if not math.isfinite(numeric) or not abs(value) <= 1e12:
+            raise ValueError("Moment inputs must be finite bounded real values")
+        if index in (1, 2, 4) and value < 0:
+            raise ValueError("Variances and mean squared errors must be nonnegative")
+        values.append(numeric)
+    observed_mean, observed_variance, observed_mse, mu, v = values
+    if observed_variance < 0 or observed_mse < 0 or v < 0:
+        raise ValueError("Variances and mean squared errors must be nonnegative")
+    tails: list[int] = []
+    for count in counts:
+        if isinstance(count, bool) or not isinstance(count, numbers.Integral):
+            raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
+        exact = int(count)
+        if not 0 <= exact <= n:
+            raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
+        tails.append(exact)
+    if len(tails) != 3:
+        raise ValueError("Exactly three nested tail counts are required")
+    c2, c3, cr = tails
+    if not c2 >= c3 >= cr:
+        raise ValueError("Nested threshold counts are inconsistent")
+    se = math.sqrt(v / n)
+    if se == 0 and (abs(observed_mean - mu) > 1e-8 or observed_variance > 1e-8):
+        raise ValueError("A deterministic law produced nonconstant moment summaries")
+    rare = binomtest(cr, n).proportion_ci(confidence_level=0.95, method="exact")
+    interval2 = binomtest(c2, n).proportion_ci(confidence_level=0.95, method="wilson")
+    interval3 = binomtest(c3, n).proportion_ci(confidence_level=0.95, method="wilson")
+    return {
+        "mean": observed_mean, "variance": observed_variance, "mse": observed_mse,
+        "mean_se": se, "mean_error_se": abs(observed_mean - mu) / se if se else 0.0,
+        "observed_sd": math.sqrt(observed_variance), "count2": c2,
+        "count3": c3, "count_rare": cr,
+        "rate2": c2 / n, "rate3": c3 / n, "rate_rare": cr / n,
+        "rare_low": float(rare.low), "rare_high": float(rare.high),
+        "rate2_low": float(interval2.low), "rate2_high": float(interval2.high),
+        "rate3_low": float(interval3.low), "rate3_high": float(interval3.high),
+        "theory_rate2": float(norm.sf(2)), "theory_rate3": float(norm.sf(3)),
+        "theory_rate_rare": 1e-6,
+    }
+
+
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(meta, dict))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): MOMENT_META <= meta.keys() and meta["project"] in (HOEFLIN, SEQUENTIAL))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(counts, (list, tuple)) and len(counts) == 3)
 @deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), result=None: all(result[key] == value for key, value in meta.items()))
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), result=None: result["mean"] == float(mean) and result["variance"] == float(variance) and result["mse"] == float(mse))
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), result=None: (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
-@deal.post(lambda result: result["variance"] >= 0 and result["mse"] >= 0 and result["mean_error_se"] >= 0)
-@deal.post(lambda result: 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
+@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: all(result[key] == value for key, value in meta.items()))
+@deal.ensure(
+    lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result:
+    all(
+        isinstance(value, numbers.Real) and result[key] == float(value)
+        for key, value in (("mean", mean), ("variance", variance), ("mse", mse))
+    )
+)
+@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
+@deal.post(lambda result:
+           all(isinstance(value, float) and value >= 0 for value in
+               (result["variance"], result["mse"], result["mean_error_se"])))
+@deal.post(lambda result: isinstance(result["rare_low"], float)
+           and isinstance(result["rate_rare"], float) and isinstance(result["rare_high"], float)
+           and 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: 0 <= result["rate2"] <= 1)
-@deal.post(lambda result: 0 <= result["rate3"] <= 1)
-@deal.post(lambda result: result["count2"] >= result["count3"] >= result["count_rare"])
-@deal.post(lambda result: result["n_samples"] >= 2)
-def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
+@deal.post(lambda result: isinstance(result["rate2"], float) and 0 <= result["rate2"] <= 1)
+@deal.post(lambda result: isinstance(result["rate3"], float) and 0 <= result["rate3"] <= 1)
+@deal.post(lambda result: type(result["count2"]) is int and type(result["count3"]) is int
+           and type(result["count_rare"]) is int
+           and result["count2"] >= result["count3"] >= result["count_rare"])
+@deal.post(lambda result: type(result["n_samples"]) is int and result["n_samples"] >= 2)
+def moment_result(
+    meta: Mapping[str, object], mean: object, variance: object,
+    mse: object = 0.0, counts: Sequence[object] = (0, 0, 0),
+) -> dict[str, object]:
     """Interpret unbiased variance, fixed-model mean error and tail counts.
 
     Hoeflin reductions concern standardized composites Z; observed_sd converts
@@ -49,96 +271,191 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
     on the affine IQ scale. A deterministic theoretical law is checked without
     division by a zero standard error.
     """
-    values = (mean, variance, mse, meta["theory_mean"], meta["theory_variance"])
-    if not all(isinstance(value, numbers.Real) and not isinstance(value, bool)
-               and math.isfinite(float(value)) and abs(value) <= 1e12 for value in values):
-        raise ValueError("Moment inputs must be finite bounded real values")
-    if variance < 0 or mse < 0 or meta["theory_variance"] < 0:
-        raise ValueError("Variances and mean squared errors must be nonnegative")
-    if not all(isinstance(meta[key], numbers.Integral) and not isinstance(meta[key], bool)
-               and meta[key] >= 0 for key in ("n_samples", "replicate", "seed")) or meta["n_samples"] < 2:
-        raise ValueError("Moment counts and seed identifiers are outside their domain")
-    n = int(meta["n_samples"])
-    if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= n for count in counts):
-        raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
-    c2, c3, cr = (int(count) for count in counts)
-    if not c2 >= c3 >= cr:
-        raise ValueError("Nested threshold counts are inconsistent")
-    clean = {key: int(value) if isinstance(value, numbers.Integral) and not isinstance(value, bool)
+    # Preserve the public case-domain checks even when Deal is disabled.
+    if not MOMENT_META <= meta.keys() or meta.get("project") not in (HOEFLIN, SEQUENTIAL):
+        raise ValueError("Moment metadata must identify a complete moment case")
+    n, _, _ = _sample_identifiers(meta)
+    estimates = _moment_estimates(n, mean, variance, mse, counts, meta)
+    clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
-    mu, v = float(meta["theory_mean"]), float(meta["theory_variance"])
-    observed_mean, observed_variance = float(mean), float(variance)
-    se = math.sqrt(v / n)
-    if se == 0 and (abs(observed_mean - mu) > 1e-8 or observed_variance > 1e-8):
-        raise ValueError("A deterministic law produced nonconstant moment summaries")
-    rare = binomtest(cr, n).proportion_ci(confidence_level=0.95, method="exact")
-    interval2 = binomtest(c2, n).proportion_ci(confidence_level=0.95, method="wilson")
-    interval3 = binomtest(c3, n).proportion_ci(confidence_level=0.95, method="wilson")
-    row = dict(clean)
-    row.update(_meta=dict(clean), mean=observed_mean, variance=observed_variance, mse=float(mse),
-               mean_se=se, mean_error_se=abs(observed_mean - mu) / se if se else 0.0,
-               observed_sd=math.sqrt(observed_variance), count2=c2, count3=c3, count_rare=cr,
-               rate2=c2 / n, rate3=c3 / n, rate_rare=cr / n,
-               rare_low=float(rare.low), rare_high=float(rare.high),
-               rate2_low=float(interval2.low), rate2_high=float(interval2.high),
-               rate3_low=float(interval3.low), rate3_high=float(interval3.high),
-               theory_rate2=float(norm.sf(2)), theory_rate3=float(norm.sf(3)), theory_rate_rare=1e-6)
+    # Merge the derived values in their historical order, then apply
+    # the project-specific unit transformation without changing metadata.
+    row: dict[str, object] = dict(clean)
+    row.update(_meta=dict(clean), **estimates)
     if meta["project"] == HOEFLIN:
-        if not {"n", "theory_sd", "theory_mse"} <= meta.keys() or not isinstance(meta["n"], numbers.Integral) or isinstance(meta["n"], bool) or meta["n"] < 1 or not 0 < float(meta["theory_sd"]) <= 1 or not 0 <= float(meta["theory_mse"]) <= 1:
+        # Reject nonreal scale parameters before converting them. The
+        # normalized metadata remains untouched in the public record.
+        battery, scale, target = (meta.get("n"), meta.get("theory_sd"), meta.get("theory_mse"))
+        if (isinstance(battery, bool) or not isinstance(battery, numbers.Integral)
+                or int(battery) < 1 or isinstance(scale, bool)
+                or not isinstance(scale, numbers.Real) or isinstance(target, bool)
+                or not isinstance(target, numbers.Real)
+                or not 0 < float(scale) <= 1 or not 0 <= float(target) <= 1):
             raise ValueError("Hoeflin metadata must include the raw-mean scale and MSE target")
-        row["observed_sd"] *= float(meta["theory_sd"])
+        row["observed_sd"] = estimates["observed_sd"] * float(scale)
     else:
-        if not {"r", "k", "mode"} <= meta.keys() or not all(isinstance(meta[name], numbers.Integral) and not isinstance(meta[name], bool) for name in ("r", "k")) or meta["r"] < 1 or meta["k"] < 0 or not isinstance(meta["mode"], str) or not meta["mode"]:
+        r, k, mode = (meta.get("r"), meta.get("k"), meta.get("mode"))
+        if (isinstance(r, bool) or not isinstance(r, numbers.Integral)
+                or isinstance(k, bool) or not isinstance(k, numbers.Integral)
+                or int(r) < 1 or int(k) < 0 or not isinstance(mode, str) or not mode):
             raise ValueError("Sequential metadata must identify its starting block and count")
-        low = math.sqrt((n - 1) * observed_variance / float(chi2.ppf(0.975, n - 1)))
-        high = math.sqrt((n - 1) * observed_variance / float(chi2.ppf(0.025, n - 1)))
-        row.update(mean_iq=100 + 15 * observed_mean, theory_mean_iq=100 + 15 * mu,
-                   sd_iq=15 * math.sqrt(observed_variance), theory_sd_iq=15 * math.sqrt(v),
-                   mean_se_iq=15 * se, sd_low_iq=15 * low, sd_high_iq=15 * high)
+        # The common kernel already validates these model parameters.
+        # Narrow their normalized values independently for the IQ transform.
+        mu, v = clean["theory_mean"], clean["theory_variance"]
+        if not isinstance(mu, (int, float)) or not isinstance(v, (int, float)):
+            raise ValueError("Sequential theory parameters must be real numbers")
+        row.update(_sequential_iq_fields(
+            n, estimates["mean"], float(mu), estimates["variance"],
+            float(v), estimates["mean_se"]
+        ))
     return row
 
 
-@deal.pre(lambda meta, counts: isinstance(meta, dict) and EVENT_META <= meta.keys())
-@deal.pre(lambda meta, counts: meta["project"] == TOWERS)
-@deal.pre(lambda meta, counts: isinstance(counts, (tuple, list)) and len(counts) == 4)
-@deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
-@deal.ensure(lambda meta, counts, result: sum(counts) == result["n_samples"])
-@deal.ensure(lambda meta, counts, result: (result["neither"], result["a_only"], result["b_only"], result["both"]) == tuple(counts))
-@deal.ensure(lambda meta, counts, result: result["joint"] == counts[3] / meta["n_samples"])
-@deal.post(lambda result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
-@deal.post(lambda result: 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
-@deal.ensure(lambda meta, counts, result: result["conditional_b_given_a"] == (counts[3] / (counts[1] + counts[3]) if counts[1] + counts[3] else None))
-@deal.ensure(lambda meta, counts, result: result["conditional_a_given_b"] == (counts[3] / (counts[2] + counts[3]) if counts[2] + counts[3] else None))
+# The same selected-denominator calculation applies in both directions.
+# A zero denominator has no conditional probability or confidence interval.
+@deal.pre(lambda both, selected: type(both) is int)
+@deal.pre(lambda both, selected: type(selected) is int)
+@deal.pre(lambda both, selected: both >= 0)
+@deal.pre(lambda both, selected: both <= selected)
+@deal.post(lambda result: isinstance(result, tuple) and len(result) == 3)
+@deal.ensure(lambda both, selected, result:
+             selected != 0 or result == (None, None, None))
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or result[0] == both / selected)
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or all(isinstance(value, float) for value in result))
+# Bounds must independently establish defined endpoints before comparing
+# them. A prior decorator cannot narrow the result inside this validator.
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or (result[1] is not None and result[0] is not None
+                               and 0 <= result[1] <= result[0]))
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or (result[0] is not None and result[2] is not None
+                               and result[0] <= result[2] <= 1))
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or both != 0 or result[1] == 0)
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or both != selected or result[2] == 1)
+@deal.ensure(lambda both, selected, result:
+             selected == 0 or both != 0 or (result[2] is not None and result[2] > 0))
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
+def _conditional_wilson(
+    both: int, selected: int
+) -> tuple[float, float, float] | tuple[None, None, None]:
+    """Return the conditional rate and pointwise 95 percent Wilson bounds.
+
+    The number selected by the conditioning event is the binomial
+    denominator, not the full simulation size. SciPy supplies the bounds;
+    an empty conditioning event returns three undefined values.
+    """
+    if not selected:
+        return None, None, None
+    interval = binomtest(both, selected).proportion_ci(
+        confidence_level=0.95, method="wilson"
+    )
+    return both / selected, float(interval.low), float(interval.high)
+
+
+class EventEstimates(TypedDict):
+    """Derived event statistics independent of arbitrary case metadata.
+
+    Counts are exact Python integers. Conditional probabilities and phi
+    are None when their denominators vanish. The public summary retains
+    these fields in the historical flat record.
+    """
+
+    neither: int
+    a_only: int
+    b_only: int
+    both: int
+    marginal_a: int
+    marginal_b: int
+    union_count: int
+    joint: float
+    union: float
+    theory_union: float
+    joint_low: float
+    joint_high: float
+    union_low: float
+    union_high: float
+    exact_joint_low: float
+    exact_joint_high: float
+    conditional_b_given_a: float | None
+    conditional_a_given_b: float | None
+    conditional_b_given_a_low: float | None
+    conditional_b_given_a_high: float | None
+    conditional_a_given_b_low: float | None
+    conditional_a_given_b_high: float | None
+    theory_conditional_b_given_a: float
+    theory_conditional_a_given_b: float
+    phi: float | None
+    theory_phi: float
+    mean_error_se: float
+
+
+# The typed numerical kernel neither reads nor rewrites provenance.
+@deal.pre(lambda n, counts, meta: type(n) is int and n >= 2)
+@deal.pre(lambda n, counts, meta: isinstance(counts, (tuple, list)) and len(counts) == 4)
+@deal.pre(lambda n, counts, meta: isinstance(meta, dict))
+@deal.pre(lambda n, counts, meta: {"p_a", "p_b", "theory_joint"} <= meta.keys())
+@deal.ensure(lambda n, counts, meta, result:
+             result["neither"] + result["a_only"] + result["b_only"] + result["both"] == n)
+@deal.post(lambda result: min(result["neither"], result["a_only"], result["b_only"], result["both"]) >= 0)
 @deal.post(lambda result: result["marginal_a"] == result["a_only"] + result["both"])
 @deal.post(lambda result: result["marginal_b"] == result["b_only"] + result["both"])
-def event_result(meta, counts):
-    """Summarize a four-cell partition using the actual selected denominators.
+@deal.post(lambda result: result["union_count"] == result["a_only"] + result["b_only"] + result["both"])
+@deal.ensure(lambda n, counts, meta, result: result["joint"] == result["both"] / n)
+@deal.ensure(lambda n, counts, meta, result: result["union"] == result["union_count"] / n)
+@deal.post(lambda result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
+@deal.post(lambda result: 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
+@deal.post(lambda result: 0 <= result["exact_joint_low"] <= result["joint"] <= result["exact_joint_high"] <= 1)
+@deal.post(lambda result: result["marginal_a"] != 0 or result["conditional_b_given_a"] is None)
+@deal.post(lambda result: result["marginal_b"] != 0 or result["conditional_a_given_b"] is None)
+@deal.post(lambda result: result["mean_error_se"] >= 0)
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+def _event_estimates(
+    n: int, counts: Sequence[object], meta: Mapping[str, object],
+) -> EventEstimates:
+    """Compute event statistics from validated integer cells and real probabilities.
 
-    An undefined conditional probability is None, never an invented zero. The
-    pointwise Wilson intervals use SciPy, and rare-joint exact intervals use
-    binomial inversion. Neither interpretation proves pseudorandom normality.
+    Validate the partition before any interval or rate calculation. Reuse
+    SciPy for Wilson and exact binomial bounds and the common conditional
+    helper for both directions. Preserve the original floating operation
+    order and exact integer conservation checks.
     """
-    if not all(isinstance(meta[key], numbers.Integral) and not isinstance(meta[key], bool)
-               and meta[key] >= 0 for key in ("n_samples", "replicate", "seed")) or meta["n_samples"] < 2:
-        raise ValueError("Event counts and identifiers are outside their domain")
-    n = int(meta["n_samples"])
-    if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= n for count in counts) or sum(counts) != n:
+    # Mixed signed and unsigned NumPy scalars can promote a sum to float.
+    # Validate each cell before converting, and sum only exact Python integers.
+    cells: list[int] = []
+    for count in counts:
+        if isinstance(count, bool) or not isinstance(count, numbers.Integral):
+            raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
+        exact_count = int(count)
+        if not 0 <= exact_count <= n:
+            raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
+        cells.append(exact_count)
+    if len(cells) != 4 or sum(cells) != n:
         raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
-    pa, pb, j = (float(meta[key]) for key in ("p_a", "p_b", "theory_joint"))
+    # Model probabilities must be real values, not coercible text.
+    probabilities: list[float] = []
+    for key in ("p_a", "p_b", "theory_joint"):
+        value = meta.get(key)
+        if isinstance(value, bool) or not isinstance(value, numbers.Real):
+            raise ValueError("Theoretical event probabilities must be real numbers")
+        probabilities.append(float(value))
+    pa, pb, j = probabilities
     if not all(math.isfinite(value) for value in (pa, pb, j)) or not 0 < pa < 1 or not 0 < pb < 1 or not max(0, pa + pb - 1) <= j <= min(pa, pb):
         raise ValueError("Theoretical event probabilities violate their domain")
-    cells = tuple(int(count) for count in counts)
     neither, aonly, bonly, both = cells
     na, nb, nu = aonly + both, bonly + both, aonly + bonly + both
     joint, union, theory_union = both / n, nu / n, pa + pb - j
     jci = binomtest(both, n).proportion_ci(confidence_level=0.95, method="wilson")
     uci = binomtest(nu, n).proportion_ci(confidence_level=0.95, method="wilson")
     exact = binomtest(both, n).proportion_ci(confidence_level=0.95, method="exact")
-    aci = binomtest(both, na).proportion_ci(confidence_level=0.95, method="wilson") if na else None
-    bci = binomtest(both, nb).proportion_ci(confidence_level=0.95, method="wilson") if nb else None
+    b_given_a, a_low, a_high = _conditional_wilson(both, na)
+    a_given_b, b_low, b_high = _conditional_wilson(both, nb)
     empirical_denominator = math.sqrt((na / n) * (1 - na / n) * (nb / n) * (1 - nb / n))
     errors = []
     for observed, expected in ((joint, j), (union, theory_union)):
@@ -146,26 +463,126 @@ def event_result(meta, counts):
         if not se and abs(observed - expected) > 1e-12:
             raise ValueError("A deterministic event probability has inconsistent counts")
         errors.append(abs(observed - expected) / se if se else 0.0)
-    clean = {key: int(value) if isinstance(value, numbers.Integral) and not isinstance(value, bool)
+    return {
+        "neither": neither, "a_only": aonly, "b_only": bonly, "both": both,
+               "marginal_a": na, "marginal_b": nb, "union_count": nu, "joint": joint, "union": union,
+               "theory_union": theory_union, "joint_low": float(jci.low), "joint_high": float(jci.high),
+               "union_low": float(uci.low), "union_high": float(uci.high),
+               "exact_joint_low": float(exact.low), "exact_joint_high": float(exact.high),
+               "conditional_b_given_a": b_given_a,
+               "conditional_a_given_b": a_given_b,
+               "conditional_b_given_a_low": a_low,
+               "conditional_b_given_a_high": a_high,
+               "conditional_a_given_b_low": b_low,
+               "conditional_a_given_b_high": b_high,
+               "theory_conditional_b_given_a": j / pa, "theory_conditional_a_given_b": j / pb,
+               "phi": (joint - na * nb / (n * n)) / empirical_denominator if empirical_denominator else None,
+               "theory_phi": (j - pa * pb) / math.sqrt(pa * (1 - pa) * pb * (1 - pb)),
+               "mean_error_se": max(errors)
+    }
+
+
+@deal.pre(lambda meta, counts: isinstance(meta, dict) and EVENT_META <= meta.keys())
+@deal.pre(lambda meta, counts: meta["project"] == TOWERS)
+@deal.pre(lambda meta, counts: isinstance(counts, (tuple, list)) and len(counts) == 4)
+@deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
+@deal.ensure(lambda meta, counts, result: sum(int(count) for count in counts) == result["n_samples"])
+@deal.ensure(lambda meta, counts, result: (result["neither"], result["a_only"], result["b_only"], result["both"]) == tuple(counts))
+@deal.ensure(lambda meta, counts, result: result["joint"] == int(counts[3]) / _sample_identifiers(meta)[0])
+@deal.post(lambda result: isinstance(result["joint_low"], float)
+           and isinstance(result["joint"], float) and isinstance(result["joint_high"], float)
+           and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
+@deal.post(lambda result: isinstance(result["union_low"], float)
+           and isinstance(result["union"], float) and isinstance(result["union_high"], float)
+           and 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
+@deal.ensure(lambda meta, counts, result: result["conditional_b_given_a"] == (int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) + int(counts[3]) else None))
+@deal.ensure(lambda meta, counts, result: result["conditional_a_given_b"] == (int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) + int(counts[3]) else None))
+@deal.raises(ValueError, TypeError, OverflowError)
+@deal.has("network")
+@deal.post(lambda result: type(result["a_only"]) is int and type(result["both"]) is int
+           and result["marginal_a"] == result["a_only"] + result["both"])
+@deal.post(lambda result: type(result["b_only"]) is int and type(result["both"]) is int
+           and result["marginal_b"] == result["b_only"] + result["both"])
+def event_result(
+    meta: Mapping[str, object], counts: Sequence[SupportsIndex],
+) -> dict[str, object]:
+    """Summarize a four-cell partition using the actual selected denominators.
+
+    An undefined conditional probability is None, never an invented zero. The
+    pointwise Wilson intervals use SciPy, and rare-joint exact intervals use
+    binomial inversion. Neither interpretation proves pseudorandom normality.
+    """
+    # Reject a wrong analysis identity even when Deal is disabled.
+    if meta.get("project") != TOWERS or not EVENT_META <= meta.keys():
+        raise ValueError("Event metadata must identify the complete Towers case")
+    n, _, _ = _sample_identifiers(meta)
+    estimates = _event_estimates(n, counts, meta)
+    clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
-    row = dict(clean)
-    row.update(_meta=dict(clean), neither=neither, a_only=aonly, b_only=bonly, both=both,
-               marginal_a=na, marginal_b=nb, union_count=nu, joint=joint, union=union,
-               theory_union=theory_union, joint_low=float(jci.low), joint_high=float(jci.high),
-               union_low=float(uci.low), union_high=float(uci.high),
-               exact_joint_low=float(exact.low), exact_joint_high=float(exact.high),
-               conditional_b_given_a=both / na if na else None,
-               conditional_a_given_b=both / nb if nb else None,
-               conditional_b_given_a_low=float(aci.low) if aci else None,
-               conditional_b_given_a_high=float(aci.high) if aci else None,
-               conditional_a_given_b_low=float(bci.low) if bci else None,
-               conditional_a_given_b_high=float(bci.high) if bci else None,
-               theory_conditional_b_given_a=j / pa, theory_conditional_a_given_b=j / pb,
-               phi=(joint - na * nb / (n * n)) / empirical_denominator if empirical_denominator else None,
-               theory_phi=(j - pa * pb) / math.sqrt(pa * (1 - pa) * pb * (1 - pb)),
-               mean_error_se=max(errors))
+    # Metadata can include additional JSON-compatible fields; advertise the
+    # heterogeneous mapping rather than claiming a closed TypedDict schema.
+    row: dict[str, object] = dict(clean)
+    # Retain the metadata keys, insertion order and flat JSON schema.
+    row.update(_meta=dict(clean), **estimates)
     return row
+
+
+# This boundary receives sufficient statistics already validated by pool_rows.
+# Reuse MomentSummary for the two-pass merge rather than duplicate its schema.
+@deal.pre(lambda meta, group: isinstance(meta, dict) and MOMENT_META <= meta.keys())
+@deal.pre(lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL))
+@deal.pre(lambda meta, group: isinstance(group, list) and bool(group))
+@deal.pre(lambda meta, group: type(meta["n_samples"]) is int and meta["n_samples"] >= 2)
+@deal.pre(lambda meta, group: meta["n_samples"] == sum(part["n"] for part in group))
+@deal.post(lambda result: isinstance(result, dict))
+@deal.post(lambda result: all(isinstance(value, float) and value >= 0
+                              for value in (result["variance"], result["mse"])))
+@deal.ensure(lambda meta, group, result: result["n_samples"] == meta["n_samples"])
+@deal.ensure(
+    lambda meta, group, result: result["mean"] ==
+    math.fsum(part["n"] * part["mean"] for part in group) / sum(part["n"] for part in group)
+)
+@deal.ensure(
+    lambda meta, group, result: isinstance(result["mean"], float)
+    and result["variance"] == (
+        math.fsum(part["m2"] for part in group)
+        + math.fsum(part["n"] * (part["mean"] - result["mean"]) ** 2 for part in group)
+    ) / (sum(part["n"] for part in group) - 1)
+)
+@deal.ensure(
+    lambda meta, group, result: result["mse"] ==
+    math.fsum(part["mse_sum"] for part in group) / sum(part["n"] for part in group)
+)
+@deal.ensure(lambda meta, group, result:
+             result["count2"] == sum(part["counts"][0] for part in group))
+@deal.ensure(lambda meta, group, result:
+             result["count3"] == sum(part["counts"][1] for part in group))
+@deal.ensure(lambda meta, group, result:
+             result["count_rare"] == sum(part["counts"][2] for part in group))
+@deal.raises(ValueError, TypeError, KeyError, OverflowError)
+@deal.has("network")
+def _pool_moment_group(
+    meta: Mapping[str, object], group: list[MomentSummary],
+) -> dict[str, object]:
+    """Pool validated replicate sufficient statistics using the two-pass merge.
+
+    The centered sums and weighted errors were reconstructed from the
+    unbiased replicate variances and MSEs by pool_rows. The original
+    within-plus-between summation order and public result schema remain.
+    """
+    total = meta.get("n_samples")
+    if type(total) is not int or total < 2 or not group:
+        raise ValueError("Merged moments must conserve at least two observations")
+    merged = merge_moments(group, method="two_pass")
+    if merged["n"] != total:
+        raise ValueError("Merged moments must conserve at least two observations")
+    try:
+        variance = merged["m2"] / (total - 1)
+        mse = merged["mse_sum"] / total
+    except ZeroDivisionError as error:
+        raise ValueError("Invalid pooled moment denominator") from error
+    return moment_result(meta, merged["mean"], variance, mse, merged["counts"])
 
 
 @deal.pre(lambda project, rows: project in PROJECTS)
@@ -173,71 +590,126 @@ def event_result(meta, counts):
 @deal.pre(lambda project, rows: all(row.get("project") == project for row in rows))
 @deal.post(lambda result: isinstance(result, list))
 @deal.post(lambda result: all(row["replicate"] == 0 and row["seed"] == 0 for row in result))
-@deal.ensure(lambda project, rows, result: sum(row["n_samples"] for row in result) == sum(row["n_samples"] for row in rows))
+@deal.ensure(lambda project, rows, result:
+             sum(_sample_identifiers(row)[0] for row in result)
+             == sum(_sample_identifiers(row)[0] for row in rows))
 @deal.ensure(lambda project, rows, result: bool(result) and len(result) <= len(rows))
-@deal.post(lambda result: all(row["replicates"] == len(row["seeds"]) and row["replicates"] >= 1 for row in result))
+@deal.post(
+    lambda result: all(
+        type(row["replicates"]) is int and row["replicates"] >= 1
+        and isinstance(row["seeds"], list) and row["replicates"] == len(row["seeds"])
+        for row in result
+    )
+)
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: all(row["n_samples"] >= 2 for row in result))
+@deal.post(lambda result: all(type(row["n_samples"]) is int and row["n_samples"] >= 2 for row in result))
 @deal.post(lambda result: all("_meta" in row and isinstance(row["_meta"], dict) for row in result))
 @deal.post(lambda result: all(row["project"] in PROJECTS for row in result))
 @deal.post(lambda result: all("seeds" in row and isinstance(row["seeds"], list) for row in result))
-@deal.post(lambda result: all(row["replicates"] >= 1 for row in result))
-def pool_rows(project, rows):
-    """Pool complete equal-design replicates, including between-run variation.
+@deal.post(lambda result: all(isinstance(row["seeds"], list) and len(set(row["seeds"])) == row["replicates"] for row in result))
+def pool_rows(
+    project: str, rows: Sequence[Mapping[str, object]],
+) -> list[dict[str, object]]:
+    """Pool complete equal-design replicates without losing between-run variation.
 
-    Averaging SDs discards information. The within-plus-between decomposition
-    below reconstructs the unbiased variance from counts, means and unbiased
-    replicate variances. Exact event counts and weighted MSEs pool by addition.
-    Duplicate stream identifiers and inconsistent case theories are rejected.
+    Validate case keys, stream identities and individual partitions before
+    aggregation. Convert integer cells exactly. Moment records produced by
+    the public constructors contain Python real scalars; retain that
+    canonical int/float domain when reconstructing sufficient statistics.
+    Do not coerce text or arbitrary objects into published observations.
     """
-    groups = {}
+    if project not in PROJECTS or not rows:
+        raise ValueError("Pooling requires a supported project and nonempty rows")
+    groups: dict[tuple[int] | tuple[int, int, str], list[Mapping[str, object]]] = {}
     for row in rows:
-        key = (row["n"],) if project == HOEFLIN else (row["case_index"],) if project == TOWERS else (row["r"], row["k"], row["mode"])
+        if row.get("project") != project:
+            raise ValueError("Replicate project does not match the requested analysis")
+        if project == SEQUENTIAL:
+            r, k, mode = row.get("r"), row.get("k"), row.get("mode")
+            if (isinstance(r, bool) or not isinstance(r, numbers.Integral)
+                    or isinstance(k, bool) or not isinstance(k, numbers.Integral)
+                    or int(r) < 1 or int(k) < 0 or not isinstance(mode, str) or not mode):
+                raise ValueError("Invalid sequential case identity")
+            key: tuple[int] | tuple[int, int, str] = (int(r), int(k), mode)
+        else:
+            index = row.get("n" if project == HOEFLIN else "case_index")
+            if (isinstance(index, bool) or not isinstance(index, numbers.Integral)
+                    or int(index) < (1 if project == HOEFLIN else 0)):
+                raise ValueError("Invalid pooled case index")
+            key = (int(index),)
         groups.setdefault(key, []).append(row)
-    result = []
+    result: list[dict[str, object]] = []
     for key in sorted(groups):
         group = groups[key]
-        ids = [row["replicate"] for row in group]
-        if len(set(ids)) != len(ids):
+        identifiers = [_sample_identifiers(row) for row in group]
+        if len({replicate for _, replicate, _ in identifiers}) != len(group):
             raise ValueError("A case contains duplicate replicate identifiers")
+        if len({seed for _, _, seed in identifiers}) != len(group):
+            raise ValueError("A case contains duplicate stream seeds")
         first = group[0]
-        # Result constructors preserve the original metadata separately so
-        # derived statistics cannot accidentally become new theory inputs.
+        meta: dict[str, object]
+        # Preserve legacy records that predate the nested metadata field.
         if "_meta" not in first:
-            required = EVENT_META if project == TOWERS else MOMENT_META | ({"n", "theory_sd", "theory_mse"} if project == HOEFLIN else {"r", "k", "mode"})
+            required = EVENT_META if project == TOWERS else MOMENT_META | (
+                {"n", "theory_sd", "theory_mse"} if project == HOEFLIN else {"r", "k", "mode"}
+            )
             meta = {name: first[name] for name in required}
         else:
-            meta = dict(first["_meta"])
-        identity = {name: value for name, value in meta.items() if name not in {"n_samples", "replicate", "seed"}}
-        for row in group:
+            raw_meta = first["_meta"]
+            if not isinstance(raw_meta, dict) or not all(isinstance(name, str) for name in raw_meta):
+                raise ValueError("Replicate metadata must be a dictionary with string keys")
+            meta = dict(raw_meta)
+        identity = {name: value for name, value in meta.items()
+                    if name not in {"n_samples", "replicate", "seed"}}
+        parts: list[MomentSummary] = []
+        event_totals = [0, 0, 0, 0]
+        for row, (size, _, _) in zip(group, identifiers, strict=True):
             if any(row.get(name) != value for name, value in identity.items()):
                 raise ValueError("Replicates disagree about their case identity or theoretical model")
-            if not isinstance(row["n_samples"], numbers.Integral) or row["n_samples"] < 2:
-                raise ValueError("Every replicate must have at least two observations")
             if project == TOWERS:
-                cells = tuple(row[name] for name in ("neither", "a_only", "b_only", "both"))
-                if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= row["n_samples"] for count in cells) or sum(cells) != row["n_samples"]:
+                cells: list[int] = []
+                for name in ("neither", "a_only", "b_only", "both"):
+                    count = row[name]
+                    if (isinstance(count, bool) or not isinstance(count, numbers.Integral)
+                            or not 0 <= int(count) <= size):
+                        raise ValueError("An individual replicate has an invalid event partition")
+                    cells.append(int(count))
+                if sum(cells) != size:
                     raise ValueError("An individual replicate has an invalid event partition")
+                for j, cell in enumerate(cells):
+                    event_totals[j] += cell
             else:
-                if not all(isinstance(row[name], numbers.Real) and not isinstance(row[name], bool) and math.isfinite(float(row[name])) for name in ("mean", "variance", "mse")) or row["variance"] < 0 or row["mse"] < 0:
+                mean, variance, mse = (row[name] for name in ("mean", "variance", "mse"))
+                if (isinstance(mean, bool) or not isinstance(mean, (int, float))
+                        or isinstance(variance, bool) or not isinstance(variance, (int, float))
+                        or isinstance(mse, bool) or not isinstance(mse, (int, float))
+                        or not all(math.isfinite(value) for value in (mean, variance, mse))
+                        or variance < 0 or mse < 0):
                     raise ValueError("An individual replicate has invalid moment summaries")
-                tails = tuple(row[name] for name in ("count2", "count3", "count_rare"))
-                if not all(isinstance(count, numbers.Integral) and not isinstance(count, bool) and 0 <= count <= row["n_samples"] for count in tails) or not tails[0] >= tails[1] >= tails[2]:
+                tails: list[int] = []
+                for name in ("count2", "count3", "count_rare"):
+                    count = row[name]
+                    if (isinstance(count, bool) or not isinstance(count, numbers.Integral)
+                            or not 0 <= int(count) <= size):
+                        raise ValueError("An individual replicate has invalid nested event counts")
+                    tails.append(int(count))
+                c2, c3, rare = tails
+                # Compare exact Python ints, not mixed signed/unsigned NumPy scalars.
+                if not c2 >= c3 >= rare:
                     raise ValueError("An individual replicate has invalid nested event counts")
-        total = sum(int(row["n_samples"]) for row in group)
+                parts.append({
+                    "n": size, "mean": mean, "m2": (size - 1) * variance,
+                    "mse_sum": size * mse, "counts": (c2, c3, rare),
+                })
+        total = sum(size for size, _, _ in identifiers)
         meta.update(n_samples=total, replicate=0, seed=0)
         if project == TOWERS:
-            counts = tuple(sum(int(row[name]) for row in group) for name in ("neither", "a_only", "b_only", "both"))
-            pooled = event_result(meta, counts)
+            pooled = event_result(meta, tuple(event_totals))
         else:
-            mean = math.fsum(row["n_samples"] * row["mean"] for row in group) / total
-            within = math.fsum((row["n_samples"] - 1) * row["variance"] for row in group)
-            between = math.fsum(row["n_samples"] * (row["mean"] - mean) ** 2 for row in group)
-            variance = (within + between) / (total - 1)
-            mse = math.fsum(row["n_samples"] * row["mse"] for row in group) / total
-            counts = tuple(sum(int(row[name]) for row in group) for name in ("count2", "count3", "count_rare"))
-            pooled = moment_result(meta, mean, variance, mse, counts)
-        pooled.update(replicates=len(group), seeds=[int(row["seed"]) for row in sorted(group, key=lambda row: row["replicate"])])
+            pooled = _pool_moment_group(meta, parts)
+        # Report seed order follows exact replicate indices, not input order.
+        ordered = sorted(identifiers, key=lambda identity: identity[1])
+        pooled.update(replicates=len(group), seeds=[seed for _, _, seed in ordered])
         result.append(pooled)
     return result

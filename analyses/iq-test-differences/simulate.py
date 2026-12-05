@@ -10,13 +10,14 @@ from pathlib import Path
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
 
-import dask
+from dask.base import compute
+from dask.delayed import delayed
 import deal
 import numpy as np
 from scipy.integrate import quad
 from scipy.stats import foldnorm, norm
 
-from reporting.block_simulations import merge_moments, partial_moment
+from library.python.moments import FloatArray, MomentSummary, merge_moments, partial_moment
 from reporting.provenance import digest, dump
 
 MODES = ("Gaussian", "Shared mixture", "Smooth mixture", "Block", "Conditional")
@@ -58,7 +59,7 @@ MOMENT_ATOL = 1e-7
 @deal.raises(ValueError, TypeError, OverflowError, MemoryError)
 @deal.has("network", "random", "import")
 def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
-                   sigma: float, mode: str) -> tuple:
+                   sigma: float, mode: str) -> tuple[MomentSummary, MomentSummary, MomentSummary]:
     """Generate one bounded block and return three centered-moment records.
 
     Rows are synthetic batteries or independent pairs. The seed selects a local
@@ -80,7 +81,9 @@ def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
         scores = np.column_stack((np.full(n, 145.0),
             mu + rho * (145 - mu) + sigma * np.sqrt(1 - rho**2) * z[:, 0]))
     else:
-        # Mixture choice is per person, not per test.
+        # Mixture choice is per person, not per test. The Gaussian case
+        # uses a scalar correlation, whereas mixtures broadcast a column.
+        c: float | FloatArray
         if mode == "Shared mixture":
             c = np.where(rng.random((n, 1)) < rho, 1.0, 0.0)
         elif mode == "Smooth mixture":
@@ -121,7 +124,7 @@ def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
 @deal.ensure(lambda k, rho, mu, sigma, mode, result: rho != 1 or np.count_nonzero(result) == 0)
 @deal.ensure(lambda k, rho, mu, sigma, mode, result:
              mode != "Conditional" or math.isclose(result[2], (1 - rho) * (145 - mu)))
-def analytic_means(k: int, rho: float, mu: float, sigma: float, mode: str) -> np.ndarray:
+def analytic_means(k: int, rho: float, mu: float, sigma: float, mode: str) -> FloatArray:
     """Evaluate the three model means without random draws or Dask tasks.
 
     The result orders absolute gap, range, and signed gap. The Gaussian
@@ -200,12 +203,12 @@ if __name__ == "__main__":
     started = time.perf_counter()
     for index, (label, k, rho, mode) in enumerate(scenarios):
         tasks = [
-            dask.delayed(simulate_block, pure=False)(
+            delayed(simulate_block, pure=False)(
                 int(streams[(index * args.replicates + rep) * blocks + j].generate_state(1, dtype=np.uint64)[0]),
                 args.block, k, rho, 100.0, 15.0, mode)
             for rep in range(args.replicates) for j in range(blocks)
         ]
-        results = dask.compute(*tasks, scheduler="threads", num_workers=args.workers)
+        results = compute(*tasks, scheduler="threads", num_workers=args.workers)
         # Pool in submission order, first within each replicate and then across
         # replicates. Shared merge_moments retains between-block variation.
         per_rep = [
@@ -229,7 +232,7 @@ if __name__ == "__main__":
                     source_sha256=digest(Path(__file__)),
                     bit_generator="PCG64", scheduler="threads",
                     shared_reducer_sha256=digest(
-                        Path(__file__).resolve().parents[2] / "reporting/block_simulations.py"),
+                        Path(__file__).resolve().parents[2] / "library/python/moments.py"),
                     provenance_sha256=digest(Path(__file__).resolve().parents[2] / "reporting/provenance.py"),
                     python=platform.python_version(),
                     versions={name: version(name) for name in ("numpy", "scipy", "dask", "deal")},

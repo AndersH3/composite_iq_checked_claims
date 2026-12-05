@@ -105,27 +105,57 @@ def _positive_ratio(numerator: float, denominator: float) -> float:
 @deal.post(lambda result: isinstance(result, bool))
 @deal.has()
 @deal.raises()
-@deal.ensure(lambda rows, result: not result or len(rows) == len(COUNTS) + 1)
-@deal.ensure(lambda rows, result: not result or [row[0] for row in rows] == [str(n) for n in COUNTS] + ["infinity"])
-# Accepted rows must preserve tuple width, finite numerical content,
-# nonnegative mean values, the IQ transform, and list-like shape.
+# Every implication narrows its own arbitrary object before inspecting it.
+# A false result still accepts malformed inputs; a true result must satisfy
+# the same individual schema and arithmetic obligations as before.
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and len(rows) == len(COUNTS) + 1))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (list, tuple)) and len(row) == 3 for row in rows)
+              and [row[0] for row in rows] == [str(n) for n in COUNTS] + ["infinity"]))
 @deal.ensure(lambda rows, result: not result or isinstance(rows, (list, tuple)))
 @deal.ensure(lambda rows, result: not result or
-             all(isinstance(row, (tuple, list)) and len(row) == 3 for row in rows))
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3 for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             all(_finite(row[1]) and _finite(row[2]) for row in rows))
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and _finite(row[2]) for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             all(row[1] >= 0 for row in rows))
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and row[1] >= 0 for row in rows)))
 @deal.ensure(lambda rows, result: not result or
-             all(math.isclose(row[2], 100 + 16 * row[1], rel_tol=0, abs_tol=1e-12)
-                 for row in rows))
-# Independent algebraic, extremal-domain and table-integrity laws.
-@deal.ensure(lambda rows, result: not result or rows[0][0] == str(COUNTS[0]))
-@deal.ensure(lambda rows, result: not result or rows[-1][0] == "infinity")
-@deal.ensure(lambda rows, result: not result or len({row[0] for row in rows}) == len(rows))
-@deal.ensure(lambda rows, result: not result or all(row[2] >= 100 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row[2] >= 16 * row[1] for row in rows))
-def _valid_rows(rows) -> bool:
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and _finite(row[2])
+                  and math.isclose(row[2], 100 + 16 * row[1], rel_tol=0, abs_tol=1e-12)
+                  for row in rows)))
+# Retain independent endpoint, uniqueness, and affine-scale assertions.
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and bool(rows)
+              and isinstance(rows[0], (tuple, list)) and len(rows[0]) == 3
+              and rows[0][0] == str(COUNTS[0])))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and bool(rows)
+              and isinstance(rows[-1], (tuple, list)) and len(rows[-1]) == 3
+              and rows[-1][0] == "infinity"))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and isinstance(row[0], str) for row in rows)
+              and len({row[0] for row in rows}) == len(rows)))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[2]) and row[2] >= 100 for row in rows)))
+@deal.ensure(lambda rows, result: not result or
+             (isinstance(rows, (list, tuple)) and
+              all(isinstance(row, (tuple, list)) and len(row) == 3
+                  and _finite(row[1]) and _finite(row[2])
+                  and row[2] >= 16 * row[1] for row in rows)))
+def _valid_rows(rows: object) -> bool:
     """Validate the complete Hoeflin reference-table schema and numerical domain.
     
     Require exactly the maintained composite-size rows plus the limiting case.
@@ -133,12 +163,16 @@ def _valid_rows(rows) -> bool:
     """
     if not isinstance(rows, (list, tuple)) or len(rows) != len(COUNTS) + 1:
         return False
-    for row, label in zip(rows, [str(n) for n in COUNTS] + ["infinity"]):
+    # Keep unknown external values as objects until their shape and
+    # numerical domain have actually been checked by the shared predicate.
+    for row, label in zip(rows, [str(n) for n in COUNTS] + ["infinity"], strict=True):
         if not isinstance(row, (list, tuple)) or len(row) != 3 or row[0] != label:
             return False
-        if not _finite(row[1]) or not _finite(row[2]) or row[1] < 0:
+        z: object = row[1]
+        score: object = row[2]
+        if not _finite(z) or not _finite(score) or z < 0:
             return False
-        if not math.isclose(row[2], 100 + 16 * row[1], rel_tol=0, abs_tol=1e-12):
+        if not math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12):
             return False
     return True
 
@@ -181,10 +215,10 @@ def thresholds() -> list[tuple[str, float, float]]:
         rows.append((str(n), z, 100 + 16 * z))
     z_limit = Q * math.sqrt(RHO)
     rows.append(("infinity", z_limit, 100 + 16 * z_limit))
-    # Assert nonempty construction independently of the postcondition.
-    # The remaining row-schema guarantees apply to the nonempty result.
-    if not rows:
-        raise ValueError("Computed threshold table is unexpectedly empty")
+    # Reuse the writer's contracted predicate at the computation boundary
+    # as well, including when runtime Deal checking is disabled.
+    if not _valid_rows(rows):
+        raise ValueError("Computed threshold table violates its expected schema")
     return rows
 
 
@@ -292,7 +326,7 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
         stored = list(reader)
     if len(stored) != len(rows):
         raise ValueError("CSV row count differs from the expected table")
-    for record, (n, z, score) in zip(stored, rows):
+    for record, (n, z, score) in zip(stored, rows, strict=True):
         if record["tests"] != n:
             raise ValueError(f"Unexpected test count: {record['tests']!r}")
         try:
@@ -339,7 +373,7 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
     )
     if len(table_rows) != len(rows):
         raise ValueError("XeLaTeX table row count differs from the expected table")
-    for (label, displayed_z, displayed_score), (n, z, score) in zip(table_rows, rows):
+    for (label, displayed_z, displayed_score), (n, z, score) in zip(table_rows, rows, strict=True):
         expected_label = r"Limit as \(n\) increases" if n == "infinity" else f"{int(n):,}"
         if label != expected_label or displayed_z != f"{z:.4f}" or displayed_score != f"{score:.2f}":
             raise ValueError(f"XeLaTeX table row for n={n} does not match the calculation")

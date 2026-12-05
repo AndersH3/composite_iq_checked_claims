@@ -11,11 +11,54 @@ precision; TeX tables round only their displayed representations.
 # Source-level numeric invariants and exception contracts remain in force.
 import csv
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import NotRequired, TypedDict
 
 import deal
 
+from library.python.numeric import finite_real
+
 ROOT = Path(__file__).resolve().parents[1]
+# Public scalar cells exclude nested provenance; CSV can also serialize
+# arbitrary object values at the writer boundary via the standard library.
+ScalarCell = str | int | float | bool | None
+# The public CSV projection retains heterogeneous cells. Table arithmetic
+# must select validated numeric fields instead of assuming every cell is a number.
+ScalarRow = dict[str, ScalarCell]
+
+class AssetData(TypedDict):
+    """Input record consumed by the terminal asset writer.
+
+    Keep the full heterogeneous records for JSON serialization. The scalar
+    CSV projection and numeric field selection are separate checked
+    operations. Configuration is a read-only mapping here because its
+    full simulation schema belongs to the graph-construction module.
+    """
+
+    pooled: Sequence[Mapping[str, object]]
+    replicates: Sequence[Mapping[str, object]]
+    config: Mapping[str, object]
+    sources: NotRequired[list[dict[str, str]]]
+    diagnostics_passed: NotRequired[bool]
+    diagnostic_tail: NotRequired[float]
+
+
+class AssetBuild(TypedDict):
+    """Resolved data/TeX asset inventory returned by a publication task.
+
+    The counts describe pooled rows and individual replicate records,
+    not the number of independent random seeds. Paths are the actual
+    output paths returned by the existing writer.
+    """
+
+    project: str
+    directory: str
+    files: list[str]
+    n_rows: int
+    n_replicates: int
+
+
 PROJECTS = frozenset({"hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means"})
 
 
@@ -24,17 +67,17 @@ PROJECTS = frozenset({"hoeflin-ferguson", "towers-multiple-test-admissions", "se
 @deal.pre(lambda value, digits=6: type(digits) is int and 0 <= digits <= 12)
 @deal.post(lambda result: isinstance(result, str) and bool(result))
 @deal.post(lambda result: "\n" not in result and "&" not in result and "%" not in result)
-@deal.ensure(lambda value, digits=6, result=None: value is not None or result == "---")
-@deal.ensure(lambda value, digits=6, result=None: value is None or result.startswith("$") and result.endswith("$"))
+@deal.ensure(lambda value, digits=6, *, result: value is not None or result == "---")
+@deal.ensure(lambda value, digits=6, *, result: value is None or result.startswith("$") and result.endswith("$"))
 @deal.raises()
 @deal.has("network")
 @deal.post(lambda result: "\r" not in result)
 @deal.post(lambda result: "\x00" not in result)
 @deal.post(lambda result: result == "---" or (result.startswith("$") and result.endswith("$")))
-@deal.ensure(lambda value, digits=6, result=None: value is None or not isinstance(value, int) or result == f"${value}$")
-@deal.ensure(lambda value, digits=6, result=None: value is None or value == 0 or result != "$0$")
-@deal.ensure(lambda value, digits=6, result=None: value is None or isinstance(value, int) or value == 0 or abs(value) < 0.001 or abs(value) >= 1e7 or "\\times10^{" not in result)
-def format_number(value, digits=6):
+@deal.ensure(lambda value, digits=6, *, result: value is None or not isinstance(value, int) or result == f"${value}$")
+@deal.ensure(lambda value, digits=6, *, result: value is None or value == 0 or result != "$0$")
+@deal.ensure(lambda value, digits=6, *, result: value is None or isinstance(value, int) or value == 0 or abs(value) < 0.001 or abs(value) >= 1e7 or "\\times10^{" not in result)
+def format_number(value: int | float | None, digits: int = 6) -> str:
     """Render a finite scalar, with explicit missing values and TeX-safe powers.
 
     The scalar range excludes nonfinite or astronomically large inputs. A
@@ -68,7 +111,7 @@ def format_number(value, digits=6):
 @deal.ensure(lambda path, rows, result: path.read_text(encoding="utf-8").count("\n") >= len(rows) + 1)
 @deal.ensure(lambda path, rows, result: len(list(csv.DictReader(path.read_text(encoding="utf-8").splitlines(keepends=True)))) == len(rows))
 @deal.ensure(lambda path, rows, result: next(csv.reader(path.read_text(encoding="utf-8").splitlines(keepends=True))) == list(rows[0]))
-def write_csv(path, rows):
+def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
     """Delegate quoting, column order and missing-cell serialization to csv."""
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
@@ -82,7 +125,7 @@ def write_csv(path, rows):
 @deal.pre(lambda path, headers, rows, title: all(isinstance(value, str) and "\n" not in value for row in rows for value in row))
 @deal.pre(lambda path, headers, rows, title: isinstance(title, str) and bool(title) and "\n" not in title)
 @deal.post(lambda result: result is None)
-@deal.ensure(lambda path, headers, rows, title, result: path.is_file() and path.read_text().count(r"\toprule") == 1 and path.read_text().count(r"\bottomrule") == 1)
+@deal.ensure(lambda path, headers, rows, title, result: path.is_file() and path.read_text(encoding="utf-8").count(r"\toprule") == 1 and path.read_text(encoding="utf-8").count(r"\bottomrule") == 1)
 @deal.raises(OSError)
 @deal.has("network", "write", "read")
 @deal.ensure(lambda path, headers, rows, title, result: r"\begin{longtable}" in path.read_text(encoding="utf-8"))
@@ -91,7 +134,9 @@ def write_csv(path, rows):
 @deal.ensure(lambda path, headers, rows, title, result: path.read_text(encoding="utf-8").count(r"\endfirsthead") == 1)
 @deal.ensure(lambda path, headers, rows, title, result: path.read_text(encoding="utf-8").count(r"\endhead") == 1)
 @deal.ensure(lambda path, headers, rows, title, result: all(header in path.read_text(encoding="utf-8") for header in headers))
-def write_table(path, headers, rows, title):
+def write_table(
+    path: Path, headers: list[str], rows: list[list[str]], title: str
+) -> None:
     """Write a complete, page-breakable booktabs table with repeated headings.
 
     Headers and titles are maintained TeX source. Data cells are preformatted
@@ -110,22 +155,459 @@ def write_table(path, headers, rows, title):
     path.write_text(content, encoding="utf-8")
 
 
+# The JSON record keeps private metadata and nested structures. CSV inputs
+# are a separate projection, preserving scalar values and insertion order.
+@deal.pre(lambda rows: isinstance(rows, list))
+@deal.pre(lambda rows: all(isinstance(row, dict) for row in rows))
+@deal.pre(lambda rows: all(isinstance(key, str) for row in rows for key in row))
+@deal.post(lambda result: isinstance(result, list))
+@deal.ensure(lambda rows, result: len(result) == len(rows))
+@deal.post(lambda result: all(isinstance(row, dict) for row in result))
+@deal.post(lambda result: all(not key.startswith("_") for row in result for key in row))
+@deal.post(lambda result: all(value is None or isinstance(value, (str, int, float, bool))
+                             for row in result for value in row.values()))
+@deal.ensure(lambda rows, result: all(
+    key in rows[index] and value is rows[index][key]
+    for index, row in enumerate(result) for key, value in row.items()))
+@deal.ensure(lambda rows, result: all(
+    key in result[index]
+    for index, row in enumerate(rows) for key, value in row.items()
+    if not key.startswith("_") and (value is None or isinstance(value, (str, int, float, bool)))))
+@deal.ensure(lambda rows, result: all(
+    list(row) == [key for key in rows[index] if key in row]
+    for index, row in enumerate(result)))
+@deal.ensure(lambda rows, result: result is not rows)
+@deal.ensure(lambda rows, result: all(
+    row is not rows[index] for index, row in enumerate(result)))
+@deal.raises()
+@deal.has("network")
+def public_scalar_rows(
+    rows: Sequence[Mapping[str, object]],
+) -> list[dict[str, ScalarCell]]:
+    """Project report records onto their public scalar CSV columns.
+
+    Preserve the number and order of rows, the original insertion order
+    of retained keys, and the exact value objects, without numerical
+    coercion. Exclude private keys and nested values. Return new list
+    and dictionary containers; the full input remains available for
+    the JSON provenance record. No files or samples are produced.
+    The read-only input protocol admits callers with heterogeneous record
+    value types; the existing Deal checks still require concrete lists
+    of dictionaries at runtime.
+    """
+    return [
+        {
+            key: value
+            for key, value in row.items()
+            if not key.startswith("_")
+            and (value is None or isinstance(value, (str, int, float, bool)))
+        }
+        for row in rows
+    ]
+
+
+# Select numeric report fields without parsing strings, rounding counts, or
+# losing their association with the requested column names. This is a
+# formatting boundary, not a new estimator.
+@deal.pre(lambda row, keys: isinstance(row, dict))
+@deal.pre(lambda row, keys: isinstance(keys, tuple))
+@deal.pre(lambda row, keys: bool(keys))
+@deal.pre(lambda row, keys: all(isinstance(key, str) for key in keys))
+@deal.pre(lambda row, keys: all(bool(key) for key in keys))
+@deal.pre(lambda row, keys: len(set(keys)) == len(keys))
+@deal.pre(lambda row, keys: all(not key.startswith("_") for key in keys))
+@deal.pre(lambda row, keys: all(key in row for key in keys))
+@deal.pre(lambda row, keys: all(finite_real(row[key]) for key in keys))
+@deal.post(lambda result: isinstance(result, dict))
+@deal.ensure(lambda row, keys, result: tuple(result) == keys)
+@deal.ensure(lambda row, keys, result: result is not row)
+@deal.ensure(lambda row, keys, result:
+             all(result[key] is row[key] for key in keys))
+@deal.raises(KeyError, TypeError, ValueError)
+@deal.has("network")
+def _numeric_fields(
+    row: Mapping[str, object], keys: tuple[str, ...],
+) -> dict[str, int | float]:
+    """Project required public finite numeric fields into a fresh ordered map.
+
+    Preserve the original Python int/float objects, including exact integer
+    counts, rather than converting every field to float. Missing keys fail
+    explicitly; absent optional quantities must be handled by the caller.
+    Reject text, Boolean, None and nonfinite values even with Deal disabled.
+    The caller supplies distinct, nonempty public column names in display order.
+    """
+    if not keys or len(set(keys)) != len(keys) or any(
+        not isinstance(key, str) or not key or key.startswith("_") for key in keys
+    ):
+        raise ValueError("Numeric report columns must be distinct public names")
+    selected: dict[str, int | float] = {}
+    for key in keys:
+        value = row[key]
+        if not finite_real(value):
+            raise TypeError(f"Report column {key!r} requires a finite real number")
+        selected[key] = value
+    return selected
+
+
+# Counts and identifiers have an exact integer domain, unlike estimates.
+# Keep the ordered projection separate from floating-point observations.
+@deal.pre(lambda row, keys: isinstance(row, dict))
+@deal.pre(lambda row, keys: isinstance(keys, tuple))
+@deal.pre(lambda row, keys: bool(keys))
+@deal.pre(lambda row, keys: all(isinstance(key, str) for key in keys))
+@deal.pre(lambda row, keys: all(bool(key) for key in keys))
+@deal.pre(lambda row, keys: len(set(keys)) == len(keys))
+@deal.pre(lambda row, keys: all(not key.startswith("_") for key in keys))
+@deal.pre(lambda row, keys: all(key in row for key in keys))
+@deal.pre(lambda row, keys: all(type(row[key]) is int for key in keys))
+@deal.pre(lambda row, keys: all(type(value) is int and value >= 0
+                              for value in (row[key] for key in keys)))
+@deal.ensure(lambda row, keys, result: tuple(result) == keys)
+@deal.ensure(lambda row, keys, result: result is not row)
+@deal.ensure(lambda row, keys, result:
+             all(result[key] is row[key] for key in keys))
+@deal.raises(KeyError, TypeError, ValueError)
+@deal.has("network")
+def _count_fields(
+    row: Mapping[str, object], keys: tuple[str, ...],
+) -> dict[str, int]:
+    """Select exact nonnegative Python integer counts without truncation.
+
+    The public scalar projection retains JSON integer values. Reject floats
+    even when integral-valued, because a float may already have lost integer
+    precision. Reject Boolean, text, negative counts and private columns.
+    A fresh mapping retains requested order and the original integer objects.
+    No sample-size upper bound is implied by this projection; the statistical
+    layer is responsible for partition and count-conservation invariants.
+    """
+    if not keys or len(set(keys)) != len(keys) or any(
+        not isinstance(key, str) or not key or key.startswith("_") for key in keys
+    ):
+        raise ValueError("Count report columns must be distinct public names")
+    selected: dict[str, int] = {}
+    for key in keys:
+        value = row[key]
+        if type(value) is not int:
+            raise TypeError(f"Report count {key!r} requires a Python integer")
+        if value < 0:
+            raise ValueError(f"Report count {key!r} must be nonnegative")
+        selected[key] = value
+    return selected
+
+
+# Preserve the Hoeflin standardized-moment and rare-event tables independently
+# of the generic report publication boundary.
+@deal.pre(lambda directory, pooled, replicas, config: isinstance(directory, Path))
+@deal.pre(lambda directory, pooled, replicas, config: directory.is_dir())
+@deal.pre(lambda directory, pooled, replicas, config: isinstance(pooled, list))
+@deal.pre(lambda directory, pooled, replicas, config: bool(pooled))
+@deal.pre(lambda directory, pooled, replicas, config:
+          all(isinstance(row, dict) for row in pooled))
+@deal.pre(lambda directory, pooled, replicas, config: isinstance(replicas, list))
+@deal.pre(lambda directory, pooled, replicas, config: bool(replicas))
+@deal.pre(lambda directory, pooled, replicas, config:
+          all(isinstance(row, dict) for row in replicas))
+@deal.pre(lambda directory, pooled, replicas, config:
+          isinstance(config, dict) and "seeds" in config)
+@deal.pre(lambda directory, pooled, replicas, config:
+          isinstance(config["seeds"], (list, tuple)) and bool(config["seeds"]))
+@deal.post(lambda result: result is None)
+@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
+@deal.has("network", "write", "read")
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             directory.joinpath("moments.csv").is_file())
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             directory.joinpath("tails.csv").is_file())
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             all(directory.joinpath(name + ".tex").is_file()
+                 for name in ("moments", "tails", "rare", "replicates")))
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             directory.joinpath("moments.csv").read_bytes()
+             == directory.joinpath("tails.csv").read_bytes())
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             r"\input{simulation-data/rare.tex}"
+             in directory.joinpath("tails.tex").read_text(encoding="utf-8"))
+def write_hoeflin_tables(
+    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+    config: Mapping[str, object],
+) -> None:
+    """Write the Hoeflin moments, tail frequencies and per-seed tables.
+
+    Preserve the historical pair of identical CSV views and the separate
+    rare-event TeX table. Each configured seed must have its representative
+    n=1000 row. All numerical values originate in the supplied records;
+    this function only formats and serializes them, without sampling.
+    """
+    write_csv(directory.joinpath("moments.csv"), pooled)
+    write_csv(directory.joinpath("tails.csv"), pooled)
+    write_table(directory.joinpath("moments.tex"),
+                ["$n$", "$\\bar Z_C$", "$S^2_{Z_C}$", "SD target", "SD observed", "MSE target", "MSE observed"],
+                [[format_number(_count_fields(row, ("n",))["n"]), format_number(float(_numeric_fields(row, ("mean",))["mean"])), format_number(float(_numeric_fields(row, ("variance",))["variance"])),
+                  format_number(float(_numeric_fields(row, ("theory_sd",))["theory_sd"])), format_number(float(_numeric_fields(row, ("observed_sd",))["observed_sd"])),
+                  format_number(float(_numeric_fields(row, ("theory_mse",))["theory_mse"])), format_number(float(_numeric_fields(row, ("mse",))["mse"]))] for row in pooled],
+                "Pooled standardized moments, raw-mean SD and factor-prediction MSE")
+    write_table(directory.joinpath("tails.tex"),
+                ["$n$", "$K_2$", "$K_2/T$", "$K_3$", "$K_3/T$"],
+                [[format_number(_count_fields(row, ("n",))["n"]), format_number(_count_fields(row, ("count2",))["count2"]), format_number(float(_numeric_fields(row, ("rate2",))["rate2"])),
+                  format_number(_count_fields(row, ("count3",))["count3"]), format_number(float(_numeric_fields(row, ("rate3",))["rate3"]))] for row in pooled],
+                "Pooled moderate-tail exceedances")
+    # A second complete table keeps the tiny probabilities legible rather
+    # than squeezing all moderate and rare columns into one overwide table.
+    rare_path = directory.joinpath("rare.tex")
+    write_table(rare_path, ["$n$", "$K_q$", "$10^6 K_q/T$", "Exact 95\\% lower", "Exact 95\\% upper"],
+                [[format_number(_count_fields(row, ("n",))["n"]), format_number(_count_fields(row, ("count_rare",))["count_rare"]), format_number(1e6 * float(_numeric_fields(row, ("rate_rare",))["rate_rare"]), 3),
+                  format_number(1e6 * float(_numeric_fields(row, ("rare_low",))["rare_low"]), 3), format_number(1e6 * float(_numeric_fields(row, ("rare_high",))["rare_high"]), 3)] for row in pooled],
+                "Rare-event frequencies and exact bounds, all rates per million")
+    with directory.joinpath("tails.tex").open("a", encoding="utf-8") as stream:
+        stream.write("\\input{simulation-data/rare.tex}\n")
+    seed_rows = []
+    seeds = config["seeds"]
+    if not isinstance(seeds, (list, tuple)) or not seeds:
+        raise TypeError("Hoeflin base seeds must be a nonempty list or tuple")
+    for seed in seeds:
+        if type(seed) is not int:
+            raise TypeError("Hoeflin base seeds must be Python integers")
+        subset = [row for row in replicas if row["seed"] == seed]
+        selected = next((row for row in subset if _count_fields(row, ("n",))["n"] == 1000), None)
+        if selected is None:
+            raise ValueError("Each Hoeflin replicate must include n=1000")
+        seed_rows.append([format_number(_count_fields(selected, ("replicate",))["replicate"]), format_number(int(seed)),
+                          format_number(max(abs(float(_numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
+                          format_number(max(abs(float(_numeric_fields(row, ("variance",))["variance"]) - 1) for row in subset)),
+                          format_number(_count_fields(selected, ("count_rare",))["count_rare"])])
+    write_table(directory.joinpath("replicates.tex"), ["Replicate", "Seed", "Max $|z_{mean}|$", "Max $|S^2-1|$", "$K_q$ at $n=1000$"], seed_rows,
+                "Individual seeded runs; maxima are over the eight coupled sizes")
+
+
+# The Towers output has four-cell event partitions and two distinct
+# conditional denominators. Return the selected narrative records and
+# rare-event count range, rather than repeating their selection.
+@deal.pre(lambda directory, pooled, replicas: isinstance(directory, Path))
+@deal.pre(lambda directory, pooled, replicas: directory.is_dir())
+@deal.pre(lambda directory, pooled, replicas: isinstance(pooled, list))
+@deal.pre(lambda directory, pooled, replicas: bool(pooled))
+@deal.pre(lambda directory, pooled, replicas:
+          all(isinstance(row, dict) for row in pooled))
+@deal.pre(lambda directory, pooled, replicas: isinstance(replicas, list))
+@deal.pre(lambda directory, pooled, replicas: bool(replicas))
+@deal.pre(lambda directory, pooled, replicas:
+          all(isinstance(row, dict) for row in replicas))
+@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
+@deal.has("network", "write", "read")
+@deal.ensure(lambda directory, pooled, replicas, result:
+             directory.joinpath("events.csv").is_file())
+@deal.ensure(lambda directory, pooled, replicas, result:
+             all(directory.joinpath(name + ".tex").is_file()
+                 for name in ("events", "joint", "union", "conditionals",
+                              "reverse-conditionals", "replicates",
+                              "calibration", "phi", "rare-event")))
+@deal.ensure(lambda directory, pooled, replicas, result:
+             all(r"\input{simulation-data/" + name + ".tex}"
+                 in directory.joinpath("events.tex").read_text(encoding="utf-8")
+                 for name in ("joint", "union", "rare-event")))
+@deal.ensure(lambda directory, pooled, replicas, result:
+             r"\input{simulation-data/reverse-conditionals.tex}"
+             in directory.joinpath("conditionals.tex").read_text(encoding="utf-8"))
+@deal.ensure(lambda directory, pooled, replicas, result:
+             isinstance(result, tuple) and len(result) == 4)
+@deal.ensure(lambda directory, pooled, replicas, result:
+             result[0] in pooled and result[0]["label"] in {"Calibrated", "OR2"})
+@deal.ensure(lambda directory, pooled, replicas, result:
+             result[1] in pooled and result[1]["label"] == "Rare")
+@deal.ensure(lambda directory, pooled, replicas, result:
+             result[2] == min(_count_fields(row, ("both",))["both"] for row in replicas
+                              if row["label"] == "Rare"))
+@deal.ensure(lambda directory, pooled, replicas, result:
+             result[3] == max(_count_fields(row, ("both",))["both"] for row in replicas
+                              if row["label"] == "Rare"))
+def write_towers_tables(
+    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+) -> tuple[ScalarRow, ScalarRow, int, int]:
+    """Write the Towers event and conditional-probability report tables.
+
+    Keep the original four-cell counts, calibration case, rare-event
+    intervals, and replicate-specific denominators. Return the calibrated
+    and rare pooled records plus minimum and maximum replicate rare counts
+    for the generic writer's existing discussion and diagnostic macros.
+    Missing required cases or malformed fields fail rather than being
+    replaced by fabricated results. No statistical estimation is done.
+    """
+    # PGFPlots consumes events.csv as well as its TeX table; overwrite
+    # both from these same pooled counts on each new simulation.
+    # Reject a malformed display label rather than stringify arbitrary cells.
+    if any(not isinstance(row["label"], str) or not row["label"]
+           for row in pooled + replicas):
+        raise TypeError("Towers labels must be nonempty strings")
+    write_csv(directory.joinpath("events.csv"), pooled)
+    # Event tables use the validated reference-case labels directly;
+    # no second, potentially inconsistent display-name mapping is needed.
+    write_table(directory.joinpath("events.tex"), ["Rule", "Neither", "$A$ only", "$B$ only", "Both"],
+                [[str(row["label"])] + [format_number(_count_fields(row, (key,))[key]) for key in ("neither", "a_only", "b_only", "both")] for row in pooled],
+                "Pooled event-cell counts")
+    for name, estimate, target, low, high, title in [
+        ("joint", "joint", "theory_joint", "joint_low", "joint_high", "Joint probabilities and 95\\% Wilson bounds"),
+        ("union", "union", "theory_union", "union_low", "union_high", "OR-rule probabilities and 95\\% Wilson bounds")]:
+        write_table(directory.joinpath(name + ".tex"), ["Rule", "Target", "Observed", "95\\% lower", "95\\% upper"],
+                    [[str(row["label"])] + [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in (target, estimate, low, high)] for row in pooled], title)
+        with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
+            stream.write("\\input{simulation-data/" + name + ".tex}\n")
+    write_table(directory.joinpath("conditionals.tex"), ["Rule", "$N_A$", "$P(B|A)$ target", "Observed", "95\\% lower", "95\\% upper"],
+                [[str(row["label"]), format_number(_count_fields(row, ("marginal_a",))["marginal_a"])] +
+                 [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in ("theory_conditional_b_given_a", "conditional_b_given_a", "conditional_b_given_a_low", "conditional_b_given_a_high")] for row in pooled],
+                "Repeat qualification among passers of test A")
+    write_table(directory.joinpath("reverse-conditionals.tex"), ["Rule", "$N_B$", "$P(A|B)$ target", "Observed", "95\\% lower", "95\\% upper"],
+                [[str(row["label"]), format_number(_count_fields(row, ("marginal_b",))["marginal_b"])] +
+                 [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in ("theory_conditional_a_given_b", "conditional_a_given_b", "conditional_a_given_b_low", "conditional_a_given_b_high")] for row in pooled],
+                "Repeat qualification among passers of test B")
+    with directory.joinpath("conditionals.tex").open("a", encoding="utf-8") as stream:
+        stream.write("\\input{simulation-data/reverse-conditionals.tex}\n")
+    write_table(directory.joinpath("replicates.tex"), ["Replicate", "Rule", "$N_A$", "$N_B$", "Both", "Union"],
+                [[format_number(_count_fields(row, ("replicate",))["replicate"]), str(row["label"])] +
+                 [format_number(_count_fields(row, (key,))[key]) for key in ("marginal_a", "marginal_b", "both", "union_count")] for row in replicas],
+                "Each seeded replicate retains its own event denominators")
+    calibrated = next((row for row in pooled if row["label"] in {"Calibrated", "OR2"}), None)
+    if calibrated is None:
+        raise ValueError("Calibrated OR rule is absent")
+    write_table(directory.joinpath("calibration.tex"), ["Cutoff $t$", "SD-16 score", "Target OR", "Observed OR", "95\\% lower", "95\\% upper"],
+                [[format_number(float(_numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), format_number(100 + 16 * float(_numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), "$0.02$",
+                  format_number(float(_numeric_fields(calibrated, ("union",))["union"])), format_number(float(_numeric_fields(calibrated, ("union_low",))["union_low"])), format_number(float(_numeric_fields(calibrated, ("union_high",))["union_high"]))]],
+                "Calibrated common cutoff and observed combined eligibility")
+    write_table(directory.joinpath("phi.tex"), ["Rule", "Continuous correlation", "Binary phi target", "Binary phi observed"],
+                [[str(row["label"]), "$0.7$", format_number(None if row["theory_phi"] is None else _numeric_fields(row, ("theory_phi",))["theory_phi"]),
+                  format_number(None if row["phi"] is None else _numeric_fields(row, ("phi",))["phi"])] for row in pooled],
+                "Continuous-score correlation and thresholded indicator correlation")
+    rare_case = next((row for row in pooled if row["label"] == "Rare"), None)
+    if rare_case is None:
+        raise ValueError("Rare joint-event case is absent")
+    write_table(directory.joinpath("rare-event.tex"), ["Joint target", "Observed", "Exact 95\\% lower", "Exact 95\\% upper"],
+                [[format_number(float(_numeric_fields(rare_case, (key,))[key])) for key in ("theory_joint", "joint", "exact_joint_low", "exact_joint_high")]],
+                "Rare-rule joint probability: exact binomial interval")
+    with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
+        stream.write("\\input{simulation-data/rare-event.tex}\n")
+    rare_counts = [_count_fields(row, ("both",))["both"] for row in replicas if row["label"] == "Rare"]
+    rare_min, rare_max = min(rare_counts), max(rare_counts)
+    return calibrated, rare_case, rare_min, rare_max
+
+
+# Sequential tables have a distinct finite/limiting-law schema. Keep
+# their serialization separate from the generic publication boundary.
+@deal.pre(lambda directory, pooled, replicas, config: isinstance(directory, Path))
+@deal.pre(lambda directory, pooled, replicas, config: directory.is_dir())
+@deal.pre(lambda directory, pooled, replicas, config: isinstance(pooled, list))
+@deal.pre(lambda directory, pooled, replicas, config: bool(pooled))
+@deal.pre(lambda directory, pooled, replicas, config:
+          all(isinstance(row, dict) for row in pooled))
+@deal.pre(lambda directory, pooled, replicas, config: isinstance(replicas, list))
+@deal.pre(lambda directory, pooled, replicas, config: bool(replicas))
+@deal.pre(lambda directory, pooled, replicas, config:
+          all(isinstance(row, dict) for row in replicas))
+@deal.pre(lambda directory, pooled, replicas, config:
+          isinstance(config, dict) and "seeds" in config)
+@deal.pre(lambda directory, pooled, replicas, config:
+          isinstance(config["seeds"], (list, tuple)) and bool(config["seeds"]))
+@deal.post(lambda result: result is None)
+@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
+@deal.has("network", "write", "read")
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             directory.joinpath("moments.csv").is_file())
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             all(directory.joinpath(f"{mode}-r{r}.csv").is_file()
+                 for mode in ("population", "conditional") for r in (1, 2, 3)))
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             all(directory.joinpath(name + ".tex").is_file()
+                 for name in ("means", "population-means", "sds",
+                              "population-sds", "limits", "replicates")))
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             r"\input{simulation-data/population-means.tex}"
+             in directory.joinpath("means.tex").read_text(encoding="utf-8"))
+@deal.ensure(lambda directory, pooled, replicas, config, result:
+             r"\input{simulation-data/population-sds.tex}"
+             in directory.joinpath("sds.tex").read_text(encoding="utf-8"))
+def write_sequential_tables(
+    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+    config: Mapping[str, object],
+) -> None:
+    """Serialize the Sequential project's finite and limiting-law tables.
+
+    Inputs are scalar pooled and replicate records, in their established
+    order, plus the base-seed configuration. Write the complete moments
+    CSV, six finite-law subsets, six TeX tables, and the existing TeX
+    inclusion references. Retain the distinction between population and
+    conditional laws and between base and derived stream seeds.
+    Missing required fields or representative replicate cases fail rather
+    than inventing a numerical observation. No random sampling is done.
+    """
+    write_csv(directory.joinpath("moments.csv"), pooled)
+    # Mode tags determine which rows appear in finite and limiting-law views.
+    if any(not isinstance(row["mode"], str) or row["mode"] not in {
+        "population", "conditional", "population_limit", "conditional_limit"
+    } for row in pooled + replicas):
+        raise ValueError("Sequential mode must identify a maintained law")
+    finite = [row for row in pooled if row["mode"] in {"population", "conditional"}]
+    for mode in ("population", "conditional"):
+        for r in (1, 2, 3):
+            write_csv(directory.joinpath(mode + "-r" + str(r) + ".csv"), [row for row in finite if row["mode"] == mode and row["r"] == r])
+    for filename, mode, title in [("means", "conditional", "Conditional centres after the observed IQ-150 block"),
+                                  ("population-means", "population", "Whole-battery population centres")]:
+        write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target IQ", "Observed IQ", "MC SE (IQ)", "$|z_{mean}|$"],
+                    [[format_number(_count_fields(row, ("r",))["r"]), format_number(_count_fields(row, ("k",))["k"])] +
+                     [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "mean_se_iq", "mean_error_se")] for row in finite if row["mode"] == mode], title)
+    with directory.joinpath("means.tex").open("a", encoding="utf-8") as stream:
+        stream.write("\\input{simulation-data/population-means.tex}\n")
+    for filename, mode, title in [("sds", "conditional", "Conditional SD of actual outcomes (IQ points)"),
+                                  ("population-sds", "population", "Whole-battery population SD (IQ points)")]:
+        write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target SD", "Observed SD", "95\\% lower", "95\\% upper"],
+                    [[format_number(_count_fields(row, ("r",))["r"]), format_number(_count_fields(row, ("k",))["k"])] +
+                     [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_sd_iq", "sd_iq", "sd_low_iq", "sd_high_iq")] for row in finite if row["mode"] == mode], title)
+    with directory.joinpath("sds.tex").open("a", encoding="utf-8") as stream:
+        stream.write("\\input{simulation-data/population-sds.tex}\n")
+    write_table(directory.joinpath("limits.tex"), ["$r$", "Law", "Target IQ", "Observed IQ", "Target SD", "Observed SD"],
+                [[format_number(_count_fields(row, ("r",))["r"]), "Pop." if row["mode"] == "population_limit" else "Cond."] +
+                 [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "theory_sd_iq", "sd_iq")] for row in pooled if str(row["mode"]).endswith("_limit")],
+                "Gaussian laws with the analytically calculated limiting parameters")
+    seed_rows = []
+    seeds = config["seeds"]
+    if not isinstance(seeds, (list, tuple)) or not seeds:
+        raise TypeError("Sequential base seeds must be a nonempty list or tuple")
+    for replicate, seed in enumerate(seeds, 1):
+        if type(seed) is not int:
+            raise TypeError("Sequential base seeds must be Python integers")
+        # Each r has a derived stream seed; group by replicate identity,
+        # and display the base seed alongside the selected r=3 result.
+        subset = [row for row in replicas if row["replicate"] == replicate]
+        selected = next((row for row in subset if row["r"] == 3 and row["k"] == 10 and row["mode"] == "conditional"), None)
+        if selected is None:
+            raise ValueError("Each sequential replicate must include r=3,k=10 conditional")
+        seed_rows.append([format_number(_count_fields(selected, ("replicate",))["replicate"]), format_number(int(seed)),
+                          format_number(max(abs(float(_numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
+                          format_number(float(_numeric_fields(selected, ("mean_iq",))["mean_iq"]), 4), format_number(float(_numeric_fields(selected, ("sd_iq",))["sd_iq"]), 4)])
+    write_table(directory.joinpath("replicates.tex"), ["Replicate", "Base seed", "Max $|z_{mean}|$", "$r=3,k=10$ mean IQ", "SD IQ"], seed_rows,
+                "Separate seeded runs; maxima cover all 24 laws")
+
+
 @deal.pre(lambda project, data: isinstance(project, str) and project in PROJECTS)
 @deal.pre(lambda project, data: isinstance(data, dict) and {"pooled", "replicates", "config"} <= data.keys())
-@deal.pre(lambda project, data: all(isinstance(data[key], list) and bool(data[key]) and all(isinstance(row, dict) for row in data[key]) for key in ("pooled", "replicates")))
-@deal.pre(lambda project, data: isinstance(data["config"], dict) and all(type(data["config"][key]) is int and data["config"][key] > 0 for key in ("trials", "replicates", "chunk")))
+@deal.pre(lambda project, data:
+          all(isinstance(rows, list) and bool(rows) and all(isinstance(row, dict) for row in rows)
+              for rows in (data["pooled"], data["replicates"])))
+@deal.pre(lambda project, data: isinstance(data["config"], dict) and
+          all(type(value) is int and value > 0 for value in
+              (data["config"]["trials"], data["config"]["replicates"], data["config"]["chunk"])))
 @deal.post(lambda result: isinstance(result, dict) and result.keys() == {"project", "directory", "files", "n_rows", "n_replicates"})
 @deal.ensure(lambda project, data, result: result["project"] == project and result["n_rows"] == len(data["pooled"]) and result["n_replicates"] == len(data["replicates"]))
 @deal.ensure(lambda project, data, result: Path(result["directory"]) == ROOT.joinpath("analyses", project, "simulation-data"))
 @deal.post(lambda result: bool(result["files"]) and len(result["files"]) == len(set(result["files"])) and all(Path(path).is_file() for path in result["files"]))
-@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error)
+# Formatting can overflow when converting out-of-domain numeric fields.
+# Keep the public writer aligned with its project-specific helpers and
+# the enclosing simulation publication task, which already allows this.
+@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
 @deal.has("network", "write", "read")
 @deal.ensure(lambda project, data, result: len(result["files"]) >= 3)
 @deal.ensure(lambda project, data, result: all(Path(path).is_relative_to(Path(result["directory"])) for path in result["files"]))
 @deal.ensure(lambda project, data, result: any(Path(path).name == "summary.json" for path in result["files"]))
 @deal.ensure(lambda project, data, result: all(Path(path).suffix in {".csv", ".tex", ".json"} for path in result["files"]))
 @deal.ensure(lambda project, data, result: result["n_rows"] > 0 and result["n_replicates"] > 0)
-def write_assets(project, data):
+def write_assets(project: str, data: AssetData) -> AssetBuild:
     """Create the report's CSV/TeX/JSON assets from the Dask terminal record.
 
     Every report retains its Dask-pooled and replicate CSVs and its
@@ -133,164 +615,94 @@ def write_assets(project, data):
     with population/conditional labels and trial denominators kept explicit.
     This is an output boundary, rather than a new statistical calculator.
     """
+    config = data["config"]
+    trials, replicate_count, chunk = (
+        config["trials"], config["replicates"], config["chunk"]
+    )
+    # Do not rely on enabled decorators to narrow untrusted JSON values.
+    # The three count fields must be exact positive Python integers.
+    if type(trials) is not int or type(replicate_count) is not int or type(chunk) is not int:
+        raise TypeError("Report simulation counts must be Python integers")
+    if min(trials, replicate_count, chunk) <= 0:
+        raise ValueError("Report simulation counts must be positive")
     directory = ROOT.joinpath("analyses", project, "simulation-data")
     directory.mkdir(parents=True, exist_ok=True)
-    pooled, replicas, config = (data[key] for key in ("pooled", "replicates", "config"))
     directory.joinpath("summary.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     # Private per-case metadata is retained losslessly in summary.json. Plot
     # CSVs contain scalar fields only: PGFPlots is not a general JSON decoder.
-    pooled = [{key: value for key, value in row.items() if not key.startswith("_") and (value is None or isinstance(value, (str, int, float, bool)))} for row in pooled]
-    replicas = [{key: value for key, value in row.items() if not key.startswith("_") and (value is None or isinstance(value, (str, int, float, bool)))} for row in replicas]
+    pooled = public_scalar_rows(data["pooled"])
+    replicas = public_scalar_rows(data["replicates"])
     write_csv(directory.joinpath("replicate-records.csv"), replicas)
-    max_mean = max(abs(float(row.get("mean_error_se", 0))) for row in pooled)
-    max_event = max(abs(float(row.get("mean_error_se", 0))) for row in pooled + replicas)
-    ratios = [abs(float(row["sd_iq"]) / float(row["theory_sd_iq"]) - 1) for row in pooled if row.get("theory_sd_iq", 0) > 0]
-    variance_ratios = [abs(float(row["variance"]) / float(row.get("theory_variance", 1)) - 1) for row in pooled if "variance" in row and row.get("theory_variance", 1) > 0]
+    # Preserve the historical defaults only for absent diagnostic fields.
+    # An explicitly present malformed value is not an absent observation.
+    pooled_errors: list[float] = []
+    replica_errors: list[float] = []
+    for rows, errors in ((pooled, pooled_errors), (replicas, replica_errors)):
+        for row in rows:
+            error = row.get("mean_error_se", 0)
+            if not finite_real(error):
+                raise TypeError("Mean-error diagnostic requires a finite real")
+            errors.append(abs(float(error)))
+    max_mean = max(pooled_errors)
+    max_event = max(pooled_errors + replica_errors)
+    ratios: list[float] = []
+    variance_ratios: list[float] = []
+    for row in pooled:
+        target_sd = row.get("theory_sd_iq", 0)
+        if not finite_real(target_sd):
+            raise TypeError("Theoretical IQ SD requires a finite real")
+        if target_sd > 0:
+            sd = _numeric_fields(row, ("sd_iq",))["sd_iq"]
+            ratios.append(abs(float(sd) / float(target_sd) - 1))
+        if "variance" in row:
+            target_variance = row.get("theory_variance", 1)
+            if not finite_real(target_variance):
+                raise TypeError("Theoretical variance requires a finite real")
+            if target_variance > 0:
+                variance = _numeric_fields(row, ("variance",))["variance"]
+                variance_ratios.append(abs(float(variance) / float(target_variance) - 1))
     rare_min, rare_max = 0, 0
 
     if project == "hoeflin-ferguson":
-        write_csv(directory.joinpath("moments.csv"), pooled)
-        write_csv(directory.joinpath("tails.csv"), pooled)
-        write_table(directory.joinpath("moments.tex"),
-                    ["$n$", "$\\bar Z_C$", "$S^2_{Z_C}$", "SD target", "SD observed", "MSE target", "MSE observed"],
-                    [[format_number(int(row["n"])), format_number(float(row["mean"])), format_number(float(row["variance"])),
-                      format_number(float(row["theory_sd"])), format_number(float(row["observed_sd"])),
-                      format_number(float(row["theory_mse"])), format_number(float(row["mse"]))] for row in pooled],
-                    "Pooled standardized moments, raw-mean SD and factor-prediction MSE")
-        write_table(directory.joinpath("tails.tex"),
-                    ["$n$", "$K_2$", "$K_2/T$", "$K_3$", "$K_3/T$"],
-                    [[format_number(int(row["n"])), format_number(int(row["count2"])), format_number(float(row["rate2"])),
-                      format_number(int(row["count3"])), format_number(float(row["rate3"]))] for row in pooled],
-                    "Pooled moderate-tail exceedances")
-        # A second complete table keeps the tiny probabilities legible rather
-        # than squeezing all moderate and rare columns into one overwide table.
-        rare_path = directory.joinpath("rare.tex")
-        write_table(rare_path, ["$n$", "$K_q$", "$10^6 K_q/T$", "Exact 95\\% lower", "Exact 95\\% upper"],
-                    [[format_number(int(row["n"])), format_number(int(row["count_rare"])), format_number(1e6 * float(row["rate_rare"]), 3),
-                      format_number(1e6 * float(row["rare_low"]), 3), format_number(1e6 * float(row["rare_high"]), 3)] for row in pooled],
-                    "Rare-event frequencies and exact bounds, all rates per million")
-        with directory.joinpath("tails.tex").open("a", encoding="utf-8") as stream:
-            stream.write("\\input{simulation-data/rare.tex}\n")
-        seed_rows = []
-        for seed in config["seeds"]:
-            subset = [row for row in replicas if row["seed"] == seed]
-            selected = next((row for row in subset if int(row["n"]) == 1000), None)
-            if selected is None:
-                raise ValueError("Each Hoeflin replicate must include n=1000")
-            seed_rows.append([format_number(int(selected["replicate"])), format_number(int(seed)),
-                              format_number(max(abs(float(row["mean_error_se"])) for row in subset), 3),
-                              format_number(max(abs(float(row["variance"]) - 1) for row in subset)),
-                              format_number(int(selected["count_rare"]))])
-        write_table(directory.joinpath("replicates.tex"), ["Replicate", "Seed", "Max $|z_{mean}|$", "Max $|S^2-1|$", "$K_q$ at $n=1000$"], seed_rows,
-                    "Individual seeded runs; maxima are over the eight coupled sizes")
-    elif project == "towers-multiple-test-admissions":
-        # PGFPlots consumes events.csv as well as its TeX table; overwrite
-        # both from these same pooled counts on each new simulation.
-        write_csv(directory.joinpath("events.csv"), pooled)
-        # Event tables use the validated reference-case labels directly;
-        # no second, potentially inconsistent display-name mapping is needed.
-        write_table(directory.joinpath("events.tex"), ["Rule", "Neither", "$A$ only", "$B$ only", "Both"],
-                    [[row["label"]] + [format_number(int(row[key])) for key in ("neither", "a_only", "b_only", "both")] for row in pooled],
-                    "Pooled event-cell counts")
-        for name, estimate, target, low, high, title in [
-            ("joint", "joint", "theory_joint", "joint_low", "joint_high", "Joint probabilities and 95\\% Wilson bounds"),
-            ("union", "union", "theory_union", "union_low", "union_high", "OR-rule probabilities and 95\\% Wilson bounds")]:
-            write_table(directory.joinpath(name + ".tex"), ["Rule", "Target", "Observed", "95\\% lower", "95\\% upper"],
-                        [[row["label"]] + [format_number(None if row[key] is None else float(row[key])) for key in (target, estimate, low, high)] for row in pooled], title)
-            with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
-                stream.write("\\input{simulation-data/" + name + ".tex}\n")
-        write_table(directory.joinpath("conditionals.tex"), ["Rule", "$N_A$", "$P(B|A)$ target", "Observed", "95\\% lower", "95\\% upper"],
-                    [[row["label"], format_number(int(row["marginal_a"]))] +
-                     [format_number(None if row[key] is None else float(row[key])) for key in ("theory_conditional_b_given_a", "conditional_b_given_a", "conditional_b_given_a_low", "conditional_b_given_a_high")] for row in pooled],
-                    "Repeat qualification among passers of test A")
-        write_table(directory.joinpath("reverse-conditionals.tex"), ["Rule", "$N_B$", "$P(A|B)$ target", "Observed", "95\\% lower", "95\\% upper"],
-                    [[row["label"], format_number(int(row["marginal_b"]))] +
-                     [format_number(None if row[key] is None else float(row[key])) for key in ("theory_conditional_a_given_b", "conditional_a_given_b", "conditional_a_given_b_low", "conditional_a_given_b_high")] for row in pooled],
-                    "Repeat qualification among passers of test B")
-        with directory.joinpath("conditionals.tex").open("a", encoding="utf-8") as stream:
-            stream.write("\\input{simulation-data/reverse-conditionals.tex}\n")
-        write_table(directory.joinpath("replicates.tex"), ["Replicate", "Rule", "$N_A$", "$N_B$", "Both", "Union"],
-                    [[format_number(int(row["replicate"])), row["label"]] +
-                     [format_number(int(row[key])) for key in ("marginal_a", "marginal_b", "both", "union_count")] for row in replicas],
-                    "Each seeded replicate retains its own event denominators")
-        calibrated = next((row for row in pooled if row["label"] in {"Calibrated", "OR2"}), None)
-        if calibrated is None:
-            raise ValueError("Calibrated OR rule is absent")
-        write_table(directory.joinpath("calibration.tex"), ["Cutoff $t$", "SD-16 score", "Target OR", "Observed OR", "95\\% lower", "95\\% upper"],
-                    [[format_number(float(calibrated["cutoff_a"])), format_number(100 + 16 * float(calibrated["cutoff_a"])), "$0.02$",
-                      format_number(float(calibrated["union"])), format_number(float(calibrated["union_low"])), format_number(float(calibrated["union_high"]))]],
-                    "Calibrated common cutoff and observed combined eligibility")
-        write_table(directory.joinpath("phi.tex"), ["Rule", "Continuous correlation", "Binary phi target", "Binary phi observed"],
-                    [[row["label"], "$0.7$", format_number(row["theory_phi"]), format_number(row["phi"])] for row in pooled],
-                    "Continuous-score correlation and thresholded indicator correlation")
-        rare_case = next((row for row in pooled if row["label"] == "Rare"), None)
-        if rare_case is None:
-            raise ValueError("Rare joint-event case is absent")
-        write_table(directory.joinpath("rare-event.tex"), ["Joint target", "Observed", "Exact 95\\% lower", "Exact 95\\% upper"],
-                    [[format_number(float(rare_case[key])) for key in ("theory_joint", "joint", "exact_joint_low", "exact_joint_high")]],
-                    "Rare-rule joint probability: exact binomial interval")
-        with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
-            stream.write("\\input{simulation-data/rare-event.tex}\n")
-        rare_counts = [int(row["both"]) for row in replicas if row["label"] == "Rare"]
+        write_hoeflin_tables(directory, pooled, replicas, config)
+        # Hoeflin's narrative concerns the eight pooled battery sizes,
+        # not the individual replicate counts used by the Towers writer.
+        rare_counts = [_count_fields(row, ("count_rare",))["count_rare"]
+                       for row in pooled]
         rare_min, rare_max = min(rare_counts), max(rare_counts)
-
+    elif project == "towers-multiple-test-admissions":
+        calibrated, rare_case, rare_min, rare_max = write_towers_tables(
+            directory, pooled, replicas
+        )
     else:
-        write_csv(directory.joinpath("moments.csv"), pooled)
-        finite = [row for row in pooled if row["mode"] in {"population", "conditional"}]
-        for mode in ("population", "conditional"):
-            for r in (1, 2, 3):
-                write_csv(directory.joinpath(mode + "-r" + str(r) + ".csv"), [row for row in finite if row["mode"] == mode and row["r"] == r])
-        for filename, mode, title in [("means", "conditional", "Conditional centres after the observed IQ-150 block"),
-                                      ("population-means", "population", "Whole-battery population centres")]:
-            write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target IQ", "Observed IQ", "MC SE (IQ)", "$|z_{mean}|$"],
-                        [[format_number(int(row["r"])), format_number(int(row["k"]))] +
-                         [format_number(float(row[key]), 4) for key in ("theory_mean_iq", "mean_iq", "mean_se_iq", "mean_error_se")] for row in finite if row["mode"] == mode], title)
-        with directory.joinpath("means.tex").open("a", encoding="utf-8") as stream:
-            stream.write("\\input{simulation-data/population-means.tex}\n")
-        for filename, mode, title in [("sds", "conditional", "Conditional SD of actual outcomes (IQ points)"),
-                                      ("population-sds", "population", "Whole-battery population SD (IQ points)")]:
-            write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target SD", "Observed SD", "95\\% lower", "95\\% upper"],
-                        [[format_number(int(row["r"])), format_number(int(row["k"]))] +
-                         [format_number(float(row[key]), 4) for key in ("theory_sd_iq", "sd_iq", "sd_low_iq", "sd_high_iq")] for row in finite if row["mode"] == mode], title)
-        with directory.joinpath("sds.tex").open("a", encoding="utf-8") as stream:
-            stream.write("\\input{simulation-data/population-sds.tex}\n")
-        write_table(directory.joinpath("limits.tex"), ["$r$", "Law", "Target IQ", "Observed IQ", "Target SD", "Observed SD"],
-                    [[format_number(int(row["r"])), "Pop." if row["mode"] == "population_limit" else "Cond."] +
-                     [format_number(float(row[key]), 4) for key in ("theory_mean_iq", "mean_iq", "theory_sd_iq", "sd_iq")] for row in pooled if row["mode"].endswith("_limit")],
-                    "Gaussian laws with the analytically calculated limiting parameters")
-        seed_rows = []
-        for replicate, seed in enumerate(config["seeds"], 1):
-            # Each r has a derived stream seed; group by replicate identity,
-            # and display the base seed alongside the selected r=3 result.
-            subset = [row for row in replicas if row["replicate"] == replicate]
-            selected = next((row for row in subset if row["r"] == 3 and row["k"] == 10 and row["mode"] == "conditional"), None)
-            if selected is None:
-                raise ValueError("Each sequential replicate must include r=3,k=10 conditional")
-            seed_rows.append([format_number(int(selected["replicate"])), format_number(int(seed)),
-                              format_number(max(abs(float(row["mean_error_se"])) for row in subset), 3),
-                              format_number(float(selected["mean_iq"]), 4), format_number(float(selected["sd_iq"]), 4)])
-        write_table(directory.joinpath("replicates.tex"), ["Replicate", "Base seed", "Max $|z_{mean}|$", "$r=3,k=10$ mean IQ", "SD IQ"], seed_rows,
-                    "Separate seeded runs; maxima cover all 24 laws")
+        write_sequential_tables(directory, pooled, replicas, config)
     # Narrative values are generated with the tables, so a different trial
     # count or seed configuration cannot leave hardcoded observations behind.
     if project == "hoeflin-ferguson":
         first = next(row for row in pooled if row["n"] == 1)
         last = next(row for row in pooled if row["n"] == 1000)
+        first_numbers = _numeric_fields(first, ("mse",))
+        last_numbers = _numeric_fields(last, ("mse", "observed_sd"))
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "At $n=1$ and $n=1000$, the observed factor-prediction MSEs are "
-            + format_number(first["mse"]) + " and " + format_number(last["mse"])
-            + ", respectively. The raw-mean SD at $n=1000$ is " + format_number(last["observed_sd"])
+            + format_number(first_numbers["mse"]) + " and " + format_number(last_numbers["mse"])
+            + ", respectively. The raw-mean SD at $n=1000$ is " + format_number(last_numbers["observed_sd"])
             + r", close to its positive correlation floor $\sqrt{0.6}$; the decreasing MSE concerns recovery of the simulated factor, not removal of population differences. "
             + "The pooled rare count ranges from " + str(rare_min) + " to " + str(rare_max)
             + r" across the eight coupled sizes. A count on this scale is sensitive to individual extreme draws; the exact intervals quantify that uncertainty. The shared draws prevent adding these eight counts as independent evidence." + "\n")
     elif project == "towers-multiple-test-admissions":
         nominal = next(row for row in pooled if row["label"] == "E2")
-        target_inside = calibrated["union_low"] <= calibrated["theory_union"] <= calibrated["union_high"]
+        nominal_numbers = _numeric_fields(nominal, ("union",))
+        calibrated_numbers = _numeric_fields(
+            calibrated, ("union_low", "theory_union", "union_high", "union", "mean_error_se")
+        )
+        target_inside = (calibrated_numbers["union_low"] <= calibrated_numbers["theory_union"]
+                         <= calibrated_numbers["union_high"])
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "The nominal E2 rule admits " + str(nominal["union_count"]) + " of " + str(nominal["n_samples"])
-            + " pairs (" + format_number(100 * nominal["union"], 4) + r"\%), while OR2 admits "
-            + str(calibrated["union_count"]) + " (" + format_number(100 * calibrated["union"], 4)
-            + r"\%). The latter is " + format_number(calibrated["mean_error_se"], 3)
+            + " pairs (" + format_number(100 * nominal_numbers["union"], 4) + r"\%), while OR2 admits "
+            + str(calibrated["union_count"]) + " (" + format_number(100 * calibrated_numbers["union"], 4)
+            + r"\%). The latter is " + format_number(calibrated_numbers["mean_error_se"], 3)
             + " binomial standard errors from its fixed model target. The target "
             + ("is inside" if target_inside else "is outside")
             + r" this run's displayed 95\% Wilson interval. Such a pointwise interval can miss a known target in a correctly specified simulation; the much more conservative, predeclared implementation diagnostic still passes. The cutoff and seeds were not retuned." + "\n\n"
@@ -300,21 +712,25 @@ def write_assets(project, data):
     else:
         selected = next(row for row in pooled if row["r"] == 2 and row["k"] == 10 and row["mode"] == "conditional")
         limit = next(row for row in pooled if row["r"] == 1 and row["mode"] == "conditional_limit")
+        selected_numbers = _numeric_fields(
+            selected, ("mean_iq", "sd_iq", "theory_mean_iq", "theory_sd_iq")
+        )
+        limit_numbers = _numeric_fields(limit, ("mean_iq", "mean_error_se"))
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "With two observed IQ-150 scores and ten future scores, the simulated actual-mean centre is "
-            + format_number(selected["mean_iq"], 4) + " IQ and its outcome SD is " + format_number(selected["sd_iq"], 4)
-            + " IQ, compared with targets " + format_number(selected["theory_mean_iq"], 4) + " and "
-            + format_number(selected["theory_sd_iq"], 4) + ". These SD units describe a single actual mean, not its Monte Carlo estimation error. "
-            + "For the one-start limiting law, the observed centre " + format_number(limit["mean_iq"], 4)
-            + " differs from target 130 by " + format_number(limit["mean_error_se"], 3)
+            + format_number(selected_numbers["mean_iq"], 4) + " IQ and its outcome SD is " + format_number(selected_numbers["sd_iq"], 4)
+            + " IQ, compared with targets " + format_number(selected_numbers["theory_mean_iq"], 4) + " and "
+            + format_number(selected_numbers["theory_sd_iq"], 4) + ". These SD units describe a single actual mean, not its Monte Carlo estimation error. "
+            + "For the one-start limiting law, the observed centre " + format_number(limit_numbers["mean_iq"], 4)
+            + " differs from target 130 by " + format_number(limit_numbers["mean_error_se"], 3)
             + " Monte Carlo standard errors. This small centre-estimation discrepancy is distinct from the limiting outcome SD of approximately 7.35 IQ. The largest relative SD discrepancy over all laws is "
             + format_number(100 * max(ratios, default=0), 4) + r"\%; pointwise 95\% intervals are not simultaneous guarantees across all 24 laws." + "\n")
     directory.joinpath("results-discussion.tex").write_text(discussion, encoding="utf-8")
 
     # Counts use plain TeX thin spaces so the same macro is valid in prose or
     # mathematics. Scalar diagnostics retain ordinary decimal displays.
-    macros = {"SimTrials": f'{config["trials"]:,}'.replace(",", r"\,"), "SimReplicates": str(config["replicates"]),
-              "SimPooledTrials": f'{config["trials"] * config["replicates"]:,}'.replace(",", r"\,"), "SimChunk": f'{config["chunk"]:,}'.replace(",", r"\,"),
+    macros = {"SimTrials": f'{trials:,}'.replace(",", r"\,"), "SimReplicates": str(replicate_count),
+              "SimPooledTrials": f'{trials * replicate_count:,}'.replace(",", r"\,"), "SimChunk": f'{chunk:,}'.replace(",", r"\,"),
               "SimMaxMeanSE": f"{max_mean:.3f}", "SimMaxVarianceRatio": f"{max(variance_ratios, default=0):.6f}",
               "SimRareMin": str(rare_min), "SimRareMax": str(rare_max), "SimMaxEventSE": f"{max_event:.3f}",
               "SimMaxSDRelativeError": f"{max(ratios, default=0):.6f}"}

@@ -50,11 +50,13 @@ def compile_fixed_locations(contract: Contract) -> CodeType:
         if start_line is None or end_line is None:
             continue
         if end_line < start_line:
-            node.end_lineno = start_line
+            # AST declares location attributes only on some subclasses.
+            # The preceding getattr checks establish the attribute exists.
+            setattr(node, "end_lineno", start_line)
             end_line = start_line
         start_col = getattr(node, "col_offset", None)
         end_col = getattr(node, "end_col_offset", None)
         if (start_line == end_line and start_col is not None
                 and end_col is not None and end_col < start_col):
-            node.end_col_offset = start_col
+            setattr(node, "end_col_offset", start_col)
     return compile(module, filename="<ast>", mode="exec")

@@ -8,32 +8,96 @@ XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 """
 import argparse
 import csv
+from importlib.metadata import version
 import json
 from json import JSONDecodeError
 import os
 from pathlib import Path
+from typing import Literal, TypedDict
 import re
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
-import dask
+from dask.base import compute
+from dask.highlevelgraph import HighLevelGraph
+from dask.delayed import delayed
 from dask.multiprocessing import RemoteException
 import deal
 
-from reporting.provenance import digest, dump
+from reporting.provenance import InputDigest as InputDigest, digest, dump
 ROOT = Path(__file__).resolve().parents[1]
-DOCUMENTS = (
-    ("hoeflin-ferguson", "composite_iq_analysis"),
-    ("hoeflin-ferguson", "hoeflin_simulations"),
-    ("towers-multiple-test-admissions", "towers_admissions_analysis"),
-    ("towers-multiple-test-admissions", "towers_simulations"),
-    ("sequential-conditional-means", "sequential_conditional_means"),
-    ("sequential-conditional-means", "sequential_simulations"),
-    ("iq-test-differences", "iq_test_differences"),
-    ("iq-test-differences", "iq_difference_simulations"),
-)
+BOOK_MANIFEST = ROOT.joinpath("library", "latex", "books.txt")
+# The structural audit validates both book types per project; this consumer
+# preserves manifest order and refuses an incomplete or duplicate inventory.
+BOOK_ROWS = tuple(tuple(line.split()) for line in
+                  BOOK_MANIFEST.read_text(encoding="utf-8").splitlines())
+if (len(BOOK_ROWS) != 8 or any(len(row) != 3 for row in BOOK_ROWS)
+        or len({(row[0], row[1]) for row in BOOK_ROWS}) != 8
+        or len({(row[0], row[2]) for row in BOOK_ROWS}) != 8
+        or len({row[0] for row in BOOK_ROWS}) != 4
+        or any(row[2] not in ("report_style", "simulation_style") for row in BOOK_ROWS)):
+    raise ValueError("Expected eight unique books, two styles per project")
+DOCUMENTS = tuple((project, stem) for project, stem, _ in BOOK_ROWS)
 RECORD = ROOT.joinpath("reporting", "build-records", "revision.json")
 CAMPAIGN = ROOT.joinpath("reporting", "run.json")
+
+
+class RetainedData(TypedDict):
+    """Evidence of a checked numerical-input inventory for document rebuilds.
+
+    The manifest describes the retained simulation files, not a newly
+    executed simulation or a proof of the underlying statistical model.
+    """
+
+    verified: bool
+    campaign_sha256: str
+    run_schema: Literal["dask-simulation-reports-v1"]
+    inputs: list[InputDigest]
+
+class ReportBuild(TypedDict):
+    """Evidence returned by one document-only XeLaTeX task.
+
+    The digest identifies the PDF bytes, while page count, actual margins,
+    loaded packages, and layout diagnostics describe the inspected build.
+    These fields do not certify the mathematical claims in the document.
+    """
+
+    project: str
+    stem: str
+    pdf: str
+    sha256: str
+    pages: int
+    xelatex: bool
+    layout_diagnostics: list[str]
+    document_class: Literal["scrbook"]
+    required_packages: list[str]
+    toc: bool
+    final_ai_appendix: bool
+    margin_mm: int
+    actual_margins_pt: list[float]
+    author: str
+    name_only_author: bool
+
+
+class RevisionRecord(TypedDict):
+    """Content-addressed evidence for a document-only revision.
+
+    Keep report outputs, source hashes, and retained numerical-input hashes
+    distinct. The record must not represent retained simulation data as a
+    newly executed random experiment.
+    """
+
+    schema: Literal["dask-python-report-build-v1"]
+    date: str
+    scheduler: Literal["processes"]
+    dask_version: str
+    graph_tasks: int
+    reports: list[ReportBuild]
+    simulation_rerun: bool
+    matplotlib_used: bool
+    retained_dask_data: RetainedData
+    sources: list[InputDigest]
+
 
 REQUIRED_PACKAGES = (
     "fontspec", "unicode-math", "tcolorbox", "tabularray", "hyperref",
@@ -58,7 +122,7 @@ REQUIRED_PACKAGES = (
 @deal.post(lambda result: all(row["path"].endswith((".csv", ".tex", ".json")) for row in result["inputs"]))
 @deal.post(lambda result: all(set(row) == {"path", "sha256"} for row in result["inputs"]))
 @deal.post(lambda result: all(all(character in "0123456789abcdef" for character in row["sha256"]) for row in result["inputs"]))
-def retained_data():
+def retained_data() -> RetainedData:
     """Snapshot current Python/Dask data without calling a native simulator.
 
     Input contents are version-controlled and hashed at build time. This
@@ -68,7 +132,7 @@ def retained_data():
     run = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
     if run["schema"] != "dask-simulation-reports-v1":
         raise ValueError("Expected the Python/Dask simulation source manifest")
-    paths = []
+    paths: list[Path] = []
     for project in sorted({row[0] for row in DOCUMENTS}):
         folder = ROOT.joinpath("analyses", project, "simulation-data")
         # A draft may legitimately have no new numerical assets yet.
@@ -79,10 +143,10 @@ def retained_data():
                      and not path.name.startswith("historical"))
     if len(paths) < 20:
         raise ValueError("Missing active Dask simulation assets")
-    inputs = [{"path": path.relative_to(ROOT).as_posix(), "sha256": digest(path)}
+    inputs: list[InputDigest] = [{"path": path.relative_to(ROOT).as_posix(), "sha256": digest(path)}
               for path in sorted(set(paths))]
     return {"verified": True, "campaign_sha256": digest(CAMPAIGN),
-            "run_schema": run["schema"], "inputs": inputs}
+            "run_schema": "dask-simulation-reports-v1", "inputs": inputs}
 
 
 @deal.pre(lambda document, retained: document in DOCUMENTS)
@@ -100,7 +164,7 @@ def retained_data():
 @deal.post(lambda result: result["margin_mm"] == 16)
 @deal.post(lambda result: len(result["actual_margins_pt"]) == 4)
 @deal.post(lambda result: result["required_packages"] == list(REQUIRED_PACKAGES))
-def build_document(document, retained):
+def build_document(document: tuple[str, str], retained: RetainedData) -> ReportBuild:
     """Typeset, check the final engine log, and render every page in a task.
 
     Each report has separate output/intermediate paths. Shared appendices are
@@ -182,27 +246,36 @@ def build_document(document, retained):
 @deal.pre(lambda results, retained, graph_tasks: retained["verified"] is True)
 @deal.post(lambda result: result["schema"] == "dask-python-report-build-v1")
 @deal.post(lambda result: result["simulation_rerun"] is False)
-@deal.post(lambda result: result["reports"] and all(len(r["sha256"]) == 64 for r in result["reports"]))
+@deal.post(lambda result: bool(result["reports"]) and all(len(r["sha256"]) == 64 for r in result["reports"]))
 @deal.ensure(lambda results, retained, graph_tasks, result: result["reports"] == results and result["graph_tasks"] == graph_tasks)
 @deal.ensure(lambda results, retained, graph_tasks, result: result["retained_dask_data"] == retained)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
 @deal.has("network", "read", "write")
 @deal.post(lambda result: result["scheduler"] == "processes")
 @deal.post(lambda result: result["matplotlib_used"] is False)
-@deal.ensure(lambda results, retained, graph_tasks, result: result["dask_version"] == dask.__version__)
-def record_revision(results, retained, graph_tasks):
+@deal.ensure(lambda results, retained, graph_tasks, result: result["dask_version"] == version("dask"))
+def record_revision(
+    results: list[ReportBuild], retained: RetainedData, graph_tasks: int,
+) -> RevisionRecord:
     """Hash document sources/outputs without relabeling old numerical draws."""
     if retained_data() != retained:
         raise ValueError("Dask numerical assets changed during document build")
     sources = list(ROOT.joinpath("reporting").glob("*.tex")) + list(ROOT.joinpath("reporting").glob("*.bib"))
+    # Hash the canonical templates as well as compatibility wrappers;
+    # the wrappers alone cannot identify the actual typesetting inputs.
+    sources += [BOOK_MANIFEST]
+    sources += list(ROOT.joinpath("library", "latex").glob("*.tex"))
+    # The IQ discrepancy report also uses separately labeled offline evidence.
+    sources += list(ROOT.joinpath("analyses", "iq-test-differences", "offline-validation").glob("*.tex"))
+    sources += list(ROOT.joinpath("analyses", "iq-test-differences", "offline-validation").glob("*.json"))
     sources += [Path(__file__).resolve(), ROOT.joinpath("reporting", "provenance.py"),
                 ROOT.joinpath("library", "python", "statistics.py"),
                 ROOT.joinpath("AGENTS.md"), ROOT.joinpath("requirements-dev.txt")]
     for project in sorted({item[0] for item in DOCUMENTS}):
         folder = ROOT.joinpath("analyses", project)
         sources += list(folder.glob("*.tex")) + list(folder.glob("*.bib"))
-    record = {"schema": "dask-python-report-build-v1", "date": "2026-11-16",
-              "scheduler": "processes", "dask_version": dask.__version__,
+    record: RevisionRecord = {"schema": "dask-python-report-build-v1", "date": "2026-11-16",
+              "scheduler": "processes", "dask_version": version("dask"),
               "graph_tasks": graph_tasks, "reports": results,
               "simulation_rerun": False, "matplotlib_used": False,
               "retained_dask_data": retained,
@@ -218,7 +291,8 @@ def record_revision(results, retained, graph_tasks):
 @deal.pre(lambda argv=None: CAMPAIGN.is_file())
 @deal.pre(lambda argv=None: bool(DOCUMENTS) and len(DOCUMENTS) == 8)
 @deal.pre(lambda argv=None: RECORD.suffix == ".json")
-@deal.ensure(lambda argv=None, result=None: result != 0 or RECORD.is_file())
+# This output-side file obligation does not depend on the optional argv.
+@deal.post(lambda result: result != 0 or RECORD.is_file())
 @deal.post(lambda result: result == 0)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError, StopIteration, IndexError, OverflowError, csv.Error, subprocess.SubprocessError, CalledProcessError, TimeoutExpired, RuntimeError, SystemExit)
 @deal.has("network", "read", "write", "syscall", "import", "stdout", "stderr")
@@ -228,20 +302,22 @@ def record_revision(results, retained, graph_tasks):
 @deal.pre(lambda argv=None: isinstance(REQUIRED_PACKAGES, tuple) and len(REQUIRED_PACKAGES) >= 18)
 @deal.pre(lambda argv=None: all(isinstance(package, str) and bool(package) for package in REQUIRED_PACKAGES))
 @deal.pre(lambda argv=None: all(" " not in package for package in REQUIRED_PACKAGES))
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     """Schedule the chosen documents from existing versioned Dask data."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--simulations-only", action="store_true",
                         help="Build the four simulation books; leave analytical PDFs untouched")
     args = parser.parse_args(argv)
-    documents = tuple(document for document in DOCUMENTS if not args.simulations_only or document[1].endswith("simulations"))
-    retained = dask.delayed(retained_data)()
-    builds = [dask.delayed(build_document)(document, retained) for document in documents]
-    graph_tasks = len(dask.highlevelgraph.HighLevelGraph.merge(*(item.dask for item in builds))) + 1
-    terminal = dask.delayed(record_revision)(builds, retained, graph_tasks)
+    # Select simulation books by their canonical declared style, not filenames.
+    documents = tuple((project, stem) for project, stem, style in BOOK_ROWS
+                      if not args.simulations_only or style == "simulation_style")
+    retained = delayed(retained_data)()
+    builds = [delayed(build_document)(document, retained) for document in documents]
+    graph_tasks = len(HighLevelGraph.merge(*(item.dask for item in builds))) + 1
+    terminal = delayed(record_revision)(builds, retained, graph_tasks)
     try:
-        record = dask.compute(terminal, scheduler="processes", num_workers=args.workers)[0]
+        record = compute(terminal, scheduler="processes", num_workers=args.workers)[0]
     except RemoteException as error:
         raise RuntimeError("Dask report build failed; inspect reporting/build-records build logs") from error
     print(json.dumps(record, indent=2))

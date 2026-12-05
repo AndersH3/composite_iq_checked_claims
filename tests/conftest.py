@@ -33,7 +33,7 @@ deal.enable(warn=False)
     and isinstance(digest, str) and len(digest) == 64
     for path, digest in _PROTECTED_HASHES))
 @deal.post(lambda result: isinstance(result, bool))
-@deal.ensure(lambda *, result: not result or all(
+@deal.ensure(lambda result: not result or all(
     path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
     for path, digest in _PROTECTED_HASHES))
 @deal.has("read")
@@ -67,7 +67,7 @@ def protected_history_intact() -> bool:
     and isinstance(digest, str) and len(digest) == 64
     for path, digest in _REFERENCE_HASHES))
 @deal.post(lambda result: isinstance(result, bool))
-@deal.ensure(lambda *, result: not result or all(
+@deal.ensure(lambda result: not result or all(
     path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
     for path, digest in _REFERENCE_HASHES))
 @deal.has("read")
@@ -99,10 +99,11 @@ def reference_inputs_intact() -> bool:
 @deal.pre(lambda name, relative: isinstance(name, str) and name.isidentifier()
           and isinstance(relative, str) and (ROOT / relative).resolve().is_relative_to(ROOT)
           and (ROOT / relative).is_file() and relative.endswith(".py"))
-@deal.ensure(lambda name, relative, *, result:
+@deal.ensure(lambda name, relative, result:
              isinstance(result, ModuleType) and result.__name__ == name
+             and isinstance(result.__file__, str)
              and Path(result.__file__).resolve() == (ROOT / relative).resolve())
-@deal.ensure(lambda name, relative, *, result: sys.modules.get(name) is result)
+@deal.ensure(lambda name, relative, result: sys.modules.get(name) is result)
 @deal.raises(OSError, ImportError, SyntaxError, ValueError)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -127,6 +128,10 @@ def load_script(name: str, relative: str) -> ModuleType:
     Reject missing or invalid module specifications rather than borrowing cached code.
     """
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    # A missing specification or loader is a real import failure, not a
+    # nonoptional value that can safely be assumed by a static checker.
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load analysis module: {relative}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)
@@ -135,8 +140,8 @@ def load_script(name: str, relative: str) -> ModuleType:
 
 @pytest.fixture(autouse=True)
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.ensure(lambda result: protected_history_intact())
+@deal.ensure(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("global", "stderr", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -165,9 +170,9 @@ def contracts_enabled() -> None:
 
 @pytest.fixture(scope="session")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
-@deal.ensure(lambda *, result: isinstance(result, ModuleType)
+@deal.ensure(lambda result: protected_history_intact())
+@deal.ensure(lambda result: reference_inputs_intact())
+@deal.ensure(lambda result: isinstance(result, ModuleType)
            and callable(result.variance_factor) and callable(result.thresholds))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -196,9 +201,9 @@ def hoeflin() -> ModuleType:
 
 @pytest.fixture(scope="session")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
-@deal.ensure(lambda *, result: isinstance(result, ModuleType)
+@deal.ensure(lambda result: protected_history_intact())
+@deal.ensure(lambda result: reference_inputs_intact())
+@deal.ensure(lambda result: isinstance(result, ModuleType)
            and callable(result.joint_tail) and callable(result.admission_rows))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -227,9 +232,9 @@ def towers() -> ModuleType:
 
 @pytest.fixture(scope="session")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
-@deal.ensure(lambda *, result: isinstance(result, ModuleType)
+@deal.ensure(lambda result: protected_history_intact())
+@deal.ensure(lambda result: reference_inputs_intact())
+@deal.ensure(lambda result: isinstance(result, ModuleType)
              and callable(result.audit_file) and callable(result.python_files))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.

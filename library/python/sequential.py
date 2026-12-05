@@ -19,8 +19,26 @@ AI disclosure: OpenAI assisted the formal derivation, implementation and tests.
 """
 
 from fractions import Fraction
+from typing import TypedDict
 
 import deal
+
+
+class SequentialMoments(TypedDict):
+    """Exact rational predictions and variance fields for a finite battery.
+
+    The count fields remain integers; the four moment fields are fractions
+    even at degenerate covariance boundaries. The schema changes neither
+    dictionary serialization nor the arithmetic used to compute results.
+    """
+
+    initial_count: int
+    future_count: int
+    total_count: int
+    next_prediction: Fraction
+    inclusive_mean: Fraction
+    population_variance: Fraction
+    conditional_variance: Fraction
 
 
 @deal.pre(lambda n, k, a, c: type(n) is int and n >= 1)
@@ -43,7 +61,7 @@ import deal
 @deal.ensure(lambda n, k, a, c, result: result["inclusive_mean"] - a == Fraction(k, n + k) * (result["next_prediction"] - a))
 @deal.raises()
 @deal.has()
-def equal_initial_scores(n: int, k: int, a: Fraction | int, c: Fraction | int) -> dict[str, Fraction | int]:
+def equal_initial_scores(n: int, k: int, a: Fraction | int, c: Fraction | int) -> SequentialMoments:
     """Return exact predictions and variances for arbitrary initial count n.
 
     The k future recursive conditional predictions are all equal to the
