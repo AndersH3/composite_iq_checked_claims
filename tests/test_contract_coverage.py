@@ -1,5 +1,7 @@
 """Audit decorators as syntax, rather than trusting mentions in text."""
 import ast
+from pathlib import Path
+from types import ModuleType
 from conftest import protected_history_intact, reference_inputs_intact
 import deal
 import pytest
@@ -8,8 +10,8 @@ from conftest import ROOT
 
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -26,7 +28,7 @@ from conftest import ROOT
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_coverage_finds_a_missing_function_contract(coverage_checker, tmp_path):
+def test_coverage_finds_a_missing_function_contract(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """Reject a source function that has no actual Deal decorators.
     
     Create an isolated bad module and check the auditor identifies its name and line.
@@ -43,8 +45,8 @@ def test_coverage_finds_a_missing_function_contract(coverage_checker, tmp_path):
 
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -61,7 +63,7 @@ def test_coverage_finds_a_missing_function_contract(coverage_checker, tmp_path):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_comments_and_strings_are_not_counted_as_contracts(coverage_checker, tmp_path):
+def test_comments_and_strings_are_not_counted_as_contracts(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """Ensure comments and quoted text cannot spoof a Deal decorator.
     
     The fixture contains decorator-looking prose but no real Deal import.
@@ -81,8 +83,8 @@ def unchecked(value):
 
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -99,7 +101,7 @@ def unchecked(value):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverage_checker, tmp_path):
+def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """Check aliased Deal imports without weakening the fifteen-contract floor.
     
     The checker must recognize valid alias syntax and still reject insufficient coverage.
@@ -135,8 +137,8 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverag
 
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -153,7 +155,7 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverag
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_coverage_checks_nested_functions(coverage_checker, tmp_path):
+def test_coverage_checks_nested_functions(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """Require coverage for named nested functions, not only module-level APIs.
     
     A local function remains an executable Python boundary even when enclosed in another.
@@ -172,8 +174,8 @@ def test_coverage_checks_nested_functions(coverage_checker, tmp_path):
 
 
 @deal.pre(lambda coverage_checker: protected_history_intact())
-@deal.ensure(lambda coverage_checker, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "syscall", "time", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -190,7 +192,7 @@ def test_coverage_checks_nested_functions(coverage_checker, tmp_path):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_every_repository_python_function_has_a_real_contract(coverage_checker):
+def test_every_repository_python_function_has_a_real_contract(coverage_checker: ModuleType) -> None:
     """Audit every tracked Python source against the canonical Deal requirements.
     
     Require at least fifteen distinct decorator contracts per applicable function.
@@ -248,10 +250,10 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker):
 
 @pytest.mark.parametrize("count", (0, 1, 5, 10, 14, 15, 16, 17))
 @deal.pre(lambda coverage_checker, tmp_path, count: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, count, *, result: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "import")
-@deal.ensure(lambda coverage_checker, tmp_path, count, *, result: reference_inputs_intact())
+@deal.post(lambda result: reference_inputs_intact())
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
@@ -266,7 +268,7 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker):
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_checker, tmp_path, count):
+def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_checker: ModuleType, tmp_path: Path, count: int) -> None:
     """Accept fifteen or more distinct decorators without requiring an exact count.
 
     Construct several small, fully parsed source files around the mandatory
@@ -294,8 +296,8 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_che
 
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -312,8 +314,7 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_che
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_aggregate_contracts_never_mask_below_minimum_functions(
-        coverage_checker, tmp_path):
+def test_aggregate_contracts_never_mask_below_minimum_functions(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """A 15-contract aggregate cannot mask two below-15 callables."""
     path = tmp_path / "aggregate.py"
     decorators = [
@@ -340,8 +341,8 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
 
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -358,7 +359,7 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker, tmp_path):
+def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """Reject duplicate AST-equivalent Deal contracts despite formatting differences.
     
     Repeated equivalent predicates or import aliases do not increase coverage.
@@ -396,10 +397,36 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
     assert closed_row["distinct_contract_count"] == 2
     assert closed_report["duplicated"] == [closed_row]
 
+    # Preserve lambda defaults but ignore diagnostic-only message differences.
+    # Async callables must receive exactly the same structural audit.
+    boundaries = tmp_path / "identity_boundaries.py"
+    boundaries.write_text(
+        'import deal as d\n'
+        '@d.pre(lambda unused=1: True)\n'
+        '@d.pre(lambda unused=2: True)\n'
+        '@d.post(lambda result: result is True, message="first")\n'
+        '@d.post(lambda result: result is True, message="second")\n'
+        '@d.post(lambda result: result is True, message="first")\n'
+        'async def checked():\n'
+        '    """Return true from this asynchronous audit fixture."""\n'
+        '    return True\n',
+        encoding="utf-8",
+    )
+    boundary_report = coverage_checker.audit_file(boundaries)
+    boundary_row, = boundary_report["function_contracts"]
+    assert boundary_row["name"] == "checked"
+    assert boundary_row["documented"] is True
+    assert boundary_row["contract_count"] == 5
+    assert boundary_row["distinct_contract_count"] == 3
+    assert boundary_row["duplicate_contract_count"] == 2
+    assert boundary_report["duplicated"] == [boundary_row]
+    assert boundary_report["insufficient"] == [boundary_row]
+
+
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "syscall", "time", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -416,7 +443,7 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_empty_python_inventory_cannot_establish_coverage(coverage_checker, tmp_path):
+def test_empty_python_inventory_cannot_establish_coverage(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """Ensure the repository-wide audit cannot pass vacuously on no files.
     
     An empty or inaccessible source inventory must raise a validation error.
@@ -427,10 +454,8 @@ def test_empty_python_inventory_cannot_establish_coverage(coverage_checker, tmp_
 
 
 @deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result:
-             protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result:
-             reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -447,8 +472,7 @@ def test_empty_python_inventory_cannot_establish_coverage(coverage_checker, tmp_
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_python_source_enumeration_rejects_ignored_and_outside_files(
-        coverage_checker, tmp_path):
+def test_python_source_enumeration_rejects_ignored_and_outside_files(coverage_checker: ModuleType, tmp_path: Path) -> None:
     """A local fallback scan retains only deterministic regular Python sources."""
     first = tmp_path / "first.py"
     nested = tmp_path / "nested" / "second.py"

@@ -12,9 +12,22 @@ Author/requester: Anders Hellström. AI-assisted development.
 # Source-level numeric invariants and exception contracts remain in force.
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
+from typing import TypedDict
 
 import deal
+
+
+class InputDigest(TypedDict):
+    """Repository-relative artifact path and hexadecimal SHA-256 digest.
+
+    Used by simulation and document-only manifests. The hash identifies
+    bytes, not the validity of the mathematical claims in those bytes.
+    """
+
+    path: str
+    sha256: str
 
 
 @deal.pre(lambda path: isinstance(path, Path))
@@ -57,6 +70,11 @@ def digest(path: Path) -> str:
 @deal.ensure(lambda path, value, result: path.read_bytes().startswith(b"{"))
 @deal.ensure(lambda path, value, result: path.stat().st_size == len(path.read_text(encoding="utf-8").encode("utf-8")))
 @deal.ensure(lambda path, value, result: path.read_text(encoding="utf-8").lstrip().startswith("{"))
-def dump(path: Path, value: dict) -> None:
-    """Write one UTF-8 JSON record; verification uses the parsed exact payload."""
+def dump(path: Path, value: Mapping[str, object]) -> None:
+    """Write one UTF-8 JSON record; verification uses the parsed exact payload.
+
+    The read-only mapping annotation preserves heterogeneous payload types.
+    The runtime Deal precondition still requires a dictionary, and the
+    standard JSON encoder checks serializability and finite numbers.
+    """
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")

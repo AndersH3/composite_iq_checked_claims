@@ -1,0 +1,1107 @@
+# Expanded Python static analysis
+
+**Researcher/requester:** Anders Hellström.
+
+> **AI disclosure:** AI-assisted configuration and integration. Tool installation, execution and findings must be verified on the pinned Python 3.13 environment. No clean static-analysis result is claimed before actual execution.
+
+Install the standalone analyzers alongside the existing tested Deal environment, and isolate Prospector's aggregator dependencies:
+
+```bash
+.venv/bin/python -m pip install -r requirements-analysis.txt
+python3 -m venv .venv-prospector
+.venv-prospector/bin/python -m pip install -r requirements-prospector.txt
+.venv/bin/python -m pip check
+.venv-prospector/bin/python -m pip check
+make static-analysis PYTHON=.venv/bin/python
+```
+
+All ten requested tools scan the tracked Python inventory, including tests and fixtures. The requirements files retain the existing runtime/Deal/Astroid pins. At R22 all ten tools completed successfully in baseline mode on computer10, including the independently controlled strict type checkers. Transitive packages are recorded using pip freeze. No runtime pin is upgraded intentionally.
+
+| Tool | Report | Initial policy |
+| --- | --- | --- |
+| Pylint | Full default messages, score and reports | Full report baseline; separate errors-only gate; fatal/usage errors fail |
+| Flake8 | Default style and Pyflakes rules, McCabe threshold 10 | Baseline |
+| Pyflakes | Independent binding/import scan | Gate (zero findings required) |
+| Bandit | All severity/confidence levels in JSON | Baseline; separate high-severity/high-confidence gate |
+| Vulture | Unused-code candidates, confidence >=60 | Baseline; dynamic uses need review |
+| Radon | CC, MI, raw and Halstead JSON metrics | Metrics; errors fail |
+| Prospector | High strictness, test and doc warnings, unblended JSON | Baseline; tool errors fail |
+| Ruff | E/F/W/I/UP/B/S/SIM/C90 JSON | Baseline; F63/F7/F82/B905 and unconditional syntax-error correctness gate |
+| BasedPyright 1.40.2 | Strict Python 3.13 JSON; explicit and inferred Any diagnostics | Baseline; positive/negative controls and complete scan mandatory |
+| Mypy 2.4.1 | Strict Python 3.13, unreachable code and Any from untyped imports | Baseline; positive/negative controls and complete scan mandatory |
+
+`make check` includes the extended suite in addition to all previous Deal checks and runtime tests. `make static-analysis` runs only the extended checks. `make static-analysis-strict` additionally fails on any baseline finding; Radon measurements themselves are not findings. No automatic edits or baseline-wide suppression. Strict mode is deliberately not the initial default because existing findings have not yet been triaged. Review each warning, especially Dask delayed objects, public compatibility imports, pytest fixtures and security warnings about deliberate test assertions or seeded numerical simulation. A heuristic finding is not proof of dead code or exploitability.
+
+The runner checks that every requested distribution is installed, validates machine-readable output, and retains native stdout, stderr, exit codes, tracked source list, Git commit/status, and package environments under `.analysis-results/` (override with ANALYSIS_OUTPUT). CI uploads that directory even on failure. The CI job is independent of the existing Deal and Dask test jobs. Only the existing mandatory Deal audit interprets the deliberate DEL012 fixture as a negative control. Flake8 loads the Deal plugin automatically, so it reuses the existing `compile_fixed_locations` compatibility helper and runs serially to retain the process-local patch. Its output excludes the duplicate DEL rule family, which the independent mandatory Deal audit checks in full. Other Flake8 rules and all tracked Python files remain in scope.
+
+Initial correctness/security gates are intentionally narrow, not a claim that all other issues are harmless. Establish the first diagnostic baseline, refactor genuine defects, and tighten the mandatory checks as findings are resolved. A zero exit from baseline mode is not proof that all ten analyzers reported no findings. No new mathematical proof development is authorized by this tooling change.
+
+## Initial diagnostic triage
+
+At 42a1814 all eight tools installed successfully. Seven completed their scans; the Flake8 traceback identified Deal's synthetic AST range error in its automatically loaded plugin, not a native Flake8 defect. The runner now reuses the same location-only compatibility function as the standalone Deal lint, without modifying the installed package. Pyflakes identified ten intentional re-exports in reporting/statistics.py (now explicitly declared in __all__) and one unused math import in a test (removed). Vulture identified the pytest fixture contracts_enabled, two deliberate lint-fixture functions, the dynamically loaded compile_fixed_locations helper and MOMENT_RTOL. Retain the first four; review references to the constant before removal. These changes are pending execution regression. Full native analysis findings remain necessary before broader refactoring.
+
+## R4 regression and strengthened gates
+
+At 6108e96 the complete make check passed. All 26 positive Deal inputs were clean, the negative control was detected, 140 named functions retained 2232 contracts, and all 122 runtime tests passed. All eight analyzers completed. The R4 archive shows zero Pyflakes findings, zero Pylint E-category messages and zero Ruff B905 findings, so those previously clean categories now become mandatory gates. Full Pylint/Ruff diagnostic reports remain available and no style or security rule is silently suppressed. Radon metrics are still not pass/fail complexity thresholds. The new gates must be validated on the next run.
+
+## R18 independent static type checking
+
+Both BasedPyright and Mypy run from the same Python 3.13 virtual environment as NumPy, SciPy, Dask and Deal. The independently implemented checkers complement each other; neither proves program correctness. BasedPyright extends Pyright, and its PyPI distribution includes the checker rather than fetching an npm package on first execution. Versions are pinned in requirements-analysis.txt.
+
+The root pyrightconfig.json uses strict mode plus explicit and inferred Any checks and rule-specific ignore comments. The root mypy.ini uses strict mode, unreachable-code diagnostics and disallows Any from unresolved type imports. No blanket missing-import or untyped-code exemptions are added. Mypy checks the core/test files together and standalone analysis scripts separately to avoid duplicate module names in hyphenated directory trees. Both checkers receive the tracked source inventory; diagnostics, package versions, and control results are retained alongside the other tools.
+
+Mandatory generated positive and negative controls verify that each installed checker accepts an integer assignment and rejects a string assigned to an integer with the expected assignment diagnostic. Tool failures and incomplete scans fail baseline mode; ordinary repository type findings are initially retained as a baseline and fail strict mode. Establish a measured baseline, then resolve genuine defects, add specific types (including TypedDict and NumPy array types where appropriate), and tighten type-checking gates. Never use Any, cast, ignore comments, or weakened rules merely to achieve a clean result.
+
+Reference documentation: https://docs.basedpyright.com/ and https://mypy.readthedocs.io/en/stable/.
+
+## R22 library-assisted type refinement
+
+The analysis environment now pins the official scipy-stubs distribution at
+1.18.1.1, matching the existing SciPy 1.18.1 runtime. The runner records its
+installed package metadata and rejects a missing stub package. Runtime
+dependency pins and the two strict type-checker configurations are unchanged.
+
+The canonical finite_real predicate exposes successful validation using
+typing.TypeGuard[int | float]. This is one-way narrowing: rejection does not
+imply a nonnumeric input because nonfinite numbers are rejected too.
+Use existing typed named predicates at checked boundaries rather than
+duplicating validator logic or adding unreviewed casts.
+
+The Deal documentation also describes its optional deal.mypy plugin:
+https://deal.readthedocs.io/details/contracts.html#typing
+Compatibility with the pinned Mypy 2.4.1 and the repository's contract
+signatures still requires an isolated validation run before enabling the
+plugin in mandatory checks. BasedPyright remains independently configured.
+Installing additional stubs can expose previously invisible type errors;
+compare actual diagnostic categories rather than interpreting an increase
+as proof of a runtime regression.
+
+## R23 staged strict-type enforcement
+
+R22 verified the Hoeflin calculation entry point with zero Mypy diagnostics.
+The runner now requires this entry point to remain clean, even in baseline
+mode. Other Mypy entry points and BasedPyright retain their full diagnostic
+reports and existing strict-mode behavior. A clean Hoeflin invocation is
+not evidence that its BasedPyright scan or the entire repository is clean.
+
+The R22-resolved optype and numpy-typing-compat versions are pinned and
+recorded alongside scipy-stubs. Report formatting, CSV/TeX writing and
+provenance serialization use standard typed read-only interfaces. Existing
+runtime contracts still enforce the concrete container requirements.
+No cast, Any exemption or weakened checker configuration is introduced.
+
+## R26 experimental evidence and R27 contract-aware verification
+
+At d5046f8, computer10 completed all ten mandatory static-analysis
+gates, 127 runtime tests, and the structural audit of 150 named Python
+functions carrying 2398 Deal contracts. Both strict ordinary Mypy
+calculation entry points (Hoeflin and Towers) were clean. The ordinary
+Mypy scans reported 236 distinct error lines and BasedPyright reported
+10475 errors across 27 tracked files.
+
+The separate probe established that Deal 4.24.6's upstream Mypy plugin
+runs with Mypy 2.4.1 on Python 3.13.5. The copied contracted division
+fixture passed both configurations. Changing a single float validator
+from hex() to upper() was accepted by plain Mypy but rejected by the
+plugin with exactly one attr-defined error. The Hoeflin and Towers
+plugin scans reported 23 and 50 errors respectively, including 11 shared
+diagnostics in the numeric library. All eight invocations had empty
+stderr. These are type-checking findings, not proven runtime defects.
+
+R27 adds four independent Deal-enabled Mypy invocations over the same
+tracked inventory and strict options as ordinary Mypy, using a generated
+configuration and the repository's test import path. Existing ordinary
+Mypy and BasedPyright policies remain unchanged. The two new mandatory
+controls must accept the maintained positive fixture and reject its
+isolated invalid validator for precisely the expected float attribute
+error. The complete plugin scan is a baseline in ordinary mode; its
+findings fail strict mode. Incomplete scans, checker crashes and failed
+controls fail either mode. No blanket exemptions, unchecked casts or
+local replacement Deal stubs are added.
+
+The plugin may expose unsupported callable signatures or inference
+limitations as well as real mistakes. In particular, check defaulted and
+keyword-only ensure validators against actual runtime behavior before
+changing them. The finite_real postcondition now independently checks
+numeric membership before its bounds comparison; no accepted input
+domain changes. R27 repository-wide execution remains to be validated.
+
+## R27 validated baseline and R28 contract-boundary refinement
+
+Computer10 validated commit 835d5872deaa7f7a065be89cc531670df6b98d39
+with 127 passing tests, 150 named functions, 2398 Deal decorators,
+and all 12 mandatory static-analysis gates passing. BasedPyright found
+10472 errors across 27 source files. Ordinary Mypy found 235 distinct
+diagnostic lines (232 in the core invocation); Deal-enabled Mypy found
+433 aggregate error lines, 385 distinct, across the same four scans.
+The latter is a separate baseline, not a regression in ordinary Mypy.
+Both clean ordinary-Mypy entry-point gates remained clean. The complete
+verification took 206.66 seconds with peak RSS 740232 KiB and zero swaps.
+
+R28 strengthens local runtime shape guards inside Hoeflin and lint
+acceptance postconditions so a successful result must establish the
+original assertions without assuming another decorator has narrowed
+the input. The validators still accept arbitrary objects and reject
+malformed values. Fixture ensure signatures allow positional result
+arguments as expected by the upstream plugin without changing the
+predicate expressions. AST metadata repair uses setattr only after
+the existing location-presence and range checks.
+
+Regression tests exercise supported Hoeflin outer containers, malformed
+row contents and malformed JSON diagnostic elements. All existing
+decorators remain; no new named function is introduced. Defaulted
+ensure signatures in the seed and moment utilities remain unchanged
+pending a dedicated compatibility check. Repeated shape checks are
+candidates for extraction into reusable contracted predicates once a
+sound shared type boundary is established. No changes to analyzer
+policies, numerical calculations, or published data are intended.
+R28 execution on computer10 remains pending.
+
+## R28 measured results and R29 reusable schema guard
+
+Computer10 validated 486151ff98ecbc6228a5086fd7b494c9486a9771:
+131 passing tests, 150 named functions, 2398 Deal decorators, all
+12 mandatory gates passing, and all eight report template checks clean.
+The full check took 207.27 seconds with 739032 KiB peak RSS and no swaps.
+Ordinary Mypy reported 234 distinct error lines (231 core); Deal-enabled
+Mypy reported 383 aggregate and 335 distinct lines (293 core).
+The latter decreased from 385 distinct lines in R27. BasedPyright rose
+from 10472 to 10495 errors. The regression must not be hidden by weakening
+its configuration. Both ordinary-Mypy standalone calculation gates passed.
+The Hoeflin source itself was clean in the plugin invocation; its nine
+remaining errors were in the shared seed validator.
+
+R29 reuses the existing Towers scalar-row validator as a TypeGuard for a
+read-only Sequence of Mapping records. Its private positional argument
+order changes to put the narrowed rows first; all in-module callers are
+updated. The generic check deliberately does not assert that every cell is
+numeric. Admission/grid probability assertions retain their own numeric
+domain checks and reuse the named schema predicate. The body rejects
+non-exact-string row keys, in accordance with its existing key contract,
+and the grid validator explicitly rejects nonfinite or textual published
+probabilities, as required by its existing postconditions. Additional
+regression assertions cover supported list/tuple inputs, empty row sets,
+malformed headers, scalar domains and malformed model-specific records.
+No numerical reference formulas or persisted evidence change.
+
+The defaulted seed-contract signatures are not blindly rewritten:
+upstream Deal 4.24.6's explicit validator implementation calls the
+validator with the original positional and keyword arguments. Removing
+default values can therefore change valid runtime calls. Further plugin
+compatibility work must preserve that behavior. R29 remains to be
+validated on computer10, including the effect of the shared predicate
+on both static checkers and runtime contract execution.
+
+## R29 measured results and R30 defaulted-signature investigation
+
+Computer10 validated 3d1d3d05a5cba23ad2488b2cb4a3666e91b948c9:
+131 passing tests, 150 named functions, 2398 Deal decorators, all
+12 mandatory gates passing, and all eight report template checks clean.
+Full verification took 208.09 seconds, with peak RSS 743788 KiB and no
+swaps. BasedPyright found 10460 errors. Ordinary Mypy found 235 distinct
+error lines (232 core). Deal-enabled Mypy found 347 aggregate and 299
+distinct error lines (294 core). The Towers plugin invocation decreased
+from 48 to 11 findings, eliminating all 37 schema-related diagnostics.
+Its remaining two local diagnostics concern the defaulted joint_tail
+ensure validator; the other nine originate in library/python/numeric.py.
+One additional ordinary-Mypy diagnostic arose in the malformed-input
+regression code. Both clean ordinary-Mypy entry-point gates passed.
+
+R30 expresses seven result-only moment invariants using deal.post instead
+of deal.ensure. The predicate expressions, public default arguments,
+sampling formulas and aggregation order remain unchanged. The existing
+contract counts are preserved. The heterogeneous malformed row tests
+now explicitly annotate their loop variables as object.
+
+Inspection of upstream Deal 4.24.6 (deal/mypy.py, _handle_ensure)
+shows that the signature hook appends a required positional result to
+the wrapped function's argument kinds, even if the input signature ends
+with optional positional parameters. Deal actually passes the result
+as a keyword. The invalid inferred signature explains the observed
+lambda diagnostics but does not establish that every remaining diagnostic
+is a false positive.
+
+scripts/probe_deal_ensure_signature.sh compares the installed plugin
+against an isolated copy with one targeted signature-hook change:
+append a required keyword-only result for functions with optional
+inputs. Nondefaulted signatures and all other hooks remain unchanged.
+The probe reuses the fully contracted division control, adds an input
+default in temporary copies, and mutates one ensure validator to call
+the nonexistent float.upper method. Only positive controls execute.
+It also tests the copied seed validator with a keyword-only result
+and verifies both runtime call styles and boundary behavior. The
+installed package, tracked Python inventory, mandatory analysis
+configuration and checker rules remain untouched. A successful
+experiment requires positive cases to pass and both negative cases
+to fail specifically on float.upper, not simply lower diagnostic counts.
+The experimental patch is not adopted by the production runner.
+R30 and the probe remain unvalidated on computer10.
+
+## R30 measured results and R31 typed execution evidence
+
+Computer10 validated f8797616be4249907ae5a2116792a9c99f3eac1e:
+131 passing tests, 150 named functions, 2398 Deal decorators, all
+12 mandatory gates passing, and all eight report-template checks clean.
+The full check took 207.03 seconds, with 738576 KiB peak RSS and zero
+swaps. BasedPyright reported 10445 errors. Ordinary Mypy reported 233
+distinct diagnostic lines (230 core); Deal-enabled Mypy reported 317
+aggregate and 283 distinct lines (278 core). The shared moment library
+had 16 contract-aware errors, down from 30 in R29. Both ordinary-Mypy
+standalone calculation gates remained clean. These findings remain
+baseline diagnostics, not a certificate of repository-wide type safety.
+
+The separate ensure-signature probe archive was not supplied with the
+R30 verification archive. The experimental plugin correction therefore
+remains unvalidated and is not adopted by the mandatory runner.
+
+R31 adds typed records for the document-build evidence and final
+revision manifest, preserving the existing JSON field names and
+values. The successful CLI exit's output-file assertion is now a
+result-only postcondition rather than an ensure validator with an
+unused optional argv argument. The manifest's nonempty report check
+returns an explicit Boolean. The actual document builds and visual
+inspection remain outstanding.
+
+The dry-run simulation estimator now accepts a typed PlanConfig and
+returns an ExecutionPlan. The full SimulationConfig extends the plan
+inputs with the existing replicate, memory and dependency-version
+fields. Regression assertions confirm that the estimator preserves the
+configuration object, actual task cardinality and per-case sample
+count. The typed records are annotations, not new serializers or
+changes to the sampling engine. No numerical formulas, persisted
+evidence, proof code or checker rules are changed. Runtime and
+static-analysis validation of R31 on computer10 remains outstanding.
+
+## R31 validated results and R32 corrected Deal type checking
+
+Computer10 validated a0a13cf1b745b868ea34b5fc2343aacf52aa5630:
+131 tests, 150 named functions, 2398 decorators, minimum 15 structurally
+distinct contracts, 12 mandatory gates, and eight report-template checks.
+The full check took 208.53 seconds, with 727528 KiB peak RSS and no swaps.
+BasedPyright reported 10395 errors, ordinary Mypy 225 distinct lines
+(222 core), and unmodified Deal-enabled Mypy 278 distinct lines
+(312 aggregate, 273 core). Both ordinary-Mypy calculation gates passed.
+
+The separate R31 signature probe ran fourteen checker invocations with
+empty stderr. Upstream versus corrected error counts were respectively
+0/0 for ordinary positive, 1/1 for ordinary negative, 20/0 for defaulted
+positive, 20/1 for defaulted negative, 18/0 for keyword-only seeds,
+11/9 for Towers, and 16/0 for the moment library. The corrected negative
+controls each identified precisely the nonexistent float.upper attribute.
+Both defaulted-argument runtime controls passed. The remaining nine
+Towers diagnostics were in the unchanged seed-validator source, not
+the calculation script.
+
+R32 adopts the tested required keyword-only result in all nine seed
+ensure validators, without changing the function's offset default or
+predicate expressions. The shared preparation script verifies the exact
+R31 upstream and corrected plugin SHA-256 digests, produces an isolated
+copy and patch evidence, and generates defaulted controls from the
+maintained division fixture. It is shared by the standalone probe and
+the static-analysis runner, and ShellChecked before invocation. The
+installed Deal package is never edited.
+
+The original upstream Mypy scans and all twelve existing gates remain.
+A separate corrected-plugin scan covers the complete tracked Python
+inventory with the same strict Mypy options. Four positive/negative
+static controls, one positive runtime control, two calculation-script
+gates, and one shared moment-library gate add eight mandatory checks.
+The latter three code gates are prospective and must be validated at
+R32. Corrected core and IQ-differences scans initially retain findings
+as a separate baseline. Strict mode continues to fail for findings
+from either plugin, including known upstream inference limitations.
+The correction is not a proof of the soundness of every conceivable
+validator signature. No blanket ignores, unchecked casts, changes to
+numerical formulas, or modified installed packages are introduced.
+A different installed upstream plugin digest deliberately fails closed
+until its compatibility is independently assessed.
+
+R32 execution on computer10 remains outstanding. Full-scale simulation
+execution, PDF generation and inspection, merge integration, and further
+Rocq proof work remain separate pending tasks.
+
+## R32 measured results and R33 Dask import and interval refactoring
+
+Computer10 validated a6073a6623d6046b5c481ce215c4c4b61675ca4a:
+131 passing tests, 27 Python files, 150 named functions, 2398
+decorators, minimum 15 structurally distinct contracts, all 20 mandatory
+gates, and eight report-template checks. The full check took 272.62
+seconds with peak RSS 738984 KiB and zero swaps. The upstream and
+corrected plugin hashes matched. Ordinary Mypy reported 225 distinct
+diagnostic lines (222 core), BasedPyright 10395 errors, upstream
+Deal-enabled Mypy 287 distinct lines (339 aggregate, 282 core), and the
+corrected plugin 241 distinct lines (238 core). The nine additional
+upstream diagnostics relative to R31 follow the keyword-only seed
+signature change; the corrected seed diagnostics are zero. Both
+calculation entry points and the shared moment library passed the new
+corrected-plugin gates, as did four static controls and the positive
+runtime control. The corrected count is a separate R32 baseline.
+
+R33 imports delayed, compute, and HighLevelGraph from their defining
+Dask modules rather than relying on package-root implicit re-exports.
+The same scheduling calls, arguments and graph operations are retained
+in the simulation, report-build and regression code. Report-build
+version metadata now uses importlib.metadata.version, consistent with
+the installed-distribution metadata already used by simulation runs.
+The external compute function remains untyped upstream; changing its
+import cannot by itself resolve that obligation.
+
+The simulation CLI's redundant success ensure is replaced with a
+postcondition preserving the analysis-directory inventory; a dry run
+does not need the retained manifest to exist. Result-independent
+postconditions in the block-scale regression use deal.post, while the
+CLI's input-dependent validator uses a required keyword-only result.
+The three Wilson bound validators now independently establish that
+endpoints are defined before ordering them; the zero-denominator
+branch and SciPy computation remain unchanged.
+
+scripts/validate_refactor.sh is a versioned, reusable validation entry
+point accepting a numeric revision argument. It does not perform Git
+pulls or modify the branch and retains diagnostic evidence on analyzer
+or test failure. Callers must ShellCheck and syntax-check it before
+execution. No new Python functions, reduced contract counts, checker
+exemptions or changes to published data are intended. R33 has not yet
+been executed on computer10. In particular, the defining-module Dask
+imports and updated contracts require runtime regression validation.
+
+## R33 measured results and R34 typed lazy graph interfaces
+
+Computer10 validated ae0080aa9ee1e8d01f8169462ffe7bbd16a8551b:
+131 passing targeted and full-suite tests, 27 Python files, 150 named
+functions, 2398 decorators, minimum 15 structurally distinct contracts,
+all 20 mandatory gates, and all eight report-template checks. The full
+check took 269.98 seconds with peak RSS 742648 KiB and no swaps.
+BasedPyright reported 10326 errors across all 27 files. Ordinary Mypy
+reported 190 distinct error lines (189 core and one in the IQ simulation).
+Upstream Deal Mypy reported 290 aggregate and 238 distinct error lines
+(235 core). Corrected Deal Mypy reported 190 aggregate/distinct lines.
+Its core diagnostic lines exactly matched ordinary Mypy, not just
+the count. This agreement does not certify validator type correctness.
+The corrected-plugin controls, runtime test and all three previously
+clean code gates passed. The one IQ entry-point error is an untyped
+external Dask compute call. The corrected core still includes 78
+missing-function-annotation and 75 untyped-call diagnostics.
+
+R34 introduces GraphConfig as the minimal typed mapping for the sampling
+inputs of both Dask engines. PlanConfig extends it with the existing
+scheduler/resource fields and SimulationConfig continues to extend
+PlanConfig. All six graph builders declare list[Delayed] results and
+the Towers builders accept a Delayed reference. This records graph
+construction rather than promising a resolved numerical record type.
+No sampling formula, seed, scheduling argument, or contract expression
+in those builders is changed. The scaled-block and small-array regression
+inputs use the shared schema; deliberately out-of-domain seed cases
+remain tested with the same values.
+
+Ten contract-auditor tests declare their Path and ModuleType fixture
+arguments and None return type. Their result-independent protected-input
+and protected-history checks become postconditions without changing
+their predicates. Dynamically loaded module attributes remain a type
+boundary; the ModuleType annotations are not proof that those attributes
+have the intended signatures. The exact sequential regression declares
+Fraction input and expected-result types, reads the four TypedDict fields
+using literal keys, and retains the intentionally invalid runtime calls
+via inspect.signature binding (an explicitly dynamic argument boundary,
+not static verification of those invalid arguments). The existing
+numerical assertions and expected exceptions remain intact.
+
+R34 has not yet been executed on computer10. All 2398 decorators are
+intended to remain, and no type-checker configuration or gates have been
+weakened. The new annotations may reveal previously latent findings.
+Full-scale simulation runs, report regeneration/inspection, integration
+with main, and subsequent Rocq formalization remain outstanding.
+
+## R34 measured results and R35 publication and numeric-boundary typing
+
+Computer10 validated a2e9a16e345cf9b7a33a530f7756deb114e3744a:
+131 passing targeted and full-suite tests, 27 Python files, 150 named
+functions, 2398 decorators, minimum 15 structurally distinct contracts,
+all 20 mandatory gates and eight report-template checks. Full verification
+took 269.97 seconds with peak RSS 738696 KiB and zero swaps.
+BasedPyright reported 10092 errors across all 27 files. Ordinary Mypy
+reported 154 distinct lines (153 core and one IQ entry-point error).
+Upstream Deal Mypy reported 258 aggregate and 206 distinct lines
+(203 core). Corrected Deal Mypy reported 158 aggregate/distinct lines
+(157 core and one IQ entry-point error). Four additional corrected
+diagnostics arise from two result-independent integrity ensure
+validators on the newly typed small_config fixture. The contract-auditor
+and exact sequential regression modules were clean in both ordinary
+and corrected Mypy. All previously mandatory controls remained clean.
+
+R35 replaces those two result-independent ensure validators with post
+validators, retaining their expressions. The static-lint regression
+fixtures and tests also receive explicit parameter/return annotations,
+with the shared LintReport schema for the original control evidence.
+Deliberately corrupted control records are separate raw object-valued
+mappings. Dynamically imported module attributes remain incompletely
+typed; the annotations do not constitute independent proof of their
+signatures.
+
+The shared provenance module owns InputDigest, re-exported by the
+document-only builder for compatibility. AssetBuild and SimulationPDF
+describe the two existing terminal task record shapes; SimulationRun
+describes the final campaign manifest. The file keys, schema identifiers,
+and hash calculation are unchanged. An invalid resolved PDF path is
+explicitly rejected rather than coerced. write_assets now declares its
+output schema but still needs a fully typed input record and numeric
+cell accessors. No new serialization format is introduced.
+
+The statistical summaries and pooling checks exclude bool before
+testing numeric ABC membership. Count bounds are compared using Python
+integers after Integral membership, avoiding mixed NumPy signed/unsigned
+comparison behavior. This is a domain-validation change, not a change
+to the statistical estimators. The existing zero-event and nested-tail
+tests compare ordinary and NumPy integer reductions and reject Boolean
+and oversized unsigned counts. The change assumes standard Integral
+implementations with exact int conversion; behavior of adversarial
+custom virtual Integral subclasses is not established.
+
+R35 has not been executed on computer10. The existing 2398 contract
+decorators and 20 gates are intended to remain; no checker settings,
+published simulation data or formal proofs are changed. Complete
+statistical input/result typing, dependency typing, full-scale simulation,
+PDF regeneration and inspection, merge integration, and further Rocq
+formalization remain outstanding.
+
+## R35 failed lint and recovery revision R36 (R35b)
+
+Computer10 attempted 28e8c551eeedba2c478e3f32005d3a064429859f.
+The initial standalone Deal lint exited nonzero, with a traceback
+ending in ModuleNotFoundError: No module named 'conftest'. Its per-file
+isolation identified tests/test_dask_simulations.py. The positive scan
+was incomplete (26 requested positive files, no emitted diagnostics);
+the deliberate DEL012 negative control still produced its expected
+diagnostic. The validation script preserved the failure archive and
+returned status 2. Neither pytest nor the subsequent contract audit,
+type checkers, report checks or other mandatory analyzer gates ran.
+R34 remains the latest validated baseline; zero emitted diagnostics
+from a crashed analyzer must never be interpreted as a clean scan.
+
+The R35 conversion of small_config integrity ensures to concrete
+postconditions exposed a missing test-support import path in the
+standalone evaluator. R36 adds the repository-owned tests directory
+to its bootstrap, independently of the inspected working directory,
+and adds the corresponding path to the serial Flake8 Deal bootstrap.
+The same actual postconditions and mandatory acceptance rule remain
+enabled. No exception is swallowed or source file excluded. The real
+static-linter regression now independently lints the affected source
+and checks its exact path, successful exit, empty stdout/stderr and
+empty diagnostic list.
+
+R36 is a recovery revision, not a new numerical or proof milestone.
+Use scripts/validate_refactor.sh 36 after ShellCheck and Bash syntax
+validation so the failed R35 archive is preserved. All R35 changes
+still require execution on computer10; any further evaluator or
+runtime failure must be diagnosed rather than classified as a pass.
+No fresh type-analysis counts are available for R35 or R36.
+
+## R36 measured failure and R37 dynamic fixture recovery
+
+Computer10 attempted 3a7ce1c797e9037c02d9a1295d03bdf4b041872d.
+The standalone positive Deal scan no longer crashed: stderr was empty,
+but it exited 2 with two DEL012 diagnostics in
+tests/test_static_lint_contracts.py (lines 43 and 73). Both report an
+inferred None at a return of load_script. The deliberate negative
+fixture still returned exactly its expected DEL012 with exit 1.
+The overall lint acceptance remained false and validation exited 2.
+No subsequent tests, contract inventory, type scans or template
+checks were reached. R34 remains the last fully validated baseline.
+
+R37 uses the existing conftest dynamic-import contract convention:
+the two module-interface post predicates become ensure predicates
+with identical expressions and a result-only signature. This retains
+the runtime return obligations, but no longer relies on the static
+post evaluator's apparent approximation of dynamically loaded
+modules as None. This is a targeted change in where those two
+obligations are evaluated, not a claim of a repaired upstream
+inference engine. Both fixtures now also explicitly reject a
+non-module or missing/noncallable required interface before returning,
+independently of runtime decorator activation. The tests check the
+actual imported modules' names and canonical source paths, and the
+standalone lint regression checks both affected test source files
+with the existing fail-closed acceptance criteria. The R36 import
+path correction and negative control remain in place.
+
+The R37 changes have not been executed on computer10. No new type
+analysis counts are available. Retain the R35 and R36 archives and
+run scripts/validate_refactor.sh 37 after ShellCheck and syntax
+validation. Do not treat a new positive-scan failure as an expected
+negative. The R35 numerical and reporting changes remain awaiting
+runtime validation.
+
+## R37 validated recovery and R38 exact integer partitions
+
+Computer10 validated 1829921a24e6d762d40cee644f92ee47035792fb:
+131 targeted tests (22.69 s), 131 full tests (22.92 s), 27 Python files,
+150 named functions, 2398 decorators, minimum 15 structurally distinct
+contracts, all 20 mandatory gates and eight report-template checks.
+The full make check took 282.86 seconds, with peak RSS 740868 KiB and
+zero swaps. The positive Deal scan covered all 26 non-negative files
+with zero diagnostics and empty stderr, and the negative control
+reported the expected DEL012. R35 and R36 remain failed historical
+runs. Ordinary and corrected Deal Mypy each reported 133 distinct
+diagnostic lines (132 core and one IQ simulation entry-point finding).
+Upstream Deal Mypy reported 233 aggregate and 181 distinct lines.
+BasedPyright reported 9999 errors across 27 files. Both dynamic-module
+fixtures and the NumPy integer count regressions passed runtime testing.
+
+R38 annotates all nineteen existing numerical regression functions,
+including deliberately invalid input parameters, and uses ordinary
+result parameters for ensure validators with required input arguments.
+The predicates and numerical assertions are retained. Dynamic module
+attributes and Deal-generated test cases remain typing boundaries;
+additional findings may arise when the bodies become fully checked.
+
+R38 also extends R35 exact integer bound validation to conservation:
+event_result and pool_rows sum validated Integral cells as Python
+integers rather than permitting mixed NumPy signed/unsigned promotion
+or fixed-width overflow. The event postconditions calculate joint and
+conditional probabilities from the same exact integer counts and
+denominators used by the implementation. The existing event regression
+tests rejection of an oversized partition at the binary64 precision
+boundary, without running a large simulation. A Boolean sample size
+is explicitly rejected by the pooling domain check. The estimators,
+sampling laws, confidence-interval algorithms, and valid ordinary
+integer inputs remain unchanged.
+
+R38 is committed for validation, not yet executed on computer10.
+The 2398 contract decorators and all 20 mandatory gates are intended
+to remain. No full-scale simulation, PDF regeneration, branch merge
+or Rocq proof work is claimed in this revision.
+
+## R38 measured results and R39 typed report-data boundary
+
+Computer10 validated bfa35a876b72c836633946a54a12092f087a86ce:
+131 targeted tests (22.93 seconds), 131 full-suite tests (23.12
+seconds), 27 Python files, 150 named functions, 2398 decorators,
+minimum 15 structurally distinct contracts, all 20 mandatory
+gates and eight report-template checks. Full make check took
+283.02 seconds with peak RSS 743748 KiB and zero swaps.
+BasedPyright reported 9866 errors across 27 files. Ordinary and
+corrected Deal Mypy each reported 115 distinct diagnostic lines
+(114 core and one IQ simulation entry-point finding). Upstream
+Deal Mypy reported 215 aggregate and 163 distinct lines. The
+nineteen numerical regression functions now have no reported
+ordinary or corrected Deal Mypy findings. The exact partition
+regression at 2**53 passed. These counts measure analyzer findings,
+not mathematical proof coverage.
+
+R39 adds a single shared _numeric_fields helper with fifteen
+distinct decorators. Its ordered projection preserves the original
+finite Python integer and float values, rejects missing or private
+requested keys, duplicate field names and nonnumeric observations,
+and creates a separate mapping. Existing finite_real validation
+is reused. Required report diagnostics and narrative calculations
+use checked numeric values instead of treating arbitrary scalar CSV
+cells as numbers. Historical defaults for absent diagnostic fields
+are retained; explicitly malformed values are not accepted as
+defaults. The existing scalar CSV projection still preserves
+strings, Boolean cells, and None for serialization. The two
+projections therefore have deliberately different domains.
+Explicitly present numeric strings previously convertible by
+float are now rejected in the affected diagnostic calculations;
+this is intentional input-domain tightening, not a change to
+the valid numerical evidence or report formulas.
+
+The existing CSV regression exercises the new helper with an exact
+integer larger than 2**53, field ordering, input preservation,
+nonfinite values, strings, Boolean and None, absent/private keys,
+and duplicate/empty selections. The retained Hoeflin byte-level
+narrative and macro regression remains enabled.
+
+AssetData specifies the terminal input record, preserving nested
+JSON metadata and the existing optional provenance fields.
+Configuration is a read-only Mapping at this boundary rather than
+a second definition of SimulationConfig. The exact positive Python
+integer trial, replicate and chunk counts are checked before file
+creation, and are reused in the macro expressions. analyze_and_write
+declares its resolved asset return and input types and constructs
+the same AssetData mapping. The three project-specific table
+writers and the heterogeneous statistical constructors still need
+complete typing. No scheduler arguments, random streams, estimators,
+published results or formal proofs are changed.
+
+R39 has not been executed on computer10. Expected structural
+inventory is 27 Python files, 151 named functions and 2413
+decorators; all existing 20 mandatory gates are retained. The
+new contracts, diagnostic selection logic, and typed boundary
+require validation, including the retained-output comparison.
+Full-scale distributed execution and regeneration/inspection
+of all eight reports remain outstanding.
+
+## R39 measured results and R40 typed project table writers
+
+Computer10 validated ee75611b8adfd2c99327bb84e93e74863dff90a3:
+131 targeted tests (22.86 s), 131 full-suite tests (22.78 s), 27
+Python files, 151 named functions, 2413 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory gates and eight
+report-template checks. Full make check took 286.56 seconds,
+peak RSS 752780 KiB, zero swaps, exit 0. BasedPyright reported 9836
+errors across 27 files. Ordinary and corrected Deal Mypy each
+reported 93 distinct diagnostic lines (92 core and one IQ entry
+point); upstream Deal Mypy reported 193 aggregate and 141 distinct
+lines. The report-assets module decreased from 27 to six ordinary
+and corrected diagnostics. The retained Hoeflin discussion and
+macro byte comparisons and checked numeric projection tests passed.
+
+R40 gives all three project-specific table writers explicit scalar
+row and configuration interfaces. The Towers writer returns the
+original selected rows and two integer extrema, rather than a new
+record format. The table writers reuse _numeric_fields at numerical
+conversion sites and retain existing float/int formatting and rounding.
+The optional probability and phi cells still permit None, which
+means undefined rather than zero. String labels are checked before
+formatting; sequential modes must identify one of the four existing
+laws. Both moment-table writers validate the base seed collection
+and Python integer elements. Previously coercible text-valued numeric
+cells and malformed tags are intentionally rejected. This does not
+constitute full count-integrality validation: existing int conversions
+of finite float-valued count cells still need a separate domain audit.
+
+The existing small-graph regressions now exercise malformed Hoeflin
+numeric cells, sequential law tags and Towers labels in separate
+temporary directories, without modifying the original input records.
+The retained Hoeflin regression additionally compares all six table
+and CSV files byte-for-byte. Publication is not transactional: an
+invalid record can still leave partial files in the chosen output
+directory, as before. Tests deliberately use disposable directories.
+
+R40 is committed for validation, not yet executed on computer10.
+Expected inventory remains 151 named functions, 2413 decorators,
+131 tests and 20 mandatory gates. No new analyzer counts, full-scale
+simulation, report rebuild, merge or Rocq proof milestone is claimed.
+The statistical constructors and external Dask typing remain open.
+
+## R40 measured results and R41 exact integer report fields
+
+Computer10 validated 8856aaabb23a52d8dc421a2d05750057ff1575fa:
+131 targeted tests (23.39 seconds), 131 full-suite tests (23.40 seconds),
+27 Python files, 151 named functions, 2413 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory gates and eight
+report-template checks. Full make check took 286.23 seconds, with
+peak RSS 727456 KiB, zero swaps and exit status 0.
+BasedPyright reported 9661 errors across 27 files. Ordinary and
+corrected Deal Mypy each reported 84 distinct diagnostic lines
+(83 core and one IQ simulation entry-point finding). Upstream Deal
+Mypy reported 184 aggregate and 132 distinct lines. The complete
+reporting/assets.py module is now clean in ordinary and corrected
+Mypy; its ten upstream Deal plugin diagnostics remain. All eight
+retained Hoeflin byte comparisons and the three malformed table
+input regressions passed.
+
+R41 separates exact count and identifier projection from finite-real
+projection. The new _count_fields helper has fifteen decorators
+and preserves original nonnegative Python integer objects in a
+fresh ordered mapping. It rejects fractional and integral-valued
+floats, Boolean, text, negative values and missing/private columns.
+Twenty-four int(_numeric_fields(...)) conversion sites are replaced,
+including the Towers rare-count postconditions. This prevents silent
+truncation and avoids passing integers through binary64. Unlike
+_numeric_fields, the exact integer helper does not require that an
+integer be representable as a finite float. The existing formatter
+range contract still applies to displayed values. No count upper
+bound, sample partition validity or positive sample size follows
+solely from this helper; the statistical layer enforces those
+separate obligations.
+
+Regression assertions exercise exact formatting of 2**53 + 1,
+preserved ordering and identity, zero and malformed counts, and
+rejection of a fractional Hoeflin count by the actual table writer.
+The Towers rare-count test independently inspects integer cell
+types before calculating its extrema. The remaining three block
+regression function signatures are annotated without suppressing
+untyped external dependency calls.
+
+R41 remains unexecuted on computer10. Expected structural inventory
+is 27 Python files, 152 named functions, 2428 decorators, 131 tests,
+20 mandatory gates and eight template checks. Existing published
+simulation records contain Python integer counts; deliberately
+rejecting integral-valued floats is a tightening of the accepted
+input domain and requires regression verification. Publication
+remains nontransactional. Statistical constructor typing, external
+dependency interfaces, full-scale simulation, PDF regeneration
+and inspection, branch integration, and Rocq formalization remain
+outstanding.
+
+## R41 measured results and R42 exact stream identity
+
+Computer10 validated 1ae4557113fad4d401783c45f735e3baafdff408:
+131 targeted tests (30.05 s), 131 full-suite tests (24.84 s),
+27 Python files, 152 named functions, 2428 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory gates and eight
+template checks. Full make check took 301.96 s, with peak RSS
+748232 KiB, zero swaps and exit 0. Ordinary and corrected Deal
+Mypy each reported 79 distinct diagnostic lines (78 core and one
+IQ entry point); upstream Deal Mypy reported 179 aggregate and
+127 distinct lines. BasedPyright reported 9722 errors, up 61 from
+R40. The asset module increased by 61 BasedPyright findings,
+the Dask regression module by five and the block-scale regression
+module decreased by five. Across the repository, unknown lambda
+types increased by 30. Both ordinary and corrected Deal Mypy
+remain clean in the asset module. Exact count and retained Hoeflin
+output regressions passed.
+
+R42 extracts _sample_identifiers, a typed shared statistical
+boundary with sixteen decorators. It normalizes Python/NumPy
+Integral sample sizes, replicate indices and stream seeds into
+exact Python integers, rejects Boolean values and checks size
+at least two and nonnegative identifiers. Missing metadata is
+not fabricated. Both statistical constructors and the pooling
+routine reuse the same validator. The statistical boundary
+accepts NumPy Integral values while the serialized report count
+projection requires Python ints.
+
+Pooling previously rejected duplicate replicate IDs but allowed
+the same seed to be reused under distinct IDs within a case.
+R42 explicitly rejects both duplicate identifiers and duplicate
+stream seeds. This is necessary to avoid knowingly counting an
+identical configured stream twice, but distinct seeds alone do
+not prove stochastic independence or disjoint PRNG streams.
+The pooled sample count and the corresponding conservation
+contract use exact Python integer addition. Seed order is
+determined by normalized replicate index. The previously
+redundant replicate-count postcondition is replaced by the
+distinct seed-cardinality obligation, without reducing the
+contract count. The Gaussian models, estimators and intervals
+are unchanged.
+
+Regression coverage adds duplicate-seed, Boolean-replicate and
+negative-seed cases to the existing moment-pooling test, a
+duplicate-seed event-pooling assertion, exact normalization of
+a NumPy unsigned identifier above 2**53, invalid metadata
+rejection, and seed-order invariance. The two metadata fixtures
+and five existing regression signatures receive explicit
+annotations. The fixture integrity predicates become
+result-independent postconditions, retaining their expressions.
+Other statistical constructor signatures and heterogeneous
+result records remain incompletely typed.
+
+R42 is committed for validation, not yet executed on computer10.
+Expected inventory: 27 Python files, 153 named functions, 2444
+decorators, 134 parametrized test cases, 20 mandatory gates,
+eight template checks. This is a deliberate input-domain tightening
+for repeated seeds and malformed pooling identifiers; valid
+existing distinct-seed inputs are intended to remain unchanged.
+No published data, PDFs or Rocq proof files are modified. Full
+simulation execution, PDF regeneration/inspection, branch
+integration and subsequent proof work remain outstanding.
+
+## R42 failed lint and R43 exception-domain recovery
+
+Computer10 attempted d78a43a24f010f35639651f7128b1d5a0ce29490.
+The positive Deal scan exited 2 with empty stderr and two DEL021
+diagnostics in library/python/statistics.py, lines 142 and 251.
+Both callers of _sample_identifiers declared ValueError, TypeError
+and OverflowError, whereas the extracted helper additionally
+declared KeyError. The intentional DEL012 negative control passed.
+Validation exited 2 before pytest, the structural contract audit,
+type analysis or report template checks. R41 remains the latest
+fully validated baseline. Preserve the R42 failure archive.
+
+R43 reconciles the exception domain at its source rather than
+broadening the two statistical constructors' raises contracts.
+The shared helper now looks up identifier fields with Mapping.get.
+Absent and explicit None values both fail the integer-domain
+check with ValueError in the undecorated body. When Deal is active,
+its original key-presence preconditions can reject missing keys
+before the body runs. No missing key becomes a default valid
+identifier. The helper removes KeyError from its raises declaration
+and retains its other fifteen decorators. The existing statistical
+regression additionally tests removal of each of the three required
+identifier fields. No diagnostic is suppressed or excluded.
+
+R43 retains the R42 exact identifier normalization, duplicate-seed
+rejection and all other R42 changes. Expected structural inventory:
+153 named functions, 2444 decorators, 134 test cases, 20 mandatory
+gates, eight template checks. These are targets, not new measured
+results. Run scripts/validate_refactor.sh 43 after ShellCheck and
+Bash syntax validation. No runtime verification of R42 or R43,
+new analyzer counts, simulation rerun or Rocq proof completion
+is claimed here.
+
+## R43 validated recovery and R44 typed event-estimate kernel
+
+Computer10 validated d1c0316ebcac44e6b12fc5c6e473e3857d79d545:
+134 targeted tests (23.69 s), 134 full-suite tests (25.83 s),
+27 Python files, 153 named functions, 2444 decorators, minimum 15
+structurally distinct contracts, all 20 mandatory analyzer gates
+and eight report-template checks. Full make check took 353.67
+seconds, peak RSS 757264 KiB, zero swaps, exit status 0.
+The positive Deal scan covered all 26 positive files without
+diagnostics or stderr; the negative control retained DEL012.
+The R42 exception-contract failure is resolved, and the exact
+identifier and duplicate-seed regressions passed.
+
+The R43 archive reports 75 ordinary and corrected Deal Mypy
+diagnostic lines each (74 core, one IQ simulation entry point).
+Upstream Deal Mypy reports 175 aggregate and 123 distinct lines.
+BasedPyright reports 9723 errors across 27 files, including 5122
+unknown-lambda, 2655 unknown-member and 932 unknown-argument
+diagnostics. No diagnostic rule is disabled. The asset writer
+remains clean in ordinary and corrected Mypy. These counts
+are not proof coverage or a guarantee of correctness.
+
+R44 separates the numerical event-estimate kernel from the
+heterogeneous flat public record. EventEstimates is a TypedDict
+containing the 27 existing derived fields, including exact integer
+cells, floating probabilities and interval bounds, and optional
+conditional probabilities and phi. The new _event_estimates
+function has nineteen decorators, typed inputs and output, and
+validates each Integral cell before exact conversion and sum.
+It checks the partition length even if runtime preconditions are
+disabled. The three model probabilities are required to be actual
+Real values, excluding Boolean and text, before float conversion.
+This tightens the earlier coercive input domain. Existing Frechet
+bounds, Wilson and exact binomial intervals, conditional denominators,
+and floating arithmetic expressions are retained. The original
+event_result wrapper retains its metadata normalization, insertion
+order and flat result format; the arbitrary-metadata wrapper itself
+is still not fully typed.
+
+The existing asymmetric conditional regression now compares all
+27 kernel fields against the public wrapper, checks that metadata
+is absent from the kernel, and exercises rejection of strings,
+Boolean, None and NaN for each theoretical probability field.
+The existing independent SciPy interval and conditional-denominator
+assertions remain in place. No reports or retained data are altered.
+
+R44 has not been executed on computer10. Expected inventory:
+27 Python files, 154 named functions, 2463 decorators, 134 tests,
+20 mandatory gates and eight template checks. The new kernel's
+contract evaluation, typed body, stricter probability domain and
+record equivalence require validation. No fresh type counts,
+full-scale simulations, PDF builds, branch integration or Rocq
+proof progress are claimed.
+
+## R44 measured results and R45 typed common moments
+
+Computer10 validated 1e794b0025e6e6f596887c6fab68755b5d93e95a:
+134 targeted tests (29.03 s), 134 full-suite tests (27.57 s),
+27 Python files, 154 named functions, 2463 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 336.75 seconds,
+peak RSS 761364 KiB, zero swaps, exit 0. Both Deal controls passed.
+The event-estimate kernel and invalid probability regressions passed.
+BasedPyright reported 9796 errors across 27 files, up 73 from R43.
+Its unknown-lambda diagnostics increased from 5122 to 5170.
+Ordinary and corrected Deal Mypy reported 76 distinct lines each
+(75 core and one IQ simulation entry point); upstream Deal Mypy
+reported 176 aggregate and 124 distinct lines. All three distinct
+Mypy counts increased by one. These regressions are reported
+rather than hidden. The event kernel itself has no ordinary or
+corrected Deal Mypy diagnostic.
+
+R45 extracts the analogous _moment_estimates kernel and
+MomentEstimates TypedDict with 21 fields, three exact integer
+counts and eighteen floating-point fields. The kernel carries
+eighteen decorators. It validates the real-domain magnitude and
+nonnegative variance/MSE requirements before accepting the
+binary64 representation, rejects nonfinite or nonreal inputs,
+and normalizes nested tail counts as Python integers. Existing
+SciPy interval methods, deterministic-law tolerance, and moment
+formulas are retained. The outer moment_result wrapper preserves
+the flat metadata format and the Hoeflin raw-mean SD and
+sequential IQ rescaling. Its dynamic metadata interface remains
+incompletely typed. The order of validation and metadata
+serialization is changed, so multiple simultaneous invalid
+inputs need not fail in precisely the former order.
+
+The moment regression checks all common fields, allowing the
+existing Hoeflin observed-SD scale conversion. It tests a
+negative Fraction whose float representation is zero, and a
+Fraction above the magnitude bound whose float representation
+equals the bound. Text, Boolean, None and infinity remain
+invalid observations. This preserves the original real-domain
+constraints rather than weakening them to simplify typing.
+
+R45 also adds an explicit merged-sample-size check to
+finish_moment before its variance and MSE divisions. This
+guards the numerical body independently of enabled contracts.
+A semantically redundant mean-error postcondition is replaced
+with exact rare-event count conservation. The block regression
+checks a valid two-block finalization and rejects mismatched
+sample-size metadata.
+
+R45 remains unexecuted on computer10. Expected inventory:
+27 Python files, 155 named functions, 2481 decorators, 134
+tests, 20 mandatory gates and eight template checks. These
+are structural targets, not measured results. No diagnostic
+rule is disabled. The extraction does not yet complete typing
+of the public summary wrappers, pooling or Dask worker
+interfaces, and may introduce additional diagnostics. Full
+simulation execution, PDF builds and inspection, integration
+with main and Rocq formalization remain outstanding.
+
+## R45 measured results and R46 event-block finalization
+
+Computer10 validated 5262d4d07313eba1414b4a283612326d9552747f:
+134 targeted tests (23.21 s), 134 full-suite tests (23.08 s),
+27 Python files, 155 named functions, 2481 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 287.60 seconds,
+peak RSS 761988 KiB, zero swaps, exit 0. The original-real-domain
+moment regressions, block finalization regressions and retained
+publication comparisons passed. Ordinary and corrected Deal Mypy
+each reported 78 distinct diagnostic lines (77 core, one IQ entry
+point); upstream Deal Mypy reported 178 aggregate and 126 distinct
+lines. BasedPyright reported 9900 errors across 27 files, including
+5242 unknown-lambda, 2693 unknown-member and 952 unknown-argument
+diagnostics. Compared with R44, the three distinct Mypy counts
+each increased by two and BasedPyright increased by 104. These
+remain baseline findings, not successful strict type verification.
+
+R46 annotates the event block completion interface using the
+existing ReferenceData and EventCounts schemas and a heterogeneous
+dictionary return. It constructs the known reference fields
+explicitly and verifies the selected case identity. It checks
+that every block contains exactly four nonnegative Python integer
+cells, rejects empty blocks, and verifies the exact aggregate
+sample size before calling event_result. The existing partition
+contract now uses exact integer arithmetic and the output
+conservation contract requires each cell to match the sum of
+the corresponding block cells. The two probability range
+contracts explicitly guard the types of their operands. No
+decorator is removed or added. The public event_result wrapper
+is still untyped; assigning its result to the annotated dictionary
+does not prove its entire dynamic metadata schema.
+
+The small block regression compares a known exact event partition
+with its expected joint and union rates and rejects negative-cell
+cancellation and an empty block that leave the aggregate partition
+unchanged. It also rejects a mismatched declared sample size.
+The block payload does not independently record the requested
+size of each individual block, so valid individual cells and
+aggregate size cannot establish per-block sample-size provenance.
+Requiring Python int cells is consistent with the maintained
+towers_block worker, but intentionally rejects noncanonical
+external count representations.
+
+R46 is committed for validation, not yet executed on computer10.
+Expected inventory remains 27 Python files, 155 named functions,
+2481 decorators, 134 tests, 20 mandatory gates and eight template
+checks. No diagnostics are suppressed. Newly annotated interfaces
+may expose further typing issues. No new full-scale numerical
+campaign, PDF regeneration, branch integration or Rocq proof
+milestone is claimed.
+
+## R46 measured results and R47 typed statistical interfaces
+
+Computer10 validated 9cb99c37b6642b3cf4d69d86ff11472ce2bba4a8:
+134 targeted tests (23.37 s), 134 full-suite tests (23.85 s),
+27 Python files, 155 named functions, 2481 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 288.49 seconds,
+peak RSS 755864 KiB, zero swaps and exit 0. The event block
+negative-cell cancellation, empty-block and aggregate conservation
+regressions passed. BasedPyright reported 9890 errors across 27
+files (5241 unknown-lambda, 2695 unknown-member, 951 unknown-argument).
+Ordinary and corrected Deal Mypy each reported 77 distinct lines
+(76 core, one IQ simulation entry point). Upstream Deal Mypy
+reported 177 aggregate and 125 distinct lines. The successful
+baseline gates do not establish strict type compliance.
+
+R47 annotates event_result with Mapping[str, object] metadata,
+Sequence[SupportsIndex] counts and dict[str, object] return.
+SupportsIndex describes the statically indexable integer inputs;
+the existing runtime kernel still enforces Integral membership,
+excludes Boolean values and validates the partition. The wrapper
+now independently requires complete Towers case metadata before
+computing the estimates, even when Deal is disabled. The probability
+and marginal postconditions retain their equations and explicitly
+guard heterogeneous result field types. The public output is
+intentionally not a closed TypedDict: it preserves arbitrary
+JSON-compatible metadata as well as the existing flat fields.
+The joint-rate contract uses the shared exact sample identifier
+validator for its denominator.
+
+The moment finalizer uses a constrained MomentKey type variable
+for the integer Hoeflin key and (int, str) sequential key.
+Its block statistics use the existing MomentSummary interface.
+Its metadata and return remain heterogeneous mappings, and its
+numeric contracts include explicit type guards. The worker
+theoretical variance precondition now requires non-Boolean Python
+int or float values, consistent with the maintained graph metadata.
+That restriction tightens the former worker contract for external
+noncanonical real representations. The public moment_result
+wrapper itself remains untyped; typing the finalizer does not
+prove its downstream dynamic metadata schema.
+
+The conditional and zero-event regressions receive typed fixture
+interfaces, validate the numeric types before ordering comparisons,
+and check preservation of extra JSON-compatible annotations and
+rejection of wrong-project or incomplete case metadata.
+No new functions or decorators are introduced and no diagnostic
+rules are suppressed. Existing probability and moment formulas
+are unchanged.
+
+R47 is committed for validation, not yet executed on computer10.
+Expected inventory remains 27 files, 155 named functions, 2481
+decorators, 134 tests, 20 mandatory gates and eight template checks.
+New type findings may arise because heterogeneous record fields
+are now exposed as object instead of untyped results. The public
+moment constructor and pooling interface remain open, as do
+external Dask typing, full-scale simulations, PDF builds and
+inspection, main integration and further Rocq formalization.
+
+## R47 measured results and R48 typed public moment constructor
+
+Computer10 validated 62e0c240a2563502856f409371925085af540929:
+134 targeted tests (23.44 s), 134 full-suite tests (23.52 s),
+27 Python files, 155 named functions, 2481 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 284.30 seconds,
+peak RSS 745036 KiB, zero swaps, exit 0. Both Deal lint controls
+passed. BasedPyright reported 9797 errors across 27 files, including
+5239 unknown-lambda, 2664 unknown-member and 924 unknown-argument
+diagnostics. Ordinary Mypy reported 61 distinct diagnostic lines
+(60 core and one IQ entry-point finding), corrected Deal Mypy 62
+(61 core and one IQ entry-point finding), and upstream Deal Mypy
+162 aggregate and 110 distinct lines. The extra corrected-plugin
+finding was a comparison of a string-or-numeric fixture field to
+an integer in tests/test_dask_simulations.py:309. R47 reduced the
+ordinary, upstream and corrected distinct counts by 16, 15 and 15
+respectively. These are baseline diagnostics, not strict verification.
+
+R48 annotates moment_result with a heterogeneous metadata mapping,
+object-valued observations, a sequence of count objects, and a
+heterogeneous dictionary return. These input annotations intentionally
+represent a validation boundary, rather than claiming that invalid
+values cannot arrive. The established real and exact integer checks
+remain in _moment_estimates. The public constructor independently
+checks the project identity and common required keys. Hoeflin scale
+and MSE targets must now be actual non-Boolean real values, not
+coercible text. The body applies the existing raw-mean SD
+transformation directly to the typed common estimate, retaining
+the historical numerical expression. Sequential metadata indices
+are checked with exact integer conversion and the existing affine
+IQ transformation uses the normalized real model parameters.
+The original flat record and arbitrary JSON-compatible metadata
+are retained. The moment block finalizer calls this typed interface
+directly.
+
+All fifteen existing moment_result decorators are retained. The
+three ensures with defaulted input parameters use a required
+keyword-only result parameter, following the corrected Deal Mypy
+convention previously validated for valid_seed_values. The upstream
+plugin may still diagnose these signatures. Numerical result
+comparisons now guard their heterogeneous operand types. The
+regression suite checks default versus explicit argument equivalence,
+metadata preservation, wrong-project rejection, and malformed
+Hoeflin scale and MSE fields. Three existing tests receive typed
+interfaces; the zero-event fixture precondition guards sample
+size before comparing, and the corruption oracle checks cell
+types before performing integer arithmetic.
+
+R48 is committed for validation, not yet executed on computer10.
+Expected inventory remains 27 files, 155 named functions, 2481
+decorators, 134 tests, 20 mandatory gates and eight template checks.
+No diagnostic rules are disabled. The stricter Hoeflin input
+domain and changes in validation order require regression testing.
+Typing the heterogeneous result may expose previously unchecked
+operations. Pooling, long contract predicate extraction, external
+Dask typing, full-scale simulation, PDF builds and inspection,
+main integration, and Rocq formalization remain open.
+
+## Complete AI disclosure
+
+The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

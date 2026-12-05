@@ -25,21 +25,25 @@ from subprocess import CalledProcessError, TimeoutExpired
 import sys
 import math
 import time
+from typing import Literal, TypedDict
 
-import dask
+from dask.base import compute
+from dask.highlevelgraph import HighLevelGraph
 import dask.array as da
-from dask.delayed import Delayed
+from dask.delayed import Delayed, delayed
 from dask.multiprocessing import RemoteException
 import deal
 from scipy import optimize, stats
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from library.python.numeric import valid_seed_values
 from library.python.statistics import moment_result, event_result, pool_rows
-from reporting.assets import write_assets
-from reporting.provenance import digest, dump
+from reporting.assets import AssetBuild, AssetData, write_assets
+from reporting.provenance import InputDigest, digest, dump
 from reporting.block_simulations import (
-    COUNTS, hoeflin_block, towers_block, sequential_block, finish_moment, finish_event,
+    COUNTS, ReferenceCase, ReferenceData,
+    hoeflin_block, towers_block, sequential_block, finish_moment, finish_event,
 )
 
 PROJECTS = ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means")
@@ -48,6 +52,83 @@ SEEDS = (20261114, 20261115, 20261116, 20261117,
 DEFAULT_TRIALS = 5_000_000
 DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
+
+
+class GraphConfig(TypedDict):
+    """Minimal sampling inputs shared by both lazy Dask graph engines.
+
+    Trial and chunk counts are per replicate. Seeds identify independent
+    replicates; the existing contracts enforce each model's numeric domain.
+    No scheduler, file output, or resolved sample data is required here.
+    """
+
+    trials: int
+    chunk: int
+    seeds: list[int]
+
+
+class PlanConfig(GraphConfig):
+    """Extend sampling inputs with execution-plan resource parameters.
+
+    Worker count and scheduler describe execution, not the probability law.
+    Retain the original configuration mapping in the returned dry-run plan.
+    """
+
+    workers: int
+    engine: str
+    scheduler: str
+
+
+class SimulationConfig(PlanConfig):
+    """Full run configuration, including the existing provenance fields."""
+
+    replicates: int
+    memory_limit: str | None
+    versions: dict[str, str]
+
+
+class SimulationPDF(TypedDict):
+    """Result of a simulation report build, separate from its data assets.
+
+    The PDF digest and page count identify the generated document. They do
+    not establish visual quality or formal validity of the report claims.
+    """
+
+    project: str
+    xelatex: Literal[True]
+    pdf_pages: int
+    pdf_sha256: str
+    pdf: str
+
+
+class SimulationRun(TypedDict):
+    """Final content-addressed manifest for an actual simulation campaign.
+
+    Each terminal result is either the data-asset inventory or the PDF
+    build record. Source and output hashes remain separate, and the
+    manifest never includes its own digest.
+    """
+
+    schema: Literal["dask-simulation-reports-v1"]
+    config: SimulationConfig
+    graph_tasks: int
+    results: list[AssetBuild | SimulationPDF]
+    matplotlib_used: Literal[False]
+    sources: list[InputDigest]
+    outputs: list[InputDigest]
+
+
+class ExecutionPlan(TypedDict):
+    """Dry-run estimates without sampled outcomes or measured memory use."""
+
+    config: PlanConfig
+    graph_tasks: int
+    blocks_per_replicate: int
+    samples_per_case: int
+    estimated_gaussian_input_bytes_per_sequential_block: int
+    expected_rare_events_per_case: float
+    relative_poisson_noise_at_rare_event: float
+    notes: str
 
 
 @deal.pre(lambda project: project in PROJECTS)
@@ -65,14 +146,14 @@ DEFAULT_REPLICATES = 8
 @deal.post(lambda result: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in result["cases"]))
 @deal.post(lambda result: all(type(case["case_index"]) is int and 1 <= case["case_index"] <= 5 for case in result["cases"]))
 @deal.post(lambda result: all(source["path"].endswith(".py") for source in result["sources"]))
-def reference_data(project):
+def reference_data(project: str) -> ReferenceData:
     """Compute numerical reference cases without importing a retired simulator.
 
     SciPy/NumPy and the maintained Python calculation modules own the
     reference quadrature. Sources are SHA-256 recorded for reproducibility.
     """
-    sources = []
-    cases = []
+    sources: list[dict[str, str]] = []
+    cases: list[ReferenceCase] = []
     if project == PROJECTS[1]:
         script_path = ROOT.joinpath("analyses", project, "scripts", "verify_calculations.py")
         library = runpy.run_path(str(script_path))
@@ -93,19 +174,19 @@ def reference_data(project):
 @deal.pre(lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
 @deal.pre(lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 1_000_000)
 @deal.pre(lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= config["trials"])
-@deal.pre(lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]) and all(type(seed) is int and 0 <= seed < 2 ** 32 for seed in config["seeds"]))
+@deal.pre(lambda config: len(set(config["seeds"])) == len(config["seeds"]))
 @deal.ensure(lambda config, result: isinstance(result, list) and bool(result) and all(isinstance(item, Delayed) for item in result))
 @deal.ensure(lambda config, result: len(result) == len(config["seeds"]) * len(COUNTS))
 @deal.has("network", "read", "import", "random")
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
-@deal.pre(lambda config: all(type(seed) is int and 0 <= seed < 2 ** 32 for seed in config["seeds"]))
+@deal.pre(lambda config: valid_seed_values(config["seeds"]))
 @deal.pre(lambda config: 1 <= len(config["seeds"]) <= len(SEEDS))
 @deal.ensure(lambda config, result: all(isinstance(row.key, str) and bool(row.key) for row in result))
 @deal.ensure(lambda config, result: len({row.key for row in result}) == len(result))
 @deal.ensure(lambda config, result: all(bool(row.dask) for row in result))
 @deal.ensure(lambda config, result: len(result) % len(COUNTS) == 0)
 @deal.ensure(lambda config, result: len(result) >= len(COUNTS))
-def graph_hoeflin(config):
+def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     """Construct the exact Gaussian aggregate law with common random numbers.
 
     Under joint normality, a mean of N residuals has the same distribution as
@@ -113,9 +194,10 @@ def graph_hoeflin(config):
     tests. Shared G/E couples the eight marginal experiments; the eight rows
     are not eight independent replications of rare-tail evidence.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
-    rare_threshold = da.from_delayed(dask.delayed(stats.norm.isf)(1e-6), shape=(), dtype=float)
+    rare_threshold = da.from_delayed(delayed(stats.norm.isf)(1e-6), shape=(), dtype=float)
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = da.random.default_rng(seed)
         latent = generator.standard_normal(n, chunks=chunk)
@@ -129,7 +211,7 @@ def graph_hoeflin(config):
                     "n": count, "theory_mean": 0.0, "theory_variance": 1.0,
                     "theory_sd": variance ** .5, "theory_mse": 1 - da.divide(0.6, variance)}
             counts = ((composite > 2).sum(), (composite > 3).sum(), (composite > rare_threshold).sum())
-            rows.append(dask.delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
+            rows.append(delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
     return rows
 
 
@@ -142,15 +224,16 @@ def graph_hoeflin(config):
 @deal.ensure(lambda config, reference, result: len(result) == 5 * len(config["seeds"]))
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has("network", "read", "import", "random")
-@deal.pre(lambda config, reference: all(type(seed) is int and 0 <= seed < 2 ** 32 for seed in config["seeds"]))
+@deal.pre(lambda config, reference: valid_seed_values(config["seeds"]))
 @deal.pre(lambda config, reference: 1 <= len(config["seeds"]) <= len(SEEDS))
 @deal.ensure(lambda config, reference, result: all(isinstance(row.key, str) and bool(row.key) for row in result))
 @deal.ensure(lambda config, reference, result: len({row.key for row in result}) == len(result))
 @deal.ensure(lambda config, reference, result: len(result) % 5 == 0)
 @deal.ensure(lambda config, reference, result: bool(result))
-def graph_towers(config, reference):
+def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Count disjoint event cells on shared correlated Dask random arrays."""
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = da.random.default_rng(seed + 1000)
@@ -169,7 +252,7 @@ def graph_towers(config, reference):
             # Dask delayed resolves nested mappings, preserving a single
             # shared reference task rather than recomputing quadrature.
             meta.update({key: case[key] for key in ("case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b")})
-            rows.append(dask.delayed(event_result)(meta, counts))
+            rows.append(delayed(event_result)(meta, counts))
     return rows
 
 
@@ -181,14 +264,14 @@ def graph_towers(config, reference):
 @deal.ensure(lambda config, result: len(result) == 24 * len(config["seeds"]))
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has("network", "read", "import", "random")
-@deal.pre(lambda config: all(type(seed) is int and 0 <= seed < 2 ** 32 for seed in config["seeds"]))
+@deal.pre(lambda config: valid_seed_values(config["seeds"]))
 @deal.pre(lambda config: 1 <= len(config["seeds"]) <= len(SEEDS))
 @deal.ensure(lambda config, result: all(isinstance(row.key, str) and bool(row.key) for row in result))
 @deal.ensure(lambda config, result: len({row.key for row in result}) == len(result))
 @deal.ensure(lambda config, result: len(result) % 24 == 0)
 @deal.ensure(lambda config, result: bool(result))
 @deal.ensure(lambda config, result: len(result) >= 24)
-def graph_sequential(config):
+def graph_sequential(config: GraphConfig) -> list[Delayed]:
     """Generate full finite test/future vectors, plus limiting latent laws.
 
     Conditional sampling draws the posterior common factor directly. Rejecting
@@ -196,7 +279,8 @@ def graph_sequential(config):
     continuous model. Finite vectors supply an independent implementation of
     a separate implementation using maintained Gaussian algebra.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
@@ -222,7 +306,7 @@ def graph_sequential(config):
                     meta = {"project": PROJECTS[2], "replicate": replicate, "seed": seed + 2000 + 100 * r,
                             "n_samples": n, "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    rows.append(dask.delayed(moment_result)(meta, values.mean(), values.var(ddof=1)))
+                    rows.append(delayed(moment_result)(meta, values.mean(), values.var(ddof=1)))
     return rows
 
 
@@ -243,7 +327,7 @@ def graph_sequential(config):
 @deal.has("network")
 @deal.ensure(lambda trials, chunk, result: 1 <= len(result) <= 1024)
 @deal.ensure(lambda trials, chunk, result: 1 <= result[-1] <= min(trials, chunk))
-def block_sizes(trials, chunk):
+def block_sizes(trials: int, chunk: int) -> list[int]:
     """Partition a single replicate into bounded-size, ordered sample blocks.
 
     Every sample contributes to exactly one block. Block index, not task
@@ -256,7 +340,7 @@ def block_sizes(trials, chunk):
 @deal.pre(lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000)
 @deal.pre(lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000)
 @deal.pre(lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
-@deal.pre(lambda config: all(type(seed) is int and 0 <= seed < 2**32 for seed in config["seeds"]))
+@deal.pre(lambda config: valid_seed_values(config["seeds"]))
 @deal.pre(lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024)
 @deal.ensure(lambda config, result: isinstance(result, list) and len(result) == len(config["seeds"]) * len(COUNTS))
 @deal.ensure(lambda config, result: all(isinstance(row, Delayed) for row in result))
@@ -267,18 +351,19 @@ def block_sizes(trials, chunk):
 @deal.ensure(lambda config, result: len(result) >= len(COUNTS))
 @deal.ensure(lambda config, result: all(isinstance(row.key, str) for row in result))
 @deal.ensure(lambda config, result: len(result) % len(COUNTS) == 0)
-def graph_hoeflin_blocks(config):
+def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     """Create one Dask worker task per common-random-number block and replicate.
 
     A block evaluates all eight composite sizes, returns centered moments,
     MSEs and nested exceedance counts. Only scalar statistics cross worker
     boundaries; no per-sample or per-case scalar reduction is scheduled.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     cutoff = float(stats.norm.isf(1e-6))
     for replicate, seed in enumerate(config["seeds"], 1):
-        blocks = [dask.delayed(hoeflin_block)(seed, index, size, cutoff)
+        blocks = [delayed(hoeflin_block)(seed, index, size, cutoff)
                   for index, size in enumerate(sizes)]
         for count in COUNTS:
             variance = .6 + .4 / count
@@ -286,7 +371,7 @@ def graph_hoeflin_blocks(config):
                     "n_samples": config["trials"], "n": count, "theory_mean": 0.0,
                     "theory_variance": 1.0, "theory_sd": math.sqrt(variance),
                     "theory_mse": 1.0 - .6 / variance}
-            rows.append(dask.delayed(finish_moment)(meta, blocks, count))
+            rows.append(delayed(finish_moment)(meta, blocks, count))
     return rows
 
 
@@ -302,20 +387,22 @@ def graph_hoeflin_blocks(config):
 @deal.ensure(lambda config, reference, result: all(row.key for row in result))
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, NotImplementedError)
 @deal.has("network", "import")
-@deal.pre(lambda config, reference: all(type(seed) is int and 0 <= seed < 2**32 for seed in config["seeds"]))
+# The worker receives seed + 1000, not the unshifted base seed.
+@deal.pre(lambda config, reference: valid_seed_values(config["seeds"], offset=1000))
 @deal.ensure(lambda config, reference, result: all(isinstance(row.key, str) for row in result))
 @deal.ensure(lambda config, reference, result: len(result) % 5 == 0)
-def graph_towers_blocks(config, reference):
+def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Share one lazy cutoff reference and one Gaussian pair across five rules."""
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     for replicate, seed in enumerate(config["seeds"], 1):
-        blocks = [dask.delayed(towers_block)(seed + 1000, index, size, reference)
+        blocks = [delayed(towers_block)(seed + 1000, index, size, reference)
                   for index, size in enumerate(sizes)]
         meta = {"project": PROJECTS[1], "replicate": replicate,
                 "seed": seed + 1000, "n_samples": config["trials"]}
         for index in range(1, 6):
-            rows.append(dask.delayed(finish_event)(meta, blocks, index, reference))
+            rows.append(delayed(finish_event)(meta, blocks, index, reference))
     return rows
 
 
@@ -323,7 +410,8 @@ def graph_towers_blocks(config, reference):
 @deal.pre(lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000)
 @deal.pre(lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000)
 @deal.pre(lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
-@deal.pre(lambda config: all(type(seed) is int and 0 <= seed < 2**32 for seed in config["seeds"]))
+# The largest history offset is 2000 + 100 * 3.
+@deal.pre(lambda config: valid_seed_values(config["seeds"], offset=2300))
 @deal.pre(lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024)
 @deal.ensure(lambda config, result: isinstance(result, list) and len(result) == 24 * len(config["seeds"]))
 @deal.ensure(lambda config, result: all(isinstance(row, Delayed) for row in result))
@@ -334,19 +422,20 @@ def graph_towers_blocks(config, reference):
 @deal.ensure(lambda config, result: len(result) >= 24)
 @deal.ensure(lambda config, result: all(isinstance(row.key, str) for row in result))
 @deal.ensure(lambda config, result: len(result) % 24 == 0)
-def graph_sequential_blocks(config):
+def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     """Generate finite score vectors within each worker, never across workers.
 
     All four k configurations and both population/conditional modes reuse
     each block's latent and Gaussian residual draws. The last configuration
     samples the separately derived limiting law, not an empty test battery.
     """
-    rows = []
+    # The graph returns task handles, never eagerly resolved result rows.
+    rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
             block_seed = seed + 2000 + 100 * r
-            blocks = [dask.delayed(sequential_block)(block_seed, index, size, r)
+            blocks = [delayed(sequential_block)(block_seed, index, size, r)
                       for index, size in enumerate(sizes)]
             dr = 1 + (r - 1) * .6
             for k in (1, 2, 10, 0):
@@ -365,7 +454,7 @@ def graph_sequential_blocks(config):
                             "seed": block_seed, "n_samples": config["trials"],
                             "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    rows.append(dask.delayed(finish_moment)(meta, blocks, (k, mode)))
+                    rows.append(delayed(finish_moment)(meta, blocks, (k, mode)))
     return rows
 
 
@@ -386,7 +475,7 @@ def graph_sequential_blocks(config):
 @deal.post(lambda result: result["graph_tasks"] > 0 and result["blocks_per_replicate"] > 0)
 @deal.raises(ZeroDivisionError)
 @deal.has("network")
-def execution_plan(config, task_count):
+def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
     """Report actual graph size and raw input allocation, without executing.
 
     Memory is ONLY raw Gaussian input arrays for the largest sequential
@@ -422,7 +511,10 @@ def execution_plan(config, task_count):
 @deal.ensure(lambda project, rows, reference, config, result: len(result["files"]) >= 3)
 @deal.ensure(lambda project, rows, reference, config, result: all(Path(path).is_file() for path in result["files"]))
 @deal.ensure(lambda project, rows, reference, config, result: Path(result["directory"]).name == "simulation-data")
-def analyze_and_write(project, rows, reference, config):
+def analyze_and_write(
+    project: str, rows: list[dict[str, object]], reference: ReferenceData,
+    config: SimulationConfig,
+) -> AssetBuild:
     """Pool equal-design replicates and serialize assets as a terminal task."""
     pooled = pool_rows(project, rows)
     # Fail on gross implementation discrepancies, separately from the 95%
@@ -439,7 +531,9 @@ def analyze_and_write(project, rows, reference, config):
             for count, probability in ((row["both"], row["theory_joint"]), (row["union_count"], row["theory_union"])):
                 if float(stats.binomtest(count, row["n_samples"], probability).pvalue) < 1e-10:
                     raise ValueError("Event count differs from its fixed binomial diagnostic")
-    data = {"pooled": pooled, "replicates": rows,
+    # Keep the full rows and configuration in the JSON evidence record;
+    # the writer separately validates its public numeric projection.
+    data: AssetData = {"pooled": pooled, "replicates": rows,
             "config": config, "sources": reference["sources"], "diagnostics_passed": True,
             "diagnostic_tail": 1e-10}
     return write_assets(project, data)
@@ -460,13 +554,13 @@ def analyze_and_write(project, rows, reference, config):
 @deal.post(lambda result: Path(ROOT.joinpath(result["pdf"])).is_file())
 @deal.post(lambda result: set(result) == {"project", "xelatex", "pdf_pages", "pdf_sha256", "pdf"})
 @deal.post(lambda result: result["pdf_pages"] < 200)
-def build_report(result):
+def build_report(result: AssetBuild) -> SimulationPDF:
     """Run XeLaTeX/BibTeX and Poppler only after Dask has written the assets."""
     project = result["project"]
     stem = {PROJECTS[0]: "hoeflin_simulations", PROJECTS[1]: "towers_simulations", PROJECTS[2]: "sequential_simulations"}[project]
     directory = ROOT.joinpath("analyses", project)
     log_directory = directory.joinpath("simulation-data")
-    with log_directory.joinpath("build.log").open("w") as stream:
+    with log_directory.joinpath("build.log").open("w", encoding="utf-8") as stream:
         subprocess.run(["latexmk", "-xelatex", "-outdir=output/pdf", "-interaction=nonstopmode", "-halt-on-error", stem + ".tex"], cwd=directory, env={**os.environ, "BIBINPUTS": str(ROOT.joinpath("reporting")) + os.pathsep + str(directory) + os.pathsep}, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
     pdf = directory.joinpath("output/pdf", stem + ".pdf")
     info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True, check=True, timeout=30).stdout
@@ -492,7 +586,10 @@ def build_report(result):
 @deal.post(lambda result: all(entry["path"] and not entry["path"].startswith("/") for entry in result["sources"] + result["outputs"]))
 @deal.post(lambda result: result["graph_tasks"] > 0)
 @deal.post(lambda result: all(set(entry) == {"path", "sha256"} for entry in result["sources"] + result["outputs"]))
-def finalize_run(results, config, task_count):
+def finalize_run(
+    results: list[AssetBuild | SimulationPDF], config: SimulationConfig,
+    task_count: int,
+) -> SimulationRun:
     """Hash the actual source/data/PDF artifacts in the final Dask task.
 
     This manifest is excluded from its own output list to avoid a circular
@@ -500,6 +597,9 @@ def finalize_run(results, config, task_count):
     Fresh figures are TeX/PGFPlots output; no plotting runtime is imported.
     """
     source_paths = list(ROOT.joinpath("reporting").glob("*.py")) + list(ROOT.joinpath("reporting").glob("*.tex")) + list(ROOT.joinpath("reporting").glob("*.bib"))
+    # Include the implementations behind the shared reporting imports.
+    source_paths += list(ROOT.joinpath("library", "python").glob("*.py"))
+    source_paths += list(ROOT.joinpath("library", "latex").glob("*.tex"))
     source_paths += [ROOT.joinpath("requirements-dev.txt")]
     output_paths = []
     for project in PROJECTS:
@@ -508,8 +608,13 @@ def finalize_run(results, config, task_count):
         output_paths += [path for path in directory.joinpath("simulation-data").iterdir() if path.is_file()]
     for result in results:
         if "pdf" in result:
-            output_paths.append(ROOT.joinpath(result["pdf"]))
-    record = {"schema": "dask-simulation-reports-v1", "config": config, "graph_tasks": task_count,
+            # TypedDict union membership alone need not narrow the value.
+            # Reject an invalid resolved PDF path rather than coerce it.
+            pdf_path = result.get("pdf")
+            if not isinstance(pdf_path, str):
+                raise TypeError("Resolved PDF path must be a string")
+            output_paths.append(ROOT.joinpath(pdf_path))
+    record: SimulationRun = {"schema": "dask-simulation-reports-v1", "config": config, "graph_tasks": task_count,
               "results": results, "matplotlib_used": False,
               "sources": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(source_paths))],
               "outputs": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(output_paths))]}
@@ -523,9 +628,9 @@ def finalize_run(results, config, task_count):
 @deal.pre(lambda argv=None: argv is None or len(argv) <= 128)
 @deal.pre(lambda argv=None: argv is None or all(bool(arg) for arg in argv))
 @deal.pre(lambda argv=None: argv is None or all(len(arg) <= 4096 for arg in argv))
-@deal.ensure(lambda argv=None, result=None: result == 0)
-@deal.ensure(lambda argv=None, result=None: argv is None or all("\\x00" not in arg for arg in argv))
-@deal.ensure(lambda argv=None, result=None: ROOT.is_dir())
+@deal.post(lambda result: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS))
+@deal.ensure(lambda argv=None, *, result: argv is None or all("\\x00" not in arg for arg in argv))
+@deal.post(lambda result: ROOT.is_dir())
 @deal.pre(lambda argv=None: argv is None or not any(arg.isspace() for arg in argv))
 @deal.pre(lambda argv=None: argv is None or all(isinstance(arg, str) for arg in argv))
 # Dask may synthesize worker exceptions; @deal.raises would mask the cause
@@ -537,7 +642,7 @@ def finalize_run(results, config, task_count):
 @deal.pre(lambda argv=None: len(set(PROJECTS)) == len(PROJECTS))
 @deal.pre(lambda argv=None: ROOT.is_absolute())
 @deal.pre(lambda argv=None: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS))
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     """Execute one shared graph for all three sub-projects, not a case loop of compute calls."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trials", type=int, default=DEFAULT_TRIALS,
@@ -571,12 +676,12 @@ def main(argv=None):
         parser.error("the reference Dask Array engine is limited to <=1 million trials per replicate; use --engine blocks for scale")
     if args.scheduler != "distributed" and (args.dashboard_address or args.performance_report):
         parser.error("--dashboard-address and --performance-report require --scheduler distributed")
-    config = {"trials": args.trials, "chunk": min(args.chunk, args.trials),
+    config: SimulationConfig = {"trials": args.trials, "chunk": min(args.chunk, args.trials),
               "replicates": args.replicates, "seeds": list(SEEDS[:args.replicates]),
               "engine": args.engine, "scheduler": args.scheduler, "workers": args.workers,
               "memory_limit": args.memory_limit if args.scheduler == "distributed" else None,
               "versions": {name: importlib.metadata.version(name) for name in ("dask", "numpy", "scipy", "deal")}}
-    references = {project: dask.delayed(reference_data)(project) for project in PROJECTS}
+    references = {project: delayed(reference_data)(project) for project in PROJECTS}
     if args.engine == "blocks":
         graphs = {PROJECTS[0]: graph_hoeflin_blocks(config),
                   PROJECTS[1]: graph_towers_blocks(config, references[PROJECTS[1]]),
@@ -585,16 +690,19 @@ def main(argv=None):
         graphs = {PROJECTS[0]: graph_hoeflin(config),
                   PROJECTS[1]: graph_towers(config, references[PROJECTS[1]]),
                   PROJECTS[2]: graph_sequential(config)}
-    terminals = [dask.delayed(analyze_and_write)(project, graphs[project], references[project], config) for project in PROJECTS]
+    terminals = [delayed(analyze_and_write)(project, graphs[project], references[project], config) for project in PROJECTS]
     if args.pdf:
-        terminals = [dask.delayed(build_report)(terminal) for terminal in terminals]
+        terminals = [delayed(build_report)(terminal) for terminal in terminals]
     # One shared graph shares each random block across all experimental cases.
-    task_count = len(dask.highlevelgraph.HighLevelGraph.merge(*(terminal.dask for terminal in terminals))) + 1
+    task_count = len(HighLevelGraph.merge(*(terminal.dask for terminal in terminals))) + 1
     if args.plan:
         print(json.dumps(execution_plan(config, task_count), indent=2))
         return 0
-    terminal = dask.delayed(finalize_run)(terminals, config, task_count)
+    terminal = delayed(finalize_run)(terminals, config, task_count)
     started = time.monotonic()
+    # A scheduler context manager must not suppress a failed computation
+    # and allow publication without a completed manifest.
+    record = None
     try:
         if args.scheduler == "distributed":
             # Optional worker memory spilling and live observability. No nested
@@ -612,12 +720,14 @@ def main(argv=None):
         elif args.scheduler == "single-threaded":
             # Diagnostic path: preserve the original Python exception trace
             # without process-pool serialization masking contract failures.
-            record = dask.compute(terminal, scheduler="single-threaded")[0]
+            record = compute(terminal, scheduler="single-threaded")[0]
         else:
-            record = dask.compute(terminal, scheduler="processes", num_workers=args.workers)[0]
+            record = compute(terminal, scheduler="processes", num_workers=args.workers)[0]
     except RemoteException as error:
         # Dynamic remote exception classes need a stable typed failure boundary.
         raise RuntimeError("Dask worker task failed; inspect the chained error and build logs") from error
+    if not isinstance(record, dict):
+        raise RuntimeError("Dask did not return a completed report manifest")
     elapsed = time.monotonic() - started
     print(json.dumps({"execution_seconds": elapsed,
                       "performance_report": args.performance_report,

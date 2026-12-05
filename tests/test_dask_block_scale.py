@@ -14,22 +14,24 @@ from json import JSONDecodeError
 import csv
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
-import math
 
-import dask
+from dask.base import compute
+from dask.delayed import delayed
 import deal
 import numpy as np
 import pytest
 
 from conftest import protected_history_intact, reference_inputs_intact
 from reporting import block_simulations, simulate
+from library.python import moments
+from library.python.numeric import valid_seed_values
 
 
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read", "random", "import", "syscall", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
@@ -41,10 +43,13 @@ from reporting import block_simulations, simulate
 @deal.pre(lambda: len(simulate.SEEDS) >= simulate.DEFAULT_REPLICATES)
 @deal.pre(lambda: len(set(simulate.SEEDS)) == len(simulate.SEEDS))
 @deal.pre(lambda: 0 < simulate.DEFAULT_CHUNK <= simulate.DEFAULT_TRIALS)
-def test_centered_block_moment_merge_and_seeded_substreams():
+def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     """Merging blocks must preserve between-block variation and tail counts."""
     left = np.array([1_000_001.0, 1_000_003.0])
     right = np.array([1_000_011.0, 1_000_013.0, 1_000_015.0])
+    # Legacy worker imports must resolve to the canonical contracted functions.
+    assert block_simulations.partial_moment is moments.partial_moment
+    assert block_simulations.merge_moments is moments.merge_moments
     partials = [block_simulations.partial_moment(values) for values in (left, right)]
     merged = block_simulations.merge_moments(partials)
     combined = np.concatenate((left, right))
@@ -53,6 +58,26 @@ def test_centered_block_moment_merge_and_seeded_substreams():
     assert merged["m2"] / (merged["n"] - 1) == pytest.approx(
         float(combined.var(ddof=1)), abs=1e-10,
     )
+    # Check the second strategy against the independent raw-sample oracle,
+    # including unequal block sizes, nonzero MSE and nested event counts.
+    parts = [
+        moments.partial_moment(values, mse=np.square(values - 1_000_000),
+                               rare_threshold=4.75)
+        for values in (left, right)
+    ]
+    for method in ("chan", "two_pass"):
+        summary = moments.merge_moments(parts, method=method)
+        assert summary["n"] == len(combined)
+        assert summary["mean"] == pytest.approx(float(combined.mean()), rel=0, abs=1e-9)
+        assert summary["m2"] / (summary["n"] - 1) == pytest.approx(
+            float(combined.var(ddof=1)), rel=1e-9, abs=1e-9
+        )
+        assert summary["mse_sum"] == float(np.sum(np.square(combined - 1_000_000)))
+        assert summary["counts"] == (5, 5, 5)
+    assert moments.merge_moments(parts) == moments.merge_moments(parts, method="chan")
+    with pytest.raises(deal.PreContractError):
+        moments.merge_moments(parts, method="unknown")
+
     threshold = float(4.753424308822899)
     first = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     second = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
@@ -60,6 +85,18 @@ def test_centered_block_moment_merge_and_seeded_substreams():
     assert first == second
     assert first != third
     assert all(entry["n"] == 1000 for entry in first.values())
+    # Finalization must agree with the declared sample size, including
+    # between-block variation. A corrupted metadata count is not a
+    # permissible denominator even when the underlying blocks are valid.
+    meta = {"project": "hoeflin-ferguson", "n_samples": 2000,
+            "replicate": 1, "seed": 20261114, "n": 2,
+            "theory_mean": 0.0, "theory_variance": 1.0,
+            "theory_sd": 0.8 ** 0.5, "theory_mse": 0.25}
+    finalized = block_simulations.finish_moment(meta, [first, third], 2)
+    assert finalized["n_samples"] == 2000
+    assert finalized["count_rare"] == first[2]["counts"][2] + third[2]["counts"][2]
+    with pytest.raises((ValueError, deal.PreContractError)):
+        block_simulations.finish_moment(dict(meta, n_samples=2001), [first, third], 2)
 
 
 @deal.pre(lambda: protected_history_intact())
@@ -67,8 +104,8 @@ def test_centered_block_moment_merge_and_seeded_substreams():
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
 @deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read", "import", "syscall", "random", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 # Check the independent seed, model and block-budget assumptions.
@@ -78,24 +115,60 @@ def test_centered_block_moment_merge_and_seeded_substreams():
 @deal.pre(lambda: len(set(simulate.SEEDS)) == 8)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
-def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
+def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None:
     """A tenfold sample increase must not create a larger task graph."""
-    config = {"trials": simulate.DEFAULT_TRIALS, "chunk": simulate.DEFAULT_CHUNK,
-              "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES])}
-    ref = dask.delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    config: simulate.PlanConfig = {
+        "trials": simulate.DEFAULT_TRIALS, "chunk": simulate.DEFAULT_CHUNK,
+        "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES]),
+        "workers": 4, "engine": "blocks", "scheduler": "processes",
+    }
+    ref = delayed(simulate.reference_data)("towers-multiple-test-admissions")
     graphs = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    terminal = dask.delayed(lambda *rows: len(rows))(*[row for group in graphs for row in group])
+    terminal = delayed(lambda *rows: len(rows))(*[row for group in graphs for row in group])
     tasks = len(terminal.dask)
     assert len(graphs[0]) == 8 * 8
     assert len(graphs[1]) == 5 * 8
     assert len(graphs[2]) == 24 * 8
     assert tasks < 5_000, tasks
     assert tasks < 31_254  # Former recorded 4x1M/50k Dask Array run.
+
+    # Test seed validity independently of the graph and worker implementation.
+    # Exact upper endpoints are legal; shifting by one more must fail early.
+    assert valid_seed_values([], offset=2300)
+    assert valid_seed_values([0, 2**32 - 1])
+    assert not valid_seed_values([True])
+    assert not valid_seed_values([1.0])
+    assert not valid_seed_values([np.int64(1)])
+    assert not valid_seed_values(["1"])
+    assert not valid_seed_values([-1])
+    assert valid_seed_values([2**32 - 1001], offset=1000)
+    assert not valid_seed_values([2**32 - 1000], offset=1000)
+    assert valid_seed_values([2**32 - 2301], offset=2300)
+    assert not valid_seed_values([2**32 - 2300], offset=2300)
+    # These are lazy graph operations: no samples or production assets change.
+    boundary: simulate.GraphConfig = {
+        "trials": 2, "chunk": 2, "seeds": [2**32 - 1001],
+    }
+    assert len(simulate.graph_towers_blocks(boundary, ref)) == 5
+    with pytest.raises(deal.PreContractError):
+        simulate.graph_towers_blocks(
+            {"trials": 2, "chunk": 2, "seeds": [2**32 - 1000]}, ref
+        )
+    boundary = {"trials": 2, "chunk": 2, "seeds": [2**32 - 2301]}
+    assert len(simulate.graph_sequential_blocks(boundary)) == 24
+    with pytest.raises(deal.PreContractError):
+        simulate.graph_sequential_blocks(
+            {"trials": 2, "chunk": 2, "seeds": [2**32 - 2300]}
+        )
+
     assert config["trials"] * len(config["seeds"]) == 40_000_000
-    plan = simulate.execution_plan(config | {"workers": 4, "engine": "blocks",
-                                             "scheduler": "processes"}, tasks)
+    plan = simulate.execution_plan(config, tasks)
+    # Retain the complete configuration and measured lazy graph size.
+    assert plan["config"] is config
+    assert plan["graph_tasks"] == tasks
+    assert plan["samples_per_case"] == 40_000_000
     assert plan["expected_rare_events_per_case"] == 40.0
     assert plan["blocks_per_replicate"] == 10
     assert plan["estimated_gaussian_input_bytes_per_sequential_block"] == 96_000_000
@@ -105,8 +178,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
 @deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.has("network", "read", "import", "random", "global", "syscall")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
@@ -117,14 +190,16 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
 @deal.pre(lambda: tuple(simulate.PROJECTS) == ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means"))
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
-def test_seeded_block_simulations_match_analytic_reference_laws():
+def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     """Small out-of-core graphs retain the models and deterministic seeds."""
-    config = {"trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]]}
-    ref = dask.delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    config: simulate.GraphConfig = {
+        "trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]],
+    }
+    ref = delayed(simulate.reference_data)("towers-multiple-test-admissions")
     groups = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    rows = dask.compute(*(row for group in groups for row in group),
+    rows = compute(*(row for group in groups for row in group),
                         scheduler="single-threaded")
     assert len(rows) == 37
     assert all(row["n_samples"] == 12000 for row in rows)
@@ -144,6 +219,32 @@ def test_seeded_block_simulations_match_analytic_reference_laws():
     assert example["theory_mean_iq"] == pytest.approx(1675 / 12)
     assert example["theory_sd_iq"] ** 2 == pytest.approx(475 / 16)
 
+    # A valid final partition is insufficient when an individual worker
+    # emits a negative cell or an empty block. Exercise actual worker
+    # finalization, with independent small exact-count oracles.
+    reference = simulate.reference_data("towers-multiple-test-admissions")
+    meta = {"project": "towers-multiple-test-admissions", "n_samples": 10,
+            "replicate": 1, "seed": 20261114}
+    good: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (4, 1, 0, 0)}, {1: (3, 0, 1, 1)},
+    ]
+    finished = block_simulations.finish_event(meta, good, 1, reference)
+    assert tuple(finished[name] for name in ("neither", "a_only", "b_only", "both")) == (7, 1, 1, 1)
+    assert finished["joint"] == pytest.approx(0.1)
+    assert finished["union"] == pytest.approx(0.3)
+    # Both corruptions retain the same aggregate cells and nominal size.
+    negative: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (4, -1, 0, 0)}, {1: (3, 2, 1, 1)},
+    ]
+    empty: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (0, 0, 0, 0)}, {1: (7, 1, 1, 1)},
+    ]
+    for damaged in (negative, empty):
+        with pytest.raises(ValueError, match="event block"):
+            block_simulations.finish_event(meta, damaged, 1, reference)
+    with pytest.raises((ValueError, deal.PreContractError)):
+        block_simulations.finish_event(dict(meta, n_samples=11), good, 1, reference)
+
 
 @deal.pre(lambda capsys: protected_history_intact())
 @deal.pre(lambda capsys: reference_inputs_intact())
@@ -161,7 +262,9 @@ def test_seeded_block_simulations_match_analytic_reference_laws():
 @deal.pre(lambda capsys: len(simulate.SEEDS) >= 8)
 @deal.pre(lambda capsys: len(set(simulate.SEEDS[:8])) == 8)
 @deal.pre(lambda capsys: len(simulate.PROJECTS) == 3)
-def test_dry_run_reports_scaling_without_touching_published_results(capsys):
+def test_dry_run_reports_scaling_without_touching_published_results(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     """--plan must produce a reproducible graph budget without computation."""
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
                           "--replicates", "8", "--workers", "4"]) == 0
