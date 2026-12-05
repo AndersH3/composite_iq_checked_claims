@@ -984,6 +984,65 @@ may expose further typing issues. No new full-scale numerical
 campaign, PDF regeneration, branch integration or Rocq proof
 milestone is claimed.
 
+## R46 measured results and R47 typed statistical interfaces
+
+Computer10 validated 9cb99c37b6642b3cf4d69d86ff11472ce2bba4a8:
+134 targeted tests (23.37 s), 134 full-suite tests (23.85 s),
+27 Python files, 155 named functions, 2481 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 288.49 seconds,
+peak RSS 755864 KiB, zero swaps and exit 0. The event block
+negative-cell cancellation, empty-block and aggregate conservation
+regressions passed. BasedPyright reported 9890 errors across 27
+files (5241 unknown-lambda, 2695 unknown-member, 951 unknown-argument).
+Ordinary and corrected Deal Mypy each reported 77 distinct lines
+(76 core, one IQ simulation entry point). Upstream Deal Mypy
+reported 177 aggregate and 125 distinct lines. The successful
+baseline gates do not establish strict type compliance.
+
+R47 annotates event_result with Mapping[str, object] metadata,
+Sequence[SupportsIndex] counts and dict[str, object] return.
+SupportsIndex describes the statically indexable integer inputs;
+the existing runtime kernel still enforces Integral membership,
+excludes Boolean values and validates the partition. The wrapper
+now independently requires complete Towers case metadata before
+computing the estimates, even when Deal is disabled. The probability
+and marginal postconditions retain their equations and explicitly
+guard heterogeneous result field types. The public output is
+intentionally not a closed TypedDict: it preserves arbitrary
+JSON-compatible metadata as well as the existing flat fields.
+The joint-rate contract uses the shared exact sample identifier
+validator for its denominator.
+
+The moment finalizer uses a constrained MomentKey type variable
+for the integer Hoeflin key and (int, str) sequential key.
+Its block statistics use the existing MomentSummary interface.
+Its metadata and return remain heterogeneous mappings, and its
+numeric contracts include explicit type guards. The worker
+theoretical variance precondition now requires non-Boolean Python
+int or float values, consistent with the maintained graph metadata.
+That restriction tightens the former worker contract for external
+noncanonical real representations. The public moment_result
+wrapper itself remains untyped; typing the finalizer does not
+prove its downstream dynamic metadata schema.
+
+The conditional and zero-event regressions receive typed fixture
+interfaces, validate the numeric types before ordering comparisons,
+and check preservation of extra JSON-compatible annotations and
+rejection of wrong-project or incomplete case metadata.
+No new functions or decorators are introduced and no diagnostic
+rules are suppressed. Existing probability and moment formulas
+are unchanged.
+
+R47 is committed for validation, not yet executed on computer10.
+Expected inventory remains 27 files, 155 named functions, 2481
+decorators, 134 tests, 20 mandatory gates and eight template checks.
+New type findings may arise because heterogeneous record fields
+are now exposed as object instead of untyped results. The public
+moment constructor and pooling interface remain open, as do
+external Dask typing, full-scale simulations, PDF builds and
+inspection, main integration and further Rocq formalization.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
