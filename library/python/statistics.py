@@ -236,18 +236,28 @@ def _moment_estimates(
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): MOMENT_META <= meta.keys() and meta["project"] in (HOEFLIN, SEQUENTIAL))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(counts, (list, tuple)) and len(counts) == 3)
 @deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), result=None: all(result[key] == value for key, value in meta.items()))
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), result=None: result["mean"] == float(mean) and result["variance"] == float(variance) and result["mse"] == float(mse))
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), result=None: (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
-@deal.post(lambda result: result["variance"] >= 0 and result["mse"] >= 0 and result["mean_error_se"] >= 0)
-@deal.post(lambda result: 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
+@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: all(result[key] == value for key, value in meta.items()))
+@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: all(isinstance(value, numbers.Real) and result[key] == float(value)
+                 for key, value in (("mean", mean), ("variance", variance), ("mse", mse)))
+@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
+@deal.post(lambda result:
+           all(isinstance(value, float) and value >= 0 for value in
+               (result["variance"], result["mse"], result["mean_error_se"])))
+@deal.post(lambda result: isinstance(result["rare_low"], float)
+           and isinstance(result["rate_rare"], float) and isinstance(result["rare_high"], float)
+           and 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: 0 <= result["rate2"] <= 1)
-@deal.post(lambda result: 0 <= result["rate3"] <= 1)
-@deal.post(lambda result: result["count2"] >= result["count3"] >= result["count_rare"])
-@deal.post(lambda result: result["n_samples"] >= 2)
-def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
+@deal.post(lambda result: isinstance(result["rate2"], float) and 0 <= result["rate2"] <= 1)
+@deal.post(lambda result: isinstance(result["rate3"], float) and 0 <= result["rate3"] <= 1)
+@deal.post(lambda result: type(result["count2"]) is int and type(result["count3"]) is int
+           and type(result["count_rare"]) is int
+           and result["count2"] >= result["count3"] >= result["count_rare"])
+@deal.post(lambda result: type(result["n_samples"]) is int and result["n_samples"] >= 2)
+def moment_result(
+    meta: Mapping[str, object], mean: object, variance: object,
+    mse: object = 0.0, counts: Sequence[object] = (0, 0, 0),
+) -> dict[str, object]:
     """Interpret unbiased variance, fixed-model mean error and tail counts.
 
     Hoeflin reductions concern standardized composites Z; observed_sd converts
@@ -256,6 +266,9 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
     on the affine IQ scale. A deterministic theoretical law is checked without
     division by a zero standard error.
     """
+    # Preserve the public case-domain checks even when Deal is disabled.
+    if not MOMENT_META <= meta.keys() or meta.get("project") not in (HOEFLIN, SEQUENTIAL):
+        raise ValueError("Moment metadata must identify a complete moment case")
     n, _, _ = _sample_identifiers(meta)
     estimates = _moment_estimates(n, mean, variance, mse, counts, meta)
     clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
@@ -263,18 +276,33 @@ def moment_result(meta, mean, variance, mse=0.0, counts=(0, 0, 0)):
     json.dumps(clean, allow_nan=False)
     # Merge the derived values in their historical order, then apply
     # the project-specific unit transformation without changing metadata.
-    row = dict(clean)
+    row: dict[str, object] = dict(clean)
     row.update(_meta=dict(clean), **estimates)
     if meta["project"] == HOEFLIN:
-        if not {"n", "theory_sd", "theory_mse"} <= meta.keys() or isinstance(meta["n"], bool) or not isinstance(meta["n"], numbers.Integral) or meta["n"] < 1 or not 0 < float(meta["theory_sd"]) <= 1 or not 0 <= float(meta["theory_mse"]) <= 1:
+        # Reject nonreal scale parameters before converting them. The
+        # normalized metadata remains untouched in the public record.
+        battery, scale, target = (meta.get("n"), meta.get("theory_sd"), meta.get("theory_mse"))
+        if (isinstance(battery, bool) or not isinstance(battery, numbers.Integral)
+                or int(battery) < 1 or isinstance(scale, bool)
+                or not isinstance(scale, numbers.Real) or isinstance(target, bool)
+                or not isinstance(target, numbers.Real)
+                or not 0 < float(scale) <= 1 or not 0 <= float(target) <= 1):
             raise ValueError("Hoeflin metadata must include the raw-mean scale and MSE target")
-        row["observed_sd"] *= float(meta["theory_sd"])
+        row["observed_sd"] = estimates["observed_sd"] * float(scale)
     else:
-        if not {"r", "k", "mode"} <= meta.keys() or not all(not isinstance(meta[name], bool) and isinstance(meta[name], numbers.Integral) for name in ("r", "k")) or meta["r"] < 1 or meta["k"] < 0 or not isinstance(meta["mode"], str) or not meta["mode"]:
+        r, k, mode = (meta.get("r"), meta.get("k"), meta.get("mode"))
+        if (isinstance(r, bool) or not isinstance(r, numbers.Integral)
+                or isinstance(k, bool) or not isinstance(k, numbers.Integral)
+                or int(r) < 1 or int(k) < 0 or not isinstance(mode, str) or not mode):
             raise ValueError("Sequential metadata must identify its starting block and count")
+        # The common kernel already validates these model parameters.
+        # Narrow their normalized values independently for the IQ transform.
+        mu, v = clean["theory_mean"], clean["theory_variance"]
+        if not isinstance(mu, (int, float)) or not isinstance(v, (int, float)):
+            raise ValueError("Sequential theory parameters must be real numbers")
         row.update(_sequential_iq_fields(
-            n, estimates["mean"], float(meta["theory_mean"]),
-            estimates["variance"], float(meta["theory_variance"]), estimates["mean_se"]
+            n, estimates["mean"], float(mu), estimates["variance"],
+            float(v), estimates["mean_se"]
         ))
     return row
 
