@@ -219,6 +219,32 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     assert example["theory_mean_iq"] == pytest.approx(1675 / 12)
     assert example["theory_sd_iq"] ** 2 == pytest.approx(475 / 16)
 
+    # A valid final partition is insufficient when an individual worker
+    # emits a negative cell or an empty block. Exercise actual worker
+    # finalization, with independent small exact-count oracles.
+    reference = simulate.reference_data("towers-multiple-test-admissions")
+    meta = {"project": "towers-multiple-test-admissions", "n_samples": 10,
+            "replicate": 1, "seed": 20261114}
+    good: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (4, 1, 0, 0)}, {1: (3, 0, 1, 1)},
+    ]
+    finished = block_simulations.finish_event(meta, good, 1, reference)
+    assert tuple(finished[name] for name in ("neither", "a_only", "b_only", "both")) == (7, 1, 1, 1)
+    assert finished["joint"] == pytest.approx(0.1)
+    assert finished["union"] == pytest.approx(0.3)
+    # Both corruptions retain the same aggregate cells and nominal size.
+    negative: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (4, -1, 0, 0)}, {1: (3, 2, 1, 1)},
+    ]
+    empty: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (0, 0, 0, 0)}, {1: (7, 1, 1, 1)},
+    ]
+    for damaged in (negative, empty):
+        with pytest.raises(ValueError, match="event block"):
+            block_simulations.finish_event(meta, damaged, 1, reference)
+    with pytest.raises((ValueError, deal.PreContractError)):
+        block_simulations.finish_event(dict(meta, n_samples=11), good, 1, reference)
+
 
 @deal.pre(lambda capsys: protected_history_intact())
 @deal.pre(lambda capsys: reference_inputs_intact())
