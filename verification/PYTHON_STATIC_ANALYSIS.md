@@ -1043,6 +1043,65 @@ moment constructor and pooling interface remain open, as do
 external Dask typing, full-scale simulations, PDF builds and
 inspection, main integration and further Rocq formalization.
 
+## R47 measured results and R48 typed public moment constructor
+
+Computer10 validated 62e0c240a2563502856f409371925085af540929:
+134 targeted tests (23.44 s), 134 full-suite tests (23.52 s),
+27 Python files, 155 named functions, 2481 decorators, minimum
+15 structurally distinct contracts, all 20 mandatory gates and
+eight report-template checks. Full make check took 284.30 seconds,
+peak RSS 745036 KiB, zero swaps, exit 0. Both Deal lint controls
+passed. BasedPyright reported 9797 errors across 27 files, including
+5239 unknown-lambda, 2664 unknown-member and 924 unknown-argument
+diagnostics. Ordinary Mypy reported 61 distinct diagnostic lines
+(60 core and one IQ entry-point finding), corrected Deal Mypy 62
+(61 core and one IQ entry-point finding), and upstream Deal Mypy
+162 aggregate and 110 distinct lines. The extra corrected-plugin
+finding was a comparison of a string-or-numeric fixture field to
+an integer in tests/test_dask_simulations.py:309. R47 reduced the
+ordinary, upstream and corrected distinct counts by 16, 15 and 15
+respectively. These are baseline diagnostics, not strict verification.
+
+R48 annotates moment_result with a heterogeneous metadata mapping,
+object-valued observations, a sequence of count objects, and a
+heterogeneous dictionary return. These input annotations intentionally
+represent a validation boundary, rather than claiming that invalid
+values cannot arrive. The established real and exact integer checks
+remain in _moment_estimates. The public constructor independently
+checks the project identity and common required keys. Hoeflin scale
+and MSE targets must now be actual non-Boolean real values, not
+coercible text. The body applies the existing raw-mean SD
+transformation directly to the typed common estimate, retaining
+the historical numerical expression. Sequential metadata indices
+are checked with exact integer conversion and the existing affine
+IQ transformation uses the normalized real model parameters.
+The original flat record and arbitrary JSON-compatible metadata
+are retained. The moment block finalizer calls this typed interface
+directly.
+
+All fifteen existing moment_result decorators are retained. The
+three ensures with defaulted input parameters use a required
+keyword-only result parameter, following the corrected Deal Mypy
+convention previously validated for valid_seed_values. The upstream
+plugin may still diagnose these signatures. Numerical result
+comparisons now guard their heterogeneous operand types. The
+regression suite checks default versus explicit argument equivalence,
+metadata preservation, wrong-project rejection, and malformed
+Hoeflin scale and MSE fields. Three existing tests receive typed
+interfaces; the zero-event fixture precondition guards sample
+size before comparing, and the corruption oracle checks cell
+types before performing integer arithmetic.
+
+R48 is committed for validation, not yet executed on computer10.
+Expected inventory remains 27 files, 155 named functions, 2481
+decorators, 134 tests, 20 mandatory gates and eight template checks.
+No diagnostic rules are disabled. The stricter Hoeflin input
+domain and changes in validation order require regression testing.
+Typing the heterogeneous result may expose previously unchecked
+operations. Pooling, long contract predicate extraction, external
+Dask typing, full-scale simulation, PDF builds and inspection,
+main integration, and Rocq formalization remain open.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
