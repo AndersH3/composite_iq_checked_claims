@@ -242,13 +242,11 @@ def finish_moment(
     total = meta.get("n_samples")
     if type(total) is not int or total < 2 or summary["n"] != total:
         raise ValueError("Merged blocks must conserve the declared sample size")
-    # The public moment constructor still owns project-specific metadata.
-    # Its dynamic result is a flat record, not a closed numerical schema.
-    result: dict[str, object] = moment_result(
+    # Both layers now share the typed heterogeneous record interface.
+    return moment_result(
         meta, summary["mean"], summary["m2"] / (summary["n"] - 1),
         summary["mse_sum"] / summary["n"], summary["counts"],
     )
-    return result
 
 
 @deal.pre(lambda meta, parts, index, reference: isinstance(meta, dict) and {"n_samples", "project", "seed", "replicate"} <= meta.keys())
