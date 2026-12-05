@@ -21,7 +21,7 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
 from collections.abc import Mapping, Sequence
-from typing import TypedDict
+from typing import TypeVar, TypedDict
 
 import deal
 import numpy as np
@@ -42,6 +42,10 @@ COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)
 # Ordered cells correspond to neither, A only, B only, and both.
 # Integers are exact sample counts, not estimated probabilities.
 EventCounts = tuple[int, int, int, int]
+
+# Hoeflin blocks use integer battery sizes; sequential blocks use a
+# (future-count, mode) pair. One finalizer preserves the key type.
+MomentKey = TypeVar("MomentKey", int, tuple[int, str])
 
 
 class ReferenceCase(TypedDict):
@@ -198,19 +202,34 @@ def sequential_block(seed: int, block_index: int, size: int,
 @deal.pre(lambda meta, parts, key: isinstance(parts, list) and bool(parts))
 @deal.pre(lambda meta, parts, key: all(isinstance(block, dict) and key in block for block in parts))
 @deal.pre(lambda meta, parts, key: type(meta["n_samples"]) is int and meta["n_samples"] >= 2)
-@deal.pre(lambda meta, parts, key: meta["theory_variance"] >= 0)
+@deal.pre(lambda meta, parts, key:
+          isinstance(meta["theory_variance"], (int, float))
+          and not isinstance(meta["theory_variance"], bool)
+          and meta["theory_variance"] >= 0)
 @deal.pre(lambda meta, parts, key: sum(block[key]["n"] for block in parts) == meta["n_samples"])
 @deal.ensure(lambda meta, parts, key, result: isinstance(result, dict) and result["n_samples"] == meta["n_samples"])
-@deal.ensure(lambda meta, parts, key, result: result["variance"] >= 0 and result["mse"] >= 0)
-@deal.ensure(lambda meta, parts, key, result: result["count2"] >= result["count3"] >= result["count_rare"] >= 0)
-@deal.ensure(lambda meta, parts, key, result: result["mean_se"] >= 0 and result["mean_error_se"] >= 0)
-@deal.ensure(lambda meta, parts, key, result: math.isfinite(result["mean"]) and math.isfinite(result["variance"]))
+@deal.ensure(lambda meta, parts, key, result:
+             all(isinstance(value, float) and value >= 0
+                 for value in (result["variance"], result["mse"])))
+@deal.ensure(lambda meta, parts, key, result:
+             type(result["count2"]) is int and type(result["count3"]) is int
+             and type(result["count_rare"]) is int
+             and result["count2"] >= result["count3"] >= result["count_rare"] >= 0)
+@deal.ensure(lambda meta, parts, key, result:
+             all(isinstance(value, float) and value >= 0
+                 for value in (result["mean_se"], result["mean_error_se"])))
+@deal.ensure(lambda meta, parts, key, result:
+             all(isinstance(value, float) and math.isfinite(value)
+                 for value in (result["mean"], result["variance"])))
 @deal.ensure(lambda meta, parts, key, result: all(result[field] == meta[field] for field in ("replicate", "seed", "project")))
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.has("network")
 @deal.ensure(lambda meta, parts, key, result:
              result["count_rare"] == sum(block[key]["counts"][2] for block in parts))
-def finish_moment(meta, parts, key):
+def finish_moment(
+    meta: Mapping[str, object], parts: Sequence[Mapping[MomentKey, MomentSummary]],
+    key: MomentKey,
+) -> dict[str, object]:
     """Finalize merged blocks without changing their count or estimator.
 
     The exact merged size must agree with the experiment metadata before
@@ -223,8 +242,13 @@ def finish_moment(meta, parts, key):
     total = meta.get("n_samples")
     if type(total) is not int or total < 2 or summary["n"] != total:
         raise ValueError("Merged blocks must conserve the declared sample size")
-    return moment_result(meta, summary["mean"], summary["m2"] / (summary["n"] - 1),
-                         summary["mse_sum"] / summary["n"], summary["counts"])
+    # The public moment constructor still owns project-specific metadata.
+    # Its dynamic result is a flat record, not a closed numerical schema.
+    result: dict[str, object] = moment_result(
+        meta, summary["mean"], summary["m2"] / (summary["n"] - 1),
+        summary["mse_sum"] / summary["n"], summary["counts"],
+    )
+    return result
 
 
 @deal.pre(lambda meta, parts, index, reference: isinstance(meta, dict) and {"n_samples", "project", "seed", "replicate"} <= meta.keys())
@@ -289,7 +313,5 @@ def finish_event(
             cells[j] += count
     if sum(cells) != total:
         raise ValueError("Event blocks must conserve the declared sample size")
-    # The legacy wrapper still has a heterogeneous, untyped metadata
-    # interface. Expose its actual dictionary shape, not an invented schema.
-    result: dict[str, object] = event_result(complete_meta, tuple(cells))
-    return result
+    # The public wrapper has the same typed, heterogeneous record shape.
+    return event_result(complete_meta, tuple(cells))
