@@ -13,7 +13,7 @@ import json
 import math
 import numbers
 from collections.abc import Mapping, Sequence
-from typing import TypedDict
+from typing import SupportsIndex, TypedDict
 
 import deal
 from scipy.stats import binomtest, chi2, norm
@@ -455,28 +455,41 @@ def _event_estimates(
 @deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
 @deal.ensure(lambda meta, counts, result: sum(int(count) for count in counts) == result["n_samples"])
 @deal.ensure(lambda meta, counts, result: (result["neither"], result["a_only"], result["b_only"], result["both"]) == tuple(counts))
-@deal.ensure(lambda meta, counts, result: result["joint"] == int(counts[3]) / int(meta["n_samples"]))
-@deal.post(lambda result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
-@deal.post(lambda result: 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
+@deal.ensure(lambda meta, counts, result: result["joint"] == int(counts[3]) / _sample_identifiers(meta)[0])
+@deal.post(lambda result: isinstance(result["joint_low"], float)
+           and isinstance(result["joint"], float) and isinstance(result["joint_high"], float)
+           and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
+@deal.post(lambda result: isinstance(result["union_low"], float)
+           and isinstance(result["union"], float) and isinstance(result["union_high"], float)
+           and 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
 @deal.ensure(lambda meta, counts, result: result["conditional_b_given_a"] == (int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) + int(counts[3]) else None))
 @deal.ensure(lambda meta, counts, result: result["conditional_a_given_b"] == (int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) + int(counts[3]) else None))
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: result["marginal_a"] == result["a_only"] + result["both"])
-@deal.post(lambda result: result["marginal_b"] == result["b_only"] + result["both"])
-def event_result(meta, counts):
+@deal.post(lambda result: type(result["a_only"]) is int and type(result["both"]) is int
+           and result["marginal_a"] == result["a_only"] + result["both"])
+@deal.post(lambda result: type(result["b_only"]) is int and type(result["both"]) is int
+           and result["marginal_b"] == result["b_only"] + result["both"])
+def event_result(
+    meta: Mapping[str, object], counts: Sequence[SupportsIndex],
+) -> dict[str, object]:
     """Summarize a four-cell partition using the actual selected denominators.
 
     An undefined conditional probability is None, never an invented zero. The
     pointwise Wilson intervals use SciPy, and rare-joint exact intervals use
     binomial inversion. Neither interpretation proves pseudorandom normality.
     """
+    # Reject a wrong analysis identity even when Deal is disabled.
+    if meta.get("project") != TOWERS or not EVENT_META <= meta.keys():
+        raise ValueError("Event metadata must identify the complete Towers case")
     n, _, _ = _sample_identifiers(meta)
     estimates = _event_estimates(n, counts, meta)
     clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
-    row = dict(clean)
+    # Metadata can include additional JSON-compatible fields; advertise the
+    # heterogeneous mapping rather than claiming a closed TypedDict schema.
+    row: dict[str, object] = dict(clean)
     # Retain the metadata keys, insertion order and flat JSON schema.
     row.update(_meta=dict(clean), **estimates)
     return row
