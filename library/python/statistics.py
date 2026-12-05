@@ -237,8 +237,13 @@ def _moment_estimates(
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(counts, (list, tuple)) and len(counts) == 3)
 @deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
 @deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: all(result[key] == value for key, value in meta.items()))
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: all(isinstance(value, numbers.Real) and result[key] == float(value)
-                 for key, value in (("mean", mean), ("variance", variance), ("mse", mse)))
+@deal.ensure(
+    lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result:
+    all(
+        isinstance(value, numbers.Real) and result[key] == float(value)
+        for key, value in (("mean", mean), ("variance", variance), ("mse", mse))
+    )
+)
 @deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
 @deal.post(lambda result:
            all(isinstance(value, float) and value >= 0 for value in
