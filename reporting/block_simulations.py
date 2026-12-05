@@ -20,6 +20,7 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
+from collections.abc import Mapping, Sequence
 from typing import TypedDict
 
 import deal
@@ -232,7 +233,8 @@ def finish_moment(meta, parts, key):
 @deal.pre(lambda meta, parts, index, reference: type(index) is int and 1 <= index <= 5)
 @deal.pre(lambda meta, parts, index, reference: isinstance(reference, dict) and reference["project"] == meta["project"])
 @deal.pre(lambda meta, parts, index, reference: len(reference["cases"]) == 5 and all(index in block for block in parts))
-@deal.pre(lambda meta, parts, index, reference: sum(sum(block[index]) for block in parts) == meta["n_samples"])
+@deal.pre(lambda meta, parts, index, reference:
+          sum(sum(int(count) for count in block[index]) for block in parts) == meta["n_samples"])
 @deal.ensure(lambda meta, parts, index, reference, result: isinstance(result, dict) and result["case_index"] == index)
 @deal.ensure(lambda meta, parts, index, reference, result: result["n_samples"] == meta["n_samples"])
 @deal.ensure(lambda meta, parts, index, reference, result: result["neither"] + result["a_only"] + result["b_only"] + result["both"] == meta["n_samples"])
@@ -241,11 +243,46 @@ def finish_moment(meta, parts, key):
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
 @deal.has("network")
 @deal.ensure(lambda meta, parts, index, reference, result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
-def finish_event(meta, parts, index, reference):
-    """Reduce per-block disjoint cell counts with exact integer addition."""
+def finish_event(
+    meta: Mapping[str, object], parts: Sequence[Mapping[int, EventCounts]],
+    index: int, reference: ReferenceData,
+) -> dict[str, object]:
+    """Reduce validated disjoint block cells without concealing corruption.
+
+    Each worker emits four nonnegative Python integer counts for each case.
+    Reject invalid cells before summing, since a negative block count can
+    otherwise cancel a positive count from another block. The aggregate
+    must conserve the declared sample size. Individual block sizes are
+    not carried by this interface, so only positivity and aggregate size
+    can be established here, not each block's original requested size.
+    """
+    if type(index) is not int or not 1 <= index <= len(reference["cases"]):
+        raise ValueError("Invalid event case index")
     case = reference["cases"][index - 1]
-    complete_meta = dict(meta, **{field: case[field] for field in (
-        "case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b"
-    )})
-    counts = tuple(sum(block[index][j] for block in parts) for j in range(4))
-    return event_result(complete_meta, counts)
+    if case["case_index"] != index:
+        raise ValueError("Reference case identity does not match the requested index")
+    complete_meta: dict[str, object] = dict(meta)
+    complete_meta.update({
+        "case_index": case["case_index"], "label": case["label"],
+        "p_a": case["p_a"], "p_b": case["p_b"],
+        "theory_joint": case["theory_joint"],
+        "cutoff_a": case["cutoff_a"], "cutoff_b": case["cutoff_b"],
+    })
+    total = meta.get("n_samples")
+    if type(total) is not int or total < 2 or not parts:
+        raise ValueError("Event blocks require a declared sample of at least two observations")
+    cells = [0, 0, 0, 0]
+    for block in parts:
+        counts = block[index]
+        if len(counts) != 4 or any(type(count) is not int or count < 0 for count in counts):
+            raise ValueError("An event block has invalid integer cells")
+        if sum(counts) == 0:
+            raise ValueError("An event block must contain observations")
+        for j, count in enumerate(counts):
+            cells[j] += count
+    if sum(cells) != total:
+        raise ValueError("Event blocks must conserve the declared sample size")
+    # The legacy wrapper still has a heterogeneous, untyped metadata
+    # interface. Expose its actual dictionary shape, not an invented schema.
+    result: dict[str, object] = event_result(complete_meta, tuple(cells))
+    return result
