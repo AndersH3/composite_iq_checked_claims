@@ -237,12 +237,19 @@ def finish_moment(meta, parts, key):
           sum(sum(int(count) for count in block[index]) for block in parts) == meta["n_samples"])
 @deal.ensure(lambda meta, parts, index, reference, result: isinstance(result, dict) and result["case_index"] == index)
 @deal.ensure(lambda meta, parts, index, reference, result: result["n_samples"] == meta["n_samples"])
-@deal.ensure(lambda meta, parts, index, reference, result: result["neither"] + result["a_only"] + result["b_only"] + result["both"] == meta["n_samples"])
+@deal.ensure(lambda meta, parts, index, reference, result:
+             all(result[field] == sum(block[index][j] for block in parts)
+                 for j, field in enumerate(("neither", "a_only", "b_only", "both"))))
 @deal.ensure(lambda meta, parts, index, reference, result: result["replicate"] == meta["replicate"] and result["seed"] == meta["seed"])
-@deal.ensure(lambda meta, parts, index, reference, result: 0 <= result["joint"] <= result["union"] <= 1)
+@deal.ensure(lambda meta, parts, index, reference, result:
+             isinstance(result["joint"], float) and isinstance(result["union"], float)
+             and 0 <= result["joint"] <= result["union"] <= 1)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
 @deal.has("network")
-@deal.ensure(lambda meta, parts, index, reference, result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
+@deal.ensure(lambda meta, parts, index, reference, result:
+             isinstance(result["joint_low"], float) and isinstance(result["joint"], float)
+             and isinstance(result["joint_high"], float)
+             and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
 def finish_event(
     meta: Mapping[str, object], parts: Sequence[Mapping[int, EventCounts]],
     index: int, reference: ReferenceData,
