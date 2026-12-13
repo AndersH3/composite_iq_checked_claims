@@ -1540,6 +1540,58 @@ the changed runner. No production simulation, published output,
 PDF or Rocq proof has changed. Named predicate refactoring and
 semantic contract review remain next priorities.
 
+## R57 measured validation and R58 named covariance predicate
+
+Computer10's R20 archive identifies 1802a5f750b0f3fb62e14792c919e66b12c7abc9
+with empty source-status. All 38 targeted tests passed in 6.21 s,
+all 134 tests in 24.53 s, and all 24 mandatory analyzer gates
+passed, including the newly mandatory core and IQ ordinary and
+corrected Deal Mypy scans (zero errors). ShellCheck, eight report
+template checks, Deal lint (26 positive files and expected DEL012),
+and the 27-file/155-function/2482-decorator inventory passed with
+minimum 15 and no reported problems. Timed make check: 292.97 s,
+peak RSS 872516 KiB, zero swaps, exit 0. Upstream Deal Mypy retains
+52 core errors in five files. BasedPyright reports 9435 errors,
+four more than R56; reportAny increased to 328, with 5236
+unknown-lambda, 2557 unknown-member, 801 unknown-argument and
+408 unknown-variable diagnostics.
+
+The R20 optional diagnostic installation added exactly bokeh 3.10.2,
+narwhals 2.31.0, pillow 13.0.0 and xyzservices 2026.9.1, with no
+removals or changed versions in the before/after pip freeze.
+The distributed performance smoke ran 387 tasks, 888000 case
+observations, 24000 per case, 2.794 s graph time, 4.22 s wall
+time and 154904 KiB peak RSS, exit 0. The archive includes the
+159583-byte diagnostic HTML and a manifest with 44 output hash
+entries. Browser rendering and independent validation of the
+underlying output bytes are not established by these artifacts.
+The full static scan preceded optional package installation; rerun
+the gates against the current environment.
+
+R58 begins named-predicate refactoring in the exact rational
+sequential model. admissible_equicorrelation replaces the long
+compound covariance-domain decorator with a named typed callable
+matching the public model's signature. The independent eigenvalue
+criterion uses exact multiplication, not a floating approximation
+or a reciprocal in the implementation. The predicate has fifteen
+contracts: five structural input checks, a Boolean output check,
+effect and exception clauses, and seven disjoint correlation
+regions specifying acceptance or rejection, including both singular
+endpoints. The caller retains its existing contract count and
+checks. The existing exact regression adds direct predicate cases
+on both sides of the boundaries, rational perturbations of 10^-40
+and the maximum count boundary without allocating a matrix.
+No numerical output formula or sampling code is changed.
+This first extraction deliberately adds a contracted callable:
+its own decorators can increase BasedPyright diagnostics. No
+promise of a net diagnostic reduction is made for this round.
+Review nested Deal invocation, named-validator lint behavior and
+both mandatory Mypy scans before extending the pattern. The
+expected inventory is 27 files, 156 functions, 2497 contracts,
+minimum 15, 134 tests and 24 mandatory analyzer gates. Upstream
+Deal and BasedPyright remain baseline scans. No new Rocq proof,
+production campaign, PDF build or merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

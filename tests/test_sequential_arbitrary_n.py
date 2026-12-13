@@ -15,7 +15,7 @@ from numpy.linalg import LinAlgError
 import pytest
 
 from conftest import protected_history_intact, reference_inputs_intact
-from library.python.sequential import equal_initial_scores
+from library.python.sequential import admissible_equicorrelation, equal_initial_scores
 
 
 @pytest.mark.parametrize(
@@ -51,6 +51,7 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
     n: int, k: int, a: F, c: F, expected: tuple[F, F, F, F],
 ) -> None:
     """Check eight exact cases and an independent finite-matrix calculation."""
+    assert admissible_equicorrelation(n, k, a, c)
     observed = equal_initial_scores(n, k, a, c)
     assert observed["initial_count"] == n
     assert observed["future_count"] == k
@@ -90,6 +91,23 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
     # Test rejection of count, value, type and covariance-domain violations.
     # n=5 is deliberately beyond the recorded n=1,2,3 Dask grid.
     if n == 5 and c == F(3, 5):
+        # Independent exact oracle for the seven correlation regions.
+        # Exercise both singular endpoints and arbitrarily small rational
+        # perturbations; a float-based predicate could round these away.
+        epsilon = F(1, 10**40)
+        lower = -F(1, n + k - 1)
+        for correlation, accepted in (
+            (lower - epsilon, False), (lower, True),
+            (lower + epsilon, True), (F(0), True),
+            (F(1) - epsilon, True), (F(1), True),
+            (F(1) + epsilon, False),
+        ):
+            assert admissible_equicorrelation(n, k, a, correlation) is accepted
+        assert admissible_equicorrelation(1, 1, a, F(-1))
+        assert not admissible_equicorrelation(1, 1, a, F(-1) - epsilon)
+        # The count cap is legal exactly at one million observations.
+        # This predicate performs scalar arithmetic, not matrix allocation.
+        assert admissible_equicorrelation(999_999, 1, a, -F(1, 999_999))
         bad_inputs = (
             (0, k, a, c), (n, 0, a, c), (True, k, a, c),
             (n, False, a, c), (n, k, float(a), c),

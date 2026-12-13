@@ -41,12 +41,60 @@ class SequentialMoments(TypedDict):
     conditional_variance: Fraction
 
 
+# This named predicate owns the exact covariance-domain decision. Keep the
+# admissible count and observation types explicit: no conversion to float
+# is allowed at either singular endpoint.
 @deal.pre(lambda n, k, a, c: type(n) is int and n >= 1)
 @deal.pre(lambda n, k, a, c: type(k) is int and k >= 1)
 @deal.pre(lambda n, k, a, c: type(n) is int and type(k) is int and n + k <= 1_000_000)
 @deal.pre(lambda n, k, a, c: type(a) in (Fraction, int))
 @deal.pre(lambda n, k, a, c: type(c) in (Fraction, int))
-@deal.pre(lambda n, k, a, c: type(n) is int and type(k) is int and n >= 1 and k >= 1 and type(c) in (Fraction, int) and -Fraction(1, n + k - 1) <= c <= 1)
+@deal.post(lambda result: type(result) is bool)
+@deal.raises()
+@deal.has()
+# Seven disjoint correlation regions partition the exact rational domain.
+# The two endpoints deliberately remain admissible, including the full
+# covariance's singular negative boundary and the diagonal support at one.
+@deal.ensure(lambda n, k, a, c, result:
+             c >= -Fraction(1, n + k - 1) or result is False)
+@deal.ensure(lambda n, k, a, c, result:
+             c != -Fraction(1, n + k - 1) or result is True)
+@deal.ensure(lambda n, k, a, c, result:
+             not -Fraction(1, n + k - 1) < c < 0 or result is True)
+@deal.ensure(lambda n, k, a, c, result: c != 0 or result is True)
+@deal.ensure(lambda n, k, a, c, result: not 0 < c < 1 or result is True)
+@deal.ensure(lambda n, k, a, c, result: c != 1 or result is True)
+@deal.ensure(lambda n, k, a, c, result: c <= 1 or result is False)
+def admissible_equicorrelation(
+    n: int, k: int, a: Fraction | int, c: Fraction | int,
+) -> bool:
+    """Check positive semidefiniteness for an exact equal-score history.
+
+    The caller supplies positive exact integer counts and a rational or
+    integer observation and correlation. The signature matches the public
+    equal-score model so Deal can use this named predicate directly.
+    For a battery of n+k scores the two covariance eigenvalues are
+    1-c and 1+(n+k-1)c; both must be nonnegative. Evaluate their signs
+    by rational arithmetic rather than rounding the correlation or
+    computing a reciprocal in the implementation. Invalid structural
+    inputs are rejected by the preconditions; the fallback checks also
+    prevent accidental acceptance when this predicate is used unchecked.
+    The observed value does not affect positive semidefiniteness.
+    """
+    if (type(n) is not int or type(k) is not int
+            or n < 1 or k < 1 or n + k > 1_000_000
+            or type(a) not in (Fraction, int)
+            or type(c) not in (Fraction, int)):
+        return False
+    return c <= 1 and (n + k - 1) * c >= -1
+
+
+@deal.pre(lambda n, k, a, c: type(n) is int and n >= 1)
+@deal.pre(lambda n, k, a, c: type(k) is int and k >= 1)
+@deal.pre(lambda n, k, a, c: type(n) is int and type(k) is int and n + k <= 1_000_000)
+@deal.pre(lambda n, k, a, c: type(a) in (Fraction, int))
+@deal.pre(lambda n, k, a, c: type(c) in (Fraction, int))
+@deal.pre(admissible_equicorrelation)
 @deal.ensure(lambda n, k, a, c, result: set(result) == {"initial_count", "future_count", "total_count", "next_prediction", "inclusive_mean", "population_variance", "conditional_variance"})
 @deal.ensure(lambda n, k, a, c, result: result["initial_count"] == n and result["future_count"] == k and result["total_count"] == n + k)
 @deal.ensure(lambda n, k, a, c, result: all(type(result[key]) is Fraction for key in ("next_prediction", "inclusive_mean", "population_variance", "conditional_variance")))
