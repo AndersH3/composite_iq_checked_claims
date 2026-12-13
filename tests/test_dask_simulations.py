@@ -422,10 +422,17 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     assert float(tiny_negative) == 0.0
     with pytest.raises(ValueError, match="nonnegative"):
         _moment_estimates(3, 0.0, tiny_negative, 0.0, (0, 0, 0), moment_meta)
+    # Check both signed endpoints: rounding outside either endpoint must
+    # not admit an observation. The closed interval admits exact endpoints.
     beyond_bound = Fraction(10**12) + Fraction(1, 10**20)
-    assert float(beyond_bound) == 1e12
-    with pytest.raises(ValueError, match="bounded real"):
-        _moment_estimates(3, beyond_bound, 1.0, 0.0, (0, 0, 0), moment_meta)
+    for sign in (-1, 1):
+        outside = sign * beyond_bound
+        assert float(outside) == sign * 1e12
+        with pytest.raises(ValueError, match="bounded real"):
+            _moment_estimates(3, outside, 1.0, 0.0, (0, 0, 0), moment_meta)
+        endpoint = Fraction(sign * 10**12)
+        at_bound = _moment_estimates(3, endpoint, 1.0, 0.0, (0, 0, 0), moment_meta)
+        assert at_bound["mean"] == sign * 1e12
     # Boolean and text-valued estimates are not mathematical observations.
     for invalid in (True, "0.0", None, float("inf")):
         with pytest.raises(ValueError):
@@ -620,7 +627,9 @@ def small_config() -> GraphConfig:
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(small_config, project, tmp_path):
+def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
+    small_config: GraphConfig, project: str, tmp_path: Path,
+) -> None:
     """Fixed seeds/chunks reproduce rows; whole-vector SDs use the stated scale."""
     from reporting import simulate
     from dask.delayed import Delayed

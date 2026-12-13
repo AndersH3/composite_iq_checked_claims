@@ -1200,6 +1200,49 @@ The named-predicate cleanup, external Dask typing, full simulation
 execution, PDF regeneration and inspection, main integration and
 Rocq formalization remain open.
 
+## R50 measured validation and R51 exact real-ordering correction
+
+Computer10's uploaded python-analysis-r13 archive identifies
+d10384396cf7dfa154207f842179b2c4dbc0fb08 and an empty source-status
+file. Standalone Deal lint passed for 26 positive files and
+detected the expected DEL012 in the negative control. The retained
+Hoeflin regression passed (1.64 s); full pytest passed 134 cases
+(24.40 s). All eight report-template checks, ShellCheck, source
+ownership and the 27-file/155-function/2481-decorator coverage
+audit passed, with minimum 15 and no reported documentation or
+coverage problems. All mandatory analyzer gates passed; timed
+make check took 295.41 s, peak RSS 740772 KiB, no swaps, exit 0.
+
+R50 ordinary and corrected Deal Mypy agree: 27 core errors in
+five files and one IQ entry-point error. BasedPyright reports
+9549 errors across 27 files, including 5235 unknown-lambda and
+2594 unknown-member diagnostics. Upstream Deal Mypy reports
+79 core errors in eight files. Pyflakes, Pylint error-only,
+Ruff correctness and high-severity Bandit gates are clean.
+Baseline findings are not clean strict static analysis.
+
+R51 replaces the abstract Real absolute-value comparison in
+_moment_estimates with direct ordering against exact integer
+endpoints. This targets the one repository-owned operator
+diagnostic in library/python/statistics.py without replacing
+the original real-domain check with a rounded binary64 check.
+The existing regression now checks rejection immediately
+outside both signed endpoints (using exact Fractions whose
+floats round to the endpoints) and acceptance at both endpoints.
+The small Dask moment graph test receives its existing
+GraphConfig, project string and Path fixture types explicitly.
+No new functions, contract removals, diagnostic suppressions,
+numerical campaign, report artifact or proof changes are made.
+
+R51 is pending computer10 validation. Expected inventory:
+27 files, 155 named functions, 2481 decorators and 134 tests.
+The narrow refactor is not evidence that the Mypy count has
+already decreased. Test standalone Deal lint, the affected
+domain and small graph regressions, and full make check with
+a fresh analyzer output directory. External Dask typing,
+named predicate cleanup, PDF rebuilding and visual inspection,
+main integration and Rocq proof completion remain open.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

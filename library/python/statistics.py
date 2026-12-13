@@ -191,7 +191,10 @@ def _moment_estimates(
         # Preserve the original real-domain bounds before rounding to
         # binary64. In particular a tiny negative Fraction or longdouble
         # must not become a valid zero variance merely by underflow.
-        if not math.isfinite(numeric) or not abs(value) <= 1e12:
+        # Compare the Real itself to exact integer endpoints. The abstract
+        # __abs__ return type is less precise than Real's ordering protocol.
+        if (not math.isfinite(numeric) or value < -(10**12)
+                or not value <= 10**12):
             raise ValueError("Moment inputs must be finite bounded real values")
         if index in (1, 2, 4) and value < 0:
             raise ValueError("Variances and mean squared errors must be nonnegative")
