@@ -12,6 +12,9 @@ AI disclosure: OpenAI assisted the performance refactor and test construction.
 import json
 from json import JSONDecodeError
 import csv
+from collections.abc import Callable
+from functools import partial
+from typing import cast
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
@@ -199,25 +202,47 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     groups = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    rows = compute(*(row for group in groups for row in group),
-                        scheduler="single-threaded")
-    assert len(rows) == 37
+    execute: Callable[..., tuple[object, ...]] = partial(
+        compute, scheduler="single-threaded"
+    )
+    resolved = execute(*(row for group in groups for row in group))
+    assert len(resolved) == 37
+    assert all(isinstance(item, dict) and all(isinstance(key, str) for key in item)
+               for item in resolved)
+    # Checked container/key schema only; each arithmetic operand is
+    # independently narrowed rather than reusing production projections.
+    rows = cast(tuple[dict[str, object], ...], resolved)
     assert all(row["n_samples"] == 12000 for row in rows)
     for row in rows:
         if "variance" in row:
-            assert 0.8 <= row["variance"] / row["theory_variance"] <= 1.2
-            assert row["mean_error_se"] < 6
+            variance, theory, error = row["variance"], row["theory_variance"], row["mean_error_se"]
+            assert isinstance(variance, float) and isinstance(theory, float) and theory > 0
+            assert isinstance(error, float)
+            assert 0.8 <= variance / theory <= 1.2
+            assert error < 6
         else:
-            assert row["neither"] + row["a_only"] + row["b_only"] + row["both"] == 12000
-            assert row["joint_low"] <= row["joint"] <= row["joint_high"]
+            cells: list[int] = []
+            for key in ("neither", "a_only", "b_only", "both"):
+                cell = row[key]
+                assert type(cell) is int
+                cells.append(cell)
+            assert sum(cells) == 12000
+            low, joint, high = row["joint_low"], row["joint"], row["joint_high"]
+            assert isinstance(low, float) and isinstance(joint, float) and isinstance(high, float)
+            assert low <= joint <= high
     ho = [row for row in rows if row["project"] == "hoeflin-ferguson"]
     tw = [row for row in rows if row["project"] == "towers-multiple-test-admissions"]
     sq = [row for row in rows if row["project"] == "sequential-conditional-means"]
     assert len(ho) == 8 and len(tw) == 5 and len(sq) == 24
-    assert all(row["count2"] >= row["count3"] >= row["count_rare"] for row in ho)
+    for row in ho:
+        c2, c3, rare_count = row["count2"], row["count3"], row["count_rare"]
+        assert type(c2) is int and type(c3) is int and type(rare_count) is int
+        assert c2 >= c3 >= rare_count
     example = next(row for row in sq if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
     assert example["theory_mean_iq"] == pytest.approx(1675 / 12)
-    assert example["theory_sd_iq"] ** 2 == pytest.approx(475 / 16)
+    theory_sd = example["theory_sd_iq"]
+    assert isinstance(theory_sd, float)
+    assert theory_sd ** 2 == pytest.approx(475 / 16)
 
     # A valid final partition is insufficient when an individual worker
     # emits a negative cell or an empty block. Exercise actual worker

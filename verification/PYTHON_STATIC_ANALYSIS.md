@@ -1384,6 +1384,51 @@ Validate the actual array graph tests and full make check on
 computer10. The CLI smoke campaigns and full report builds remain
 separate unexecuted tasks. No new Rocq proof result is claimed.
 
+## R54 measured validation and R55 checked test/IQ execution boundaries
+
+The computer10 R17 archive identifies 5c888c2b82574f6bdcaa910b67520c2d56b24111
+with empty source-status. Standalone Deal lint passed (26 positive
+files, expected DEL012). All 38 targeted tests passed in 6.10 s,
+and all 134 tests in 24.21 s. ShellCheck, ownership, eight report
+template checks, the 27-file/155-function/2482-decorator audit
+(minimum 15, no reported problems) and all 20 mandatory analyzer
+gates passed. Timed make check: 291.43 s, peak RSS 867600 KiB,
+zero swaps, exit 0. Peak RSS rose 16.7% relative to R53; this is
+not a matched performance experiment.
+
+Ordinary and corrected Deal Mypy agree on nine core errors in
+three files (16 previously), all no-untyped-call. Upstream Deal
+Mypy has 61 errors in seven files; IQ entry-point ordinary and
+corrected scans each retain one untyped compute call. BasedPyright
+reports 9445 errors (9446 previously), including 5236 unknown-lambda
+and 2560 unknown-member diagnostics. Strict compliance remains open.
+
+R55 targets the six remaining test-side Dask calls and the single
+IQ entry-point call. Standard-library partial binds existing scheduler
+and chunk parameters; narrowly declared Callable interfaces expose
+tuple results as objects. Variadic Callable inputs reflect the external
+compute calling convention, not a complete typed Dask API. The tests
+check resolved container/key shapes and independently narrow numeric
+operands before retaining the original statistical assertions. The IQ
+entry point validates the count of returned blocks, three moment
+summaries per block, each exact dictionary schema, integer sample
+counts equal to the requested block size, numeric moment cells and
+three exact integer tail counts before invoking the canonical merge.
+Three documented casts follow these complete structural checks; no
+data transformation, global suppression or diagnostic exemption is
+introduced. The existing shared merge contracts retain their numeric
+invariants. Seeds, graph construction, scheduler settings, order of
+pooling and retained campaign files are unchanged.
+
+Expected inventory remains 27 Python files, 155 named functions,
+2482 decorators and 134 tests. Target: three remaining core Mypy
+diagnostics (distributed scheduler) and zero in the IQ entry point,
+subject to new diagnostics exposed by these changes. R55 requires
+computer10 validation and a separate scratch-output IQ CLI smoke
+run; the test suite alone does not execute that entry point. No
+published simulation, PDF or formal proof changes are claimed.
+Named predicate cleanup and strict BasedPyright remain open.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

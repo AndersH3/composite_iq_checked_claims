@@ -121,8 +121,16 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     pooled = statistics.pool_rows(HOEFLIN, [first, second])[0]
     # [-2,-1,0] and [3,7] have the moments supplied above. Dask's reduction
     # supplies an independent combined-array calculation with ddof=1.
-    combined = da.from_array([-2.0, -1.0, 0.0, 3.0, 7.0], chunks=2)
-    expected_mean, expected_variance = compute(combined.mean(), combined.var(ddof=1), scheduler="single-threaded")
+    # Bind the existing chunk and scheduler options at the untyped Dask
+    # boundary. Check the two resolved numerical scalars independently.
+    from_array: Callable[[list[float]], da.Array] = partial(da.from_array, chunks=2)
+    combined = from_array([-2.0, -1.0, 0.0, 3.0, 7.0])
+    execute: Callable[[da.Array, da.Array], tuple[object, ...]] = partial(
+        compute, scheduler="single-threaded"
+    )
+    expected_mean, expected_variance = execute(combined.mean(), combined.var(ddof=1))
+    assert isinstance(expected_mean, (float, np.floating))
+    assert isinstance(expected_variance, (float, np.floating))
     assert pooled["n_samples"] == 5
     assert pooled["mean"] == pytest.approx(float(expected_mean))
     assert pooled["variance"] == pytest.approx(float(expected_variance))
@@ -281,9 +289,18 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     assert row["conditional_b_given_a"] == pytest.approx(0.5)
     assert row["conditional_a_given_b"] == pytest.approx(1 / 3)
     reference = delayed(binomtest)(100, 200).proportion_ci(confidence_level=0.95, method="wilson")
-    interval = compute(reference, scheduler="single-threaded")[0]
-    assert row["conditional_b_given_a_low"] == pytest.approx(interval.low)
-    assert row["conditional_b_given_a_high"] == pytest.approx(interval.high)
+    execute: Callable[[object], tuple[object, ...]] = partial(
+        compute, scheduler="single-threaded"
+    )
+    interval, = execute(reference)
+    # SciPy returns a two-field ConfidenceInterval named tuple. Check the
+    # resolved endpoints rather than trusting an untyped attribute access.
+    assert isinstance(interval, tuple) and len(interval) == 2
+    interval_low, interval_high = interval
+    assert isinstance(interval_low, (float, np.floating))
+    assert isinstance(interval_high, (float, np.floating))
+    assert row["conditional_b_given_a_low"] == pytest.approx(interval_low)
+    assert row["conditional_b_given_a_high"] == pytest.approx(interval_high)
     low, high = row["conditional_b_given_a_low"], row["conditional_b_given_a_high"]
     assert isinstance(low, float) and isinstance(high, float)
     assert low < 0.5 < high
@@ -655,16 +672,30 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     builder = simulate.graph_hoeflin if project == HOEFLIN else simulate.graph_sequential
     first_graph = builder(small_config)
     assert first_graph and all(isinstance(row, Delayed) for row in first_graph)
-    first = compute(*first_graph, scheduler="single-threaded")
-    second = compute(*builder(small_config), scheduler="single-threaded")
-    assert first == second
-    assert len(first) == (8 if project == HOEFLIN else 24)
+    # Resolve each graph once with the same scheduler and result order.
+    # Callable's ellipsis describes Dask's variadic input convention;
+    # the dynamic result values remain objects until checked below.
+    execute: Callable[..., tuple[object, ...]] = partial(
+        compute, scheduler="single-threaded"
+    )
+    resolved = execute(*first_graph)
+    second = execute(*builder(small_config))
+    assert resolved == second
+    assert len(resolved) == (8 if project == HOEFLIN else 24)
+    assert all(isinstance(item, dict) and all(isinstance(key, str) for key in item)
+               for item in resolved)
+    # The preceding complete key/container check justifies this schema
+    # cast; numerical cells are checked individually before arithmetic.
+    first = cast(tuple[dict[str, object], ...], resolved)
     for row in first:
         assert row["n_samples"] == small_config["trials"]
-        assert abs(row["mean_error_se"]) < 8
+        error, variance, theory = row["mean_error_se"], row["variance"], row["theory_variance"]
+        assert isinstance(error, float) and isinstance(variance, float)
+        assert isinstance(theory, float) and theory > 0
+        assert abs(error) < 8
         # These broad fixed-seed smoke bounds detect missing square roots,
         # variance scaling mistakes and forgotten conditioned starting terms.
-        assert 0.65 < row["variance"] / row["theory_variance"] < 1.35
+        assert 0.65 < variance / theory < 1.35
     if project == HOEFLIN:
         pooled = assets.public_scalar_rows(
             statistics.pool_rows(project, list(first))
@@ -705,14 +736,22 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     if project == SEQUENTIAL:
         specific = next(row for row in first if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
         assert specific["theory_mean_iq"] == pytest.approx(1675 / 12)
-        assert specific["theory_sd_iq"] ** 2 == pytest.approx(475 / 16)
-        # The observed SD interval must be computed on the same IQ scale.
+        theory_sd = specific["theory_sd_iq"]
+        assert isinstance(theory_sd, float)
+        assert theory_sd ** 2 == pytest.approx(475 / 16)
+        # Check the observed IQ scale using independent numerical operands.
         for row in first:
-            assert row["mean_iq"] == pytest.approx(100 + 15 * row["mean"])
-            assert row["sd_iq"] ** 2 == pytest.approx(225 * row["variance"])
-            assert row["mean_se_iq"] == pytest.approx(15 * row["mean_se"])
-            assert row["sd_low_iq"] <= row["sd_iq"] <= row["sd_high_iq"]
-        populations = [row for row in first if row["mode"].startswith("population")]
+            mean, variance, se = row["mean"], row["variance"], row["mean_se"]
+            sd, low_sd, high_sd = row["sd_iq"], row["sd_low_iq"], row["sd_high_iq"]
+            assert isinstance(mean, float) and isinstance(variance, float) and isinstance(se, float)
+            assert isinstance(sd, float) and isinstance(low_sd, float) and isinstance(high_sd, float)
+            assert row["mean_iq"] == pytest.approx(100 + 15 * mean)
+            assert sd ** 2 == pytest.approx(225 * variance)
+            assert row["mean_se_iq"] == pytest.approx(15 * se)
+            assert low_sd <= sd <= high_sd
+        assert all(isinstance(row["mode"], str) for row in first)
+        populations = [row for row in first
+                       if isinstance(row["mode"], str) and row["mode"].startswith("population")]
         assert all(row["theory_mean_iq"] == 100.0 for row in populations)
         # Render the real small Dask result into disposable test assets.
         # The complete pooled CSV retains all laws; each finite subset

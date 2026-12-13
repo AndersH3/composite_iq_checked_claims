@@ -6,6 +6,9 @@ values, Dask schedules bounded blocks, and Deal checks callable boundaries.
 No participant data enter this module. The CLI records run-specific provenance.
 """
 import math
+from collections.abc import Callable
+from functools import partial
+from typing import cast
 from pathlib import Path
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
@@ -208,7 +211,33 @@ if __name__ == "__main__":
                 args.block, k, rho, 100.0, 15.0, mode)
             for rep in range(args.replicates) for j in range(blocks)
         ]
-        results = compute(*tasks, scheduler="threads", num_workers=args.workers)
+        # Bind the unchanged scheduler settings. The external API returns
+        # one object per submitted task, in submission order.
+        execute: Callable[..., tuple[object, ...]] = partial(
+            compute, scheduler="threads", num_workers=args.workers
+        )
+        resolved = execute(*tasks)
+        if len(resolved) != len(tasks):
+            raise ValueError("Dask returned the wrong number of IQ blocks")
+        # Validate the exact worker result schema before the typed merge.
+        # The shared merge_moments contracts additionally check the
+        # numerical domain and conservation of the sufficient statistics.
+        for block in resolved:
+            if not isinstance(block, tuple) or len(block) != 3:
+                raise ValueError("IQ block must contain three moment summaries")
+            for summary in block:
+                if (not isinstance(summary, dict)
+                        or set(summary) != {"n", "mean", "m2", "mse_sum", "counts"}
+                        or type(summary["n"]) is not int or summary["n"] != args.block
+                        or not all(type(summary[key]) in (int, float)
+                                   for key in ("mean", "m2", "mse_sum"))
+                        or not isinstance(summary["counts"], tuple)
+                        or len(summary["counts"]) != 3
+                        or not all(type(count) is int for count in summary["counts"])):
+                    raise ValueError("Malformed IQ block moment summary")
+        # Every tuple and dictionary field was checked above. This cast
+        # does not modify data or substitute for the merge contracts.
+        results = cast(tuple[tuple[MomentSummary, MomentSummary, MomentSummary], ...], resolved)
         # Pool in submission order, first within each replicate and then across
         # replicates. Shared merge_moments retains between-block variation.
         per_rep = [
