@@ -1636,6 +1636,50 @@ R58's extraction succeeded at runtime but raised the overall
 BasedPyright diagnostic count. No new production campaign,
 report output or formal proof is claimed.
 
+## R59 measured validation and R60 block-worker contract refinement
+
+Computer10's R22 archive identifies e1d4485f1102b967130a3938e8691fec9d2414fd
+with empty source-status. Mypy preflight, 46 targeted tests (6.29 s),
+134 full tests (24.47 s), 24 mandatory analyzer gates, ShellCheck,
+source ownership, eight report templates and standalone Deal lint
+(26 positive files and expected DEL012) passed. The structural audit
+reports 27 Python files, 156 functions, 2497 contracts, minimum 15,
+and no problems. Both ordinary and corrected Deal core scans are
+clean across 24 files; all three standalone entry points remain
+clean under both. Timed make check: 401.27 s, peak RSS 867756 KiB,
+zero swaps, exit 0. The upstream Deal core baseline returns to 52
+errors in five files. BasedPyright remains at 9511 errors in 27
+files: 5292 unknown-lambda, 2570 unknown-member, 808 unknown-argument,
+408 unknown-variable, 328 Any and 105 other diagnostics.
+
+R60 performs a limited semantic contract review of the three block
+workers. Eighteen result-only ensures become posts with the same
+conditions except for explicit refinements described below. This
+eliminates 72 unused input parameters without adding named functions
+or changing Deal's typing settings. Input-dependent conservation
+and count bounds stay ensures. The Hoeflin exact case-key condition
+already determines cardinality; replace its length check with finite
+centered M2, strengthen tail counts to nonnegative exact integers,
+and check the sample count type. For sequential blocks, exact key
+coverage already implies eight cases and includes both limits.
+Retain the dictionary check, replace the redundant explicit limit-key
+condition with an exact integer tuple check for tail counts, and
+check the sample count type. Python equality alone accepts bool and
+float values equal to integers. These changes preserve all legitimate
+worker results and strengthen malformed-result rejection.
+
+The existing worker test injects infinite M2, negative and float
+tail cells, a Boolean sample count, and Boolean/float zero tails
+through a mocked inner moment reducer. The outer worker must reject
+each corrupted result. No production sampling, seeds, chunk sizes,
+summary formulas, published artifacts or proofs change. This is
+a bounded review, not proof of repository-wide semantic uniqueness.
+Expected inventory remains 27 files, 156 functions, 2497 decorators,
+134 tests, 24 mandatory gates. Validate Deal post/ensure execution
+and both Mypy gates before broader conversion. BasedPyright reduction
+is a target, not a measured result. The upstream plugin's known
+defaulted-ensure signature issue remains separate.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

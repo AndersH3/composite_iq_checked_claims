@@ -77,21 +77,27 @@ class ReferenceData(TypedDict):
     cases: list[ReferenceCase]
 
 
+# Result-only checks are postconditions; sample conservation and count
+# upper bounds remain input-dependent ensures. Exact case keys already
+# determine cardinality, so use the former length check to guard finite M2.
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(seed) is int and 0 <= seed < 2**32)
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(block_index) is int and block_index >= 0)
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(size) is int and 1 <= size <= 2_000_000)
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(rare_threshold) is float and math.isfinite(rare_threshold) and rare_threshold > 3)
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: isinstance(result, dict) and set(result) == set(COUNTS))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(row["n"] == size for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(row["m2"] >= 0 and row["mse_sum"] >= 0 for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(row["counts"][0] >= row["counts"][1] >= row["counts"][2] for row in result.values()))
+@deal.post(lambda result: isinstance(result, dict) and set(result) == set(COUNTS))
+@deal.ensure(lambda seed, block_index, size, rare_threshold, result:
+             all(type(row["n"]) is int and row["n"] == size for row in result.values()))
+@deal.post(lambda result: all(row["m2"] >= 0 and row["mse_sum"] >= 0 for row in result.values()))
+@deal.post(lambda result: all(row["counts"][0] >= row["counts"][1] >= row["counts"][2] >= 0
+                      for row in result.values()))
 @deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(row["counts"][0] <= size for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(math.isfinite(row["mean"]) for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: len(result) == 8)
+@deal.post(lambda result: all(math.isfinite(row["mean"]) for row in result.values()))
+@deal.post(lambda result: all(math.isfinite(row["m2"]) for row in result.values()))
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError)
 @deal.has("network", "random", "import")
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(len(row["counts"]) == 3 for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(math.isfinite(row["mse_sum"]) for row in result.values()))
+@deal.post(lambda result: all(len(row["counts"]) == 3 and all(type(count) is int for count in row["counts"])
+                      for row in result.values()))
+@deal.post(lambda result: all(math.isfinite(row["mse_sum"]) for row in result.values()))
 def hoeflin_block(seed: int, block_index: int, size: int,
                   rare_threshold: float) -> dict[int, MomentSummary]:
     """Compute all eight composite-score cases from one common pair of draws.
@@ -119,10 +125,11 @@ def hoeflin_block(seed: int, block_index: int, size: int,
 @deal.pre(lambda seed, block_index, size, reference: isinstance(reference, dict) and reference.get("project") == "towers-multiple-test-admissions")
 @deal.pre(lambda seed, block_index, size, reference: len(reference["cases"]) == 5)
 @deal.pre(lambda seed, block_index, size, reference: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in reference["cases"]))
-@deal.ensure(lambda seed, block_index, size, reference, result: isinstance(result, dict) and set(result) == {1, 2, 3, 4, 5})
-@deal.ensure(lambda seed, block_index, size, reference, result: all(len(counts) == 4 for counts in result.values()))
+@deal.post(lambda result: isinstance(result, dict) and set(result) == {1, 2, 3, 4, 5})
+@deal.post(lambda result: all(len(counts) == 4 for counts in result.values()))
 @deal.ensure(lambda seed, block_index, size, reference, result: all(sum(counts) == size for counts in result.values()))
-@deal.ensure(lambda seed, block_index, size, reference, result: all(all(type(count) is int and count >= 0 for count in counts) for counts in result.values()))
+@deal.post(lambda result: all(all(type(count) is int and count >= 0 for count in counts)
+                      for counts in result.values()))
 @deal.ensure(lambda seed, block_index, size, reference, result: len(result) == len(reference["cases"]))
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
 @deal.has("network", "random", "import")
@@ -151,21 +158,27 @@ def towers_block(
     return result
 
 
+# Exact key coverage includes both limit cases and fixes cardinality.
+# Check the integer types of the zero tail counts as a distinct invariant:
+# Python considers False and 0.0 equal to zero.
 @deal.pre(lambda seed, block_index, size, r: type(seed) is int and 0 <= seed < 2**32)
 @deal.pre(lambda seed, block_index, size, r: type(block_index) is int and block_index >= 0)
 @deal.pre(lambda seed, block_index, size, r: type(size) is int and 1 <= size <= 2_000_000)
 @deal.pre(lambda seed, block_index, size, r: type(r) is int and r in (1, 2, 3))
-@deal.ensure(lambda seed, block_index, size, r, result: isinstance(result, dict) and len(result) == 8)
-@deal.ensure(lambda seed, block_index, size, r, result: set(result) == {(k, mode) for k in (1, 2, 10, 0) for mode in ("population", "conditional")})
-@deal.ensure(lambda seed, block_index, size, r, result: all(row["n"] == size for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, r, result: all(row["m2"] >= 0 and row["mse_sum"] == 0 for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, r, result: all(row["counts"] == (0, 0, 0) for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, r, result: all(math.isfinite(row["mean"]) for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, r, result: (0, "population") in result and (0, "conditional") in result)
+@deal.post(lambda result: isinstance(result, dict))
+@deal.post(lambda result: set(result) == {(k, mode) for k in (1, 2, 10, 0)
+                           for mode in ("population", "conditional")})
+@deal.ensure(lambda seed, block_index, size, r, result:
+             all(type(row["n"]) is int and row["n"] == size for row in result.values()))
+@deal.post(lambda result: all(row["m2"] >= 0 and row["mse_sum"] == 0 for row in result.values()))
+@deal.post(lambda result: all(row["counts"] == (0, 0, 0) for row in result.values()))
+@deal.post(lambda result: all(math.isfinite(row["mean"]) for row in result.values()))
+@deal.post(lambda result: all(isinstance(row["counts"], tuple) and all(type(count) is int for count in row["counts"])
+                      for row in result.values()))
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError)
 @deal.has("network", "random", "import")
-@deal.ensure(lambda seed, block_index, size, r, result: all(set(row) == {"n", "mean", "m2", "mse_sum", "counts"} for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, r, result: all(math.isfinite(row["m2"]) for row in result.values()))
+@deal.post(lambda result: all(set(row) == {"n", "mean", "m2", "mse_sum", "counts"} for row in result.values()))
+@deal.post(lambda result: all(math.isfinite(row["m2"]) for row in result.values()))
 def sequential_block(seed: int, block_index: int, size: int,
                      r: int) -> dict[tuple[int, str], MomentSummary]:
     """Compute all eight conditional/population cases for one starting count.

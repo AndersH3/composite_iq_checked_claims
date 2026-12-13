@@ -89,6 +89,25 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     assert first == second
     assert first != third
     assert all(entry["n"] == 1000 for entry in first.values())
+
+    # Inject malformed summaries at the worker boundary rather than
+    # relying on the inner partial_moment contracts to reject them.
+    # Each mutation preserves the other fields of a legitimate summary.
+    for corrupted in (
+        dict(first[1], m2=float("inf")),
+        dict(first[1], counts=(0, 0, -1)),
+        dict(first[1], counts=(0.0, 0, 0)),
+    ):
+        with patch.object(block_simulations, "partial_moment", return_value=corrupted):
+            with pytest.raises(deal.PostContractError):
+                block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
+    # A Boolean n compares equal to one, and Boolean/float tail cells
+    # compare equal to integer zero. Exact storage types must still hold.
+    one = block_simulations.sequential_block(20261114, 0, 1, 1)[1, "population"]
+    for malformed in (dict(one, n=True), dict(one, counts=(False, 0.0, 0))):
+        with patch.object(block_simulations, "partial_moment", return_value=malformed):
+            with pytest.raises(deal.PostContractError):
+                block_simulations.sequential_block(20261114, 0, 1, 1)
     # Finalization must agree with the declared sample size, including
     # between-block variation. A corrupted metadata count is not a
     # permissible denominator even when the underlying blocks are valid.
