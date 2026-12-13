@@ -10,6 +10,8 @@ import csv
 import json
 from pathlib import Path
 from fractions import Fraction
+from collections.abc import Callable
+from functools import partial
 from typing import TypedDict, cast
 
 from dask.base import compute
@@ -777,9 +779,12 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 @deal.post(lambda result: all(row["replicate"] == 1 for row in result))
 @deal.ensure(lambda small_config, result:
              all(row["seed"] == small_config["seeds"][0] + 1000 for row in result))
+# Separate exact integer representation from partition conservation.
+@deal.post(lambda result: all(type(row[key]) is int for row in result
+                             for key in ("neither", "a_only", "b_only", "both")))
 @deal.post(lambda result: all(
-    row["neither"] + row["a_only"] + row["b_only"] + row["both"]
-    == row["n_samples"] for row in result))
+    sum(value for value in (row["neither"], row["a_only"], row["b_only"], row["both"])
+        if isinstance(value, int)) == row["n_samples"] for row in result))
 @deal.ensure(lambda small_config, result: protected_history_intact())
 @deal.ensure(lambda small_config, result: reference_inputs_intact())
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
@@ -797,7 +802,12 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     from dask.delayed import Delayed
     assert len(graph) == 5
     assert all(isinstance(item, Delayed) for item in graph)
-    rows, = compute(graph, scheduler="single-threaded")
+    # Bind scheduler options first; the supported Dask call returns one
+    # resolved collection for this one input. Check its dynamic value below.
+    execute: Callable[[list[Delayed]], tuple[object, ...]] = partial(
+        compute, scheduler="single-threaded"
+    )
+    rows, = execute(graph)
     if not isinstance(rows, list) or len(rows) != 5:
         raise ValueError("Towers computation must resolve exactly five records")
     if not all(isinstance(row, dict) for row in rows):
@@ -861,9 +871,10 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     assert rare["label"] == "Rare"
     # Narrow count cells by independent runtime inspection in this oracle.
     rare_counts: list[int] = []
-    for row in replicas:
-        if row["label"] == "Rare":
-            count = row["both"]
+    # Scalar-projected records have a narrower value type than raw rows.
+    for replica in replicas:
+        if replica["label"] == "Rare":
+            count = replica["both"]
             assert type(count) is int
             rare_counts.append(count)
     assert (minimum, maximum) == (min(rare_counts), max(rare_counts))

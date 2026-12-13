@@ -1287,6 +1287,55 @@ documented exception for intentional negative input only. Full
 computer10 validation, named-predicate cleanup, PDF rebuilding and
 inspection, main integration and Rocq proof completion remain open.
 
+## R52 measured validation and R53 local Dask execution typing
+
+The computer10 R15 archive identifies d5b186e84681bc74c58b3e77c5c4920686cc5247
+with an empty source-status file. All 34 targeted Dask tests passed
+in 4.11 s and the full 134-test suite in 24.08 s. The 27-file,
+155-function, 2481-decorator audit passed, minimum 15, no reported
+coverage or documentation problems. ShellCheck, canonical ownership,
+eight template checks, 26 positive Deal lint files, expected DEL012,
+and all 20 mandatory analyzer gates passed. Timed make check took
+290.04 s, peak RSS 746576 KiB, no swaps, exit 0.
+
+Ordinary core Mypy reports 21 errors across four files, corrected
+Deal Mypy 22, and upstream Deal Mypy 74 across eight files. The
+original five R52 targets were removed, but the typed fixture exposed
+dictionary invariance in a later loop and the corrected plugin exposed
+object arithmetic in its partition contract. Twenty remaining
+ordinary findings are external Dask APIs (including Delayed indexing).
+One additional entry-point finding remains in the IQ simulator.
+BasedPyright reports 9440 errors across 27 files, including 5235
+unknown-lambda and 2559 unknown-member diagnostics.
+
+R53 separates the fixture's raw and projected record loop variables.
+Its partition postcondition now has a distinct exact-integer cell
+check and a separately typed integer sum, retaining the same count
+conservation requirement while rejecting Boolean cells explicitly.
+Local compute calls in both report entry points and the Towers fixture
+bind the existing scheduler arguments using standard-library partial.
+Their narrow Callable types expose exactly one input and a tuple of
+unknown objects; destructuring checks result cardinality and existing
+runtime manifest/fixture validation narrows the resolved values.
+Document rebuilds additionally reject a non-record or incorrect
+revision schema before printing. The distributed branch, numerical
+formulas, graph construction and task dependencies are unchanged.
+The Callable declarations are reviewed interfaces to the pinned
+external Dask implementation, not evidence that its complete API
+has sound annotations. No cast, ignored diagnostic, exclusion,
+new dependency or analyzer configuration change is introduced.
+
+R53 targets four local compute call diagnostics and both repository
+typing issues. Expected 27 Python files, 155 named functions, 2482
+decorators (one added), 134 tests. This is a partial external typing
+refactor: array construction, RNG, Delayed indexing, distributed
+scheduler and remaining test/IQ compute calls still require review.
+The two report CLI execution paths need separate smoke evidence;
+the existing tests exercise the Towers fixture and dry-run planning,
+not a fresh eight-book build or production sampling campaign.
+R53 remains unvalidated on computer10. No retained evidence,
+proofs or PDF artifacts are changed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

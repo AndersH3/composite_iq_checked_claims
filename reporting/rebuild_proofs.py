@@ -8,6 +8,8 @@ XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 """
 import argparse
 import csv
+from collections.abc import Callable
+from functools import partial
 from importlib.metadata import version
 import json
 from json import JSONDecodeError
@@ -20,7 +22,7 @@ from subprocess import CalledProcessError, TimeoutExpired
 
 from dask.base import compute
 from dask.highlevelgraph import HighLevelGraph
-from dask.delayed import delayed
+from dask.delayed import Delayed, delayed
 from dask.multiprocessing import RemoteException
 import deal
 
@@ -316,10 +318,18 @@ def main(argv: list[str] | None = None) -> int:
     builds = [delayed(build_document)(document, retained) for document in documents]
     graph_tasks = len(HighLevelGraph.merge(*(item.dask for item in builds))) + 1
     terminal = delayed(record_revision)(builds, retained, graph_tasks)
+    # Dask's external compute function lacks annotations in the pinned
+    # version. Bind the actual scheduler and expose only the one-input,
+    # tuple-result calling convention needed by this terminal task.
+    execute: Callable[[Delayed], tuple[object, ...]] = partial(
+        compute, scheduler="processes", num_workers=args.workers
+    )
     try:
-        record = compute(terminal, scheduler="processes", num_workers=args.workers)[0]
+        record, = execute(terminal)
     except RemoteException as error:
         raise RuntimeError("Dask report build failed; inspect reporting/build-records build logs") from error
+    if not isinstance(record, dict) or record.get("schema") != "dask-python-report-build-v1":
+        raise RuntimeError("Dask did not return the completed document revision manifest")
     print(json.dumps(record, indent=2))
     return 0
 

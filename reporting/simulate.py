@@ -15,6 +15,8 @@ Dask delayed tasks. No expensive computation happens during graph creation.
 # Source-level numeric invariants and exception contracts remain in force.
 import argparse
 import csv
+from collections.abc import Callable
+from functools import partial
 import importlib.metadata
 import json
 import os
@@ -712,7 +714,7 @@ def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     # A scheduler context manager must not suppress a failed computation
     # and allow publication without a completed manifest.
-    record = None
+    record: object = None
     try:
         if args.scheduler == "distributed":
             # Optional worker memory spilling and live observability. No nested
@@ -727,12 +729,17 @@ def main(argv: list[str] | None = None) -> int:
                                           if args.performance_report else nullcontext())
                     with diagnostic_context:
                         record = client.compute(terminal).result()
-        elif args.scheduler == "single-threaded":
-            # Diagnostic path: preserve the original Python exception trace
-            # without process-pool serialization masking contract failures.
-            record = compute(terminal, scheduler="single-threaded")[0]
         else:
-            record = compute(terminal, scheduler="processes", num_workers=args.workers)[0]
+            # Bind local execution options without wrapping or rebuilding
+            # the graph. A one-input compute returns one result in a tuple;
+            # keep that result an object until the manifest check below.
+            # Single-threaded mode preserves the original exception trace.
+            execute: Callable[[Delayed], tuple[object, ...]] = (
+                partial(compute, scheduler="single-threaded")
+                if args.scheduler == "single-threaded"
+                else partial(compute, scheduler="processes", num_workers=args.workers)
+            )
+            record, = execute(terminal)
     except RemoteException as error:
         # Dynamic remote exception classes need a stable typed failure boundary.
         raise RuntimeError("Dask worker task failed; inspect the chained error and build logs") from error
