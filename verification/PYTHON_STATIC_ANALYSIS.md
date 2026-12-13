@@ -1680,6 +1680,48 @@ and both Mypy gates before broader conversion. BasedPyright reduction
 is a target, not a measured result. The upstream plugin's known
 defaulted-ensure signature issue remains separate.
 
+## R60 partial validation and R61 loop-accumulator lint correction
+
+Computer10 pulled 7182388e55793393427db190f95f26aab7adf42b. The
+R23 archive contains only mypy-preflight-r23.log and deal-lint-r23.log.
+The ordinary Mypy preflight was clean for both modified Python files.
+Deal's positive lint invocation over 26 files returned 3 with exactly
+three DEL012 diagnostics in reporting/block_simulations.py, at the
+return statements on lines 119, 158 and 211. All three report the
+inferred return value as the empty dictionary. The separate negative
+control retained the expected DEL012; no isolated failure or stderr
+was reported. The positive audit is incomplete. The chained command
+stopped at make lint, so targeted tests, the structural contract audit
+and the full analyzer run were not executed. No new full gate count,
+diagnostic baseline or working-tree attestation is available.
+
+Each flagged function initializes a dictionary, populates it with
+indexed assignments in its model-specific loop, and returns it.
+The three new exact case-key posts cannot hold for an empty dictionary.
+The diagnostic is consistent with the static evaluator inferring the
+initial assignment while missing subsequent mutations. It is not a
+measured runtime failure. R61 restores the three exact case-key
+conditions to the original ensure form, including the sequential
+finite and limit keys. All original predicates are preserved at
+runtime. The other fifteen result-only post conversions and R60's
+stronger exact integer, finite M2 and nonnegative count invariants
+remain. No numeric code, contract count, analyzer setting, lint rule,
+negative control, or exception policy is changed. The original ensure
+form is a localized compatibility decision, not a correction to
+Deal's static inference engine. The static evaluator does not
+establish the complete return-key postcondition; the runtime suite
+must continue to exercise it. A future upstream correction should
+allow the result-only form without losing static checking.
+
+All five corruption cases added in R60 are retained and still await
+their first runtime validation. Expected inventory remains 27 files,
+156 named functions, 2497 contracts, minimum 15, 46 targeted and 134
+total tests, 24 mandatory analyzer gates. The last complete measured
+baseline is R59; no R60 BasedPyright reduction has been established.
+Run the standalone lint gate first, then the focused block tests
+and the full suite. No production simulation, PDF, Rocq proof,
+or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

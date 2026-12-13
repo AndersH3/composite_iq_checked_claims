@@ -77,14 +77,19 @@ class ReferenceData(TypedDict):
     cases: list[ReferenceCase]
 
 
-# Result-only checks are postconditions; sample conservation and count
-# upper bounds remain input-dependent ensures. Exact case keys already
-# determine cardinality, so use the former length check to guard finite M2.
+# Retain exact case-key checks as ensures: Deal's static postcondition
+# evaluator inferred the initially empty dictionaries at the loop exits
+# in R23 (DEL012), without accounting for their indexed assignments.
+# This keeps the exact key checks active at runtime and leaves the
+# independent lint gate and negative control intact. Other result-only
+# checks remain posts; conservation and count bounds remain ensures.
+# Exact keys determine cardinality, so check finite M2 independently.
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(seed) is int and 0 <= seed < 2**32)
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(block_index) is int and block_index >= 0)
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(size) is int and 1 <= size <= 2_000_000)
 @deal.pre(lambda seed, block_index, size, rare_threshold: type(rare_threshold) is float and math.isfinite(rare_threshold) and rare_threshold > 3)
-@deal.post(lambda result: isinstance(result, dict) and set(result) == set(COUNTS))
+@deal.ensure(lambda seed, block_index, size, rare_threshold, result:
+             isinstance(result, dict) and set(result) == set(COUNTS))
 @deal.ensure(lambda seed, block_index, size, rare_threshold, result:
              all(type(row["n"]) is int and row["n"] == size for row in result.values()))
 @deal.post(lambda result: all(row["m2"] >= 0 and row["mse_sum"] >= 0 for row in result.values()))
@@ -125,7 +130,10 @@ def hoeflin_block(seed: int, block_index: int, size: int,
 @deal.pre(lambda seed, block_index, size, reference: isinstance(reference, dict) and reference.get("project") == "towers-multiple-test-admissions")
 @deal.pre(lambda seed, block_index, size, reference: len(reference["cases"]) == 5)
 @deal.pre(lambda seed, block_index, size, reference: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in reference["cases"]))
-@deal.post(lambda result: isinstance(result, dict) and set(result) == {1, 2, 3, 4, 5})
+# Match the actual reference case enumeration, including its one-based
+# indexing, rather than relying on a static inference of the accumulator.
+@deal.ensure(lambda seed, block_index, size, reference, result:
+             isinstance(result, dict) and set(result) == {1, 2, 3, 4, 5})
 @deal.post(lambda result: all(len(counts) == 4 for counts in result.values()))
 @deal.ensure(lambda seed, block_index, size, reference, result: all(sum(counts) == size for counts in result.values()))
 @deal.post(lambda result: all(all(type(count) is int and count >= 0 for count in counts)
@@ -166,8 +174,11 @@ def towers_block(
 @deal.pre(lambda seed, block_index, size, r: type(size) is int and 1 <= size <= 2_000_000)
 @deal.pre(lambda seed, block_index, size, r: type(r) is int and r in (1, 2, 3))
 @deal.post(lambda result: isinstance(result, dict))
-@deal.post(lambda result: set(result) == {(k, mode) for k in (1, 2, 10, 0)
-                           for mode in ("population", "conditional")})
+# Preserve the complete finite/limit case set in a runtime ensure, as
+# for the other two loop-populated dictionaries (R23 lint limitation).
+@deal.ensure(lambda seed, block_index, size, r, result:
+             set(result) == {(k, mode) for k in (1, 2, 10, 0)
+                             for mode in ("population", "conditional")})
 @deal.ensure(lambda seed, block_index, size, r, result:
              all(type(row["n"]) is int and row["n"] == size for row in result.values()))
 @deal.post(lambda result: all(row["m2"] >= 0 and row["mse_sum"] == 0 for row in result.values()))
