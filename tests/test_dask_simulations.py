@@ -128,7 +128,11 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     execute: Callable[[da.Array, da.Array], tuple[object, ...]] = partial(
         compute, scheduler="single-threaded"
     )
-    expected_mean, expected_variance = execute(combined.mean(), combined.var(ddof=1))
+    # Preserve the independent Dask reductions and sample variance
+    # convention; these two bound methods are unannotated upstream.
+    reduce_mean: Callable[[], da.Array] = combined.mean
+    reduce_variance: Callable[[], da.Array] = partial(combined.var, ddof=1)
+    expected_mean, expected_variance = execute(reduce_mean(), reduce_variance())
     assert isinstance(expected_mean, (float, np.floating))
     assert isinstance(expected_variance, (float, np.floating))
     assert pooled["n_samples"] == 5

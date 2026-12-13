@@ -1429,6 +1429,57 @@ run; the test suite alone does not execute that entry point. No
 published simulation, PDF or formal proof changes are claimed.
 Named predicate cleanup and strict BasedPyright remain open.
 
+## R55 measured validation and R56 synchronous scheduler interfaces
+
+Computer10's R18 archive identifies a1921a8265875ee187b11976ef29f72e21877bdc
+with empty source-status. Standalone Deal lint passed (26 positive
+files, expected DEL012). All 38 targeted tests passed in 6.22 s and
+all 134 tests in 23.98 s. ShellCheck, source ownership, all eight
+template checks, the 27-file/155-function/2482-decorator inventory
+(minimum 15, no reported problems), and all 20 mandatory analyzer
+gates passed. Timed make check: 291.00 s, peak RSS 874408 KiB,
+zero swaps, exit 0.
+
+The isolated IQ CLI smoke run used 10000 rows per replicate, two
+replicates, 2500 rows per block, two workers, seed 20261126 and
+the threads scheduler. The archived summary.json reports all ten
+scenarios passed, 20000 observations per scenario, 200000 overall,
+and three output files outside the checkout. Wall time 1.36 s,
+peak RSS 127136 KiB, exit 0. This is smoke evidence only, not a
+production campaign or model validation.
+
+Ordinary and corrected Deal Mypy agree on five errors in two
+core files (previously nine). All three individual analysis entry
+points now pass both scans. Upstream Deal Mypy reports 57 core
+errors in six files. BasedPyright reports 9434 errors across 27
+files (previously 9445), including 5236 unknown-lambda and 2557
+unknown-member diagnostics. The R55 target of three core errors
+was missed because two untyped Array reduction methods became
+visible after annotating the test array. The five remaining
+diagnostics are LocalCluster, Client, performance_report, Array.mean
+and Array.var (all no-untyped-call).
+
+R56 declares narrow Callable interfaces to the three synchronous
+distributed constructors, binding the existing configuration using
+functools.partial where needed. Context nesting, lazy graph,
+scheduler settings and terminal-result wait are preserved. The
+independent pooled-variance oracle likewise uses the original
+bound Array.mean and Array.var (ddof=1) methods with explicit
+Callable signatures. No cast, ignore comment, analyzer setting,
+numerical formula, contract or named-function count is changed.
+These interfaces describe the calls used by the project, not a
+complete or formally verified Dask type library. The target is
+zero ordinary and corrected Deal Mypy core errors; new errors
+may still be exposed. Expected inventory: 27 files, 155 functions,
+2482 decorators, 134 tests. Strict enforcement is deferred until
+the zero-error result is actually measured.
+
+R56 also requires isolated CLI smoke evidence for the distributed
+scheduler, both with and without performance reporting if its
+optional dependencies are installed. Run in a separate checkout
+to protect the tracked campaign manifests and data. No new
+production run, PDF, proof, or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

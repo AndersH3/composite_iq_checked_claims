@@ -753,14 +753,28 @@ def main(argv: list[str] | None = None) -> int:
         if args.scheduler == "distributed":
             # Optional worker memory spilling and live observability. No nested
             # Dask computations: all reductions and file writes are DAG nodes.
-            from contextlib import nullcontext
+            from contextlib import AbstractContextManager, nullcontext
             from dask.distributed import Client, LocalCluster, performance_report
-            with LocalCluster(n_workers=args.workers, threads_per_worker=1,
-                              processes=True, memory_limit=args.memory_limit,
-                              dashboard_address=args.dashboard_address) as cluster:
-                with Client(cluster) as client:
-                    diagnostic_context = (performance_report(filename=args.performance_report)
-                                          if args.performance_report else nullcontext())
+
+            # Narrow the three unannotated external constructors to the
+            # actual synchronous call signatures used by this CLI. Binding
+            # options does not start workers or enter any context.
+            open_cluster: Callable[[], LocalCluster] = partial(
+                LocalCluster, n_workers=args.workers, threads_per_worker=1,
+                processes=True, memory_limit=args.memory_limit,
+                dashboard_address=args.dashboard_address,
+            )
+            open_client: Callable[[LocalCluster], Client] = Client
+            open_diagnostic: Callable[[], AbstractContextManager[object]] = partial(
+                performance_report, filename=args.performance_report
+            )
+            # Keep the same lifetime nesting and wait for the terminal
+            # result before closing diagnostics, client and cluster.
+            with open_cluster() as cluster:
+                with open_client(cluster) as client:
+                    diagnostic_context = (
+                        open_diagnostic() if args.performance_report else nullcontext()
+                    )
                     with diagnostic_context:
                         record = client.compute(terminal).result()
         else:
