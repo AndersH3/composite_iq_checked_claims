@@ -10,6 +10,7 @@ import csv
 import json
 from pathlib import Path
 from fractions import Fraction
+from typing import TypedDict, cast
 
 from dask.base import compute
 from dask.delayed import delayed
@@ -28,6 +29,18 @@ from reporting.simulate import GraphConfig
 HOEFLIN = "hoeflin-ferguson"
 TOWERS = "towers-multiple-test-admissions"
 SEQUENTIAL = "sequential-conditional-means"
+
+
+class GraphConfigOverride(TypedDict, total=False):
+    """Single-field negative-test overrides with the original sampling types.
+
+    Values deliberately violate the graph domain rather than its static
+    types, for example a zero chunk or duplicate integer seeds.
+    """
+
+    trials: int
+    chunk: int
+    seeds: list[int]
 
 
 @pytest.fixture
@@ -517,7 +530,9 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value: float) 
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(tmp_path, invalid_key):
+def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
+    tmp_path: Path, invalid_key: int | None | tuple[str, ...],
+) -> None:
     """Preserve scalar CSV records and reject invalid keys or differing schemas."""
     destination = tmp_path.joinpath("numeric.csv")
     rows = [{"count": 0, "rate": 0.0}, {"count": 3, "rate": 0.125}]
@@ -576,7 +591,9 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(tmp_
     # as the numeric domain tests do, without a statically invalid literal
     # call in the positive Deal lint inventory.
     with pytest.raises(deal.PreContractError):
-        assets.public_scalar_rows([{invalid_key: "not a CSV column name"}])
+        # Deliberately violate the static string-key interface to exercise
+        # its runtime precondition. cast does not transform the invalid key.
+        assets.public_scalar_rows([{cast(str, invalid_key): "not a CSV column name"}])
     assets.write_csv(destination, rows)
     with destination.open(newline="", encoding="utf-8") as stream:
         observed = list(csv.DictReader(stream))
@@ -766,7 +783,7 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 @deal.ensure(lambda small_config, result: protected_history_intact())
 @deal.ensure(lambda small_config, result: reference_inputs_intact())
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
-def towers_rows(small_config):
+def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     """Resolve the five Towers reference-engine cases once for runtime tests.
 
     Execute the actual seeded Dask Array graph, retaining its shared lazy
@@ -785,6 +802,8 @@ def towers_rows(small_config):
         raise ValueError("Towers computation must resolve exactly five records")
     if not all(isinstance(row, dict) for row in rows):
         raise ValueError("Towers computation returned a non-record value")
+    if not all(isinstance(key, str) for row in rows for key in row):
+        raise ValueError("Towers computation returned a non-string record key")
     if {row["case_index"] for row in rows} != {1, 2, 3, 4, 5}:
         raise ValueError("Towers computation returned incorrect case identities")
     return rows
@@ -806,17 +825,28 @@ def towers_rows(small_config):
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_config, tmp_path, towers_rows):
+def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
+    small_config: GraphConfig, tmp_path: Path, towers_rows: list[dict[str, object]],
+) -> None:
     """All reference cutoffs stay lazy and classification preserves partitions."""
     rows = towers_rows
     assert {row["case_index"] for row in rows} == {1, 2, 3, 4, 5}
     assert len(rows) == 5
     for row in rows:
-        assert row["neither"] + row["a_only"] + row["b_only"] + row["both"] == 2000
-        assert row["marginal_a"] == row["a_only"] + row["both"]
-        assert row["marginal_b"] == row["b_only"] + row["both"]
-        assert row["union_count"] == 2000 - row["neither"]
-        assert row["joint_low"] <= row["joint"] <= row["joint_high"]
+        # Independently validate exact integer cells before arithmetic;
+        # do not reuse the production count projection in this oracle.
+        cells: dict[str, int] = {}
+        for key in ("neither", "a_only", "b_only", "both"):
+            cell = row[key]
+            assert type(cell) is int
+            cells[key] = cell
+        assert sum(cells.values()) == 2000
+        assert row["marginal_a"] == cells["a_only"] + cells["both"]
+        assert row["marginal_b"] == cells["b_only"] + cells["both"]
+        assert row["union_count"] == 2000 - cells["neither"]
+        low, joint, high = row["joint_low"], row["joint"], row["joint_high"]
+        assert isinstance(low, float) and isinstance(joint, float) and isinstance(high, float)
+        assert low <= joint <= high
     calibrated = next(row for row in rows if row["case_index"] == 5)
     assert calibrated["theory_union"] == pytest.approx(0.02, abs=1e-12)
     # Fixture records are fully resolved before applying the real pool.
@@ -879,10 +909,17 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(small_confi
 @deal.pre(lambda *args, **kwargs: callable(statistics.event_result))
 @deal.pre(lambda *args, **kwargs: callable(statistics.pool_rows))
 @deal.pre(lambda *args, **kwargs: callable(assets.write_assets))
-def test_invalid_dask_simulation_domains_are_rejected(small_config, change):
+def test_invalid_dask_simulation_domains_are_rejected(
+    small_config: GraphConfig, change: GraphConfigOverride,
+) -> None:
     """A replicate needs two observations, valid chunks and distinct seeds."""
     from reporting import simulate
-    damaged = dict(small_config, **change)
+    # Preserve all required keys while overriding only the selected field.
+    damaged: GraphConfig = {
+        "trials": change.get("trials", small_config["trials"]),
+        "chunk": change.get("chunk", small_config["chunk"]),
+        "seeds": change.get("seeds", small_config["seeds"]),
+    }
     with pytest.raises((ValueError, deal.PreContractError)):
         simulate.graph_hoeflin(damaged)
 

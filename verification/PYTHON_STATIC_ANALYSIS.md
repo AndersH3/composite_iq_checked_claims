@@ -1243,6 +1243,50 @@ a fresh analyzer output directory. External Dask typing,
 named predicate cleanup, PDF rebuilding and visual inspection,
 main integration and Rocq proof completion remain open.
 
+## R51 measured validation and R52 typed Dask test interfaces
+
+Computer10's R14 archive identifies cdd5657b71de5b45b6b662a418ff2e28c7f0d866
+with an empty source-status file. Standalone Deal lint passed (26 positive
+files, expected DEL012 negative control); the three targeted regressions
+passed in 3.02 s and all 134 tests passed in 24.06 s. The 27-file,
+155-function, 2481-decorator inventory, minimum 15, no reported coverage
+or documentation problems, ShellCheck, canonical ownership, eight
+report-template checks and all 20 mandatory analyzer gates passed.
+Full make check took 290.74 s, peak RSS 742092 KiB, no swaps, exit 0.
+
+Ordinary and corrected Deal Mypy agree on 25 core errors in four files,
+down from 27 in five files; both scans no longer report
+library/python/statistics.py. The IQ entry point retains one untyped
+Dask compute call. Upstream Deal Mypy reports 77 core errors in eight
+files (previously 79). BasedPyright reports 9490 errors across 27 files,
+down from 9549; unknown lambda (5235) and member (2570) diagnostics
+remain dominant. These are baseline results, not strict compliance.
+
+R52 annotates the four remaining untyped test functions in
+tests/test_dask_simulations.py and introduces a partial TypedDict for
+single-field invalid graph configuration overrides. The negative
+configuration test reconstructs all three required GraphConfig fields
+without an untyped dictionary merge. The invalid CSV key test uses a
+deliberate, narrowly scoped cast at its negative-test boundary; this
+preserves the actual invalid key and does not weaken the production
+interface. The Towers fixture retains real Dask execution and its
+existing shape and case checks, adds string-key validation, and exposes
+the heterogeneous dictionary schema. The consuming test checks exact
+integer cells and floating-point interval fields independently before
+performing the original partition and interval assertions. It does
+not replace the independent oracle with a production projection.
+
+No new named functions, contract changes, diagnostic exemptions, report
+outputs or simulations. Expected inventory remains 27 files, 155
+functions, 2481 contracts and 134 tests. The R52 changes target four
+missing-annotation diagnostics and one graph argument mismatch; the
+resulting Mypy count is not yet measured. Twenty existing core Dask
+API diagnostics plus the IQ entry-point diagnostic are deferred to a
+separately reviewed external typing boundary refactor. The cast is a
+documented exception for intentional negative input only. Full
+computer10 validation, named-predicate cleanup, PDF rebuilding and
+inspection, main integration and Rocq proof completion remain open.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
