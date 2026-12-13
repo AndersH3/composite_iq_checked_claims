@@ -1592,6 +1592,50 @@ minimum 15, 134 tests and 24 mandatory analyzer gates. Upstream
 Deal and BasedPyright remain baseline scans. No new Rocq proof,
 production campaign, PDF build or merge is claimed.
 
+## R58 measured validation and R59 exact-oracle typing correction
+
+Computer10's R21 archive identifies c5766131ac90fc32f737dff597abed109ac8b04c
+with empty source-status. All 46 targeted tests passed in 6.27 s,
+and all 134 tests in 24.84 s. Standalone Deal lint passed (26
+positive files, expected DEL012). ShellCheck, source ownership,
+eight report-template checks and the 27-file/156-function/
+2497-decorator audit passed (minimum 15, no reported problems).
+The current numerical environment retains the pinned Dask,
+Distributed, NumPy, SciPy and Deal versions, with Bokeh 3.10.2.
+
+Full make check failed: 22 of 24 mandatory analyzer gates passed,
+including the expected negative controls. Ordinary and corrected
+Deal core Mypy independently reported the same two errors in
+tests/test_sequential_arbitrary_n.py, lines 99 (assignment) and
+105 (arg-type). The independent matrix oracle had assigned a
+float to correlation; the later exact rational oracle reused
+that name for a Fraction. Both scans completed all 24 core
+files, despite the runner's generic incomplete-scan message.
+The new strict gates correctly reject this regression. All three
+standalone entry points remain clean in ordinary and corrected
+Deal Mypy. Unmodified upstream Deal core Mypy reports 54 errors
+in six files (52 previously). BasedPyright reports 9511 errors
+(9435 previously), including 5292 unknown-lambda, 2570
+unknown-member, 808 unknown-argument, 408 unknown-variable and
+328 Any diagnostics. Timed make check: 405.75 s, peak RSS 885844
+KiB, zero swaps, exit 2. The elapsed-time increase is not a
+controlled performance measurement.
+
+R59 separates approximate_correlation (the existing NumPy
+matrix oracle) from exact_correlation (the Fraction boundary
+oracle). Both mathematical calculations, all assertions,
+the named predicate and all contracts are unchanged. No cast,
+suppression, gate relaxation or new function is introduced.
+Expected inventory: 27 files, 156 functions, 2497 decorators,
+134 tests (46 targeted), minimum 15 and 24 mandatory gates.
+Target zero ordinary and corrected core Mypy diagnostics,
+subject to measured validation. The upstream and BasedPyright
+baselines remain open. Before additional predicate extraction,
+review the cost and semantic overlap of existing contracts:
+R58's extraction succeeded at runtime but raised the overall
+BasedPyright diagnostic count. No new production campaign,
+report output or formal proof is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

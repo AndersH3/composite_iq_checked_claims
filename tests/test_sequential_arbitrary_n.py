@@ -68,8 +68,11 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
     # diagonal support, not inverted as if it were nonsingular.
     if c < 1:
         count = n + k
-        correlation = float(c)
-        covariance = (1 - correlation) * np.eye(count) + correlation * np.ones((count, count))
+        # Keep this binary floating-point approximation distinct from
+        # the exact rational correlations in the boundary oracle below.
+        approximate_correlation = float(c)
+        covariance = ((1 - approximate_correlation) * np.eye(count)
+                      + approximate_correlation * np.ones((count, count)))
         weights = np.full(count, 1.0 / count)
         observed_covariance = covariance[:n, :n]
         cross_covariance = covariance[:n, :] @ weights
@@ -96,13 +99,13 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         # perturbations; a float-based predicate could round these away.
         epsilon = F(1, 10**40)
         lower = -F(1, n + k - 1)
-        for correlation, accepted in (
+        for exact_correlation, accepted in (
             (lower - epsilon, False), (lower, True),
             (lower + epsilon, True), (F(0), True),
             (F(1) - epsilon, True), (F(1), True),
             (F(1) + epsilon, False),
         ):
-            assert admissible_equicorrelation(n, k, a, correlation) is accepted
+            assert admissible_equicorrelation(n, k, a, exact_correlation) is accepted
         assert admissible_equicorrelation(1, 1, a, F(-1))
         assert not admissible_equicorrelation(1, 1, a, F(-1) - epsilon)
         # The count cap is legal exactly at one million observations.
