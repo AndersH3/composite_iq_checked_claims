@@ -15,6 +15,7 @@ import csv
 from collections.abc import Callable
 from functools import partial
 from typing import cast
+from unittest.mock import patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
@@ -290,7 +291,12 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 def test_dry_run_reports_scaling_without_touching_published_results(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """--plan must produce a reproducible graph budget without computation."""
+    """Check dry-run graph budgets and missing diagnostics before dispatch.
+
+    A missing optional visualization package must not launch a campaign
+    or overwrite its manifest. The mock makes this independent of whether
+    Bokeh happens to be installed in the testing environment.
+    """
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
                           "--replicates", "8", "--workers", "4"]) == 0
     report = json.loads(capsys.readouterr().out)
@@ -299,3 +305,31 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     assert report["graph_tasks"] < 5_000
     assert report["config"]["engine"] == "blocks"
     assert report["config"]["scheduler"] == "processes"
+
+    # Both explicit diagnostics options require the same optional import
+    # before graph construction. Keep the manifest byte-for-byte unchanged.
+    manifest = simulate.ROOT.joinpath("reporting", "run.json")
+    original_manifest = manifest.read_bytes()
+    with patch.object(simulate, "import_module",
+                      side_effect=ModuleNotFoundError("No module named 'bokeh'")) as missing:
+        with patch.object(simulate, "graph_hoeflin_blocks") as graph:
+            for flag, value in (("--performance-report", "unused.html"),
+                                ("--dashboard-address", "localhost:8787")):
+                with pytest.raises(SystemExit) as error:
+                    simulate.main(["--scheduler", "distributed", flag, value])
+                assert error.value.code == 2
+                assert "requires Bokeh" in capsys.readouterr().err
+            assert missing.call_count == 2
+            graph.assert_not_called()
+        # A dry run does not need the optional package, even when the
+        # requested eventual execution would generate a performance report.
+        missing.reset_mock()
+        assert simulate.main(["--plan", "--scheduler", "distributed",
+                              "--performance-report", "unused.html",
+                              "--trials", "12000", "--chunk", "3000",
+                              "--replicates", "2", "--workers", "2"]) == 0
+        missing.assert_not_called()
+        plan = json.loads(capsys.readouterr().out)
+        assert plan["samples_per_case"] == 24000
+        assert plan["config"]["scheduler"] == "distributed"
+    assert manifest.read_bytes() == original_manifest

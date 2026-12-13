@@ -1480,6 +1480,66 @@ optional dependencies are installed. Run in a separate checkout
 to protect the tracked campaign manifests and data. No new
 production run, PDF, proof, or main merge is claimed.
 
+## R56 measured validation and R57 mandatory typing / diagnostic preflight
+
+Computer10's R19 archive identifies 424cf6a7ead7718a605a1654ec8209dbef2b421c
+with empty source-status. All 38 targeted tests passed in 6.10 s,
+and all 134 tests in 24.36 s. Deal lint passed (26 positive inputs,
+expected DEL012); all 20 mandatory analyzer gates, ShellCheck, source
+ownership, eight report-template checks and the 27-file/155-function/
+2482-decorator inventory passed (minimum 15, no reported problems).
+Timed make check: 292.27 s, peak RSS 880344 KiB, zero swaps, exit 0.
+
+Ordinary and corrected Deal Mypy both report zero diagnostics in
+all 24 core files and each of three separately scanned entry points.
+Unmodified upstream Deal Mypy still reports 52 core diagnostics in
+five files, with an additional standalone Towers finding scan.
+BasedPyright reports 9431 errors (9434 previously), including 5236
+unknown-lambda, 2557 unknown-member, 801 unknown-argument, 408
+unknown-variable and 324 Any diagnostics. These outstanding baselines
+are not full strict compliance.
+
+A detached-worktree distributed block smoke run completed all three
+projects, 37 cases, 24000 observations per case (888000 case
+observations), 387 graph tasks, 44 output hash entries, 2.305 s
+graph execution and 3.43 s wall time, peak RSS 137256 KiB, exit 0.
+The second run with performance reporting failed at context exit
+with ModuleNotFoundError for bokeh (3.54 s, exit 1); no diagnostic
+HTML or copied second manifest was produced. Graph tasks can write
+assets before this late failure. The main checkout remained clean.
+
+R57 promotes ordinary Mypy and the corrected Deal Mypy whole-core
+and remaining IQ scans to mandatory gates, increasing the measured
+20 gates to a target of 24. Every ordinary/corrected inventory
+scan now requires the exact success summary and zero exit status;
+negative controls, strict settings, and unmodified upstream plugin
+baseline remain unchanged. No finding suppression is introduced.
+
+R57 also imports bokeh.models before graph construction when
+explicit dashboard or performance reporting is requested, except
+for dry-run planning. ImportError yields an argparse diagnostic
+before worker startup or asset writes. The existing dry-run
+regression now mocks a missing module, verifies both diagnostic
+options fail before graph construction, verifies dry-run exemption,
+and checks manifest preservation. This is a missing/import-failure
+preflight, not a guarantee that every visualization dependency
+or later file write succeeds. Optional visualization installation
+remains separate from the numerical runtime. Dask documents
+the diagnostics extra: https://docs.dask.org/en/stable/install.html.
+For computer10, install the matching optional extra with
+` .venv/bin/python -m pip install "dask[diagnostics]==2026.8.0" `
+(without surrounding spaces), run pip check and retain the resolved
+environment. Do not silently upgrade the pinned numerical stack.
+Use a fresh detached worktree for the full diagnostics smoke test.
+
+Expected inventory remains 27 Python files, 155 named functions,
+2482 decorators and 134 tests (extended dry-run test, no new named
+function). Both complete strict Mypy scans should stay clean.
+R57 requires local validation, including ShellCheck before executing
+the changed runner. No production simulation, published output,
+PDF or Rocq proof has changed. Named predicate refactoring and
+semantic contract review remain next priorities.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

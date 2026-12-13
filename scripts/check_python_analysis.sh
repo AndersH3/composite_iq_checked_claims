@@ -112,15 +112,10 @@ core=()
 for file in "${files[@]}"; do
   if [[ "$file" == analyses/* ]]; then
     name="mypy-${file//\//_}"
-    # R22 and R25 verified these entry points clean under strict settings.
-    # Retain full scans of other files; their existing findings remain baseline.
-    policy=baseline
-    if [[ "$file" == analyses/hoeflin-ferguson/scripts/verify_calculations.py ||
-          "$file" == analyses/towers-multiple-test-admissions/scripts/verify_calculations.py ]]; then
-      policy=gate
-    fi
-    run_check "$name" "$policy" 1 "${mypy_command[@]}" "$file"
-    if ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file$' "$out/$name.log"; then
+    # R56 measured every maintained entry point clean under strict Mypy.
+    # Require the exact successful inventory summary as well as exit zero.
+    run_check "$name" gate 1 "${mypy_command[@]}" "$file"
+    if ! grep -Fxq 'Success: no issues found in 1 source file' "$out/$name.log"; then
       echo "$name: incomplete Mypy scan" >&2
       failed=1
     fi
@@ -128,8 +123,8 @@ for file in "${files[@]}"; do
     core+=("$file")
   fi
 done
-run_check mypy-core baseline 1 "${mypy_command[@]}" "${core[@]}"
-if ! grep -Eq "checked ${#core[@]} source files\)|Success: no issues found in ${#core[@]} source files$" "$out/mypy-core.log"; then
+run_check mypy-core gate 1 "${mypy_command[@]}" "${core[@]}"
+if ! grep -Fxq "Success: no issues found in ${#core[@]} source files" "$out/mypy-core.log"; then
   echo 'Incomplete core Mypy scan' >&2
   failed=1
 fi
@@ -261,28 +256,22 @@ done
 # maintained seed function and a temporary copy of the division fixture.
 run_check deal-compat-runtime gate 1 "$python" -c 'import deal, runpy, sys; from library.python.numeric import valid_seed_values as s; deal.enable(warn=False); f=runpy.run_path(sys.argv[1])["positive_ratio"]; assert f(0.5) == f(0.5, 2.0) == f(numerator=0.5, denominator=2.0) == 0.25; assert f(0.5, 1.0) == 0.5; assert s([0, 2**32-1]); assert s([0], 0) == s([0], offset=0); assert s([2**32-2], offset=1); assert not s([2**32-1], offset=1); assert not s([True]); assert not s(["1"]); print("Defaulted validator runtime controls: PASS")' "$compat_dir/default_positive.py"
 
-# Corrected whole-inventory scans establish a separate baseline. Promote
-# only the two entry points whose remaining R31 diagnostics were all in
-# the validated signature correction and seed validator.
+# R56 measured the entire corrected Deal scan clean. Enforce it while
+# retaining the unmodified upstream plugin's independent baseline above.
 for file in "${files[@]}"; do
   if [[ "$file" == analyses/* ]]; then
     name="deal-compat-${file//\//_}"
-    policy=baseline
-    if [[ "$file" == analyses/hoeflin-ferguson/scripts/verify_calculations.py ||
-          "$file" == analyses/towers-multiple-test-admissions/scripts/verify_calculations.py ]]; then
-      policy=gate
-    fi
-    run_check "$name" "$policy" 1 "${compat_command[@]}" "$file"
+    run_check "$name" gate 1 "${compat_command[@]}" "$file"
     if [[ -s "$out/$name.stderr" ]] ||
-        ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file$' "$out/$name.log"; then
+        ! grep -Fxq 'Success: no issues found in 1 source file' "$out/$name.log"; then
       echo "$name: incomplete corrected Deal scan" >&2
       failed=1
     fi
   fi
 done
-run_check deal-compat-core baseline 1 "${compat_command[@]}" "${core[@]}"
+run_check deal-compat-core gate 1 "${compat_command[@]}" "${core[@]}"
 if [[ -s "$out/deal-compat-core.stderr" ]] ||
-    ! grep -Eq "checked ${#core[@]} source files\)|Success: no issues found in ${#core[@]} source files$" "$out/deal-compat-core.log"; then
+    ! grep -Fxq "Success: no issues found in ${#core[@]} source files" "$out/deal-compat-core.log"; then
   echo 'Incomplete corrected Deal core scan' >&2
   failed=1
 fi

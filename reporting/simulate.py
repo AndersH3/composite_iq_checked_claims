@@ -18,6 +18,7 @@ import csv
 from collections.abc import Callable
 from functools import partial
 from operator import getitem
+from importlib import import_module
 import importlib.metadata
 import json
 import os
@@ -722,6 +723,18 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("the reference Dask Array engine is limited to <=1 million trials per replicate; use --engine blocks for scale")
     if args.scheduler != "distributed" and (args.dashboard_address or args.performance_report):
         parser.error("--dashboard-address and --performance-report require --scheduler distributed")
+    # Optional diagnostic rendering happens at context exit, after graph
+    # tasks may have written assets. Reject a missing/unimportable Bokeh
+    # installation before constructing the graph or starting workers.
+    # A pure --plan never renders diagnostics and needs no Bokeh import.
+    if not args.plan and (args.dashboard_address or args.performance_report):
+        try:
+            import_module("bokeh.models")
+        except ImportError as error:
+            parser.error(
+                f"Dask dashboard/performance reporting requires Bokeh: {error}. "
+                'Install the matching dask[diagnostics] extra in this environment.'
+            )
     config: SimulationConfig = {"trials": args.trials, "chunk": min(args.chunk, args.trials),
               "replicates": args.replicates, "seeds": list(SEEDS[:args.replicates]),
               "engine": args.engine, "scheduler": args.scheduler, "workers": args.workers,
