@@ -17,6 +17,7 @@ import argparse
 import csv
 from collections.abc import Callable
 from functools import partial
+from operator import getitem
 import importlib.metadata
 import json
 import os
@@ -32,6 +33,7 @@ from typing import Literal, TypedDict
 from dask.base import compute
 from dask.highlevelgraph import HighLevelGraph
 import dask.array as da
+from dask.array.random import Generator
 from dask.delayed import Delayed, delayed
 from dask.multiprocessing import RemoteException
 import deal
@@ -54,6 +56,16 @@ SEEDS = (20261114, 20261115, 20261116, 20261117,
 DEFAULT_TRIALS = 5_000_000
 DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
+
+# Narrow interfaces to the pinned Dask array API. These aliases delegate
+# directly to Dask, preserving RNG state, lazy array creation and chunking.
+# The scalar conversion always represents one delayed real-valued quantity.
+# See https://docs.dask.org/en/stable/generated/dask.array.from_delayed.html
+# and https://docs.dask.org/en/stable/array-random.html.
+_NEW_GENERATOR: Callable[[int], Generator] = da.random.default_rng
+_SCALAR_ARRAY: Callable[[Delayed], da.Array] = partial(
+    da.from_delayed, shape=(), dtype=float
+)
 
 
 class GraphConfig(TypedDict):
@@ -199,11 +211,15 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     # The graph returns task handles, never eagerly resolved result rows.
     rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
-    rare_threshold = da.from_delayed(delayed(stats.norm.isf)(1e-6), shape=(), dtype=float)
+    rare_threshold = _SCALAR_ARRAY(delayed(stats.norm.isf)(1e-6))
     for replicate, seed in enumerate(config["seeds"], 1):
-        generator = da.random.default_rng(seed)
-        latent = generator.standard_normal(n, chunks=chunk)
-        residual = generator.standard_normal(n, chunks=chunk)
+        generator = _NEW_GENERATOR(seed)
+        # Bind the unchanged chunk size without wrapping the RNG method.
+        normal: Callable[[int], da.Array] = partial(
+            generator.standard_normal, chunks=chunk
+        )
+        latent = normal(n)
+        residual = normal(n)
         for count in COUNTS:
             variance = .6 + da.divide(0.4, count)
             mean_score = da.sqrt(.6) * latent + da.sqrt(da.divide(0.4, count)) * residual
@@ -237,23 +253,31 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     # The graph returns task handles, never eagerly resolved result rows.
     rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
+    # Explicit pure delayed projections replace dynamic Delayed indexing.
+    # Neither the reference integration nor its item lookups execute here.
+    # Use the same shared reference dependency for every case and replicate.
+    select: Callable[[Delayed, str | int], Delayed] = delayed(getitem, pure=True)
+    cases = select(reference, "cases")
     for replicate, seed in enumerate(config["seeds"], 1):
-        generator = da.random.default_rng(seed + 1000)
-        x = generator.standard_normal(n, chunks=chunk)
-        y = .7 * x + da.sqrt(1 - .7 ** 2) * generator.standard_normal(n, chunks=chunk)
+        generator = _NEW_GENERATOR(seed + 1000)
+        normal: Callable[[int], da.Array] = partial(
+            generator.standard_normal, chunks=chunk
+        )
+        x = normal(n)
+        y = .7 * x + da.sqrt(1 - .7 ** 2) * normal(n)
         for index in range(5):
-            case = reference["cases"][index]
+            case = select(cases, index)
             # Scalar thresholds remain lazy graph dependencies of every event
             # classification; reading/integrating references is a Dask task.
-            a = da.from_delayed(case["cutoff_a"], shape=(), dtype=float)
-            b = da.from_delayed(case["cutoff_b"], shape=(), dtype=float)
+            a = _SCALAR_ARRAY(select(case, "cutoff_a"))
+            b = _SCALAR_ARRAY(select(case, "cutoff_b"))
             above_a, above_b = x > a, y > b
             counts = ((~above_a & ~above_b).sum(), (above_a & ~above_b).sum(),
                       (~above_a & above_b).sum(), (above_a & above_b).sum())
             meta = {"project": PROJECTS[1], "replicate": replicate, "seed": seed + 1000, "n_samples": n}
             # Dask delayed resolves nested mappings, preserving a single
             # shared reference task rather than recomputing quadrature.
-            meta.update({key: case[key] for key in ("case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b")})
+            meta.update({key: select(case, key) for key in ("case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b")})
             rows.append(delayed(event_result)(meta, counts))
     return rows
 
@@ -286,10 +310,20 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
     n, chunk = config["trials"], config["chunk"]
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
-            generator = da.random.default_rng(seed + 2000 + 100 * r)
-            latent = generator.standard_normal(n, chunks=chunk)
-            population_noise = generator.standard_normal((n, r + 10), chunks=(chunk, r + 10))
-            future_noise = generator.standard_normal((n, 10), chunks=(chunk, 10))
+            generator = _NEW_GENERATOR(seed + 2000 + 100 * r)
+            normal: Callable[[int], da.Array] = partial(
+                generator.standard_normal, chunks=chunk
+            )
+            normal_population: Callable[[tuple[int, int]], da.Array] = partial(
+                generator.standard_normal, chunks=(chunk, r + 10)
+            )
+            normal_future: Callable[[tuple[int, int]], da.Array] = partial(
+                generator.standard_normal, chunks=(chunk, 10)
+            )
+            # Preserve the order of calls to the same stateful generator.
+            latent = normal(n)
+            population_noise = normal_population((n, r + 10))
+            future_noise = normal_future((n, 10))
             dr = 1 + (r - 1) * .6
             posterior_mean, posterior_sd = da.divide(r * 0.6 ** 0.5 * da.divide(10, 3), dr), (da.divide(0.4, dr)) ** .5
             posterior = posterior_mean + posterior_sd * latent

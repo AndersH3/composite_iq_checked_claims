@@ -1336,6 +1336,54 @@ not a fresh eight-book build or production sampling campaign.
 R53 remains unvalidated on computer10. No retained evidence,
 proofs or PDF artifacts are changed.
 
+## R53 measured validation and R54 reference array typing
+
+Computer10's R16 archive identifies 4130ad3ac0c58362cacb992d4f966b85803a717b
+with an empty source-status file. Standalone Deal lint passed for
+26 positive files and detected the expected DEL012. All 38 targeted
+Dask tests passed in 6.14 s and all 134 tests in 24.13 s. The
+27-file/155-function/2482-decorator inventory passed, minimum 15,
+no reported coverage or documentation problems. All 20 mandatory
+analyzer gates, ShellCheck, source ownership and eight report
+template checks passed. Timed make check took 289.44 s, peak RSS
+743288 KiB, no swaps, exit 0.
+
+Ordinary and corrected Deal Mypy now agree on 16 core errors in
+three files, meeting the R53 target. Upstream Deal Mypy reports
+68 core errors in seven files. The IQ entry point retains one
+ordinary/corrected error. BasedPyright increased from 9440 to 9446
+errors across 27 files; 5236 unknown-lambda and 2561 unknown-member
+diagnostics remain dominant. This six-error regression is recorded,
+not treated as a clean strict check.
+
+R54 addresses the seven ordinary/corrected Mypy diagnostics in
+reference Dask Array graph construction. Narrow Callable aliases
+delegate to the pinned Dask scalar from_delayed and default_rng
+APIs. Each standard_normal method is bound to its original chunk
+argument using functools.partial, with explicit input shape and
+array return types. Seeds, generator call order, random law and
+chunk sizes are preserved. Towers uses explicit pure delayed
+operator.getitem projections rather than dynamically installed
+Delayed indexing. This keeps reference integration and all lookups
+lazy and shares the original reference task; exact task keys or
+graph internals are not claimed unchanged. API references:
+https://docs.dask.org/en/stable/generated/dask.array.from_delayed.html
+and https://docs.dask.org/en/stable/array-random.html.
+
+The narrower external interfaces are declarations, not verification
+of Dask's internals. The stronger Array types may reveal additional
+diagnostics, especially for dynamically installed operators. No
+diagnostic suppression, cast, analyzer setting, numerical formula,
+contract, new named function or publication artifact changes.
+Expected inventory remains 27 files, 155 named functions, 2482
+decorators and 134 tests. R54 targets the seven array/RNG/indexing
+findings, with an ordinary/corrected target of nine remaining core
+errors only if no new issues are exposed. The three distributed and
+six test-side findings plus the IQ entry-point call remain open.
+Validate the actual array graph tests and full make check on
+computer10. The CLI smoke campaigns and full report builds remain
+separate unexecuted tasks. No new Rocq proof result is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
