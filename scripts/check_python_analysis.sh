@@ -103,6 +103,18 @@ run_check ruff baseline 1 "$python" -m ruff check --isolated --target-version py
 basedpyright=$("$python" -c 'import sysconfig; print(sysconfig.get_path("scripts") + "/basedpyright")')
 mypy_command=("$python" -m mypy --config-file mypy.ini --no-incremental --cache-dir /dev/null)
 basedpyright_command=("$basedpyright" --project pyrightconfig.json --pythonpath "$python" --warnings --outputjson)
+# R66: retain an independent raw upstream scan alongside the focused
+# partial stub. Both scans cover the exact same runtime Python inventory
+# with the same strict rules. Only the source of Deal annotations differs.
+# Never modify the installed package or overwrite the uncorrected evidence.
+[[ "$("$python" -c 'from importlib.metadata import version; print(version("deal"))')" == 4.24.6 ]] || {
+  echo 'Review the Deal partial stub against the installed version' >&2
+  exit 2
+}
+raw_stubs=$(mktemp -d "$out/raw-stubs-XXXXXXXX")
+raw_config="$out/pyright-upstream.json"
+"$python" -c 'import json, sys; from pathlib import Path; print(json.dumps({"extends": str(Path("pyrightconfig.json").resolve()), "stubPath": sys.argv[1]}))' "$raw_stubs" > "$raw_config"
+run_check basedpyright-upstream baseline 1 "$basedpyright" --project "$raw_config" --pythonpath "$python" --warnings --outputjson "${files[@]}"
 run_check basedpyright baseline 1 "${basedpyright_command[@]}" "${files[@]}"
 
 # Mypy cannot assign a unique module name to standalone scripts sharing a
@@ -155,9 +167,70 @@ else
   printf 'basedpyright-negative\tgate\t%s\tunexpected-result\n' "$rc" >> "$out/status.tsv"
   failed=1
 fi
+# The new library annotation must accept well-typed callbacks and retain
+# the original callable signature. Negative controls are inspected only;
+# they contain no new executable function definitions or runtime patches.
+cat > "$control_dir/deal_interface_positive.py" <<'PY'
+from collections.abc import Callable
+from math import isclose
+from typing import assert_type
+import deal
+
+ordered: Callable[[float, float], bool] = lambda a, b: a <= b
+returned: Callable[[bool], bool] = lambda result: result
+related: Callable[[float, float, bool], bool] = lambda a, b, result: not result or a <= b
+checked = deal.pre(ordered)(isclose)
+checked_post = deal.post(returned)(checked)
+checked_ensure = deal.ensure(related)(checked_post)
+assert_type(checked_ensure(1.0, 2.0, abs_tol=0.1), bool)
+PY
+run_check basedpyright-deal-interface-positive gate 1 "${basedpyright_command[@]}" "$control_dir/deal_interface_positive.py"
+if ! "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); s=d["summary"]; sys.exit(not (s["filesAnalyzed"] == 1 and s["errorCount"] == 0 and not d["generalDiagnostics"]))' "$out/basedpyright-deal-interface-positive.log"; then
+  echo 'Incomplete Deal interface positive control' >&2
+  failed=1
+fi
+
+cat > "$control_dir/deal_interface_negative.py" <<'PY'
+from collections.abc import Callable
+from math import isclose
+import deal
+
+deal.pre(42)
+deal.post(lambda: 123)
+ordered: Callable[[float, float], bool] = lambda a, b: a <= b
+checked = deal.pre(ordered)(isclose)
+checked("wrong", 1.0)
+invalid: Callable[[float], bool] = lambda result: result.upper() == "X"
+deal.post(invalid)
+PY
+rc=0
+"${basedpyright_command[@]}" "$control_dir/deal_interface_negative.py" > "$out/basedpyright-deal-interface-negative.log" 2> "$out/basedpyright-deal-interface-negative.stderr" || rc=$?
+if [[ "$rc" == 1 && ! -s "$out/basedpyright-deal-interface-negative.stderr" ]] && "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); found={(x["range"]["start"]["line"], x.get("rule")) for x in d["generalDiagnostics"] if x.get("severity") == "error"}; expected={(4,"reportArgumentType"),(5,"reportArgumentType"),(8,"reportArgumentType"),(9,"reportAttributeAccessIssue")}; sys.exit(not (d["summary"]["filesAnalyzed"] == 1 and expected <= found))' "$out/basedpyright-deal-interface-negative.log"; then
+  printf 'basedpyright-deal-interface-negative\tgate\t%s\texpected-finding\n' "$rc" >> "$out/status.tsv"
+else
+  printf 'basedpyright-deal-interface-negative\tgate\t%s\tunexpected-result\n' "$rc" >> "$out/status.tsv"
+  failed=1
+fi
+
+# An uncontextualized contract must still report its unresolved input
+# type; a partial stub is not permission to hide unknown or Any values.
+printf '%s\n' 'import deal' 'deal.pre(lambda value: value.missing_member())' > "$control_dir/deal_interface_unknown.py"
+rc=0
+"${basedpyright_command[@]}" "$control_dir/deal_interface_unknown.py" > "$out/basedpyright-deal-interface-unknown.log" 2> "$out/basedpyright-deal-interface-unknown.stderr" || rc=$?
+if [[ "$rc" == 1 && ! -s "$out/basedpyright-deal-interface-unknown.stderr" ]] && "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); sys.exit(not (d["summary"]["filesAnalyzed"] == 1 and any(x.get("severity") == "error" and x.get("rule") in {"reportUnknownLambdaType","reportAny","reportUnknownMemberType"} and x["range"]["start"]["line"] == 1 for x in d["generalDiagnostics"])))' "$out/basedpyright-deal-interface-unknown.log"; then
+  printf 'basedpyright-deal-interface-unknown\tgate\t%s\texpected-finding\n' "$rc" >> "$out/status.tsv"
+else
+  printf 'basedpyright-deal-interface-unknown\tgate\t%s\tunexpected-result\n' "$rc" >> "$out/status.tsv"
+  failed=1
+fi
+
 # A valid JSON document alone is not evidence of complete type analysis.
 if ! "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); s=d["summary"]; sys.exit(not (isinstance(d["generalDiagnostics"], list) and s["filesAnalyzed"] >= int(sys.argv[2])))' "$out/basedpyright.log" "${#files[@]}"; then
   echo 'Incomplete BasedPyright source scan' >&2
+  failed=1
+fi
+if ! "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); s=d["summary"]; sys.exit(not (isinstance(d["generalDiagnostics"], list) and s["filesAnalyzed"] >= int(sys.argv[2])))' "$out/basedpyright-upstream.log" "${#files[@]}"; then
+  echo 'Incomplete upstream BasedPyright source scan' >&2
   failed=1
 fi
 

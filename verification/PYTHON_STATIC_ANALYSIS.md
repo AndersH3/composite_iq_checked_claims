@@ -1955,6 +1955,65 @@ References for the API and typing rationale:
 - https://github.com/life4/deal/blob/master/deal/mypy.py
 - https://typing.python.org/en/latest/guides/lambda.html
 
+## R65 measured validation and R66 Deal interface annotation
+
+Computer10 R28 identifies 3ac2a96a677ffa7f432fac74c82ed162de241921
+with empty source-status. Preliminary and full BasedPyright scans
+agree: 8300 errors in 27 files, down from 9425 (1125 fewer, 11.94%,
+target exceeded by 125). Unknown-lambda findings fell from 5220 to
+4093; unknown-member findings rose from 2566 to 2568. Other categories
+are unchanged: 808 unknown-argument, 413 unknown-variable, 359 Any,
+59 other. Upstream Deal Mypy core remains 52 errors in five files.
+Both full make check runs passed 24 gates, all 134 tests (24.74 and
+24.77 s), Deal lint with its negative control, ShellCheck, source
+ownership and eight template checks. Structural inventory: 27 Python
+files, 156 named functions, 2491 contracts, minimum 15, no problems.
+The archived second run took 401.34 s, peak RSS 888600 KiB, zero
+swaps, exit 0; first run 401.66 s, peak RSS 880956 KiB, exit 0.
+
+R66 identifies 2245 unknown-member findings specifically caused by
+the missing upstream validator parameter annotation on Deal's public
+decorator factories: pre 1323, post 479, ensure 441, reason 2.
+Introduce a focused PEP 561 partial stub for the pinned 4.24.6
+callable-validator subset. Callable[..., bool | str] accurately
+describes the repository's value contract return protocol without
+pretending that all validators have the same argument list. The
+generic decorator protocols preserve the decorated function/class
+type; unrelated exports are reexports of installed implementations.
+VAA schema objects are outside this repository-specific subset.
+No actual runtime contract, numerical function, analyzer rule,
+source exclusion or installed package is changed. Declaration-only
+.pyi signatures are not executable named functions and do not
+require runtime Deal decorators. No blanket Any or ignore comments
+are introduced.
+
+Retain the raw upstream BasedPyright scan as a separate report,
+using an empty custom-stub directory and identical strict settings,
+interpreter and source list. Both scans require complete inventory.
+The maintained annotated scan remains the primary baseline;
+the raw upstream scan quantifies the interface correction separately.
+Pin the expected Deal version in the runner. Add three mandatory
+BasedPyright interface controls: well-typed callbacks and preserved
+function signature; rejection of a noncallable, integer-return
+validator, wrong protected-call argument and invalid typed float
+member; and continued reporting of an unresolved lambda input.
+The existing ordinary/corrected Mypy controls remain independent.
+Expect 27 mandatory gates rather than 24. No reduction in unresolved
+argument types is claimed solely from the new variadic signature.
+
+Target at most 7300 annotated-scan errors, with raw upstream scan
+retained for comparison. The 2245 factory-member diagnostics are a
+target population, not a measured result; contextual lambda inference
+may shift other diagnostics. This is a dependency typing correction,
+not a claim to have repaired 2245 numerical bugs. The 27 runtime
+Python files, 156 functions and 2491 contracts should remain
+unchanged. The shell runner and stub require validation on computer10;
+ShellCheck must precede execution. No new numerical campaign, Rocq
+proof, report build or merge is claimed.
+
+References: https://typing.python.org/en/latest/spec/distributing.html
+and https://github.com/life4/deal/blob/master/deal/_runtime/_decorators.py.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
