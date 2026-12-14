@@ -10,6 +10,11 @@ from fractions import Fraction as F
 from inspect import signature
 
 import deal
+
+# Argument-independent preconditions deliberately use Deal's short
+# signature (one unused _ parameter), or lambda: for zero-argument
+# callables. Their predicates are unchanged; input-dependent contracts
+# keep their explicit signatures for runtime and contract-aware typing.
 import numpy as np
 from numpy.linalg import LinAlgError
 import pytest
@@ -40,11 +45,11 @@ from library.python.sequential import admissible_equicorrelation, equal_initial_
 @deal.pre(lambda n, k, a, c, expected: all(type(value) is F for value in expected))
 @deal.pre(lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0)
 @deal.pre(lambda n, k, a, c, expected: expected[3] <= expected[2])
-@deal.pre(lambda n, k, a, c, expected: protected_history_intact())
-@deal.pre(lambda n, k, a, c, expected: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.pre(lambda _: reference_inputs_intact())
 @deal.ensure(lambda n, k, a, c, expected, result: result is None)
-@deal.ensure(lambda n, k, a, c, expected, result: protected_history_intact())
-@deal.ensure(lambda n, k, a, c, expected, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.raises(AssertionError, LinAlgError)
 @deal.has("read", "import")
 def test_general_n_exact_values_and_gaussian_schur_complement(

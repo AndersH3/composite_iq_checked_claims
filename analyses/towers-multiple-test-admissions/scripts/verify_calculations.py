@@ -14,6 +14,11 @@ from typing import TypeGuard, TypedDict
 import sys
 
 import deal
+
+# Argument-independent preconditions deliberately use Deal's short
+# signature (one unused _ parameter), or lambda: for zero-argument
+# callables. Their predicates are unchanged; input-dependent contracts
+# keep their explicit signatures for runtime and contract-aware typing.
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
@@ -145,16 +150,16 @@ def conditional_probability(joint: float, marginal: float) -> float:
              not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol))
 @deal.has("network")
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: len(CASES) == 4)
+@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
+@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
+@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
+@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
+@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
           rtol: float = 2e-12) -> None:
     """Check that a recomputed Towers reference agrees within declared tolerances.
@@ -175,16 +180,16 @@ def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: len(CASES) == 4)
+@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
+@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
+@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
+@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
+@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     """Integrate over X and independently check with Plackett's rho integral."""
     scale = math.sqrt(1 - rho * rho)
@@ -593,11 +598,11 @@ def basic_grid() -> list[GridRow]:
              all(len(record) == len(fields) for record in
                  csv.reader(io.StringIO(path.read_text(encoding="utf-8")))))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: len(CASES) == 4)
+@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
+@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
 def write_csv(
     path: Path, fields: tuple[str, ...], rows: Sequence[Mapping[str, object]]
 ) -> None:
@@ -619,16 +624,16 @@ def write_csv(
 @deal.has("network", "read")
 @deal.raises(OSError, ValueError, csv.Error)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: len(CASES) == 4)
+@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
+@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
+@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
+@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
+@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def verify_csv(
     path: Path, fields: tuple[str, ...], expected: Sequence[Mapping[str, object]]
 ) -> None:
@@ -668,16 +673,16 @@ def verify_csv(
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: len(CASES) == 4)
+@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
+@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
+@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
+@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
+@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def verify_known_results(
     admissions: Sequence[AdmissionRow], grid: Sequence[GridRow]
 ) -> None:
@@ -728,16 +733,16 @@ def verify_known_results(
 @deal.pre(lambda: isinstance(sys.argv, list))
 @deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(lambda: ROOT.is_absolute())
+@deal.pre(lambda: ROOT.is_dir())
+@deal.pre(lambda: len(CASES) == 4)
+@deal.pre(lambda: len({row[0] for row in CASES}) == len(CASES))
+@deal.pre(lambda: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda: all(0 < row[1] < 1 for row in CASES))
+@deal.pre(lambda: all(0 < row[2] < 1 for row in CASES))
+@deal.pre(lambda: _finite(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(lambda: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
+@deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def main() -> None:
     """Execute deterministic Towers recomputation, checks, and optional CSV updates.
     

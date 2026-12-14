@@ -10,6 +10,11 @@ import re
 import sys
 
 import deal
+
+# Argument-independent preconditions deliberately use Deal's short
+# signature (one unused _ parameter), or lambda: for zero-argument
+# callables. Their predicates are unchanged; input-dependent contracts
+# keep their explicit signatures for runtime and contract-aware typing.
 from scipy.stats import norm
 
 
@@ -230,16 +235,16 @@ def thresholds() -> list[tuple[str, float, float]]:
              not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-9))
 @deal.has()
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: COUNTS[0] == 1)
-@deal.pre(lambda *args, **kwargs: COUNTS[-1] == 1000)
-@deal.pre(lambda *args, **kwargs: len(COUNTS) == 8)
-@deal.pre(lambda *args, **kwargs: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda *args, **kwargs: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda *args, **kwargs: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda *args, **kwargs: _finite(Q) and 0 < Q <= 10)
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: COUNTS[0] == 1)
+@deal.pre(lambda _: COUNTS[-1] == 1000)
+@deal.pre(lambda _: len(COUNTS) == 8)
+@deal.pre(lambda _: tuple(sorted(COUNTS)) == COUNTS)
+@deal.pre(lambda _: len(set(COUNTS)) == len(COUNTS))
+@deal.pre(lambda _: all(type(n) is int and n >= 1 for n in COUNTS))
+@deal.pre(lambda _: _finite(RHO) and 0 <= RHO <= 1)
+@deal.pre(lambda _: _finite(Q) and 0 < Q <= 10)
 def check_close(actual: float, expected: float, label: str) -> None:
     """Reject any reference number outside the fixed verification tolerance.
     
@@ -278,11 +283,11 @@ def check_close(actual: float, expected: float, label: str) -> None:
               CSV_PATH.read_text(encoding="utf-8").splitlines()[1:]] ==
              [f"{score:.12f}" for _, _, score in rows])
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: FIELDS == ("tests", "mean_z", "mean_score_sd16"))
-@deal.pre(lambda *args, **kwargs: len(FIELDS) == 3)
-@deal.pre(lambda *args, **kwargs: len(set(FIELDS)) == len(FIELDS))
-@deal.pre(lambda *args, **kwargs: CSV_PATH.suffix == ".csv")
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
+@deal.pre(lambda _: FIELDS == ("tests", "mean_z", "mean_score_sd16"))
+@deal.pre(lambda _: len(FIELDS) == 3)
+@deal.pre(lambda _: len(set(FIELDS)) == len(FIELDS))
+@deal.pre(lambda _: CSV_PATH.suffix == ".csv")
+@deal.pre(lambda _: ROOT.is_absolute())
 def write_csv(rows: list[tuple[str, float, float]]) -> None:
     """Publish the fully validated Hoeflin threshold rows in canonical CSV order.
     
@@ -303,16 +308,16 @@ def write_csv(rows: list[tuple[str, float, float]]) -> None:
 @deal.raises(OSError, ValueError, csv.Error)
 @deal.ensure(lambda rows, result: _valid_rows(rows))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: COUNTS[0] == 1)
-@deal.pre(lambda *args, **kwargs: COUNTS[-1] == 1000)
-@deal.pre(lambda *args, **kwargs: len(COUNTS) == 8)
-@deal.pre(lambda *args, **kwargs: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda *args, **kwargs: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda *args, **kwargs: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda *args, **kwargs: _finite(Q) and 0 < Q <= 10)
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: COUNTS[0] == 1)
+@deal.pre(lambda _: COUNTS[-1] == 1000)
+@deal.pre(lambda _: len(COUNTS) == 8)
+@deal.pre(lambda _: tuple(sorted(COUNTS)) == COUNTS)
+@deal.pre(lambda _: len(set(COUNTS)) == len(COUNTS))
+@deal.pre(lambda _: all(type(n) is int and n >= 1 for n in COUNTS))
+@deal.pre(lambda _: _finite(RHO) and 0 <= RHO <= 1)
+@deal.pre(lambda _: _finite(Q) and 0 < Q <= 10)
 def verify_csv(rows: list[tuple[str, float, float]]) -> None:
     """Check that the published Hoeflin CSV reproduces the expected rows.
     
@@ -347,16 +352,16 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
 @deal.raises(OSError, ValueError)
 @deal.ensure(lambda rows, result: _valid_rows(rows))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: COUNTS[0] == 1)
-@deal.pre(lambda *args, **kwargs: COUNTS[-1] == 1000)
-@deal.pre(lambda *args, **kwargs: len(COUNTS) == 8)
-@deal.pre(lambda *args, **kwargs: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda *args, **kwargs: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda *args, **kwargs: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda *args, **kwargs: _finite(Q) and 0 < Q <= 10)
+@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(lambda _: ROOT.is_dir())
+@deal.pre(lambda _: COUNTS[0] == 1)
+@deal.pre(lambda _: COUNTS[-1] == 1000)
+@deal.pre(lambda _: len(COUNTS) == 8)
+@deal.pre(lambda _: tuple(sorted(COUNTS)) == COUNTS)
+@deal.pre(lambda _: len(set(COUNTS)) == len(COUNTS))
+@deal.pre(lambda _: all(type(n) is int and n >= 1 for n in COUNTS))
+@deal.pre(lambda _: _finite(RHO) and 0 <= RHO <= 1)
+@deal.pre(lambda _: _finite(Q) and 0 < Q <= 10)
 def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
     """Cross-check the XeLaTeX report's displayed constants against computed results.
     
@@ -385,16 +390,16 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 @deal.pre(lambda: _finite(Q) and 0 < Q <= 10)
 @deal.pre(lambda: _finite(RHO) and 0 < RHO < 1)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: COUNTS[0] == 1)
-@deal.pre(lambda *args, **kwargs: COUNTS[-1] == 1000)
-@deal.pre(lambda *args, **kwargs: len(COUNTS) == 8)
-@deal.pre(lambda *args, **kwargs: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda *args, **kwargs: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda *args, **kwargs: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda *args, **kwargs: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
+@deal.pre(lambda: ROOT.is_absolute())
+@deal.pre(lambda: ROOT.is_dir())
+@deal.pre(lambda: COUNTS[0] == 1)
+@deal.pre(lambda: COUNTS[-1] == 1000)
+@deal.pre(lambda: len(COUNTS) == 8)
+@deal.pre(lambda: tuple(sorted(COUNTS)) == COUNTS)
+@deal.pre(lambda: len(set(COUNTS)) == len(COUNTS))
+@deal.pre(lambda: all(type(n) is int and n >= 1 for n in COUNTS))
+@deal.pre(lambda: _finite(RHO) and 0 <= RHO <= 1)
+@deal.pre(lambda: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
 def verify_examples() -> None:
     """Verify independent Gaussian quantile and finite-composite regression examples.
     
@@ -430,16 +435,16 @@ def verify_examples() -> None:
 @deal.pre(lambda: isinstance(sys.argv, list))
 @deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: COUNTS[0] == 1)
-@deal.pre(lambda *args, **kwargs: COUNTS[-1] == 1000)
-@deal.pre(lambda *args, **kwargs: len(COUNTS) == 8)
-@deal.pre(lambda *args, **kwargs: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda *args, **kwargs: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda *args, **kwargs: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda *args, **kwargs: _finite(Q) and 0 < Q <= 10)
+@deal.pre(lambda: ROOT.is_absolute())
+@deal.pre(lambda: ROOT.is_dir())
+@deal.pre(lambda: COUNTS[0] == 1)
+@deal.pre(lambda: COUNTS[-1] == 1000)
+@deal.pre(lambda: len(COUNTS) == 8)
+@deal.pre(lambda: tuple(sorted(COUNTS)) == COUNTS)
+@deal.pre(lambda: len(set(COUNTS)) == len(COUNTS))
+@deal.pre(lambda: all(type(n) is int and n >= 1 for n in COUNTS))
+@deal.pre(lambda: _finite(RHO) and 0 <= RHO <= 1)
+@deal.pre(lambda: _finite(Q) and 0 < Q <= 10)
 def main() -> None:
     """Run the Hoeflin reference verifier and optional deterministic CSV regeneration.
     

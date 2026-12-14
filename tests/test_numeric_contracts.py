@@ -7,6 +7,11 @@ from pathlib import Path
 from types import ModuleType
 
 import deal
+
+# Argument-independent preconditions deliberately use Deal's short
+# signature (one unused _ parameter), or lambda: for zero-argument
+# callables. Their predicates are unchanged; input-dependent contracts
+# keep their explicit signatures for runtime and contract-aware typing.
 from hypothesis import given, settings, strategies as st
 import pytest
 from scipy.stats import norm
@@ -19,22 +24,22 @@ UNIT = st.floats(min_value=0, max_value=1, allow_nan=False, allow_infinity=False
     (0, .6), (-1, .6), (1_000_001, .6), (True, .6), (1.5, .6),
     (3, -.1), (3, 1.1), (3, math.nan), (3, math.inf), (3, True),
 ])
-@deal.pre(lambda hoeflin, n, rho: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_variance_rejects_invalid_domain(
     hoeflin: ModuleType, n: int | float, rho: float,
 ) -> None:
@@ -48,22 +53,22 @@ def test_variance_rejects_invalid_domain(
 
 
 @pytest.mark.parametrize("quantile", [-1.0, 10.1, math.nan, math.inf, True])
-@deal.pre(lambda hoeflin, quantile: protected_history_intact())
-@deal.ensure(lambda hoeflin, quantile, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, quantile, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_threshold_rejects_invalid_quantile(
     hoeflin: ModuleType, quantile: float,
 ) -> None:
@@ -78,22 +83,22 @@ def test_threshold_rejects_invalid_quantile(
 
 @PROPERTY
 @given(n=st.integers(1, 1_000_000), rho=UNIT)
-@deal.pre(lambda hoeflin, n, rho: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, rho, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_variance_between_independent_and_identical_limits(
     hoeflin: ModuleType, n: int, rho: float,
 ) -> None:
@@ -111,22 +116,22 @@ def test_variance_between_independent_and_identical_limits(
 
 @PROPERTY
 @given(n=st.integers(1, 500_000), extra=st.integers(1, 500_000), rho=UNIT)
-@deal.pre(lambda hoeflin, n, extra, rho: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, extra, rho, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, n, extra, rho, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_more_tests_reduce_required_mean_at_fixed_correlation(
     hoeflin: ModuleType, n: int, extra: int, rho: float,
 ) -> None:
@@ -142,22 +147,22 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
 
 @PROPERTY
 @given(rho=UNIT, quantile=st.floats(0, 10, allow_nan=False, allow_infinity=False))
-@deal.pre(lambda hoeflin, rho, quantile: protected_history_intact())
-@deal.ensure(lambda hoeflin, rho, quantile, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, rho, quantile, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_one_test_is_unaffected_by_intertest_correlation(
     hoeflin: ModuleType, rho: float, quantile: float,
 ) -> None:
@@ -171,21 +176,21 @@ def test_one_test_is_unaffected_by_intertest_correlation(
 
 
 @deal.pre(lambda hoeflin: protected_history_intact())
-@deal.ensure(lambda hoeflin, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_corrected_hundred_test_threshold_and_stored_table(
     hoeflin: ModuleType,
 ) -> None:
@@ -207,22 +212,22 @@ def test_corrected_hundred_test_threshold_and_stored_table(
     (.2, .3, -.1), (.2, .3, .4), (.8, .8, .5), (math.nan, .2, 0),
     (.2, math.inf, 0), (True, .2, 0),
 ])
-@deal.pre(lambda towers, p_a, p_b, joint: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, joint, result: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, joint, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_union_rejects_impossible_probabilities(
     towers: ModuleType, p_a: float, p_b: float, joint: float,
 ) -> None:
@@ -238,22 +243,22 @@ def test_union_rejects_impossible_probabilities(
 @pytest.mark.parametrize("joint,marginal", [
     (0, 0), (.3, .2), (-.1, .2), (math.nan, .2), (.1, math.inf), (False, .2),
 ])
-@deal.pre(lambda towers, joint, marginal: protected_history_intact())
-@deal.ensure(lambda towers, joint, marginal, result: protected_history_intact())
-@deal.ensure(lambda towers, joint, marginal, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_conditional_rejects_invalid_domain(
     towers: ModuleType, joint: float, marginal: float,
 ) -> None:
@@ -268,22 +273,22 @@ def test_conditional_rejects_invalid_domain(
 
 @PROPERTY
 @given(a=st.sets(st.integers(0, 15)), b=st.sets(st.integers(0, 15)))
-@deal.pre(lambda towers, a, b: protected_history_intact())
-@deal.ensure(lambda towers, a, b, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_union_matches_independent_finite_set_counting(
     towers: ModuleType, a: set[int], b: set[int],
 ) -> None:
@@ -305,22 +310,22 @@ def test_union_matches_independent_finite_set_counting(
     (math.nan, 1, .7), (1, math.inf, .7), (9, 1, .7),
     (1, 1, 1.0), (1, 1, -.951), (True, 1, .7),
 ])
-@deal.pre(lambda towers, a, b, rho: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_joint_tail_rejects_invalid_domain(
     towers: ModuleType, a: float, b: float, rho: float,
 ) -> None:
@@ -336,22 +341,22 @@ def test_joint_tail_rejects_invalid_domain(
 @PROPERTY
 @given(a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
        b=st.floats(0, 4, allow_nan=False, allow_infinity=False))
-@deal.pre(lambda towers, a, b: protected_history_intact())
-@deal.ensure(lambda towers, a, b, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_independent_gaussian_tail_factorizes(
     towers: ModuleType, a: float, b: float,
 ) -> None:
@@ -367,22 +372,22 @@ def test_independent_gaussian_tail_factorizes(
 @given(a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
        b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
        rho=st.floats(-.5, .8, allow_nan=False, allow_infinity=False))
-@deal.pre(lambda towers, a, b, rho: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, result: protected_history_intact())
-@deal.ensure(lambda towers, a, b, rho, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_joint_tail_is_symmetric_and_bounded(
     towers: ModuleType, a: float, b: float, rho: float,
 ) -> None:
@@ -400,22 +405,22 @@ def test_joint_tail_is_symmetric_and_bounded(
     (.02, .02, .006276274020528095),
     (.02, .001, .0006585888039150674),
 ])
-@deal.pre(lambda towers, p_a, p_b, expected: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, expected, result: protected_history_intact())
-@deal.ensure(lambda towers, p_a, p_b, expected, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_admission_reference_overlaps(
     towers: ModuleType, p_a: float, p_b: float, expected: float,
 ) -> None:
@@ -429,21 +434,21 @@ def test_admission_reference_overlaps(
 
 
 @deal.pre(lambda towers: protected_history_intact())
-@deal.ensure(lambda towers, result: protected_history_intact())
-@deal.ensure(lambda towers, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_higher_correlation_increases_mixed_overlap(
     towers: ModuleType,
 ) -> None:
@@ -458,21 +463,21 @@ def test_higher_correlation_increases_mixed_overlap(
 
 
 @deal.pre(lambda towers: protected_history_intact())
-@deal.ensure(lambda towers, result: protected_history_intact())
-@deal.ensure(lambda towers, result: reference_inputs_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_towers_reference_csvs(
     towers: ModuleType,
 ) -> None:
@@ -519,22 +524,22 @@ def test_towers_reference_csvs(
 
 
 @pytest.mark.parametrize("kernel", ["variance", "conditional"])
-@deal.pre(lambda hoeflin, towers, kernel: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, kernel, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, kernel, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has('stdout', 'stderr', 'read', 'write', 'import', 'global', 'random', 'time')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_deal_generated_contract_cases(
     hoeflin: ModuleType, towers: ModuleType, kernel: str,
 ) -> None:
@@ -563,22 +568,22 @@ def test_deal_generated_contract_cases(
     (-math.inf, False), (0, True), (-11, True), (0.25, True),
     (10 ** 500, False),
 ])
-@deal.pre(lambda hoeflin, towers, value, expected: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, value, expected, result: protected_history_intact())
-@deal.ensure(lambda hoeflin, towers, value, expected, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_legacy_finite_number_guards_reject_invalid_types(
     hoeflin: ModuleType, towers: ModuleType, value: object, expected: bool,
 ) -> None:
@@ -587,7 +592,7 @@ def test_legacy_finite_number_guards_reject_invalid_types(
     assert towers._finite(value) is expected
 
 
-@deal.pre(lambda hoeflin, tmp_path, monkeypatch: protected_history_intact())
+@deal.pre(lambda _: protected_history_intact())
 @deal.ensure(lambda hoeflin, tmp_path, monkeypatch, result:
              protected_history_intact())
 @deal.ensure(lambda hoeflin, tmp_path, monkeypatch, result:
@@ -595,19 +600,19 @@ def test_legacy_finite_number_guards_reject_invalid_types(
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "global", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","README.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","composite_iq_analysis.tex").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data").is_dir())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","README.md").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","composite_iq_analysis.tex").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data").is_dir())
 def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     hoeflin: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -638,22 +643,22 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     assert len(stored) == len(rows) + 1
 
 
-@deal.pre(lambda towers, tmp_path: protected_history_intact())
-@deal.ensure(lambda towers, tmp_path, result: protected_history_intact())
-@deal.ensure(lambda towers, tmp_path, result: reference_inputs_intact())
+@deal.pre(lambda _: protected_history_intact())
+@deal.post(lambda result: protected_history_intact())
+@deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: PROPERTY.max_examples == 40)
-@deal.pre(lambda *args, **kwargs: PROPERTY.derandomize is True)
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","scripts","verify_calculations.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","followup_grid.csv").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: PROPERTY.max_examples == 40)
+@deal.pre(lambda _: PROPERTY.derandomize is True)
 def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     towers: ModuleType, tmp_path: Path,
 ) -> None:

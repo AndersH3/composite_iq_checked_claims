@@ -1,11 +1,17 @@
 """Exercise the actual lint process and its fail-closed acceptance boundary."""
 from conftest import protected_history_intact, reference_inputs_intact
 from copy import deepcopy
+from math import isclose
 from pathlib import Path
 from types import ModuleType
 import sys
 
 import deal
+
+# Argument-independent preconditions deliberately use Deal's short
+# signature (one unused _ parameter), or lambda: for zero-argument
+# callables. Their predicates are unchanged; input-dependent contracts
+# keep their explicit signatures for runtime and contract-aware typing.
 import pytest
 
 from conftest import ROOT, load_script
@@ -22,20 +28,20 @@ from verification.check_static_lint import LintReport
              and callable(result.lint_paths) and callable(result.accepted))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("reporting","provenance.py").is_file())
 def lint_checker() -> ModuleType:
     """Import the maintained Deal static-lint verification utility into pytest.
     
@@ -57,20 +63,20 @@ def lint_checker() -> ModuleType:
 @deal.ensure(lambda result: isinstance(result, ModuleType) and callable(result.safe_half))
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda: ROOT.joinpath("reporting","provenance.py").is_file())
 def division_probe() -> ModuleType:
     """Import the positive contracted-division control into pytest.
     
@@ -91,20 +97,20 @@ def division_probe() -> ModuleType:
 @deal.post(lambda result: isinstance(result, tuple) and len(result) == 2)
 @deal.has("read", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda _: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","provenance.py").is_file())
 def control_reports(lint_checker: ModuleType) -> tuple[LintReport, LintReport]:
     """Run the real Deal linter on positive and deliberately negative controls.
     
@@ -116,26 +122,26 @@ def control_reports(lint_checker: ModuleType) -> tuple[LintReport, LintReport]:
     return positive, negative
 
 
-@deal.pre(lambda lint_checker, control_reports: protected_history_intact())
+@deal.pre(lambda _: protected_history_intact())
 @deal.post(lambda result: protected_history_intact())
 @deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda _: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","provenance.py").is_file())
 def test_real_positive_and_negative_lint_controls_are_accepted(
     lint_checker: ModuleType, control_reports: tuple[LintReport, LintReport],
 ) -> None:
@@ -177,26 +183,26 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
         ("stderr", "linter crashed"),
     ],
 )
-@deal.pre(lambda lint_checker, control_reports, field, value: protected_history_intact())
+@deal.pre(lambda _: protected_history_intact())
 @deal.post(lambda result: protected_history_intact())
 @deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("io")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda _: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","provenance.py").is_file())
 def test_missing_or_broken_negative_diagnostic_cannot_pass(
     lint_checker: ModuleType, control_reports: tuple[LintReport, LintReport],
     field: str, value: object,
@@ -214,26 +220,26 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
     assert not lint_checker.accepted(positive, negative)
 
 
-@deal.pre(lambda lint_checker, tmp_path, control_reports: protected_history_intact())
+@deal.pre(lambda _: protected_history_intact())
 @deal.post(lambda result: protected_history_intact())
 @deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda _: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","provenance.py").is_file())
 def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     lint_checker: ModuleType, tmp_path: Path,
     control_reports: tuple[LintReport, LintReport],
@@ -253,26 +259,26 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     assert not lint_checker.accepted(positive, control_reports[1])
 
 
-@deal.pre(lambda lint_checker, tmp_path, monkeypatch: protected_history_intact())
+@deal.pre(lambda _: protected_history_intact())
 @deal.post(lambda result: protected_history_intact())
 @deal.post(lambda result: reference_inputs_intact())
 @deal.post(lambda result: result is None)
 @deal.has("read", "write", "syscall", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda _: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","provenance.py").is_file())
 def test_missing_negative_control_cannot_pass(
     lint_checker: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -293,20 +299,20 @@ def test_missing_negative_control_cannot_pass(
 @deal.post(lambda result: result is None)
 @deal.has("io")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_static_lint_contracts.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("tests","conftest.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
+@deal.pre(lambda _: ROOT.joinpath("AGENTS.md").is_file())
+@deal.pre(lambda _: ROOT.joinpath("requirements-dev.txt").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","numeric.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("library","python","statistics.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
+@deal.pre(lambda _: ROOT.joinpath("reporting","provenance.py").is_file())
 def test_division_control_checks_its_domain_without_changing_arithmetic(
     division_probe: ModuleType,
 ) -> None:
@@ -325,3 +331,17 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
     assert division_probe.positive_ratio(1.0, 1.5) == 1.0 / 1.5
     with pytest.raises(deal.PreContractError):
         division_probe.positive_ratio(1.0, 0.0)
+
+    # Independently exercise the public Deal short-signature API used by
+    # the closed preconditions. Wrap a maintained standard-library callable,
+    # not the existing contracted fixture (which Deal could modify in place).
+    # Both positional and named calls must evaluate the closed predicate,
+    # including when a keyword-only tolerance is supplied.
+    accepts = deal.pre(lambda _: ROOT.is_dir())(isclose)
+    rejects = deal.pre(lambda _: not ROOT.is_dir())(isclose)
+    assert accepts(1.0, 1.0)
+    assert accepts(a=1.0, b=1.0, abs_tol=0.0)
+    with pytest.raises(deal.PreContractError):
+        rejects(1.0, 1.0)
+    with pytest.raises(deal.PreContractError):
+        rejects(a=1.0, b=1.0, abs_tol=0.0)

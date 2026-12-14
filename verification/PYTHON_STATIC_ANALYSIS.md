@@ -1873,6 +1873,88 @@ attribute-access findings; the legacy/expression array backend
 assignment and chunk-argument discrepancies remain open. No
 production simulation, proof, PDF rebuild or main merge is claimed.
 
+## R64 measured validation and R65 batched closed-contract remediation
+
+Computer10's R27 archive identifies 9d10cb70bf467fa2083f5127363a3fb0be940e9f
+with empty source-status. Deal lint (26 positive files, expected DEL012
+negative control), Mypy preflight, 46 targeted tests (6.41 s), 134 full
+tests (24.55 s), all 24 mandatory analyzer gates, ShellCheck, source
+ownership and eight report-template checks passed. The structural
+audit records 27 files, 156 named functions, 2491 contracts, minimum
+15, no problems. Timed make check: 404.96 s, peak RSS 896320 KiB,
+zero swaps, exit 0. Both ordinary and corrected Deal Mypy scans
+remain clean across 24 core files and three standalone entry points.
+Upstream Deal core retains 52 errors in five files.
+
+A real detached-worktree distributed smoke executed R64 with two
+workers, two replicates of 12000 samples, chunks of 3000, per-worker
+2 GiB memory limit and performance reporting. The terminal manifest
+reported 387 tasks, 24000 observations per case and 888000 total case
+observations; execution time 2.944776 s, command wall time 4.39 s,
+peak RSS 157688 KiB, exit 0, zero swaps. The uploaded HTML is 170159
+bytes. The manifest lists 44 output hashes and 8/5/24 pooled rows,
+16/10/48 replicate rows. The output bytes were not independently
+rehashed and the HTML was not rendered in a browser.
+
+BasedPyright reports 9425 errors (9396 at R63): 5220 unknown-lambda,
+2566 unknown-member, 808 unknown-argument, 413 unknown-variable,
+359 Any, 36 unnecessary isinstance, ten private usage, six
+assignment-type, six argument-type and one unnecessary-comparison.
+The three attribute-access findings disappeared, but 31 additional
+Any and one unknown-variable finding offset the improvement.
+Net regression: +29. All mandatory gates remained operational.
+
+At Anders Hellström's request, R65 adopts a root-cause batching
+target of at least 1000 net BasedPyright findings removed per full
+cycle while feasible, not a new exemption or artificial cap. The
+dominant issue is uncontextualized lambda input typing. Deal's
+documented short-signature validator accepts the sole parameter
+underscore (a mapping of bound call arguments); the upstream
+runtime binds the actual function signature, and the Mypy plugin
+does not infer its short-form parameter. Only closed preconditions
+whose bodies do not reference any of their previous formal
+parameters are converted. No argument-dependent validator is
+converted to the short form, so no parameter-dependent validation
+is lost. On true zero-argument functions use the ordinary zero-
+argument lambda instead. Closed test return-frame checks for the
+protected history and reference inputs move from ensure to post.
+They still check both snapshots at normal return; the relative
+order of postcondition failures can change. Full original bodies,
+contract counts, source coverage, effect scopes, numerical models,
+runtime gates and negative controls remain unchanged. The
+structural auditor already normalizes closed lambda parameters.
+
+R65 modifies nine maintained Python modules: conftest, six test
+modules, and the two standalone analytic verifiers. It removes
+1129 unused formal parameters by converting 650 nonzero-argument
+closed preconditions, 134 zero-argument preconditions and 70
+closed test-frame ensures (854 decorator rewrites). The
+same body text is retained for every converted decorator. This is
+a source-level count, not a measured reduction of 1129 diagnostics.
+The two short-form acceptance/rejection call styles are additionally
+checked using the standard-library isclose callable inside an
+existing fully contracted regression test. All existing tests
+remain; no new named Python function or extra counted decorator is
+introduced. No checker configuration or analyzed source inventory
+is changed. The minimum per-function contract count remains 15,
+and expected total is 2491 across 156 named functions in 27 files.
+
+The next full scan should target at most 8425 BasedPyright findings
+with ordinary/corrected Mypy clean and all 24 mandatory gates
+passing. Failures and actual counts must be recorded, not assumed.
+The short-form conversion's runtime/lint compatibility with the
+pinned environment still requires computer10 validation. Continue
+with typed parameter-dependent predicates and Dask interfaces once
+the batch is measured; do not use the short form to hide those
+typing issues. No new production campaign, proof, PDF or main merge
+is claimed.
+
+References for the API and typing rationale:
+- https://deal.readthedocs.io/basic/values.html
+- https://github.com/life4/deal/blob/master/deal/_runtime/_validators.py
+- https://github.com/life4/deal/blob/master/deal/mypy.py
+- https://typing.python.org/en/latest/guides/lambda.html
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
