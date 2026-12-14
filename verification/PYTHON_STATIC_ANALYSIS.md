@@ -1820,6 +1820,59 @@ and constant-redefinition findings in conftest. The actual count
 depends on the next measured run. No Rocq proof, production
 simulation, report build or merge is claimed.
 
+## R63 measured validation and R64 synchronous distributed boundary
+
+Computer10's R26 archive identifies 182592528b32e1807fa26a36ed09ac783106470e
+with empty source-status. Deal lint passed (26 positive files, expected
+DEL012 negative control), Mypy preflight passed, all 74 targeted tests
+passed in 18.66 s, all 134 full tests passed in 24.77 s, and all 24
+mandatory analyzer gates passed (19 clean and five expected findings).
+ShellCheck, source ownership and eight report-template checks passed.
+The structural audit records 27 Python files, 156 named functions,
+2491 contracts, minimum 15, no problems. Timed make check: 402.63 s,
+peak RSS 877164 KiB, zero swaps, exit 0. Ordinary and corrected Deal
+Mypy remain clean (24 core files and three standalone entry points);
+upstream Deal core retains 52 errors in five files.
+
+BasedPyright reports 9396 errors, down 54 from 9450. The 35
+unused-variable and one constant-redefinition findings disappeared,
+together with twelve unknown-lambda and six unknown-member findings.
+The current distribution is 5220 unknown-lambda, 2566 unknown-member,
+808 unknown-argument, 412 unknown-variable, 328 Any, 36 unnecessary
+isinstance, ten private-usage, six assignment-type, six argument-type,
+three attribute-access and one unnecessary-comparison diagnostics.
+R63's six redundant clauses were removed without dropping any
+function below 15 declarations. This remains a local semantic audit.
+
+R64 addresses the synchronous distributed terminal-task boundary.
+BasedPyright reports three attribute-access findings on the direct
+client.compute(terminal).result() expression because compute can
+return other shapes (including asynchronous results and collections).
+The CLI uses a synchronous Client and exactly one Delayed input.
+Retain the dynamic return as object, require the public distributed
+Future class, then call result once. The existing independent
+manifest dictionary check remains. Reject an unexpected handle
+explicitly with RuntimeError rather than assuming a .result method.
+No cast, type suppression, private backend import, RNG change,
+scheduler selection change, or contract relaxation is introduced.
+
+The existing dry-run/diagnostics regression now exercises three
+mocked synchronous-client paths: a non-Future handle, a Future
+resolving to a non-dictionary manifest, and a Future resolving to
+a dictionary. It uses the real public Future class as the mock
+specification, constructs a small graph without submitting it,
+checks call counts, checks that client and cluster contexts exit,
+and retains the historical manifest byte check. These are boundary
+tests, not evidence of actual distributed execution. Run a fresh
+detached-worktree distributed smoke after full validation to
+exercise the pinned implementation without overwriting the
+maintained campaign. Expected inventory remains 27 files, 156
+functions, 2491 contracts, minimum 15, 134 full tests and 24
+mandatory analyzer gates. Target elimination of all three
+attribute-access findings; the legacy/expression array backend
+assignment and chunk-argument discrepancies remain open. No
+production simulation, proof, PDF rebuild or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

@@ -15,7 +15,7 @@ import csv
 from collections.abc import Callable
 from functools import partial
 from typing import cast
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
@@ -310,11 +310,13 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 def test_dry_run_reports_scaling_without_touching_published_results(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Check dry-run graph budgets and missing diagnostics before dispatch.
+    """Check dry-run budgets, diagnostic preflight and scheduler boundaries.
 
     A missing optional visualization package must not launch a campaign
     or overwrite its manifest. The mock makes this independent of whether
-    Bokeh happens to be installed in the testing environment.
+    Bokeh happens to be installed in the testing environment. Simulated
+    synchronous client returns exercise manifest checks without starting
+    any workers or executing a publication task.
     """
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
                           "--replicates", "8", "--workers", "4"]) == 0
@@ -351,4 +353,49 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         plan = json.loads(capsys.readouterr().out)
         assert plan["samples_per_case"] == 24000
         assert plan["config"]["scheduler"] == "distributed"
+    assert manifest.read_bytes() == original_manifest
+
+    # Use the actual public Future class as the mock specification.
+    # MagicMock context managers stand in for the cluster and client;
+    # graph construction is real, but no terminal task is submitted.
+    from dask.distributed import Future
+
+    arguments = [
+        "--scheduler", "distributed", "--trials", "12",
+        "--chunk", "6", "--replicates", "1", "--workers", "1",
+    ]
+    with patch("dask.distributed.LocalCluster") as cluster_factory, patch(
+        "dask.distributed.Client"
+    ) as client_factory:
+        client = client_factory.return_value.__enter__.return_value
+        client.compute.return_value = []
+        with pytest.raises(RuntimeError, match="single distributed Future"):
+            simulate.main(arguments)
+        client.compute.assert_called_once()
+
+        # A correctly shaped Future can still resolve to invalid data.
+        # Keep that check independent of the scheduler-handle check.
+        client.compute.reset_mock()
+        future = Mock(spec=Future)
+        client.compute.return_value = future
+        future.result.return_value = ["not a manifest"]
+        with pytest.raises(RuntimeError, match="completed report manifest"):
+            simulate.main(arguments)
+        future.result.assert_called_once_with()
+        client.compute.assert_called_once()
+
+        # Verify success propagates exactly the returned manifest and
+        # still waits for the single Future before leaving the contexts.
+        future.result.reset_mock()
+        client.compute.reset_mock()
+        returned_manifest = {"test_only": True}
+        future.result.return_value = returned_manifest
+        assert simulate.main(arguments) == 0
+        future.result.assert_called_once_with()
+        client.compute.assert_called_once()
+        output = json.loads(capsys.readouterr().out)
+        assert output["report_manifest"] == returned_manifest
+        assert output["samples_per_case"] == 12
+        assert cluster_factory.return_value.__exit__.call_count == 3
+        assert client_factory.return_value.__exit__.call_count == 3
     assert manifest.read_bytes() == original_manifest

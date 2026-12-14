@@ -775,7 +775,7 @@ def main(argv: list[str] | None = None) -> int:
             # Optional worker memory spilling and live observability. No nested
             # Dask computations: all reductions and file writes are DAG nodes.
             from contextlib import AbstractContextManager, nullcontext
-            from dask.distributed import Client, LocalCluster, performance_report
+            from dask.distributed import Client, Future, LocalCluster, performance_report
 
             # Narrow the three unannotated external constructors to the
             # actual synchronous call signatures used by this CLI. Binding
@@ -797,7 +797,17 @@ def main(argv: list[str] | None = None) -> int:
                         open_diagnostic() if args.performance_report else nullcontext()
                     )
                     with diagnostic_context:
-                        record = client.compute(terminal).result()
+                        # Client.compute also supports collections and
+                        # asynchronous clients. This synchronous call has
+                        # exactly one Delayed input and must return one Future.
+                        # Validate the dynamic boundary before dereferencing;
+                        # never interpret a list or coroutine as a manifest.
+                        future: object = client.compute(terminal)
+                        if not isinstance(future, Future):
+                            raise RuntimeError(
+                                "Dask did not return a single distributed Future"
+                            )
+                        record = future.result()
         else:
             # Bind local execution options without wrapping or rebuilding
             # the graph. A one-input compute returns one result in a tuple;
