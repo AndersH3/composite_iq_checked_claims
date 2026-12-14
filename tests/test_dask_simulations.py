@@ -936,6 +936,38 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         tmp_path.joinpath("conditionals.tex").read_text(encoding="utf-8")
     )
     assert (pooled, replicas) == before
+
+    # Exercise the complete publication branch as well as its table helper.
+    # Retain the same resolved records and compare the actual generated
+    # tables, rare-event denominator text, and count macros. The temporary
+    # root prevents any changes to the recorded production campaign.
+    publication_root = tmp_path.joinpath("publication")
+    data: assets.AssetData = {
+        "pooled": statistics.pool_rows(TOWERS, rows),
+        "replicates": rows,
+        "config": {"trials": small_config["trials"], "replicates": 1,
+                   "chunk": small_config["chunk"]},
+    }
+    data_before = copy.deepcopy(data)
+    with pytest.MonkeyPatch.context() as patch_root:
+        patch_root.setattr(assets, "ROOT", publication_root)
+        manifest = assets.write_assets(TOWERS, data)
+    directory = publication_root.joinpath("analyses", TOWERS, "simulation-data")
+    assert Path(manifest["directory"]) == directory
+    assert manifest["project"] == TOWERS
+    assert manifest["n_rows"] == manifest["n_replicates"] == 5
+    for name in ("events.csv", "events.tex", "joint.tex", "union.tex",
+                 "conditionals.tex", "reverse-conditionals.tex", "replicates.tex",
+                 "calibration.tex", "phi.tex", "rare-event.tex"):
+        assert directory.joinpath(name).read_bytes() == tmp_path.joinpath(name).read_bytes(), name
+    discussion = directory.joinpath("results-discussion.tex").read_text(encoding="utf-8")
+    assert f"For Rare, {rare['both']} joint passes occur among {rare['marginal_a']}" in discussion
+    macros = directory.joinpath("macros.tex").read_text(encoding="utf-8")
+    assert r"\newcommand{\SimRareMin}{" + str(minimum) + "}" in macros
+    assert r"\newcommand{\SimRareMax}{" + str(maximum) + "}" in macros
+    assert data == data_before
+    assert assets.ROOT == ROOT
+
     # A numeric case label must not be stringified into a new report rule.
     malformed = copy.deepcopy(pooled)
     malformed[0]["label"] = 123

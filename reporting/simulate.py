@@ -275,10 +275,18 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
             above_a, above_b = x > a, y > b
             counts = ((~above_a & ~above_b).sum(), (above_a & ~above_b).sum(),
                       (~above_a & above_b).sum(), (above_a & above_b).sum())
-            meta = {"project": PROJECTS[1], "replicate": replicate, "seed": seed + 1000, "n_samples": n}
-            # Dask delayed resolves nested mappings, preserving a single
-            # shared reference task rather than recomputing quadrature.
-            meta.update({key: select(case, key) for key in ("case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b")})
+            # The graph-stage record contains immediate identifiers and
+            # delayed reference projections, not just scalar str/int values.
+            # Dask resolves the nested mapping before event_result executes.
+            meta: dict[str, object] = {
+                "project": PROJECTS[1], "replicate": replicate,
+                "seed": seed + 1000, "n_samples": n,
+            }
+            meta.update({
+                key: select(case, key)
+                for key in ("case_index", "label", "p_a", "p_b",
+                            "theory_joint", "cutoff_a", "cutoff_b")
+            })
             rows.append(delayed(event_result)(meta, counts))
     return rows
 

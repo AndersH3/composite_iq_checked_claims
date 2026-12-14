@@ -1722,6 +1722,56 @@ Run the standalone lint gate first, then the focused block tests
 and the full suite. No production simulation, PDF, Rocq proof,
 or main merge is claimed.
 
+## R61 measured validation and R62 explicit report-branch typing
+
+Computer10's R24 archive identifies 7047b9664b033dbc70fd6309ba1f518ab55e711f
+with empty source-status. Deal lint passed (26 positive files, no
+diagnostics, expected DEL012 negative control); Mypy preflight,
+46 targeted tests (6.19 s), 134 full tests (24.66 s), 24 mandatory
+analyzer gates, ShellCheck, source ownership and all eight report
+template checks passed. The structural audit retains 27 files,
+156 named functions, 2497 contracts, minimum 15, no problems.
+The five previously unexecuted corruption checks are now covered
+by the passing block-worker test. Timed make check: 402.00 s,
+peak RSS 872972 KiB, zero swaps, exit 0. Ordinary and corrected
+Deal Mypy remain clean across all 24 core files and three standalone
+entry points. Upstream Deal Mypy core retains 52 errors in five files.
+
+BasedPyright reports 9460 errors (9511 at R59), including 5232
+unknown-lambda, 2572 unknown-member, 811 unknown-argument,
+412 unknown-variable, 328 Any and 105 other diagnostics.
+The net reduction of 51 includes exactly 60 fewer unknown-lambda
+diagnostics, consistent with the 15 retained result-only post
+conversions. Nine additional findings in other categories offset
+part of that improvement. R60's blocked run supplied no complete
+baseline. All strict configurations and contract counts are intact.
+
+R62 addresses concrete type-flow diagnostics instead of suppressing
+Deal or Dask findings. The five possibly-unbound-variable diagnostics
+in write_assets refer to calibrated and rare_case; the values were
+assigned in one project dispatch and consumed in a second identical
+dispatch. Each project's table generation and narrative now share
+one branch, preserving operation order, the same rare-count values,
+discussion strings, and output schema. No dummy fallback records,
+casts, or rule exemptions are introduced. graph_towers explicitly
+annotates its heterogeneous graph-stage metadata dictionary as
+dict[str, object], rather than inferring str/int values for a mapping
+that also contains delayed reference projections. The projections,
+keys, insertion order, task dependencies, and RNG calls are unchanged.
+
+The existing Towers small-graph test now runs the full write_assets
+branch in a temporary publication root, compares all ten generated
+tables/CSV files with the direct helper outputs, checks the rare
+denominator narrative and rare-count macros, and verifies that the
+input data and original root remain unchanged. Existing tests and
+contracts remain in scope. Expect 27 files, 156 functions, 2497
+contracts, 46 targeted and 134 total tests, and 24 mandatory gates.
+Target zero possibly-unbound-variable findings in write_assets and
+removal of the two metadata-update diagnostics in graph_towers.
+Other Dask backend/stub mismatches and the upstream defaulted
+ensure plugin limitation remain open. No new simulation campaign,
+Rocq proof, PDF build or merge is claimed; R62 awaits validation.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

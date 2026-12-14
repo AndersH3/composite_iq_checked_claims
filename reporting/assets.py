@@ -663,6 +663,10 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
                 variance_ratios.append(abs(float(variance) / float(target_variance) - 1))
     rare_min, rare_max = 0, 0
 
+    # Generate each narrative in the same branch as its tables. This keeps
+    # the calibrated and rare-event records scoped to the Towers branch
+    # and makes their definite assignment explicit without dummy records.
+    # A changed trial count or seed configuration cannot leave stale text.
     if project == "hoeflin-ferguson":
         write_hoeflin_tables(directory, pooled, replicas, config)
         # Hoeflin's narrative concerns the eight pooled battery sizes,
@@ -670,15 +674,6 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         rare_counts = [_count_fields(row, ("count_rare",))["count_rare"]
                        for row in pooled]
         rare_min, rare_max = min(rare_counts), max(rare_counts)
-    elif project == "towers-multiple-test-admissions":
-        calibrated, rare_case, rare_min, rare_max = write_towers_tables(
-            directory, pooled, replicas
-        )
-    else:
-        write_sequential_tables(directory, pooled, replicas, config)
-    # Narrative values are generated with the tables, so a different trial
-    # count or seed configuration cannot leave hardcoded observations behind.
-    if project == "hoeflin-ferguson":
         first = next(row for row in pooled if row["n"] == 1)
         last = next(row for row in pooled if row["n"] == 1000)
         first_numbers = _numeric_fields(first, ("mse",))
@@ -691,6 +686,9 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
             + "The pooled rare count ranges from " + str(rare_min) + " to " + str(rare_max)
             + r" across the eight coupled sizes. A count on this scale is sensitive to individual extreme draws; the exact intervals quantify that uncertainty. The shared draws prevent adding these eight counts as independent evidence." + "\n")
     elif project == "towers-multiple-test-admissions":
+        calibrated, rare_case, rare_min, rare_max = write_towers_tables(
+            directory, pooled, replicas
+        )
         nominal = next(row for row in pooled if row["label"] == "E2")
         nominal_numbers = _numeric_fields(nominal, ("union",))
         calibrated_numbers = _numeric_fields(
@@ -710,6 +708,7 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
             + " passers of A. Thus the conditional estimate is based on that small actual denominator, not the full "
             + str(rare_case["n_samples"]) + " pairs. The conditional interval and the separate exact joint interval make the loss of rare-event precision visible." + "\n")
     else:
+        write_sequential_tables(directory, pooled, replicas, config)
         selected = next(row for row in pooled if row["r"] == 2 and row["k"] == 10 and row["mode"] == "conditional")
         limit = next(row for row in pooled if row["r"] == 1 and row["mode"] == "conditional_limit")
         selected_numbers = _numeric_fields(
