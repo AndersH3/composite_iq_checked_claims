@@ -1772,6 +1772,54 @@ Other Dask backend/stub mismatches and the upstream defaulted
 ensure plugin limitation remain open. No new simulation campaign,
 Rocq proof, PDF build or merge is claimed; R62 awaits validation.
 
+## R62 measured validation and R63 fixture integrity audit
+
+Computer10's R25 archive identifies c74f958ede9bced23b4cf148c5a3d9132d9fcbc7
+with empty source-status. Deal lint passed (26 positive files, expected
+DEL012 negative control); Mypy preflight, 46 targeted tests (6.48 s),
+134 full tests (24.69 s), all 24 mandatory analyzer gates, ShellCheck,
+source ownership and eight report-template checks passed. Structural
+audit: 27 files, 156 named functions, 2497 contracts, minimum 15,
+no problems. The extended Towers publication regression passed.
+Timed make check: 402.59 s, peak RSS 883216 KiB, zero swaps, exit 0.
+Ordinary and corrected Deal Mypy scans remain clean (24 core files
+and three standalone entry points); upstream Deal core has 52 errors
+in five files.
+
+BasedPyright reports 9450 errors, down from 9460: five possibly
+unbound variables, one call issue, one argument-type error and
+three unknown-argument diagnostics disappeared. Current categories
+are 5232 unknown-lambda, 2572 unknown-member, 808 unknown-argument,
+412 unknown-variable, 328 Any, and 98 other errors. No possibly
+unbound variable or call issue remains. The remaining concrete
+Dask assignment/argument and distributed-result typing issues
+need separate backend-boundary review; no blanket exemptions.
+
+R63 audits the shared pytest integrity predicates. Each of
+protected_history_intact and reference_inputs_intact previously
+repeated its own snapshot nonemptiness, path containment and digest
+length conditions as separate preconditions even though its compound
+precondition already asserted them. Remove those six redundant
+decorators, leaving 16 on each predicate, and keep the independent
+cross-snapshot, uniqueness, source ownership and infrastructure
+checks. No distinct proposition is removed. This is a local semantic
+review, not a repository-wide uniqueness certificate.
+
+The reference snapshot is assigned once with the same lazy fallback
+for an empty CSV inventory. In the remaining tuple projections, use
+the conventional discard variable for the unused path or digest;
+the full hash comparison still consumes both fields. These changes
+target 35 unused-variable findings (four disappear with the duplicate
+decorators, 31 with explicit tuple discards) and one constant
+redefinition finding. The same reference files, ordering, SHA-256
+hashes, and fallback behavior are preserved. No checker settings or
+runtime effects are relaxed. Expected inventory: 27 Python files,
+156 named functions, 2491 distinct decorator declarations, minimum
+15; 134 full tests and 24 mandatory gates. Target zero unused-variable
+and constant-redefinition findings in conftest. The actual count
+depends on the next measured run. No Rocq proof, production
+simulation, report build or merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
