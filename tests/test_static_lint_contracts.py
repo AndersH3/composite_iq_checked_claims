@@ -7,13 +7,39 @@ from types import ModuleType
 import sys
 
 from collections.abc import Callable
-from typing import Final
+from typing import Final, Protocol, runtime_checkable
 import deal
 
 import pytest
 
 from conftest import ROOT, load_script
 from verification.check_static_lint import LintReport
+
+
+@runtime_checkable
+class LintChecker(Protocol):
+    """Typed exports of the dynamically loaded repository lint checker.
+
+    Retain the real module and its source identity; do not mock the
+    subprocess or diagnostic acceptance boundary.
+    """
+
+    __name__: str
+    __file__: str | None
+    NEGATIVE_CONTROL: str
+    lint_paths: Callable[[Path, list[Path]], LintReport]
+    accepted: Callable[[LintReport, LintReport], bool]
+    main: Callable[[], None]
+
+
+@runtime_checkable
+class DivisionProbe(Protocol):
+    """Typed exports of the actual contracted arithmetic control."""
+
+    __name__: str
+    __file__: str | None
+    safe_half: Callable[[], float]
+    positive_ratio: Callable[[float, float], float]
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -44,9 +70,10 @@ _guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: resul
 
 # Typed predicates for lint_checker; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_lint_checker_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
-    lambda result: isinstance(result, ModuleType)
+_r72_check_lint_checker_ensure_05: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, LintChecker)
              and callable(result.lint_paths) and callable(result.accepted)
+             and isinstance(result, ModuleType)
 )
 
 @pytest.fixture(scope="module")
@@ -72,23 +99,28 @@ _r72_check_lint_checker_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
 @deal.pre(lambda: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("reporting","provenance.py").is_file())
-def lint_checker() -> ModuleType:
+def lint_checker() -> LintChecker:
     """Import the maintained Deal static-lint verification utility into pytest.
     
     Use the real source module so lint regressions cannot hide behind mocks.
     Fixture identity is distinct from the two numerical report verifiers.
     """
-    module = load_script("checked_static_lint", "verification/check_static_lint.py")
-    # Reject malformed module interfaces even if runtime contracts are disabled.
-    if not isinstance(module, ModuleType) or not callable(module.lint_paths) or not callable(module.accepted):
+    module: object = load_script("checked_static_lint", "verification/check_static_lint.py")
+    # Check presence and callable exports at the actual dynamic boundary.
+    # Signatures come from the maintained canonical source, not this check.
+    if (not isinstance(module, LintChecker)
+            or not callable(module.lint_paths) or not callable(module.accepted)
+            or not callable(module.main) or not isinstance(module.NEGATIVE_CONTROL, str)
+            or not isinstance(module, ModuleType)):
         raise TypeError("The static-lint fixture requires the maintained checker interface")
     return module
 
 
 # Typed predicates for division_probe; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_division_probe_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
-    lambda result: isinstance(result, ModuleType) and callable(result.safe_half)
+_r72_check_division_probe_ensure_05: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, DivisionProbe) and callable(result.safe_half)
+             and isinstance(result, ModuleType)
 )
 
 @pytest.fixture(scope="module")
@@ -113,22 +145,23 @@ _r72_check_division_probe_ensure_05: Final[Callable[[ModuleType], bool | str]] =
 @deal.pre(lambda: ROOT.joinpath("library","python","statistics.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("reporting","simulate.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("reporting","provenance.py").is_file())
-def division_probe() -> ModuleType:
+def division_probe() -> DivisionProbe:
     """Import the positive contracted-division control into pytest.
     
     Use the original arithmetic source rather than duplicating its calculation.
     This fixture verifies that a safe denominator remains lint-accepted.
     """
-    module = load_script("checked_lint_positive", "tests/fixtures/nonzero_division_lint_probe.py")
+    module: object = load_script("checked_lint_positive", "tests/fixtures/nonzero_division_lint_probe.py")
     # Validate the actual imported interface independently of Deal inference.
-    if not isinstance(module, ModuleType) or not callable(module.safe_half):
+    if (not isinstance(module, DivisionProbe) or not callable(module.safe_half)
+            or not callable(module.positive_ratio) or not isinstance(module, ModuleType)):
         raise TypeError("The division fixture requires the maintained positive control")
     return module
 
 
 # Typed predicates for control_reports; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_control_reports_pre_02: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_control_reports_pre_02: Final[Callable[[LintChecker], bool | str]] = (
     lambda lint_checker: protected_history_intact()
 )
 
@@ -157,7 +190,7 @@ _r72_check_control_reports_post_05: Final[Callable[[tuple[LintReport, LintReport
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def control_reports(lint_checker: ModuleType) -> tuple[LintReport, LintReport]:
+def control_reports(lint_checker: LintChecker) -> tuple[LintReport, LintReport]:
     """Run the real Deal linter on positive and deliberately negative controls.
     
     Return complete exit status and diagnostic JSON for both source files.
@@ -189,7 +222,7 @@ def control_reports(lint_checker: ModuleType) -> tuple[LintReport, LintReport]:
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
 def test_real_positive_and_negative_lint_controls_are_accepted(
-    lint_checker: ModuleType, control_reports: tuple[LintReport, LintReport],
+    lint_checker: LintChecker, control_reports: tuple[LintReport, LintReport],
 ) -> None:
     """Verify the linter's complete positive/negative control acceptance rule.
     
@@ -250,7 +283,7 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
 def test_missing_or_broken_negative_diagnostic_cannot_pass(
-    lint_checker: ModuleType, control_reports: tuple[LintReport, LintReport],
+    lint_checker: LintChecker, control_reports: tuple[LintReport, LintReport],
     field: str, value: object,
 ) -> None:
     """Reject a diagnostic record with a missing or corrupted expected violation.
@@ -259,10 +292,22 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
     The overall acceptance predicate must fail closed on every changed field.
     """
     positive, original_negative = deepcopy(control_reports)
-    # Deliberately malformed diagnostics are not a valid LintReport. Keep
-    # the typed control evidence intact and mutate a separate raw mapping.
-    negative: dict[str, object] = dict(original_negative)
-    negative[field] = value
+    # LintReport deliberately permits arbitrary decoded diagnostic elements.
+    # Preserve the malformed payload tests while keeping the outer report
+    # schema precise; reject an unintended parameterization immediately.
+    negative = original_negative
+    if field == "returncode":
+        assert isinstance(value, int)
+        negative["returncode"] = value
+    elif field == "diagnostics":
+        assert isinstance(value, list)
+        elements: list[object] = value
+        negative["diagnostics"] = elements
+    elif field == "stderr":
+        assert isinstance(value, str)
+        negative["stderr"] = value
+    else:
+        raise AssertionError(f"Unexpected negative-control mutation: {field}")
     assert not lint_checker.accepted(positive, negative)
 
 
@@ -287,7 +332,7 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
 def test_new_unsafe_implementation_is_reported_by_the_real_linter(
-    lint_checker: ModuleType, tmp_path: Path,
+    lint_checker: LintChecker, tmp_path: Path,
     control_reports: tuple[LintReport, LintReport],
 ) -> None:
     """Ensure newly introduced unsafe source is detected by the actual Deal linter.
@@ -300,7 +345,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                       "def reciprocal():\n    return 1.0 / 0.0\n")
     positive = lint_checker.lint_paths(tmp_path, [broken])
     assert positive["returncode"] != 0
-    assert any(row["code"] == "DEL021" and row["value"] == "ZeroDivisionError"
+    assert any(isinstance(row, dict) and row.get("code") == "DEL021"
+               and row.get("value") == "ZeroDivisionError"
                for row in positive["diagnostics"])
     assert not lint_checker.accepted(positive, control_reports[1])
 
@@ -315,7 +361,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     )
     named_report = lint_checker.lint_paths(tmp_path, [named])
     assert named_report["returncode"] != 0
-    assert any(row["code"] == "DEL012" for row in named_report["diagnostics"])
+    assert any(isinstance(row, dict) and row.get("code") == "DEL012"
+               for row in named_report["diagnostics"])
 
     # Deal's CheckPre is a FuncRule: it analyzes calls inside contracted
     # function bodies, not arbitrary module-level expressions. Match the
@@ -354,10 +401,13 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                 assert report["returncode"] == 1, (style, case, report)
                 assert len(report["diagnostics"]) == 1, (style, case, report)
                 finding = report["diagnostics"][0]
+                assert isinstance(finding, dict), (style, case, report)
                 assert finding["code"] == "DEL011", (style, case, report)
                 assert finding["value"] == expected_value, (style, case, report)
                 assert finding["path"] == probe.name, (style, case, report)
-                assert finding["content"].strip() == f"return checked({argument})"
+                content: object = finding["content"]
+                assert isinstance(content, str), (style, case, report)
+                assert content.strip() == f"return checked({argument})"
 
 
 @deal.pre(_guard_pre_protected_history)
@@ -381,7 +431,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
 def test_missing_negative_control_cannot_pass(
-    lint_checker: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    lint_checker: LintChecker, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Fail the static-lint acceptance gate when its required negative control is absent.
     
@@ -396,7 +446,7 @@ def test_missing_negative_control_cannot_pass(
 
 # Typed predicates for test_division_control_checks_its_domain_without_changing_arithmetic; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_pre_01: Final[Callable[[DivisionProbe], bool | str]] = (
     lambda division_probe: protected_history_intact()
 )
 
@@ -421,7 +471,7 @@ _r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_p
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
 def test_division_control_checks_its_domain_without_changing_arithmetic(
-    division_probe: ModuleType,
+    division_probe: DivisionProbe,
 ) -> None:
     """Check the validated positive quotient keeps its exact arithmetic result.
     

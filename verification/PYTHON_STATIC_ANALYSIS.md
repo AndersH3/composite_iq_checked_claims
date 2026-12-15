@@ -2551,6 +2551,73 @@ inline and ordinary named controls. The test count and contract
 inventory are unchanged. This is an additional independent lint
 control, not a substitute for the defaulted runtime tests.
 
+## R75 measured validation and R76 explicit dynamic interfaces
+
+Computer10 R38 identifies 15571052ba97f19e77d3db0b3ce4db97ed8e4c66
+with empty source-status. Both AST runs verified 60 validators,
+173 parameters and nine functions across seven modules; diff 504
+insertions, 84 deletions. Targeted lint controls passed twice (11
+tests, 19.67 and 19.84 s). Ordinary Mypy preflight passed all
+27 files. Contract and lint checks passed; 134 tests in 32.84 s
+preflight and 32.43 s full. All 27 mandatory analyzer gates
+passed (20 clean and seven expected findings). Inventory: 27
+Python files, 156 functions, 2491 contracts, minimum 15, no
+structural problems. ShellCheck, source ownership and eight book
+templates passed. Full wall 430.04 s, RSS 902324 KiB, zero swaps,
+exit 0. The migration was pushed.
+
+Preliminary and full annotated BasedPyright agree at 1224
+findings (284 below R74's 1508; 18.83%, target missed by 716).
+Distribution: 375 Any, 218 unnecessary isinstance, 197 unknown
+argument, 160 unknown lambda, 150 unknown variable, 97 unknown
+member, ten private usage, six assignment, six argument type,
+five unnecessary comparison. Cumulative reduction from 9425:
+8201 (87.01%). Corrected raw upstream scan 3461; both local
+import diagnostic lists are empty, establishing a comparable
+raw baseline. Unmodified upstream Deal Mypy now reports zero
+errors for the 24 core sources and all three standalone scripts,
+as do ordinary and corrected Mypy. No checker rules disabled.
+
+R76 promotes the four now-clean upstream Deal Mypy scans from
+baseline to mandatory gates, retaining the full exact inventory
+summary and independent positive/negative plugin controls.
+Expected gate count rises from 27 to 31 (24 clean and seven
+expected findings). Both corrected-plugin gates and raw
+BasedPyright scans remain in place.
+
+R76 introduces structural, runtime-checkable interfaces for
+the dynamically loaded contract auditor, static lint checker and
+division probe. The actual modules are still loaded at the same
+canonical paths under the same distinct names. Check presence
+and callable exports independently of enabled Deal checks.
+Protocol declarations state the maintained source signatures;
+runtime checks do not prove those signatures or return types.
+Keep the original fixture contracts and counts, and preserve
+module identity checks. Coverage tests receive FileAudit and
+the precise path inventory, rather than ModuleType's Any.
+Lint tests receive LintReport; explicitly inspect untrusted
+diagnostic elements, and mutate only the selected typed outer
+field of the deep-copied negative report. Malformed diagnostic
+payloads, all seven mutation cases and the exact DEL011/012/021
+controls remain. No blanket casts or suppression.
+
+Promote numeric_fields, count_fields, sample_identifiers,
+moment_estimates and event_estimates to public shared interfaces,
+updating all known runtime and test consumers; preserve old
+private spellings as compatibility aliases. The definitions
+and contract expressions are otherwise unchanged. The numerical
+fixtures for the standalone analysis scripts, generic finish_moment,
+Dask interface discrepancies and defensive checks remain follow-up
+work; their precise schemas and intentionally invalid inputs need
+careful typing. Target remains <=224 annotated findings, but this
+batch alone cannot be expected to remove 1000. No new named
+functions or contract declarations are intended. The connector
+commit is a source-level candidate, not a locally executed
+repository validation. Run ordinary Mypy, structural audit,
+real lint and pytest preflight followed by full verification.
+No new numerical campaign, Rocq proof, PDF build or main merge
+is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

@@ -1,4 +1,5 @@
 """Load the standalone analysis scripts without confusing their module names."""
+import ast
 import importlib.util
 import hashlib
 from pathlib import Path
@@ -6,10 +7,27 @@ import sys
 from types import ModuleType
 
 from collections.abc import Callable
-from typing import Final
+from typing import Final, Protocol, runtime_checkable
 import deal
 
 import pytest
+
+from verification.check_contract_coverage import FileAudit
+
+
+@runtime_checkable
+class CoverageChecker(Protocol):
+    """Callable interface of the real dynamically loaded contract auditor.
+
+    The source loader checks repository identity; the fixture checks the
+    actual exported callables. The protocol supplies their maintained static
+    signatures without replacing the module or its independent audit.
+    """
+
+    audit_file: Callable[[Path], FileAudit]
+    is_contract: Callable[[ast.expr, set[str]], bool]
+    python_files: Callable[[Path], list[Path]]
+
 
 ROOT = Path(__file__).resolve().parents[1]
 # Guard active Dask inputs and independent reference CSVs during tests.
@@ -326,17 +344,18 @@ def towers() -> ModuleType:
 
 # Typed predicates for coverage_checker; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_coverage_checker_ensure_03: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_coverage_checker_ensure_03: Final[Callable[[CoverageChecker], bool | str]] = (
     lambda result: protected_history_intact()
 )
 
-_r72_check_coverage_checker_ensure_04: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_coverage_checker_ensure_04: Final[Callable[[CoverageChecker], bool | str]] = (
     lambda result: reference_inputs_intact()
 )
 
-_r72_check_coverage_checker_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
-    lambda result: isinstance(result, ModuleType)
+_r72_check_coverage_checker_ensure_05: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, CoverageChecker)
              and callable(result.audit_file) and callable(result.python_files)
+             and isinstance(result, ModuleType)
 )
 
 @pytest.fixture(scope="session")
@@ -360,10 +379,17 @@ _r72_check_coverage_checker_ensure_05: Final[Callable[[ModuleType], bool | str]]
 @deal.pre(lambda: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
 @deal.pre(lambda: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("verification","check_static_lint.py").is_file())
-def coverage_checker() -> ModuleType:
+def coverage_checker() -> CoverageChecker:
     """Provide the exact repository-wide Deal contract auditor to pytest.
     
     Tests exercise its real AST parser and file inventory, not a mock checker.
     The fixture keeps expected negative controls separate from maintained modules.
     """
-    return load_script("checked_contract_coverage", "verification/check_contract_coverage.py")
+    module: object = load_script("checked_contract_coverage", "verification/check_contract_coverage.py")
+    if (not isinstance(module, CoverageChecker)
+            or not callable(module.audit_file)
+            or not callable(module.is_contract)
+            or not callable(module.python_files)
+            or not isinstance(module, ModuleType)):
+        raise TypeError("The coverage fixture requires the maintained auditor interface")
+    return module

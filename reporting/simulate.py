@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from library.python.numeric import valid_seed_values
 from library.python.statistics import moment_result, event_result, pool_rows
-from reporting.assets import AssetBuild, AssetData, _count_fields, _numeric_fields, write_assets
+from reporting.assets import AssetBuild, AssetData, count_fields, numeric_fields, write_assets
 from reporting.provenance import InputDigest, digest, dump
 from reporting.block_simulations import (
     COUNTS, ReferenceCase, ReferenceData,
@@ -1117,9 +1117,9 @@ def analyze_and_write(
         # Reuse the same checked projections as the report writers. The
         # pooled record is heterogeneous; numerical diagnostics must not
         # treat arbitrary JSON metadata as a mathematical operand.
-        n = _count_fields(row, ("n_samples",))["n_samples"]
+        n = count_fields(row, ("n_samples",))["n_samples"]
         if "variance" in row:
-            values = _numeric_fields(row, ("mean_error_se", "theory_variance", "variance"))
+            values = numeric_fields(row, ("mean_error_se", "theory_variance", "variance"))
             if values["mean_error_se"] > float(stats.norm.isf(5e-11)):
                 raise ValueError("Mean differs from its model beyond the fixed diagnostic")
             v = values["theory_variance"]
@@ -1127,8 +1127,8 @@ def analyze_and_write(
             if v and not float(stats.chi2.ppf(5e-11, n - 1)) <= pivot <= float(stats.chi2.isf(5e-11, n - 1)):
                 raise ValueError("Variance differs from the fixed chi-square diagnostic")
         else:
-            cells = _count_fields(row, ("both", "union_count"))
-            probabilities = _numeric_fields(row, ("theory_joint", "theory_union"))
+            cells = count_fields(row, ("both", "union_count"))
+            probabilities = numeric_fields(row, ("theory_joint", "theory_union"))
             for count, probability in (
                 (cells["both"], probabilities["theory_joint"]),
                 (cells["union_count"], probabilities["theory_union"]),

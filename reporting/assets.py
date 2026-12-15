@@ -451,7 +451,7 @@ def public_scalar_rows(
 # Select numeric report fields without parsing strings, rounding counts, or
 # losing their association with the requested column names. This is a
 # formatting boundary, not a new estimator.
-# Typed predicates for _numeric_fields: preserve the original checks and call
+# Typed predicates for numeric_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_numeric_fields_pre_01: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
@@ -522,7 +522,7 @@ _check_numeric_fields_ensure_03: Final[Callable[[Mapping[str, object], tuple[str
 @deal.ensure(_check_numeric_fields_ensure_03)
 @deal.raises(KeyError, TypeError, ValueError)
 @deal.has("network")
-def _numeric_fields(
+def numeric_fields(
     row: Mapping[str, object], keys: tuple[str, ...],
 ) -> dict[str, int | float]:
     """Project required public finite numeric fields into a fresh ordered map.
@@ -548,7 +548,7 @@ def _numeric_fields(
 
 # Counts and identifiers have an exact integer domain, unlike estimates.
 # Keep the ordered projection separate from floating-point observations.
-# Typed predicates for _count_fields: preserve the original checks and call
+# Typed predicates for count_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_count_fields_pre_01: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
@@ -620,7 +620,7 @@ _check_count_fields_ensure_03: Final[Callable[[Mapping[str, object], tuple[str, 
 @deal.ensure(_check_count_fields_ensure_03)
 @deal.raises(KeyError, TypeError, ValueError)
 @deal.has("network")
-def _count_fields(
+def count_fields(
     row: Mapping[str, object], keys: tuple[str, ...],
 ) -> dict[str, int]:
     """Select exact nonnegative Python integer counts without truncation.
@@ -761,21 +761,21 @@ def write_hoeflin_tables(
     write_csv(directory.joinpath("tails.csv"), pooled)
     write_table(directory.joinpath("moments.tex"),
                 ["$n$", "$\\bar Z_C$", "$S^2_{Z_C}$", "SD target", "SD observed", "MSE target", "MSE observed"],
-                [[format_number(_count_fields(row, ("n",))["n"]), format_number(float(_numeric_fields(row, ("mean",))["mean"])), format_number(float(_numeric_fields(row, ("variance",))["variance"])),
-                  format_number(float(_numeric_fields(row, ("theory_sd",))["theory_sd"])), format_number(float(_numeric_fields(row, ("observed_sd",))["observed_sd"])),
-                  format_number(float(_numeric_fields(row, ("theory_mse",))["theory_mse"])), format_number(float(_numeric_fields(row, ("mse",))["mse"]))] for row in pooled],
+                [[format_number(count_fields(row, ("n",))["n"]), format_number(float(numeric_fields(row, ("mean",))["mean"])), format_number(float(numeric_fields(row, ("variance",))["variance"])),
+                  format_number(float(numeric_fields(row, ("theory_sd",))["theory_sd"])), format_number(float(numeric_fields(row, ("observed_sd",))["observed_sd"])),
+                  format_number(float(numeric_fields(row, ("theory_mse",))["theory_mse"])), format_number(float(numeric_fields(row, ("mse",))["mse"]))] for row in pooled],
                 "Pooled standardized moments, raw-mean SD and factor-prediction MSE")
     write_table(directory.joinpath("tails.tex"),
                 ["$n$", "$K_2$", "$K_2/T$", "$K_3$", "$K_3/T$"],
-                [[format_number(_count_fields(row, ("n",))["n"]), format_number(_count_fields(row, ("count2",))["count2"]), format_number(float(_numeric_fields(row, ("rate2",))["rate2"])),
-                  format_number(_count_fields(row, ("count3",))["count3"]), format_number(float(_numeric_fields(row, ("rate3",))["rate3"]))] for row in pooled],
+                [[format_number(count_fields(row, ("n",))["n"]), format_number(count_fields(row, ("count2",))["count2"]), format_number(float(numeric_fields(row, ("rate2",))["rate2"])),
+                  format_number(count_fields(row, ("count3",))["count3"]), format_number(float(numeric_fields(row, ("rate3",))["rate3"]))] for row in pooled],
                 "Pooled moderate-tail exceedances")
     # A second complete table keeps the tiny probabilities legible rather
     # than squeezing all moderate and rare columns into one overwide table.
     rare_path = directory.joinpath("rare.tex")
     write_table(rare_path, ["$n$", "$K_q$", "$10^6 K_q/T$", "Exact 95\\% lower", "Exact 95\\% upper"],
-                [[format_number(_count_fields(row, ("n",))["n"]), format_number(_count_fields(row, ("count_rare",))["count_rare"]), format_number(1e6 * float(_numeric_fields(row, ("rate_rare",))["rate_rare"]), 3),
-                  format_number(1e6 * float(_numeric_fields(row, ("rare_low",))["rare_low"]), 3), format_number(1e6 * float(_numeric_fields(row, ("rare_high",))["rare_high"]), 3)] for row in pooled],
+                [[format_number(count_fields(row, ("n",))["n"]), format_number(count_fields(row, ("count_rare",))["count_rare"]), format_number(1e6 * float(numeric_fields(row, ("rate_rare",))["rate_rare"]), 3),
+                  format_number(1e6 * float(numeric_fields(row, ("rare_low",))["rare_low"]), 3), format_number(1e6 * float(numeric_fields(row, ("rare_high",))["rare_high"]), 3)] for row in pooled],
                 "Rare-event frequencies and exact bounds, all rates per million")
     with directory.joinpath("tails.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/rare.tex}\n")
@@ -787,13 +787,13 @@ def write_hoeflin_tables(
         if type(seed) is not int:
             raise TypeError("Hoeflin base seeds must be Python integers")
         subset = [row for row in replicas if row["seed"] == seed]
-        selected = next((row for row in subset if _count_fields(row, ("n",))["n"] == 1000), None)
+        selected = next((row for row in subset if count_fields(row, ("n",))["n"] == 1000), None)
         if selected is None:
             raise ValueError("Each Hoeflin replicate must include n=1000")
-        seed_rows.append([format_number(_count_fields(selected, ("replicate",))["replicate"]), format_number(int(seed)),
-                          format_number(max(abs(float(_numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
-                          format_number(max(abs(float(_numeric_fields(row, ("variance",))["variance"]) - 1) for row in subset)),
-                          format_number(_count_fields(selected, ("count_rare",))["count_rare"])])
+        seed_rows.append([format_number(count_fields(selected, ("replicate",))["replicate"]), format_number(int(seed)),
+                          format_number(max(abs(float(numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
+                          format_number(max(abs(float(numeric_fields(row, ("variance",))["variance"]) - 1) for row in subset)),
+                          format_number(count_fields(selected, ("count_rare",))["count_rare"])])
     write_table(directory.joinpath("replicates.tex"), ["Replicate", "Seed", "Max $|z_{mean}|$", "Max $|S^2-1|$", "$K_q$ at $n=1000$"], seed_rows,
                 "Individual seeded runs; maxima are over the eight coupled sizes")
 
@@ -881,13 +881,13 @@ _check_write_towers_tables_ensure_07: Final[Callable[[Path, list[ScalarRow], lis
 
 _check_write_towers_tables_ensure_08: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
     lambda directory, pooled, replicas, result:
-             result[2] == min(_count_fields(row, ("both",))["both"] for row in replicas
+             result[2] == min(count_fields(row, ("both",))["both"] for row in replicas
                               if row["label"] == "Rare")
 )
 
 _check_write_towers_tables_ensure_09: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
     lambda directory, pooled, replicas, result:
-             result[3] == max(_count_fields(row, ("both",))["both"] for row in replicas
+             result[3] == max(count_fields(row, ("both",))["both"] for row in replicas
                               if row["label"] == "Rare")
 )
 
@@ -932,49 +932,49 @@ def write_towers_tables(
     # Event tables use the validated reference-case labels directly;
     # no second, potentially inconsistent display-name mapping is needed.
     write_table(directory.joinpath("events.tex"), ["Rule", "Neither", "$A$ only", "$B$ only", "Both"],
-                [[str(row["label"])] + [format_number(_count_fields(row, (key,))[key]) for key in ("neither", "a_only", "b_only", "both")] for row in pooled],
+                [[str(row["label"])] + [format_number(count_fields(row, (key,))[key]) for key in ("neither", "a_only", "b_only", "both")] for row in pooled],
                 "Pooled event-cell counts")
     for name, estimate, target, low, high, title in [
         ("joint", "joint", "theory_joint", "joint_low", "joint_high", "Joint probabilities and 95\\% Wilson bounds"),
         ("union", "union", "theory_union", "union_low", "union_high", "OR-rule probabilities and 95\\% Wilson bounds")]:
         write_table(directory.joinpath(name + ".tex"), ["Rule", "Target", "Observed", "95\\% lower", "95\\% upper"],
-                    [[str(row["label"])] + [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in (target, estimate, low, high)] for row in pooled], title)
+                    [[str(row["label"])] + [format_number(None if row[key] is None else float(numeric_fields(row, (key,))[key])) for key in (target, estimate, low, high)] for row in pooled], title)
         with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
             stream.write("\\input{simulation-data/" + name + ".tex}\n")
     write_table(directory.joinpath("conditionals.tex"), ["Rule", "$N_A$", "$P(B|A)$ target", "Observed", "95\\% lower", "95\\% upper"],
-                [[str(row["label"]), format_number(_count_fields(row, ("marginal_a",))["marginal_a"])] +
-                 [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in ("theory_conditional_b_given_a", "conditional_b_given_a", "conditional_b_given_a_low", "conditional_b_given_a_high")] for row in pooled],
+                [[str(row["label"]), format_number(count_fields(row, ("marginal_a",))["marginal_a"])] +
+                 [format_number(None if row[key] is None else float(numeric_fields(row, (key,))[key])) for key in ("theory_conditional_b_given_a", "conditional_b_given_a", "conditional_b_given_a_low", "conditional_b_given_a_high")] for row in pooled],
                 "Repeat qualification among passers of test A")
     write_table(directory.joinpath("reverse-conditionals.tex"), ["Rule", "$N_B$", "$P(A|B)$ target", "Observed", "95\\% lower", "95\\% upper"],
-                [[str(row["label"]), format_number(_count_fields(row, ("marginal_b",))["marginal_b"])] +
-                 [format_number(None if row[key] is None else float(_numeric_fields(row, (key,))[key])) for key in ("theory_conditional_a_given_b", "conditional_a_given_b", "conditional_a_given_b_low", "conditional_a_given_b_high")] for row in pooled],
+                [[str(row["label"]), format_number(count_fields(row, ("marginal_b",))["marginal_b"])] +
+                 [format_number(None if row[key] is None else float(numeric_fields(row, (key,))[key])) for key in ("theory_conditional_a_given_b", "conditional_a_given_b", "conditional_a_given_b_low", "conditional_a_given_b_high")] for row in pooled],
                 "Repeat qualification among passers of test B")
     with directory.joinpath("conditionals.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/reverse-conditionals.tex}\n")
     write_table(directory.joinpath("replicates.tex"), ["Replicate", "Rule", "$N_A$", "$N_B$", "Both", "Union"],
-                [[format_number(_count_fields(row, ("replicate",))["replicate"]), str(row["label"])] +
-                 [format_number(_count_fields(row, (key,))[key]) for key in ("marginal_a", "marginal_b", "both", "union_count")] for row in replicas],
+                [[format_number(count_fields(row, ("replicate",))["replicate"]), str(row["label"])] +
+                 [format_number(count_fields(row, (key,))[key]) for key in ("marginal_a", "marginal_b", "both", "union_count")] for row in replicas],
                 "Each seeded replicate retains its own event denominators")
     calibrated = next((row for row in pooled if row["label"] in {"Calibrated", "OR2"}), None)
     if calibrated is None:
         raise ValueError("Calibrated OR rule is absent")
     write_table(directory.joinpath("calibration.tex"), ["Cutoff $t$", "SD-16 score", "Target OR", "Observed OR", "95\\% lower", "95\\% upper"],
-                [[format_number(float(_numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), format_number(100 + 16 * float(_numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), "$0.02$",
-                  format_number(float(_numeric_fields(calibrated, ("union",))["union"])), format_number(float(_numeric_fields(calibrated, ("union_low",))["union_low"])), format_number(float(_numeric_fields(calibrated, ("union_high",))["union_high"]))]],
+                [[format_number(float(numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), format_number(100 + 16 * float(numeric_fields(calibrated, ("cutoff_a",))["cutoff_a"])), "$0.02$",
+                  format_number(float(numeric_fields(calibrated, ("union",))["union"])), format_number(float(numeric_fields(calibrated, ("union_low",))["union_low"])), format_number(float(numeric_fields(calibrated, ("union_high",))["union_high"]))]],
                 "Calibrated common cutoff and observed combined eligibility")
     write_table(directory.joinpath("phi.tex"), ["Rule", "Continuous correlation", "Binary phi target", "Binary phi observed"],
-                [[str(row["label"]), "$0.7$", format_number(None if row["theory_phi"] is None else _numeric_fields(row, ("theory_phi",))["theory_phi"]),
-                  format_number(None if row["phi"] is None else _numeric_fields(row, ("phi",))["phi"])] for row in pooled],
+                [[str(row["label"]), "$0.7$", format_number(None if row["theory_phi"] is None else numeric_fields(row, ("theory_phi",))["theory_phi"]),
+                  format_number(None if row["phi"] is None else numeric_fields(row, ("phi",))["phi"])] for row in pooled],
                 "Continuous-score correlation and thresholded indicator correlation")
     rare_case = next((row for row in pooled if row["label"] == "Rare"), None)
     if rare_case is None:
         raise ValueError("Rare joint-event case is absent")
     write_table(directory.joinpath("rare-event.tex"), ["Joint target", "Observed", "Exact 95\\% lower", "Exact 95\\% upper"],
-                [[format_number(float(_numeric_fields(rare_case, (key,))[key])) for key in ("theory_joint", "joint", "exact_joint_low", "exact_joint_high")]],
+                [[format_number(float(numeric_fields(rare_case, (key,))[key])) for key in ("theory_joint", "joint", "exact_joint_low", "exact_joint_high")]],
                 "Rare-rule joint probability: exact binomial interval")
     with directory.joinpath("events.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/rare-event.tex}\n")
-    rare_counts = [_count_fields(row, ("both",))["both"] for row in replicas if row["label"] == "Rare"]
+    rare_counts = [count_fields(row, ("both",))["both"] for row in replicas if row["label"] == "Rare"]
     rare_min, rare_max = min(rare_counts), max(rare_counts)
     return calibrated, rare_case, rare_min, rare_max
 
@@ -1107,20 +1107,20 @@ def write_sequential_tables(
     for filename, mode, title in [("means", "conditional", "Conditional centres after the observed IQ-150 block"),
                                   ("population-means", "population", "Whole-battery population centres")]:
         write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target IQ", "Observed IQ", "MC SE (IQ)", "$|z_{mean}|$"],
-                    [[format_number(_count_fields(row, ("r",))["r"]), format_number(_count_fields(row, ("k",))["k"])] +
-                     [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "mean_se_iq", "mean_error_se")] for row in finite if row["mode"] == mode], title)
+                    [[format_number(count_fields(row, ("r",))["r"]), format_number(count_fields(row, ("k",))["k"])] +
+                     [format_number(float(numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "mean_se_iq", "mean_error_se")] for row in finite if row["mode"] == mode], title)
     with directory.joinpath("means.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/population-means.tex}\n")
     for filename, mode, title in [("sds", "conditional", "Conditional SD of actual outcomes (IQ points)"),
                                   ("population-sds", "population", "Whole-battery population SD (IQ points)")]:
         write_table(directory.joinpath(filename + ".tex"), ["$r$", "$k$", "Target SD", "Observed SD", "95\\% lower", "95\\% upper"],
-                    [[format_number(_count_fields(row, ("r",))["r"]), format_number(_count_fields(row, ("k",))["k"])] +
-                     [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_sd_iq", "sd_iq", "sd_low_iq", "sd_high_iq")] for row in finite if row["mode"] == mode], title)
+                    [[format_number(count_fields(row, ("r",))["r"]), format_number(count_fields(row, ("k",))["k"])] +
+                     [format_number(float(numeric_fields(row, (key,))[key]), 4) for key in ("theory_sd_iq", "sd_iq", "sd_low_iq", "sd_high_iq")] for row in finite if row["mode"] == mode], title)
     with directory.joinpath("sds.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/population-sds.tex}\n")
     write_table(directory.joinpath("limits.tex"), ["$r$", "Law", "Target IQ", "Observed IQ", "Target SD", "Observed SD"],
-                [[format_number(_count_fields(row, ("r",))["r"]), "Pop." if row["mode"] == "population_limit" else "Cond."] +
-                 [format_number(float(_numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "theory_sd_iq", "sd_iq")] for row in pooled if str(row["mode"]).endswith("_limit")],
+                [[format_number(count_fields(row, ("r",))["r"]), "Pop." if row["mode"] == "population_limit" else "Cond."] +
+                 [format_number(float(numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "theory_sd_iq", "sd_iq")] for row in pooled if str(row["mode"]).endswith("_limit")],
                 "Gaussian laws with the analytically calculated limiting parameters")
     seed_rows = []
     seeds = config["seeds"]
@@ -1135,9 +1135,9 @@ def write_sequential_tables(
         selected = next((row for row in subset if row["r"] == 3 and row["k"] == 10 and row["mode"] == "conditional"), None)
         if selected is None:
             raise ValueError("Each sequential replicate must include r=3,k=10 conditional")
-        seed_rows.append([format_number(_count_fields(selected, ("replicate",))["replicate"]), format_number(int(seed)),
-                          format_number(max(abs(float(_numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
-                          format_number(float(_numeric_fields(selected, ("mean_iq",))["mean_iq"]), 4), format_number(float(_numeric_fields(selected, ("sd_iq",))["sd_iq"]), 4)])
+        seed_rows.append([format_number(count_fields(selected, ("replicate",))["replicate"]), format_number(int(seed)),
+                          format_number(max(abs(float(numeric_fields(row, ("mean_error_se",))["mean_error_se"])) for row in subset), 3),
+                          format_number(float(numeric_fields(selected, ("mean_iq",))["mean_iq"]), 4), format_number(float(numeric_fields(selected, ("sd_iq",))["sd_iq"]), 4)])
     write_table(directory.joinpath("replicates.tex"), ["Replicate", "Base seed", "Max $|z_{mean}|$", "$r=3,k=10$ mean IQ", "SD IQ"], seed_rows,
                 "Separate seeded runs; maxima cover all 24 laws")
 
@@ -1264,14 +1264,14 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         if not finite_real(target_sd):
             raise TypeError("Theoretical IQ SD requires a finite real")
         if target_sd > 0:
-            sd = _numeric_fields(row, ("sd_iq",))["sd_iq"]
+            sd = numeric_fields(row, ("sd_iq",))["sd_iq"]
             ratios.append(abs(float(sd) / float(target_sd) - 1))
         if "variance" in row:
             target_variance = row.get("theory_variance", 1)
             if not finite_real(target_variance):
                 raise TypeError("Theoretical variance requires a finite real")
             if target_variance > 0:
-                variance = _numeric_fields(row, ("variance",))["variance"]
+                variance = numeric_fields(row, ("variance",))["variance"]
                 variance_ratios.append(abs(float(variance) / float(target_variance) - 1))
     rare_min, rare_max = 0, 0
 
@@ -1283,13 +1283,13 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         write_hoeflin_tables(directory, pooled, replicas, config)
         # Hoeflin's narrative concerns the eight pooled battery sizes,
         # not the individual replicate counts used by the Towers writer.
-        rare_counts = [_count_fields(row, ("count_rare",))["count_rare"]
+        rare_counts = [count_fields(row, ("count_rare",))["count_rare"]
                        for row in pooled]
         rare_min, rare_max = min(rare_counts), max(rare_counts)
         first = next(row for row in pooled if row["n"] == 1)
         last = next(row for row in pooled if row["n"] == 1000)
-        first_numbers = _numeric_fields(first, ("mse",))
-        last_numbers = _numeric_fields(last, ("mse", "observed_sd"))
+        first_numbers = numeric_fields(first, ("mse",))
+        last_numbers = numeric_fields(last, ("mse", "observed_sd"))
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "At $n=1$ and $n=1000$, the observed factor-prediction MSEs are "
             + format_number(first_numbers["mse"]) + " and " + format_number(last_numbers["mse"])
@@ -1302,8 +1302,8 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
             directory, pooled, replicas
         )
         nominal = next(row for row in pooled if row["label"] == "E2")
-        nominal_numbers = _numeric_fields(nominal, ("union",))
-        calibrated_numbers = _numeric_fields(
+        nominal_numbers = numeric_fields(nominal, ("union",))
+        calibrated_numbers = numeric_fields(
             calibrated, ("union_low", "theory_union", "union_high", "union", "mean_error_se")
         )
         target_inside = (calibrated_numbers["union_low"] <= calibrated_numbers["theory_union"]
@@ -1323,10 +1323,10 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         write_sequential_tables(directory, pooled, replicas, config)
         selected = next(row for row in pooled if row["r"] == 2 and row["k"] == 10 and row["mode"] == "conditional")
         limit = next(row for row in pooled if row["r"] == 1 and row["mode"] == "conditional_limit")
-        selected_numbers = _numeric_fields(
+        selected_numbers = numeric_fields(
             selected, ("mean_iq", "sd_iq", "theory_mean_iq", "theory_sd_iq")
         )
-        limit_numbers = _numeric_fields(limit, ("mean_iq", "mean_error_se"))
+        limit_numbers = numeric_fields(limit, ("mean_iq", "mean_error_se"))
         discussion = (r"\subsection{Specific observations in the recorded run}" + "\n"
             + "With two observed IQ-150 scores and ten future scores, the simulated actual-mean centre is "
             + format_number(selected_numbers["mean_iq"], 4) + " IQ and its outcome SD is " + format_number(selected_numbers["sd_iq"], 4)
@@ -1349,3 +1349,9 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         "".join("\\newcommand{\\" + key + "}{" + value + "}\n" for key, value in macros.items()), encoding="utf-8")
     files = sorted(str(path) for path in directory.iterdir() if path.is_file() and path.suffix in {".csv", ".tex", ".json"})
     return {"project": project, "directory": str(directory), "files": files, "n_rows": len(pooled), "n_replicates": len(replicas)}
+
+
+# Preserve the earlier internal spellings for downstream callers; the
+# shared reporting interfaces above are now explicitly public.
+_numeric_fields = numeric_fields
+_count_fields = count_fields

@@ -25,7 +25,7 @@ from scipy.stats import binomtest
 
 from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
-from library.python.statistics import _event_estimates, _moment_estimates, _sample_identifiers
+from library.python.statistics import event_estimates, moment_estimates, sample_identifiers
 from reporting.simulate import GraphConfig
 
 
@@ -342,7 +342,7 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     row = statistics.event_result(event_meta, (600, 100, 200, 100))
     # The typed numerical kernel must retain every derived field of the
     # public flat record; metadata remains the caller's responsibility.
-    estimates = _event_estimates(1000, (600, 100, 200, 100), event_meta)
+    estimates = event_estimates(1000, (600, 100, 200, 100), event_meta)
     assert len(estimates) == 27
     assert all(row[key] == value for key, value in estimates.items())
     assert "_meta" not in estimates
@@ -543,7 +543,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     # Exact integer bounds must not accept Boolean or overflowing unsigned
     # counts, while ordinary NumPy integral reductions remain admissible.
     expected = statistics.moment_result(moment_meta, 0.0, 1.0, counts=(2, 1, 0))
-    estimates = _moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
+    estimates = moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
     assert len(estimates) == 21
     scale = moment_meta["theory_sd"]
     assert isinstance(scale, float)
@@ -574,7 +574,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     tiny_negative = Fraction(-1, 10**400)
     assert float(tiny_negative) == 0.0
     with pytest.raises(ValueError, match="nonnegative"):
-        _moment_estimates(3, 0.0, tiny_negative, 0.0, (0, 0, 0), moment_meta)
+        moment_estimates(3, 0.0, tiny_negative, 0.0, (0, 0, 0), moment_meta)
     # Check both signed endpoints: rounding outside either endpoint must
     # not admit an observation. The closed interval admits exact endpoints.
     beyond_bound = Fraction(10**12) + Fraction(1, 10**20)
@@ -582,14 +582,14 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         outside = sign * beyond_bound
         assert float(outside) == sign * 1e12
         with pytest.raises(ValueError, match="bounded real"):
-            _moment_estimates(3, outside, 1.0, 0.0, (0, 0, 0), moment_meta)
+            moment_estimates(3, outside, 1.0, 0.0, (0, 0, 0), moment_meta)
         endpoint = Fraction(sign * 10**12)
-        at_bound = _moment_estimates(3, endpoint, 1.0, 0.0, (0, 0, 0), moment_meta)
+        at_bound = moment_estimates(3, endpoint, 1.0, 0.0, (0, 0, 0), moment_meta)
         assert at_bound["mean"] == sign * 1e12
     # Boolean and text-valued estimates are not mathematical observations.
     for invalid in (True, "0.0", None, float("inf")):
         with pytest.raises(ValueError):
-            _moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
+            moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
     assert statistics.moment_result(
         moment_meta, 0.0, 1.0,
         counts=(np.int64(2), np.uint64(1), np.int64(0)),
@@ -606,7 +606,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         moment_meta, n_samples=np.uint64(3),
         replicate=np.int64(2), seed=np.uint64(2**53 + 1),
     )
-    exact = _sample_identifiers(metadata)
+    exact = sample_identifiers(metadata)
     assert exact == (3, 2, 2**53 + 1)
     assert all(type(value) is int for value in exact)
     for field, invalid in (
@@ -617,7 +617,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         damaged = dict(metadata)
         damaged[field] = invalid
         with pytest.raises(ValueError):
-            _sample_identifiers(damaged)
+            sample_identifiers(damaged)
         with pytest.raises(ValueError):
             statistics.moment_result(damaged, 0.0, 1.0)
     # Every required identifier must be present; an absent key is a
@@ -626,7 +626,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         missing = dict(metadata)
         del missing[field]
         with pytest.raises((ValueError, deal.PreContractError)):
-            _sample_identifiers(missing)
+            sample_identifiers(missing)
 
 
 
@@ -721,7 +721,7 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
         "count": 2**53 + 1, "rate": 0.125, "label": "case", "missing": None,
     }
     numeric_before = copy.deepcopy(numeric_source)
-    selected = assets._numeric_fields(numeric_source, ("rate", "count"))
+    selected = assets.numeric_fields(numeric_source, ("rate", "count"))
     assert tuple(selected) == ("rate", "count")
     assert selected["count"] == 2**53 + 1
     assert type(selected["count"]) is int
@@ -731,7 +731,7 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     # The count projection is stricter than the real-valued projection.
     # In particular, a representable float is not evidence of an exact count.
     count_source: dict[str, object] = {"count": 2**53 + 1, "zero": 0}
-    counts = assets._count_fields(count_source, ("zero", "count"))
+    counts = assets.count_fields(count_source, ("zero", "count"))
     assert tuple(counts) == ("zero", "count")
     assert counts == {"zero": 0, "count": 2**53 + 1}
     assert counts["count"] is count_source["count"]
@@ -739,14 +739,14 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     assert assets.format_number(counts["count"]) == "$9007199254740993$"
     for invalid_count in (0.5, 1.0, -1, True, "1", None, float("inf")):
         with pytest.raises((TypeError, ValueError, deal.PreContractError)):
-            assets._count_fields({"count": invalid_count}, ("count",))
+            assets.count_fields({"count": invalid_count}, ("count",))
     for malformed in ("0.125", True, None, float("nan"), float("inf")):
         invalid_row = dict(numeric_source, rate=malformed)
         with pytest.raises((TypeError, deal.PreContractError)):
-            assets._numeric_fields(invalid_row, ("rate",))
+            assets.numeric_fields(invalid_row, ("rate",))
     for invalid_fields in ((), ("rate", "rate"), ("absent",), ("_meta",)):
         with pytest.raises((KeyError, ValueError, deal.PreContractError)):
-            assets._numeric_fields(numeric_source, invalid_fields)
+            assets.numeric_fields(numeric_source, invalid_fields)
     # Parameterized negative cases exercise the runtime precondition, just
     # as the numeric domain tests do, without a statically invalid literal
     # call in the positive Deal lint inventory.

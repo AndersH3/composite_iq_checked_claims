@@ -32,7 +32,7 @@ EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cut
 # Validate and normalize stream identifiers at the statistical boundary.
 # NumPy Integral values are accepted here and converted to exact Python
 # integers; the downstream JSON report projection is deliberately stricter.
-# Typed predicates for _sample_identifiers: preserve the original checks and call
+# Typed predicates for sample_identifiers: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_sample_identifiers_pre_01: Final[Callable[[Mapping[str, object]], bool | str]] = (
@@ -107,7 +107,7 @@ _check_sample_identifiers_ensure_03: Final[Callable[[Mapping[str, object], tuple
 @deal.ensure(_check_sample_identifiers_ensure_03)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-def _sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
+def sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
     """Return the exact sample size, replicate index and stream seed.
 
     The minimum size of two is required for the unbiased sample variance
@@ -262,7 +262,7 @@ class MomentEstimates(TypedDict):
 
 # Separate model-independent moment calculations from case metadata and
 # project-specific IQ units. The flat publication record remains unchanged.
-# Typed predicates for _moment_estimates: preserve the original checks and call
+# Typed predicates for moment_estimates: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_moment_estimates_pre_01: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object]], bool | str]] = (
@@ -351,7 +351,7 @@ _check_moment_estimates_post_08: Final[Callable[[MomentEstimates], bool | str]] 
 @deal.post(_check_moment_estimates_post_08)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-def _moment_estimates(
+def moment_estimates(
     n: int, mean: object, variance: object, mse: object,
     counts: Sequence[object], meta: Mapping[str, object],
 ) -> MomentEstimates:
@@ -538,8 +538,8 @@ def moment_result(
     # Preserve the public case-domain checks even when Deal is disabled.
     if not MOMENT_META <= meta.keys() or meta.get("project") not in (HOEFLIN, SEQUENTIAL):
         raise ValueError("Moment metadata must identify a complete moment case")
-    n, _, _ = _sample_identifiers(meta)
-    estimates = _moment_estimates(n, mean, variance, mse, counts, meta)
+    n, _, _ = sample_identifiers(meta)
+    estimates = moment_estimates(n, mean, variance, mse, counts, meta)
     clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
@@ -715,7 +715,7 @@ class EventEstimates(TypedDict):
 
 
 # The typed numerical kernel neither reads nor rewrites provenance.
-# Typed predicates for _event_estimates: preserve the original checks and call
+# Typed predicates for event_estimates: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_event_estimates_pre_01: Final[Callable[[int, Sequence[object], Mapping[str, object]], bool | str]] = (
@@ -806,7 +806,7 @@ _check_event_estimates_post_10: Final[Callable[[EventEstimates], bool | str]] = 
 @deal.post(_check_event_estimates_post_10)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-def _event_estimates(
+def event_estimates(
     n: int, counts: Sequence[object], meta: Mapping[str, object],
 ) -> EventEstimates:
     """Compute event statistics from validated integer cells and real probabilities.
@@ -900,7 +900,7 @@ _check_event_result_ensure_02: Final[Callable[[Mapping[str, object], Sequence[Su
 )
 
 _check_event_result_ensure_03: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
-    lambda meta, counts, result: result["joint"] == int(counts[3]) / _sample_identifiers(meta)[0]
+    lambda meta, counts, result: result["joint"] == int(counts[3]) / sample_identifiers(meta)[0]
 )
 
 _check_event_result_post_02: Final[Callable[[dict[str, object]], bool | str]] = (
@@ -960,8 +960,8 @@ def event_result(
     # Reject a wrong analysis identity even when Deal is disabled.
     if meta.get("project") != TOWERS or not EVENT_META <= meta.keys():
         raise ValueError("Event metadata must identify the complete Towers case")
-    n, _, _ = _sample_identifiers(meta)
-    estimates = _event_estimates(n, counts, meta)
+    n, _, _ = sample_identifiers(meta)
+    estimates = event_estimates(n, counts, meta)
     clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
              else float(value) if isinstance(value, numbers.Real) else value for key, value in meta.items()}
     json.dumps(clean, allow_nan=False)
@@ -1116,8 +1116,8 @@ _check_pool_rows_post_02: Final[Callable[[list[dict[str, object]]], bool | str]]
 
 _check_pool_rows_ensure_01: Final[Callable[[str, Sequence[Mapping[str, object]], list[dict[str, object]]], bool | str]] = (
     lambda project, rows, result:
-             sum(_sample_identifiers(row)[0] for row in result)
-             == sum(_sample_identifiers(row)[0] for row in rows)
+             sum(sample_identifiers(row)[0] for row in result)
+             == sum(sample_identifiers(row)[0] for row in rows)
 )
 
 _check_pool_rows_ensure_02: Final[Callable[[str, Sequence[Mapping[str, object]], list[dict[str, object]]], bool | str]] = (
@@ -1205,7 +1205,7 @@ def pool_rows(
     result: list[dict[str, object]] = []
     for key in sorted(groups):
         group = groups[key]
-        identifiers = [_sample_identifiers(row) for row in group]
+        identifiers = [sample_identifiers(row) for row in group]
         if len({replicate for _, replicate, _ in identifiers}) != len(group):
             raise ValueError("A case contains duplicate replicate identifiers")
         if len({seed for _, _, seed in identifiers}) != len(group):
@@ -1276,3 +1276,9 @@ def pool_rows(
         pooled.update(replicates=len(group), seeds=[seed for _, _, seed in ordered])
         result.append(pooled)
     return result
+
+
+# Compatibility names for earlier consumers of these shared estimators.
+_event_estimates = event_estimates
+_moment_estimates = moment_estimates
+_sample_identifiers = sample_identifiers

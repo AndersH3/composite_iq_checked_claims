@@ -248,8 +248,9 @@ for scan in basedpyright basedpyright-upstream; do
 done
 
 # Deal's upstream Mypy plugin caught the invalid float validator in R26.
-# Preserve ordinary Mypy as an independent scan and add a separate,
-# contract-aware baseline with exactly the same strict options.
+# Preserve ordinary Mypy as an independent scan. R38 measured the
+# unmodified Deal plugin clean across all sources; enforce that result
+# independently of the corrected plugin and its regression controls.
 deal_config="$out/mypy-deal.ini"
 sed -e '/^mypy_path = /d' \
     -e '/^\[mypy\]$/a plugins = deal.mypy' mypy.ini > "$deal_config"
@@ -258,15 +259,15 @@ deal_mypy_command=(env "MYPYPATH=$PWD/tests" "$python" -m mypy --config-file "$d
 for file in "${files[@]}"; do
   if [[ "$file" == analyses/* ]]; then
     name="deal-mypy-${file//\//_}"
-    run_check "$name" baseline 1 "${deal_mypy_command[@]}" "$file"
-    if ! grep -Eq 'checked 1 source file\)|Success: no issues found in 1 source file$' "$out/$name.log"; then
+    run_check "$name" gate 1 "${deal_mypy_command[@]}" "$file"
+    if ! grep -Fxq 'Success: no issues found in 1 source file' "$out/$name.log"; then
       echo "$name: incomplete contract-aware Mypy scan" >&2
       failed=1
     fi
   fi
 done
-run_check deal-mypy-core baseline 1 "${deal_mypy_command[@]}" "${core[@]}"
-if ! grep -Eq "checked ${#core[@]} source files\)|Success: no issues found in ${#core[@]} source files$" "$out/deal-mypy-core.log"; then
+run_check deal-mypy-core gate 1 "${deal_mypy_command[@]}" "${core[@]}"
+if ! grep -Fxq "Success: no issues found in ${#core[@]} source files" "$out/deal-mypy-core.log"; then
   echo 'Incomplete contract-aware core Mypy scan' >&2
   failed=1
 fi
