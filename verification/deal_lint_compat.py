@@ -7,6 +7,8 @@ linter's mathematical/effect checks are not weakened or bypassed.
 Requesting researcher: Anders Hellström. AI-assisted implementation.
 """
 
+from collections.abc import Callable
+from typing import Final
 import ast
 from types import CodeType
 
@@ -14,25 +16,103 @@ import deal
 from deal.linter._contract import Category, Contract
 
 
-@deal.pre(lambda contract: isinstance(contract, Contract))
-@deal.pre(lambda contract: isinstance(contract.category, Category))
-@deal.pre(lambda contract: isinstance(contract.args, tuple))
-@deal.pre(lambda contract: isinstance(contract.kwargs, tuple))
-@deal.pre(lambda contract: isinstance(contract.context, dict))
-@deal.pre(lambda contract: isinstance(contract.func_args, ast.arguments))
-@deal.pre(lambda contract: isinstance(contract.line, int))
-@deal.pre(lambda contract: contract.line >= 0)
-@deal.pre(lambda contract: isinstance(contract.module, ast.Module))
-@deal.pre(lambda contract: isinstance(contract.module.body, list))
-@deal.pre(lambda contract: bool(contract.module.body))
-@deal.post(lambda result: isinstance(result, CodeType))
-@deal.post(lambda result: result.co_filename == "<ast>")
-@deal.post(lambda result: result.co_name == "<module>")
-@deal.post(lambda result: result.co_argcount == 0)
-@deal.post(lambda result: result.co_posonlyargcount == 0)
-@deal.post(lambda result: result.co_kwonlyargcount == 0)
-@deal.post(lambda result: result.co_nlocals == 0)
-@deal.post(lambda result: bool(result.co_code))
+# Typed predicates for compile_fixed_locations; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_compile_fixed_locations_pre_01: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract, Contract)
+)
+
+_check_compile_fixed_locations_pre_02: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.category, Category)
+)
+
+_check_compile_fixed_locations_pre_03: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.args, tuple)
+)
+
+_check_compile_fixed_locations_pre_04: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.kwargs, tuple)
+)
+
+_check_compile_fixed_locations_pre_05: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.context, dict)
+)
+
+_check_compile_fixed_locations_pre_06: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.func_args, ast.arguments)
+)
+
+_check_compile_fixed_locations_pre_07: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.line, int)
+)
+
+_check_compile_fixed_locations_pre_08: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: contract.line >= 0
+)
+
+_check_compile_fixed_locations_pre_09: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.module, ast.Module)
+)
+
+_check_compile_fixed_locations_pre_10: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: isinstance(contract.module.body, list)
+)
+
+_check_compile_fixed_locations_pre_11: Final[Callable[[Contract], bool | str]] = (
+    lambda contract: bool(contract.module.body)
+)
+
+_check_compile_fixed_locations_post_12: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: isinstance(result, CodeType)
+)
+
+_check_compile_fixed_locations_post_13: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: result.co_filename == "<ast>"
+)
+
+_check_compile_fixed_locations_post_14: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: result.co_name == "<module>"
+)
+
+_check_compile_fixed_locations_post_15: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: result.co_argcount == 0
+)
+
+_check_compile_fixed_locations_post_16: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: result.co_posonlyargcount == 0
+)
+
+_check_compile_fixed_locations_post_17: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: result.co_kwonlyargcount == 0
+)
+
+_check_compile_fixed_locations_post_18: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: result.co_nlocals == 0
+)
+
+_check_compile_fixed_locations_post_19: Final[Callable[[CodeType], bool | str]] = (
+    lambda result: bool(result.co_code)
+)
+
+@deal.pre(_check_compile_fixed_locations_pre_01)
+@deal.pre(_check_compile_fixed_locations_pre_02)
+@deal.pre(_check_compile_fixed_locations_pre_03)
+@deal.pre(_check_compile_fixed_locations_pre_04)
+@deal.pre(_check_compile_fixed_locations_pre_05)
+@deal.pre(_check_compile_fixed_locations_pre_06)
+@deal.pre(_check_compile_fixed_locations_pre_07)
+@deal.pre(_check_compile_fixed_locations_pre_08)
+@deal.pre(_check_compile_fixed_locations_pre_09)
+@deal.pre(_check_compile_fixed_locations_pre_10)
+@deal.pre(_check_compile_fixed_locations_pre_11)
+@deal.post(_check_compile_fixed_locations_post_12)
+@deal.post(_check_compile_fixed_locations_post_13)
+@deal.post(_check_compile_fixed_locations_post_14)
+@deal.post(_check_compile_fixed_locations_post_15)
+@deal.post(_check_compile_fixed_locations_post_16)
+@deal.post(_check_compile_fixed_locations_post_17)
+@deal.post(_check_compile_fixed_locations_post_18)
+@deal.post(_check_compile_fixed_locations_post_19)
 @deal.raises(SyntaxError, ValueError, TypeError)
 @deal.has("import")
 def compile_fixed_locations(contract: Contract) -> CodeType:

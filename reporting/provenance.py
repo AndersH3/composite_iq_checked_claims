@@ -10,6 +10,8 @@ Author/requester: Anders Hellström. AI-assisted development.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
+from collections.abc import Callable
+from typing import Final
 import hashlib
 import json
 from collections.abc import Mapping
@@ -30,21 +32,75 @@ class InputDigest(TypedDict):
     sha256: str
 
 
-@deal.pre(lambda path: isinstance(path, Path))
-@deal.pre(lambda path: path.is_file())
-@deal.pre(lambda path: not path.is_dir())
-@deal.pre(lambda path: path.stat().st_size < 2 ** 31)
-@deal.pre(lambda path: path.stat().st_size >= 0)
-@deal.pre(lambda path: path.exists())
-@deal.pre(lambda path: bool(path.name))
-@deal.pre(lambda path: path.resolve().is_file())
+# Typed predicates for digest; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_digest_pre_01: Final[Callable[[Path], bool | str]] = (
+    lambda path: isinstance(path, Path)
+)
+
+_check_digest_pre_02: Final[Callable[[Path], bool | str]] = (
+    lambda path: path.is_file()
+)
+
+_check_digest_pre_03: Final[Callable[[Path], bool | str]] = (
+    lambda path: not path.is_dir()
+)
+
+_check_digest_pre_04: Final[Callable[[Path], bool | str]] = (
+    lambda path: path.stat().st_size < 2 ** 31
+)
+
+_check_digest_pre_05: Final[Callable[[Path], bool | str]] = (
+    lambda path: path.stat().st_size >= 0
+)
+
+_check_digest_pre_06: Final[Callable[[Path], bool | str]] = (
+    lambda path: path.exists()
+)
+
+_check_digest_pre_07: Final[Callable[[Path], bool | str]] = (
+    lambda path: bool(path.name)
+)
+
+_check_digest_pre_08: Final[Callable[[Path], bool | str]] = (
+    lambda path: path.resolve().is_file()
+)
+
+_check_digest_post_11: Final[Callable[[str], bool | str]] = (
+    lambda result: isinstance(result, str)
+)
+
+_check_digest_post_12: Final[Callable[[str], bool | str]] = (
+    lambda result: not result or len(result) == 64
+)
+
+_check_digest_post_13: Final[Callable[[str], bool | str]] = (
+    lambda result: result.isascii()
+)
+
+_check_digest_post_14: Final[Callable[[str], bool | str]] = (
+    lambda result: result == result.lower()
+)
+
+_check_digest_post_15: Final[Callable[[str], bool | str]] = (
+    lambda result: all(character in "0123456789abcdef" for character in result)
+)
+
+@deal.pre(_check_digest_pre_01)
+@deal.pre(_check_digest_pre_02)
+@deal.pre(_check_digest_pre_03)
+@deal.pre(_check_digest_pre_04)
+@deal.pre(_check_digest_pre_05)
+@deal.pre(_check_digest_pre_06)
+@deal.pre(_check_digest_pre_07)
+@deal.pre(_check_digest_pre_08)
 @deal.raises(OSError, ValueError)
 @deal.has("network", "read")
-@deal.post(lambda result: isinstance(result, str))
-@deal.post(lambda result: not result or len(result) == 64)
-@deal.post(lambda result: result.isascii())
-@deal.post(lambda result: result == result.lower())
-@deal.post(lambda result: all(character in "0123456789abcdef" for character in result))
+@deal.post(_check_digest_post_11)
+@deal.post(_check_digest_post_12)
+@deal.post(_check_digest_post_13)
+@deal.post(_check_digest_post_14)
+@deal.post(_check_digest_post_15)
 def digest(path: Path) -> str:
     """SHA-256 of exactly the file bytes; no source-version claim is inferred."""
     checksum = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -55,21 +111,75 @@ def digest(path: Path) -> str:
     return checksum
 
 
-@deal.pre(lambda path, value: isinstance(path, Path))
-@deal.pre(lambda path, value: path.suffix == ".json")
-@deal.pre(lambda path, value: path.parent.is_dir())
-@deal.pre(lambda path, value: isinstance(value, dict))
-@deal.pre(lambda path, value: all(isinstance(key, str) and key for key in value))
-@deal.post(lambda result: result is None)
-@deal.ensure(lambda path, value, result: path.is_file() and path.stat().st_size > 2)
-@deal.ensure(lambda path, value, result: path.read_text(encoding="utf-8").endswith("\n"))
-@deal.ensure(lambda path, value, result: json.loads(path.read_text(encoding="utf-8")) == value)
+# Typed predicates for dump; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_dump_pre_01: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
+    lambda path, value: isinstance(path, Path)
+)
+
+_check_dump_pre_02: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
+    lambda path, value: path.suffix == ".json"
+)
+
+_check_dump_pre_03: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
+    lambda path, value: path.parent.is_dir()
+)
+
+_check_dump_pre_04: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
+    lambda path, value: isinstance(value, dict)
+)
+
+_check_dump_pre_05: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
+    lambda path, value: all(isinstance(key, str) and key for key in value)
+)
+
+_check_dump_post_06: Final[Callable[[None], bool | str]] = (
+    lambda result: result is None
+)
+
+_check_dump_ensure_07: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
+    lambda path, value, result: path.is_file() and path.stat().st_size > 2
+)
+
+_check_dump_ensure_08: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
+    lambda path, value, result: path.read_text(encoding="utf-8").endswith("\n")
+)
+
+_check_dump_ensure_09: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
+    lambda path, value, result: json.loads(path.read_text(encoding="utf-8")) == value
+)
+
+_check_dump_ensure_12: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
+    lambda path, value, result: path.read_text(encoding="utf-8") == json.dumps(value, indent=2, allow_nan=False) + "\n"
+)
+
+_check_dump_ensure_13: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
+    lambda path, value, result: path.read_bytes().startswith(b"{")
+)
+
+_check_dump_ensure_14: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
+    lambda path, value, result: path.stat().st_size == len(path.read_text(encoding="utf-8").encode("utf-8"))
+)
+
+_check_dump_ensure_15: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
+    lambda path, value, result: path.read_text(encoding="utf-8").lstrip().startswith("{")
+)
+
+@deal.pre(_check_dump_pre_01)
+@deal.pre(_check_dump_pre_02)
+@deal.pre(_check_dump_pre_03)
+@deal.pre(_check_dump_pre_04)
+@deal.pre(_check_dump_pre_05)
+@deal.post(_check_dump_post_06)
+@deal.ensure(_check_dump_ensure_07)
+@deal.ensure(_check_dump_ensure_08)
+@deal.ensure(_check_dump_ensure_09)
 @deal.raises(OSError, TypeError, ValueError)
 @deal.has("network", "read", "write")
-@deal.ensure(lambda path, value, result: path.read_text(encoding="utf-8") == json.dumps(value, indent=2, allow_nan=False) + "\n")
-@deal.ensure(lambda path, value, result: path.read_bytes().startswith(b"{"))
-@deal.ensure(lambda path, value, result: path.stat().st_size == len(path.read_text(encoding="utf-8").encode("utf-8")))
-@deal.ensure(lambda path, value, result: path.read_text(encoding="utf-8").lstrip().startswith("{"))
+@deal.ensure(_check_dump_ensure_12)
+@deal.ensure(_check_dump_ensure_13)
+@deal.ensure(_check_dump_ensure_14)
+@deal.ensure(_check_dump_ensure_15)
 def dump(path: Path, value: Mapping[str, object]) -> None:
     """Write one UTF-8 JSON record; verification uses the parsed exact payload.
 

@@ -6,6 +6,7 @@ revision. This tool never reruns the random experiment; it typesets the eight
 KOMA-Script books and records a fresh hash manifest of source and outputs.
 XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 """
+from typing import Final
 import argparse
 import csv
 from collections.abc import Callable
@@ -109,21 +110,67 @@ REQUIRED_PACKAGES = (
 )
 
 
+# Typed predicates for retained_data; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_retained_data_post_03: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: isinstance(result, dict) and result["verified"] is True
+)
+
+_check_retained_data_post_04: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: isinstance(result["inputs"], list) and len(result["inputs"]) >= 20
+)
+
+_check_retained_data_post_05: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: all("/simulation-data/" in row["path"] for row in result["inputs"])
+)
+
+_check_retained_data_post_06: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: all(len(row["sha256"]) == 64 for row in result["inputs"])
+)
+
+_check_retained_data_post_07: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: len({row["path"] for row in result["inputs"]}) == len(result["inputs"])
+)
+
+_check_retained_data_post_08: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: result["run_schema"] == "dask-simulation-reports-v1"
+)
+
+_check_retained_data_ensure_09: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: result["campaign_sha256"] == digest(CAMPAIGN)
+)
+
+_check_retained_data_post_12: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: all(row["path"].startswith("analyses/") for row in result["inputs"])
+)
+
+_check_retained_data_post_13: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: all(row["path"].endswith((".csv", ".tex", ".json")) for row in result["inputs"])
+)
+
+_check_retained_data_post_14: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: all(set(row) == {"path", "sha256"} for row in result["inputs"])
+)
+
+_check_retained_data_post_15: Final[Callable[[RetainedData], bool | str]] = (
+    lambda result: all(all(character in "0123456789abcdef" for character in row["sha256"]) for row in result["inputs"])
+)
+
 @deal.pre(lambda: CAMPAIGN.is_file())
 @deal.pre(lambda: ROOT.is_dir() and ROOT.joinpath("analyses").is_dir())
-@deal.post(lambda result: isinstance(result, dict) and result["verified"] is True)
-@deal.post(lambda result: isinstance(result["inputs"], list) and len(result["inputs"]) >= 20)
-@deal.post(lambda result: all("/simulation-data/" in row["path"] for row in result["inputs"]))
-@deal.post(lambda result: all(len(row["sha256"]) == 64 for row in result["inputs"]))
-@deal.post(lambda result: len({row["path"] for row in result["inputs"]}) == len(result["inputs"]))
-@deal.post(lambda result: result["run_schema"] == "dask-simulation-reports-v1")
-@deal.ensure(lambda result: result["campaign_sha256"] == digest(CAMPAIGN))
+@deal.post(_check_retained_data_post_03)
+@deal.post(_check_retained_data_post_04)
+@deal.post(_check_retained_data_post_05)
+@deal.post(_check_retained_data_post_06)
+@deal.post(_check_retained_data_post_07)
+@deal.post(_check_retained_data_post_08)
+@deal.ensure(_check_retained_data_ensure_09)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
 @deal.has("network", "read")
-@deal.post(lambda result: all(row["path"].startswith("analyses/") for row in result["inputs"]))
-@deal.post(lambda result: all(row["path"].endswith((".csv", ".tex", ".json")) for row in result["inputs"]))
-@deal.post(lambda result: all(set(row) == {"path", "sha256"} for row in result["inputs"]))
-@deal.post(lambda result: all(all(character in "0123456789abcdef" for character in row["sha256"]) for row in result["inputs"]))
+@deal.post(_check_retained_data_post_12)
+@deal.post(_check_retained_data_post_13)
+@deal.post(_check_retained_data_post_14)
+@deal.post(_check_retained_data_post_15)
 def retained_data() -> RetainedData:
     """Snapshot current Python/Dask data without calling a native simulator.
 
@@ -151,21 +198,75 @@ def retained_data() -> RetainedData:
             "run_schema": "dask-simulation-reports-v1", "inputs": inputs}
 
 
-@deal.pre(lambda document, retained: document in DOCUMENTS)
-@deal.pre(lambda document, retained: isinstance(retained, dict) and retained["verified"] is True)
-@deal.pre(lambda document, retained: ROOT.joinpath("analyses", document[0], document[1] + ".tex").is_file())
-@deal.post(lambda result: isinstance(result, dict) and result["xelatex"] is True)
-@deal.post(lambda result: type(result["pages"]) is int and 0 < result["pages"] < 200)
-@deal.post(lambda result: len(result["sha256"]) == 64)
-@deal.post(lambda result: result["layout_diagnostics"] == [])
-@deal.post(lambda result: result["document_class"] == "scrbook" and result["toc"] and result["final_ai_appendix"])
-@deal.post(lambda result: result["author"] == "Anders Hellström" and result["name_only_author"] is True)
-@deal.ensure(lambda document, retained, result: result["project"] == document[0] and result["stem"] == document[1])
+# Typed predicates for build_document; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_build_document_pre_01: Final[Callable[[tuple[str, str], RetainedData], bool | str]] = (
+    lambda document, retained: document in DOCUMENTS
+)
+
+_check_build_document_pre_02: Final[Callable[[tuple[str, str], RetainedData], bool | str]] = (
+    lambda document, retained: isinstance(retained, dict) and retained["verified"] is True
+)
+
+_check_build_document_pre_03: Final[Callable[[tuple[str, str], RetainedData], bool | str]] = (
+    lambda document, retained: ROOT.joinpath("analyses", document[0], document[1] + ".tex").is_file()
+)
+
+_check_build_document_post_04: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: isinstance(result, dict) and result["xelatex"] is True
+)
+
+_check_build_document_post_05: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: type(result["pages"]) is int and 0 < result["pages"] < 200
+)
+
+_check_build_document_post_06: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: len(result["sha256"]) == 64
+)
+
+_check_build_document_post_07: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: result["layout_diagnostics"] == []
+)
+
+_check_build_document_post_08: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: result["document_class"] == "scrbook" and result["toc"] and result["final_ai_appendix"]
+)
+
+_check_build_document_post_09: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: result["author"] == "Anders Hellström" and result["name_only_author"] is True
+)
+
+_check_build_document_ensure_10: Final[Callable[[tuple[str, str], RetainedData, ReportBuild], bool | str]] = (
+    lambda document, retained, result: result["project"] == document[0] and result["stem"] == document[1]
+)
+
+_check_build_document_post_13: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: result["margin_mm"] == 16
+)
+
+_check_build_document_post_14: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: len(result["actual_margins_pt"]) == 4
+)
+
+_check_build_document_post_15: Final[Callable[[ReportBuild], bool | str]] = (
+    lambda result: result["required_packages"] == list(REQUIRED_PACKAGES)
+)
+
+@deal.pre(_check_build_document_pre_01)
+@deal.pre(_check_build_document_pre_02)
+@deal.pre(_check_build_document_pre_03)
+@deal.post(_check_build_document_post_04)
+@deal.post(_check_build_document_post_05)
+@deal.post(_check_build_document_post_06)
+@deal.post(_check_build_document_post_07)
+@deal.post(_check_build_document_post_08)
+@deal.post(_check_build_document_post_09)
+@deal.ensure(_check_build_document_ensure_10)
 @deal.raises(OSError, ValueError, TypeError, StopIteration, subprocess.SubprocessError, CalledProcessError, TimeoutExpired)
 @deal.has("network", "read", "write", "syscall")
-@deal.post(lambda result: result["margin_mm"] == 16)
-@deal.post(lambda result: len(result["actual_margins_pt"]) == 4)
-@deal.post(lambda result: result["required_packages"] == list(REQUIRED_PACKAGES))
+@deal.post(_check_build_document_post_13)
+@deal.post(_check_build_document_post_14)
+@deal.post(_check_build_document_post_15)
 def build_document(document: tuple[str, str], retained: RetainedData) -> ReportBuild:
     """Typeset, check the final engine log, and render every page in a task.
 
@@ -241,21 +342,75 @@ def build_document(document: tuple[str, str], retained: RetainedData) -> ReportB
             "name_only_author": True}
 
 
-@deal.pre(lambda results, retained, graph_tasks: isinstance(results, list) and 0 < len(results) <= len(DOCUMENTS))
-@deal.pre(lambda results, retained, graph_tasks: all((r["project"], r["stem"]) in DOCUMENTS for r in results))
-@deal.pre(lambda results, retained, graph_tasks: len({(r["project"],r["stem"]) for r in results}) == len(results))
-@deal.pre(lambda results, retained, graph_tasks: type(graph_tasks) is int and graph_tasks >= len(results) + 1)
-@deal.pre(lambda results, retained, graph_tasks: retained["verified"] is True)
-@deal.post(lambda result: result["schema"] == "dask-python-report-build-v1")
-@deal.post(lambda result: result["simulation_rerun"] is False)
-@deal.post(lambda result: bool(result["reports"]) and all(len(r["sha256"]) == 64 for r in result["reports"]))
-@deal.ensure(lambda results, retained, graph_tasks, result: result["reports"] == results and result["graph_tasks"] == graph_tasks)
-@deal.ensure(lambda results, retained, graph_tasks, result: result["retained_dask_data"] == retained)
+# Typed predicates for record_revision; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_record_revision_pre_01: Final[Callable[[list[ReportBuild], RetainedData, int], bool | str]] = (
+    lambda results, retained, graph_tasks: isinstance(results, list) and 0 < len(results) <= len(DOCUMENTS)
+)
+
+_check_record_revision_pre_02: Final[Callable[[list[ReportBuild], RetainedData, int], bool | str]] = (
+    lambda results, retained, graph_tasks: all((r["project"], r["stem"]) in DOCUMENTS for r in results)
+)
+
+_check_record_revision_pre_03: Final[Callable[[list[ReportBuild], RetainedData, int], bool | str]] = (
+    lambda results, retained, graph_tasks: len({(r["project"],r["stem"]) for r in results}) == len(results)
+)
+
+_check_record_revision_pre_04: Final[Callable[[list[ReportBuild], RetainedData, int], bool | str]] = (
+    lambda results, retained, graph_tasks: type(graph_tasks) is int and graph_tasks >= len(results) + 1
+)
+
+_check_record_revision_pre_05: Final[Callable[[list[ReportBuild], RetainedData, int], bool | str]] = (
+    lambda results, retained, graph_tasks: retained["verified"] is True
+)
+
+_check_record_revision_post_06: Final[Callable[[RevisionRecord], bool | str]] = (
+    lambda result: result["schema"] == "dask-python-report-build-v1"
+)
+
+_check_record_revision_post_07: Final[Callable[[RevisionRecord], bool | str]] = (
+    lambda result: result["simulation_rerun"] is False
+)
+
+_check_record_revision_post_08: Final[Callable[[RevisionRecord], bool | str]] = (
+    lambda result: bool(result["reports"]) and all(len(r["sha256"]) == 64 for r in result["reports"])
+)
+
+_check_record_revision_ensure_09: Final[Callable[[list[ReportBuild], RetainedData, int, RevisionRecord], bool | str]] = (
+    lambda results, retained, graph_tasks, result: result["reports"] == results and result["graph_tasks"] == graph_tasks
+)
+
+_check_record_revision_ensure_10: Final[Callable[[list[ReportBuild], RetainedData, int, RevisionRecord], bool | str]] = (
+    lambda results, retained, graph_tasks, result: result["retained_dask_data"] == retained
+)
+
+_check_record_revision_post_13: Final[Callable[[RevisionRecord], bool | str]] = (
+    lambda result: result["scheduler"] == "processes"
+)
+
+_check_record_revision_post_14: Final[Callable[[RevisionRecord], bool | str]] = (
+    lambda result: result["matplotlib_used"] is False
+)
+
+_check_record_revision_ensure_15: Final[Callable[[list[ReportBuild], RetainedData, int, RevisionRecord], bool | str]] = (
+    lambda results, retained, graph_tasks, result: result["dask_version"] == version("dask")
+)
+
+@deal.pre(_check_record_revision_pre_01)
+@deal.pre(_check_record_revision_pre_02)
+@deal.pre(_check_record_revision_pre_03)
+@deal.pre(_check_record_revision_pre_04)
+@deal.pre(_check_record_revision_pre_05)
+@deal.post(_check_record_revision_post_06)
+@deal.post(_check_record_revision_post_07)
+@deal.post(_check_record_revision_post_08)
+@deal.ensure(_check_record_revision_ensure_09)
+@deal.ensure(_check_record_revision_ensure_10)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
 @deal.has("network", "read", "write")
-@deal.post(lambda result: result["scheduler"] == "processes")
-@deal.post(lambda result: result["matplotlib_used"] is False)
-@deal.ensure(lambda results, retained, graph_tasks, result: result["dask_version"] == version("dask"))
+@deal.post(_check_record_revision_post_13)
+@deal.post(_check_record_revision_post_14)
+@deal.ensure(_check_record_revision_ensure_15)
 def record_revision(
     results: list[ReportBuild], retained: RetainedData, graph_tasks: int,
 ) -> RevisionRecord:

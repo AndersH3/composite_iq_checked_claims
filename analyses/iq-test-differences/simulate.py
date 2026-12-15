@@ -5,6 +5,7 @@ scores. NumPy supplies sampling and reduction, SciPy supplies analytic reference
 values, Dask schedules bounded blocks, and Deal checks callable boundaries.
 No participant data enter this module. The CLI records run-specific provenance.
 """
+from typing import Final
 import math
 from collections.abc import Callable
 from functools import partial
@@ -30,35 +31,149 @@ MOMENT_RTOL = 1e-10
 MOMENT_ATOL = 1e-7
 
 
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: type(seed) is int)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: 0 <= seed < 2**64)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: type(n) is int)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: 2 <= n <= 1_000_000)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: type(k) is int)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: 2 <= k <= 100)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: type(rho) in (float, int))
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: -1 <= rho <= 1)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: rho >= -np.divide(1, k - 1))
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: type(mu) in (float, int))
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: abs(mu) <= 1000)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: type(sigma) in (float, int))
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: 0 < sigma <= 100)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: mode in MODES)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: mode == "Gaussian" or rho == 0.6)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: mode != "Conditional" or k == 2)
-@deal.pre(lambda seed, n, k, rho, mu, sigma, mode: mode in ("Gaussian", "Conditional") or k == 5)
-@deal.post(lambda result: isinstance(result, tuple) and len(result) == 3)
-@deal.post(lambda result: all(math.isfinite(row["mean"]) and math.isfinite(row["m2"]) for row in result))
-@deal.post(lambda result: all(row["m2"] >= 0 for row in result))
-@deal.post(lambda result: 0 <= result[0]["mean"] <= result[1]["mean"] + MOMENT_ATOL)
-@deal.post(lambda result: abs(result[2]["mean"]) <= result[0]["mean"] + MOMENT_ATOL)
-@deal.ensure(lambda seed, n, k, rho, mu, sigma, mode, result: all(row["n"] == n for row in result))
-@deal.post(lambda result: all(row["counts"] == (0, 0, 0) for row in result))
-@deal.post(lambda result: all(row["mse_sum"] == 0 for row in result))
-@deal.ensure(lambda seed, n, k, rho, mu, sigma, mode, result: k != 2 or result[0] == result[1])
-@deal.ensure(lambda seed, n, k, rho, mu, sigma, mode, result: mode != "Block" or result[0] == result[1])
-@deal.ensure(lambda seed, n, k, rho, mu, sigma, mode, result:
-             mode != "Gaussian" or rho != 1 or all(row["mean"] == row["m2"] == 0 for row in result))
+# Typed predicates for simulate_block; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_simulate_block_pre_01: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: type(seed) is int
+)
+
+_check_simulate_block_pre_02: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: 0 <= seed < 2**64
+)
+
+_check_simulate_block_pre_03: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: type(n) is int
+)
+
+_check_simulate_block_pre_04: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: 2 <= n <= 1_000_000
+)
+
+_check_simulate_block_pre_05: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: type(k) is int
+)
+
+_check_simulate_block_pre_06: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: 2 <= k <= 100
+)
+
+_check_simulate_block_pre_07: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: type(rho) in (float, int)
+)
+
+_check_simulate_block_pre_08: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: -1 <= rho <= 1
+)
+
+_check_simulate_block_pre_09: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: rho >= -np.divide(1, k - 1)
+)
+
+_check_simulate_block_pre_10: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: type(mu) in (float, int)
+)
+
+_check_simulate_block_pre_11: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: abs(mu) <= 1000
+)
+
+_check_simulate_block_pre_12: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: type(sigma) in (float, int)
+)
+
+_check_simulate_block_pre_13: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: 0 < sigma <= 100
+)
+
+_check_simulate_block_pre_14: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: mode in MODES
+)
+
+_check_simulate_block_pre_15: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: mode == "Gaussian" or rho == 0.6
+)
+
+_check_simulate_block_pre_16: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: mode != "Conditional" or k == 2
+)
+
+_check_simulate_block_pre_17: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode: mode in ("Gaussian", "Conditional") or k == 5
+)
+
+_check_simulate_block_post_18: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(result) == 3
+)
+
+_check_simulate_block_post_19: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda result: all(math.isfinite(row["mean"]) and math.isfinite(row["m2"]) for row in result)
+)
+
+_check_simulate_block_post_20: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda result: all(row["m2"] >= 0 for row in result)
+)
+
+_check_simulate_block_post_21: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda result: 0 <= result[0]["mean"] <= result[1]["mean"] + MOMENT_ATOL
+)
+
+_check_simulate_block_post_22: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda result: abs(result[2]["mean"]) <= result[0]["mean"] + MOMENT_ATOL
+)
+
+_check_simulate_block_ensure_23: Final[Callable[[int, int, int, float, float, float, str, tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode, result: all(row["n"] == n for row in result)
+)
+
+_check_simulate_block_post_24: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda result: all(row["counts"] == (0, 0, 0) for row in result)
+)
+
+_check_simulate_block_post_25: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda result: all(row["mse_sum"] == 0 for row in result)
+)
+
+_check_simulate_block_ensure_26: Final[Callable[[int, int, int, float, float, float, str, tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode, result: k != 2 or result[0] == result[1]
+)
+
+_check_simulate_block_ensure_27: Final[Callable[[int, int, int, float, float, float, str, tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode, result: mode != "Block" or result[0] == result[1]
+)
+
+_check_simulate_block_ensure_28: Final[Callable[[int, int, int, float, float, float, str, tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
+    lambda seed, n, k, rho, mu, sigma, mode, result:
+             mode != "Gaussian" or rho != 1 or all(row["mean"] == row["m2"] == 0 for row in result)
+)
+
+@deal.pre(_check_simulate_block_pre_01)
+@deal.pre(_check_simulate_block_pre_02)
+@deal.pre(_check_simulate_block_pre_03)
+@deal.pre(_check_simulate_block_pre_04)
+@deal.pre(_check_simulate_block_pre_05)
+@deal.pre(_check_simulate_block_pre_06)
+@deal.pre(_check_simulate_block_pre_07)
+@deal.pre(_check_simulate_block_pre_08)
+@deal.pre(_check_simulate_block_pre_09)
+@deal.pre(_check_simulate_block_pre_10)
+@deal.pre(_check_simulate_block_pre_11)
+@deal.pre(_check_simulate_block_pre_12)
+@deal.pre(_check_simulate_block_pre_13)
+@deal.pre(_check_simulate_block_pre_14)
+@deal.pre(_check_simulate_block_pre_15)
+@deal.pre(_check_simulate_block_pre_16)
+@deal.pre(_check_simulate_block_pre_17)
+@deal.post(_check_simulate_block_post_18)
+@deal.post(_check_simulate_block_post_19)
+@deal.post(_check_simulate_block_post_20)
+@deal.post(_check_simulate_block_post_21)
+@deal.post(_check_simulate_block_post_22)
+@deal.ensure(_check_simulate_block_ensure_23)
+@deal.post(_check_simulate_block_post_24)
+@deal.post(_check_simulate_block_post_25)
+@deal.ensure(_check_simulate_block_ensure_26)
+@deal.ensure(_check_simulate_block_ensure_27)
+@deal.ensure(_check_simulate_block_ensure_28)
 @deal.raises(ValueError, TypeError, OverflowError, MemoryError)
 @deal.has("network", "random", "import")
 def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
@@ -104,29 +219,119 @@ def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
 
 
 # Separate the analytic reference from the random-number implementation.
-@deal.pre(lambda k, rho, mu, sigma, mode: type(k) is int)
-@deal.pre(lambda k, rho, mu, sigma, mode: 2 <= k <= 100)
-@deal.pre(lambda k, rho, mu, sigma, mode: type(rho) in (float, int))
-@deal.pre(lambda k, rho, mu, sigma, mode: -1 <= rho <= 1)
-@deal.pre(lambda k, rho, mu, sigma, mode: rho >= -np.divide(1, k - 1))
-@deal.pre(lambda k, rho, mu, sigma, mode: type(mu) in (float, int))
-@deal.pre(lambda k, rho, mu, sigma, mode: abs(mu) <= 1000)
-@deal.pre(lambda k, rho, mu, sigma, mode: type(sigma) in (float, int))
-@deal.pre(lambda k, rho, mu, sigma, mode: 0 < sigma <= 100)
-@deal.pre(lambda k, rho, mu, sigma, mode: mode in MODES)
-@deal.pre(lambda k, rho, mu, sigma, mode: mode == "Gaussian" or rho == 0.6)
-@deal.pre(lambda k, rho, mu, sigma, mode: mode != "Conditional" or k == 2)
-@deal.pre(lambda k, rho, mu, sigma, mode: mode in ("Gaussian", "Conditional") or k == 5)
-@deal.post(lambda result: isinstance(result, np.ndarray) and result.shape == (3,))
-@deal.post(lambda result: bool(np.isfinite(result).all()))
-@deal.post(lambda result: 0 <= result[0] <= result[1] + MOMENT_ATOL)
-@deal.post(lambda result: abs(result[2]) <= result[0] + MOMENT_ATOL)
-@deal.ensure(lambda k, rho, mu, sigma, mode, result: mode == "Conditional" or result[2] == 0)
-@deal.ensure(lambda k, rho, mu, sigma, mode, result: k != 2 or result[0] == result[1])
-@deal.ensure(lambda k, rho, mu, sigma, mode, result: mode != "Block" or result[0] == result[1])
-@deal.ensure(lambda k, rho, mu, sigma, mode, result: rho != 1 or np.count_nonzero(result) == 0)
-@deal.ensure(lambda k, rho, mu, sigma, mode, result:
-             mode != "Conditional" or math.isclose(result[2], (1 - rho) * (145 - mu)))
+# Typed predicates for analytic_means; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_analytic_means_pre_01: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: type(k) is int
+)
+
+_check_analytic_means_pre_02: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: 2 <= k <= 100
+)
+
+_check_analytic_means_pre_03: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: type(rho) in (float, int)
+)
+
+_check_analytic_means_pre_04: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: -1 <= rho <= 1
+)
+
+_check_analytic_means_pre_05: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: rho >= -np.divide(1, k - 1)
+)
+
+_check_analytic_means_pre_06: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: type(mu) in (float, int)
+)
+
+_check_analytic_means_pre_07: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: abs(mu) <= 1000
+)
+
+_check_analytic_means_pre_08: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: type(sigma) in (float, int)
+)
+
+_check_analytic_means_pre_09: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: 0 < sigma <= 100
+)
+
+_check_analytic_means_pre_10: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: mode in MODES
+)
+
+_check_analytic_means_pre_11: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: mode == "Gaussian" or rho == 0.6
+)
+
+_check_analytic_means_pre_12: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: mode != "Conditional" or k == 2
+)
+
+_check_analytic_means_pre_13: Final[Callable[[int, float, float, float, str], bool | str]] = (
+    lambda k, rho, mu, sigma, mode: mode in ("Gaussian", "Conditional") or k == 5
+)
+
+_check_analytic_means_post_14: Final[Callable[[FloatArray], bool | str]] = (
+    lambda result: isinstance(result, np.ndarray) and result.shape == (3,)
+)
+
+_check_analytic_means_post_15: Final[Callable[[FloatArray], bool | str]] = (
+    lambda result: bool(np.isfinite(result).all())
+)
+
+_check_analytic_means_post_16: Final[Callable[[FloatArray], bool | str]] = (
+    lambda result: 0 <= result[0] <= result[1] + MOMENT_ATOL
+)
+
+_check_analytic_means_post_17: Final[Callable[[FloatArray], bool | str]] = (
+    lambda result: abs(result[2]) <= result[0] + MOMENT_ATOL
+)
+
+_check_analytic_means_ensure_18: Final[Callable[[int, float, float, float, str, FloatArray], bool | str]] = (
+    lambda k, rho, mu, sigma, mode, result: mode == "Conditional" or result[2] == 0
+)
+
+_check_analytic_means_ensure_19: Final[Callable[[int, float, float, float, str, FloatArray], bool | str]] = (
+    lambda k, rho, mu, sigma, mode, result: k != 2 or result[0] == result[1]
+)
+
+_check_analytic_means_ensure_20: Final[Callable[[int, float, float, float, str, FloatArray], bool | str]] = (
+    lambda k, rho, mu, sigma, mode, result: mode != "Block" or result[0] == result[1]
+)
+
+_check_analytic_means_ensure_21: Final[Callable[[int, float, float, float, str, FloatArray], bool | str]] = (
+    lambda k, rho, mu, sigma, mode, result: rho != 1 or np.count_nonzero(result) == 0
+)
+
+_check_analytic_means_ensure_22: Final[Callable[[int, float, float, float, str, FloatArray], bool | str]] = (
+    lambda k, rho, mu, sigma, mode, result:
+             mode != "Conditional" or math.isclose(result[2], (1 - rho) * (145 - mu))
+)
+
+@deal.pre(_check_analytic_means_pre_01)
+@deal.pre(_check_analytic_means_pre_02)
+@deal.pre(_check_analytic_means_pre_03)
+@deal.pre(_check_analytic_means_pre_04)
+@deal.pre(_check_analytic_means_pre_05)
+@deal.pre(_check_analytic_means_pre_06)
+@deal.pre(_check_analytic_means_pre_07)
+@deal.pre(_check_analytic_means_pre_08)
+@deal.pre(_check_analytic_means_pre_09)
+@deal.pre(_check_analytic_means_pre_10)
+@deal.pre(_check_analytic_means_pre_11)
+@deal.pre(_check_analytic_means_pre_12)
+@deal.pre(_check_analytic_means_pre_13)
+@deal.post(_check_analytic_means_post_14)
+@deal.post(_check_analytic_means_post_15)
+@deal.post(_check_analytic_means_post_16)
+@deal.post(_check_analytic_means_post_17)
+@deal.ensure(_check_analytic_means_ensure_18)
+@deal.ensure(_check_analytic_means_ensure_19)
+@deal.ensure(_check_analytic_means_ensure_20)
+@deal.ensure(_check_analytic_means_ensure_21)
+@deal.ensure(_check_analytic_means_ensure_22)
 def analytic_means(k: int, rho: float, mu: float, sigma: float, mode: str) -> FloatArray:
     """Evaluate the three model means without random draws or Dask tasks.
 

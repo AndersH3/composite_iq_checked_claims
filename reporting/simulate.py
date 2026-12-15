@@ -13,6 +13,7 @@ Dask delayed tasks. No expensive computation happens during graph creation.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
+from typing import Final
 import argparse
 import csv
 from collections.abc import Callable
@@ -146,21 +147,75 @@ class ExecutionPlan(TypedDict):
     notes: str
 
 
-@deal.pre(lambda project: project in PROJECTS)
-@deal.post(lambda result: isinstance(result, dict) and {"project", "sources", "cases"} == result.keys())
-@deal.post(lambda result: isinstance(result["cases"], list) and isinstance(result["sources"], list))
-@deal.post(lambda result: len(result["cases"]) == (5 if result["project"] == PROJECTS[1] else 0))
-@deal.post(lambda result: len(result["sources"]) == (1 if result["project"] == PROJECTS[1] else 0))
-@deal.ensure(lambda project, result: result["project"] == project)
-@deal.post(lambda result: all(len(row["sha256"]) == 64 for row in result["sources"]))
-@deal.post(lambda result: all(isinstance(row["path"], str) and not row["path"].startswith("/") for row in result["sources"]))
-@deal.post(lambda result: len({row["path"] for row in result["sources"]}) == len(result["sources"]))
-@deal.post(lambda result: len({row["case_index"] for row in result["cases"]}) == len(result["cases"]))
+# Typed predicates for reference_data; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_reference_data_pre_01: Final[Callable[[str], bool | str]] = (
+    lambda project: project in PROJECTS
+)
+
+_check_reference_data_post_02: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: isinstance(result, dict) and {"project", "sources", "cases"} == result.keys()
+)
+
+_check_reference_data_post_03: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: isinstance(result["cases"], list) and isinstance(result["sources"], list)
+)
+
+_check_reference_data_post_04: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: len(result["cases"]) == (5 if result["project"] == PROJECTS[1] else 0)
+)
+
+_check_reference_data_post_05: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: len(result["sources"]) == (1 if result["project"] == PROJECTS[1] else 0)
+)
+
+_check_reference_data_ensure_06: Final[Callable[[str, ReferenceData], bool | str]] = (
+    lambda project, result: result["project"] == project
+)
+
+_check_reference_data_post_07: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: all(len(row["sha256"]) == 64 for row in result["sources"])
+)
+
+_check_reference_data_post_08: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: all(isinstance(row["path"], str) and not row["path"].startswith("/") for row in result["sources"])
+)
+
+_check_reference_data_post_09: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: len({row["path"] for row in result["sources"]}) == len(result["sources"])
+)
+
+_check_reference_data_post_10: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: len({row["case_index"] for row in result["cases"]}) == len(result["cases"])
+)
+
+_check_reference_data_post_13: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in result["cases"])
+)
+
+_check_reference_data_post_14: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: all(type(case["case_index"]) is int and 1 <= case["case_index"] <= 5 for case in result["cases"])
+)
+
+_check_reference_data_post_15: Final[Callable[[ReferenceData], bool | str]] = (
+    lambda result: all(source["path"].endswith(".py") for source in result["sources"])
+)
+
+@deal.pre(_check_reference_data_pre_01)
+@deal.post(_check_reference_data_post_02)
+@deal.post(_check_reference_data_post_03)
+@deal.post(_check_reference_data_post_04)
+@deal.post(_check_reference_data_post_05)
+@deal.ensure(_check_reference_data_ensure_06)
+@deal.post(_check_reference_data_post_07)
+@deal.post(_check_reference_data_post_08)
+@deal.post(_check_reference_data_post_09)
+@deal.post(_check_reference_data_post_10)
 @deal.raises(OSError, ValueError, TypeError, ImportError)
 @deal.has("network", "read", "import")
-@deal.post(lambda result: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in result["cases"]))
-@deal.post(lambda result: all(type(case["case_index"]) is int and 1 <= case["case_index"] <= 5 for case in result["cases"]))
-@deal.post(lambda result: all(source["path"].endswith(".py") for source in result["sources"]))
+@deal.post(_check_reference_data_post_13)
+@deal.post(_check_reference_data_post_14)
+@deal.post(_check_reference_data_post_15)
 def reference_data(project: str) -> ReferenceData:
     """Compute numerical reference cases without importing a retired simulator.
 
@@ -186,21 +241,75 @@ def reference_data(project: str) -> ReferenceData:
     return {"project": project, "sources": sources, "cases": cases}
 
 
-@deal.pre(lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
-@deal.pre(lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 1_000_000)
-@deal.pre(lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= config["trials"])
-@deal.pre(lambda config: len(set(config["seeds"])) == len(config["seeds"]))
-@deal.ensure(lambda config, result: isinstance(result, list) and bool(result) and all(isinstance(item, Delayed) for item in result))
-@deal.ensure(lambda config, result: len(result) == len(config["seeds"]) * len(COUNTS))
+# Typed predicates for graph_hoeflin; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_graph_hoeflin_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+)
+
+_check_graph_hoeflin_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 1_000_000
+)
+
+_check_graph_hoeflin_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= config["trials"]
+)
+
+_check_graph_hoeflin_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: len(set(config["seeds"])) == len(config["seeds"])
+)
+
+_check_graph_hoeflin_ensure_05: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: isinstance(result, list) and bool(result) and all(isinstance(item, Delayed) for item in result)
+)
+
+_check_graph_hoeflin_ensure_06: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) == len(config["seeds"]) * len(COUNTS)
+)
+
+_check_graph_hoeflin_pre_09: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: valid_seed_values(config["seeds"])
+)
+
+_check_graph_hoeflin_pre_10: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: 1 <= len(config["seeds"]) <= len(SEEDS)
+)
+
+_check_graph_hoeflin_ensure_11: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(isinstance(row.key, str) and bool(row.key) for row in result)
+)
+
+_check_graph_hoeflin_ensure_12: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len({row.key for row in result}) == len(result)
+)
+
+_check_graph_hoeflin_ensure_13: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(bool(row.dask) for row in result)
+)
+
+_check_graph_hoeflin_ensure_14: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) % len(COUNTS) == 0
+)
+
+_check_graph_hoeflin_ensure_15: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) >= len(COUNTS)
+)
+
+@deal.pre(_check_graph_hoeflin_pre_01)
+@deal.pre(_check_graph_hoeflin_pre_02)
+@deal.pre(_check_graph_hoeflin_pre_03)
+@deal.pre(_check_graph_hoeflin_pre_04)
+@deal.ensure(_check_graph_hoeflin_ensure_05)
+@deal.ensure(_check_graph_hoeflin_ensure_06)
 @deal.has("network", "read", "import", "random")
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
-@deal.pre(lambda config: valid_seed_values(config["seeds"]))
-@deal.pre(lambda config: 1 <= len(config["seeds"]) <= len(SEEDS))
-@deal.ensure(lambda config, result: all(isinstance(row.key, str) and bool(row.key) for row in result))
-@deal.ensure(lambda config, result: len({row.key for row in result}) == len(result))
-@deal.ensure(lambda config, result: all(bool(row.dask) for row in result))
-@deal.ensure(lambda config, result: len(result) % len(COUNTS) == 0)
-@deal.ensure(lambda config, result: len(result) >= len(COUNTS))
+@deal.pre(_check_graph_hoeflin_pre_09)
+@deal.pre(_check_graph_hoeflin_pre_10)
+@deal.ensure(_check_graph_hoeflin_ensure_11)
+@deal.ensure(_check_graph_hoeflin_ensure_12)
+@deal.ensure(_check_graph_hoeflin_ensure_13)
+@deal.ensure(_check_graph_hoeflin_ensure_14)
+@deal.ensure(_check_graph_hoeflin_ensure_15)
 def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     """Construct the exact Gaussian aggregate law with common random numbers.
 
@@ -234,21 +343,75 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
-@deal.pre(lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
-@deal.pre(lambda config, reference: type(config["trials"]) is int and 2 <= config["trials"] <= 1_000_000)
-@deal.pre(lambda config, reference: type(config["chunk"]) is int and 1 <= config["chunk"] <= config["trials"])
-@deal.pre(lambda config, reference: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
-@deal.pre(lambda config, reference: isinstance(reference, Delayed))
-@deal.ensure(lambda config, reference, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in result))
-@deal.ensure(lambda config, reference, result: len(result) == 5 * len(config["seeds"]))
+# Typed predicates for graph_towers; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_graph_towers_pre_01: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+)
+
+_check_graph_towers_pre_02: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: type(config["trials"]) is int and 2 <= config["trials"] <= 1_000_000
+)
+
+_check_graph_towers_pre_03: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: type(config["chunk"]) is int and 1 <= config["chunk"] <= config["trials"]
+)
+
+_check_graph_towers_pre_04: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
+)
+
+_check_graph_towers_pre_05: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: isinstance(reference, Delayed)
+)
+
+_check_graph_towers_ensure_06: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in result)
+)
+
+_check_graph_towers_ensure_07: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: len(result) == 5 * len(config["seeds"])
+)
+
+_check_graph_towers_pre_10: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: valid_seed_values(config["seeds"])
+)
+
+_check_graph_towers_pre_11: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: 1 <= len(config["seeds"]) <= len(SEEDS)
+)
+
+_check_graph_towers_ensure_12: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: all(isinstance(row.key, str) and bool(row.key) for row in result)
+)
+
+_check_graph_towers_ensure_13: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: len({row.key for row in result}) == len(result)
+)
+
+_check_graph_towers_ensure_14: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: len(result) % 5 == 0
+)
+
+_check_graph_towers_ensure_15: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: bool(result)
+)
+
+@deal.pre(_check_graph_towers_pre_01)
+@deal.pre(_check_graph_towers_pre_02)
+@deal.pre(_check_graph_towers_pre_03)
+@deal.pre(_check_graph_towers_pre_04)
+@deal.pre(_check_graph_towers_pre_05)
+@deal.ensure(_check_graph_towers_ensure_06)
+@deal.ensure(_check_graph_towers_ensure_07)
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has("network", "read", "import", "random")
-@deal.pre(lambda config, reference: valid_seed_values(config["seeds"]))
-@deal.pre(lambda config, reference: 1 <= len(config["seeds"]) <= len(SEEDS))
-@deal.ensure(lambda config, reference, result: all(isinstance(row.key, str) and bool(row.key) for row in result))
-@deal.ensure(lambda config, reference, result: len({row.key for row in result}) == len(result))
-@deal.ensure(lambda config, reference, result: len(result) % 5 == 0)
-@deal.ensure(lambda config, reference, result: bool(result))
+@deal.pre(_check_graph_towers_pre_10)
+@deal.pre(_check_graph_towers_pre_11)
+@deal.ensure(_check_graph_towers_ensure_12)
+@deal.ensure(_check_graph_towers_ensure_13)
+@deal.ensure(_check_graph_towers_ensure_14)
+@deal.ensure(_check_graph_towers_ensure_15)
 def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Count disjoint event cells on shared correlated Dask random arrays."""
     # The graph returns task handles, never eagerly resolved result rows.
@@ -291,21 +454,75 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     return rows
 
 
-@deal.pre(lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
-@deal.pre(lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 1_000_000)
-@deal.pre(lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= config["trials"])
-@deal.pre(lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
-@deal.ensure(lambda config, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in result))
-@deal.ensure(lambda config, result: len(result) == 24 * len(config["seeds"]))
+# Typed predicates for graph_sequential; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_graph_sequential_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+)
+
+_check_graph_sequential_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 1_000_000
+)
+
+_check_graph_sequential_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= config["trials"]
+)
+
+_check_graph_sequential_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
+)
+
+_check_graph_sequential_ensure_05: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in result)
+)
+
+_check_graph_sequential_ensure_06: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) == 24 * len(config["seeds"])
+)
+
+_check_graph_sequential_pre_09: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: valid_seed_values(config["seeds"])
+)
+
+_check_graph_sequential_pre_10: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: 1 <= len(config["seeds"]) <= len(SEEDS)
+)
+
+_check_graph_sequential_ensure_11: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(isinstance(row.key, str) and bool(row.key) for row in result)
+)
+
+_check_graph_sequential_ensure_12: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len({row.key for row in result}) == len(result)
+)
+
+_check_graph_sequential_ensure_13: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) % 24 == 0
+)
+
+_check_graph_sequential_ensure_14: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: bool(result)
+)
+
+_check_graph_sequential_ensure_15: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) >= 24
+)
+
+@deal.pre(_check_graph_sequential_pre_01)
+@deal.pre(_check_graph_sequential_pre_02)
+@deal.pre(_check_graph_sequential_pre_03)
+@deal.pre(_check_graph_sequential_pre_04)
+@deal.ensure(_check_graph_sequential_ensure_05)
+@deal.ensure(_check_graph_sequential_ensure_06)
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has("network", "read", "import", "random")
-@deal.pre(lambda config: valid_seed_values(config["seeds"]))
-@deal.pre(lambda config: 1 <= len(config["seeds"]) <= len(SEEDS))
-@deal.ensure(lambda config, result: all(isinstance(row.key, str) and bool(row.key) for row in result))
-@deal.ensure(lambda config, result: len({row.key for row in result}) == len(result))
-@deal.ensure(lambda config, result: len(result) % 24 == 0)
-@deal.ensure(lambda config, result: bool(result))
-@deal.ensure(lambda config, result: len(result) >= 24)
+@deal.pre(_check_graph_sequential_pre_09)
+@deal.pre(_check_graph_sequential_pre_10)
+@deal.ensure(_check_graph_sequential_ensure_11)
+@deal.ensure(_check_graph_sequential_ensure_12)
+@deal.ensure(_check_graph_sequential_ensure_13)
+@deal.ensure(_check_graph_sequential_ensure_14)
+@deal.ensure(_check_graph_sequential_ensure_15)
 def graph_sequential(config: GraphConfig) -> list[Delayed]:
     """Generate full finite test/future vectors, plus limiting latent laws.
 
@@ -357,21 +574,75 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
 
 
 
-@deal.pre(lambda trials, chunk: type(trials) is int and 2 <= trials <= 100_000_000)
-@deal.pre(lambda trials, chunk: type(chunk) is int and 1 <= chunk <= 2_000_000)
-@deal.pre(lambda trials, chunk: (trials + chunk - 1) // chunk <= 1024)
-@deal.post(lambda result: isinstance(result, list) and bool(result))
-@deal.post(lambda result: all(type(value) is int and value >= 1 for value in result))
-@deal.ensure(lambda trials, chunk, result: sum(result) == trials)
-@deal.ensure(lambda trials, chunk, result: max(result) <= chunk)
-@deal.ensure(lambda trials, chunk, result: len(result) == (trials + chunk - 1) // chunk)
-@deal.ensure(lambda trials, chunk, result: all(value == chunk for value in result[:-1]))
-@deal.ensure(lambda trials, chunk, result: result[-1] == trials - chunk * (len(result) - 1))
-@deal.ensure(lambda trials, chunk, result: all(value <= trials for value in result))
+# Typed predicates for block_sizes; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_block_sizes_pre_01: Final[Callable[[int, int], bool | str]] = (
+    lambda trials, chunk: type(trials) is int and 2 <= trials <= 100_000_000
+)
+
+_check_block_sizes_pre_02: Final[Callable[[int, int], bool | str]] = (
+    lambda trials, chunk: type(chunk) is int and 1 <= chunk <= 2_000_000
+)
+
+_check_block_sizes_pre_03: Final[Callable[[int, int], bool | str]] = (
+    lambda trials, chunk: (trials + chunk - 1) // chunk <= 1024
+)
+
+_check_block_sizes_post_04: Final[Callable[[list[int]], bool | str]] = (
+    lambda result: isinstance(result, list) and bool(result)
+)
+
+_check_block_sizes_post_05: Final[Callable[[list[int]], bool | str]] = (
+    lambda result: all(type(value) is int and value >= 1 for value in result)
+)
+
+_check_block_sizes_ensure_06: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: sum(result) == trials
+)
+
+_check_block_sizes_ensure_07: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: max(result) <= chunk
+)
+
+_check_block_sizes_ensure_08: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: len(result) == (trials + chunk - 1) // chunk
+)
+
+_check_block_sizes_ensure_09: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: all(value == chunk for value in result[:-1])
+)
+
+_check_block_sizes_ensure_10: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: result[-1] == trials - chunk * (len(result) - 1)
+)
+
+_check_block_sizes_ensure_11: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: all(value <= trials for value in result)
+)
+
+_check_block_sizes_ensure_14: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: 1 <= len(result) <= 1024
+)
+
+_check_block_sizes_ensure_15: Final[Callable[[int, int, list[int]], bool | str]] = (
+    lambda trials, chunk, result: 1 <= result[-1] <= min(trials, chunk)
+)
+
+@deal.pre(_check_block_sizes_pre_01)
+@deal.pre(_check_block_sizes_pre_02)
+@deal.pre(_check_block_sizes_pre_03)
+@deal.post(_check_block_sizes_post_04)
+@deal.post(_check_block_sizes_post_05)
+@deal.ensure(_check_block_sizes_ensure_06)
+@deal.ensure(_check_block_sizes_ensure_07)
+@deal.ensure(_check_block_sizes_ensure_08)
+@deal.ensure(_check_block_sizes_ensure_09)
+@deal.ensure(_check_block_sizes_ensure_10)
+@deal.ensure(_check_block_sizes_ensure_11)
 @deal.raises()
 @deal.has("network")
-@deal.ensure(lambda trials, chunk, result: 1 <= len(result) <= 1024)
-@deal.ensure(lambda trials, chunk, result: 1 <= result[-1] <= min(trials, chunk))
+@deal.ensure(_check_block_sizes_ensure_14)
+@deal.ensure(_check_block_sizes_ensure_15)
 def block_sizes(trials: int, chunk: int) -> list[int]:
     """Partition a single replicate into bounded-size, ordered sample blocks.
 
@@ -381,21 +652,75 @@ def block_sizes(trials: int, chunk: int) -> list[int]:
     return [min(chunk, trials - start) for start in range(0, trials, chunk)]
 
 
-@deal.pre(lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
-@deal.pre(lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000)
-@deal.pre(lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000)
-@deal.pre(lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
-@deal.pre(lambda config: valid_seed_values(config["seeds"]))
-@deal.pre(lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024)
-@deal.ensure(lambda config, result: isinstance(result, list) and len(result) == len(config["seeds"]) * len(COUNTS))
-@deal.ensure(lambda config, result: all(isinstance(row, Delayed) for row in result))
-@deal.ensure(lambda config, result: len({row.key for row in result}) == len(result))
-@deal.ensure(lambda config, result: all(row.key for row in result))
+# Typed predicates for graph_hoeflin_blocks; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_graph_hoeflin_blocks_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+)
+
+_check_graph_hoeflin_blocks_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000
+)
+
+_check_graph_hoeflin_blocks_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000
+)
+
+_check_graph_hoeflin_blocks_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
+)
+
+_check_graph_hoeflin_blocks_pre_05: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: valid_seed_values(config["seeds"])
+)
+
+_check_graph_hoeflin_blocks_pre_06: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024
+)
+
+_check_graph_hoeflin_blocks_ensure_07: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: isinstance(result, list) and len(result) == len(config["seeds"]) * len(COUNTS)
+)
+
+_check_graph_hoeflin_blocks_ensure_08: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(isinstance(row, Delayed) for row in result)
+)
+
+_check_graph_hoeflin_blocks_ensure_09: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len({row.key for row in result}) == len(result)
+)
+
+_check_graph_hoeflin_blocks_ensure_10: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(row.key for row in result)
+)
+
+_check_graph_hoeflin_blocks_ensure_13: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) >= len(COUNTS)
+)
+
+_check_graph_hoeflin_blocks_ensure_14: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(isinstance(row.key, str) for row in result)
+)
+
+_check_graph_hoeflin_blocks_ensure_15: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) % len(COUNTS) == 0
+)
+
+@deal.pre(_check_graph_hoeflin_blocks_pre_01)
+@deal.pre(_check_graph_hoeflin_blocks_pre_02)
+@deal.pre(_check_graph_hoeflin_blocks_pre_03)
+@deal.pre(_check_graph_hoeflin_blocks_pre_04)
+@deal.pre(_check_graph_hoeflin_blocks_pre_05)
+@deal.pre(_check_graph_hoeflin_blocks_pre_06)
+@deal.ensure(_check_graph_hoeflin_blocks_ensure_07)
+@deal.ensure(_check_graph_hoeflin_blocks_ensure_08)
+@deal.ensure(_check_graph_hoeflin_blocks_ensure_09)
+@deal.ensure(_check_graph_hoeflin_blocks_ensure_10)
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError, KeyError, NotImplementedError)
 @deal.has("network", "import")
-@deal.ensure(lambda config, result: len(result) >= len(COUNTS))
-@deal.ensure(lambda config, result: all(isinstance(row.key, str) for row in result))
-@deal.ensure(lambda config, result: len(result) % len(COUNTS) == 0)
+@deal.ensure(_check_graph_hoeflin_blocks_ensure_13)
+@deal.ensure(_check_graph_hoeflin_blocks_ensure_14)
+@deal.ensure(_check_graph_hoeflin_blocks_ensure_15)
 def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     """Create one Dask worker task per common-random-number block and replicate.
 
@@ -420,22 +745,76 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
-@deal.pre(lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
-@deal.pre(lambda config, reference: isinstance(reference, Delayed))
-@deal.pre(lambda config, reference: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000)
-@deal.pre(lambda config, reference: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000)
-@deal.pre(lambda config, reference: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
-@deal.pre(lambda config, reference: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024)
-@deal.ensure(lambda config, reference, result: isinstance(result, list) and len(result) == 5 * len(config["seeds"]))
-@deal.ensure(lambda config, reference, result: all(isinstance(row, Delayed) for row in result))
-@deal.ensure(lambda config, reference, result: len({row.key for row in result}) == len(result))
-@deal.ensure(lambda config, reference, result: all(row.key for row in result))
+# Typed predicates for graph_towers_blocks; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_graph_towers_blocks_pre_01: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+)
+
+_check_graph_towers_blocks_pre_02: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: isinstance(reference, Delayed)
+)
+
+_check_graph_towers_blocks_pre_03: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000
+)
+
+_check_graph_towers_blocks_pre_04: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000
+)
+
+_check_graph_towers_blocks_pre_05: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
+)
+
+_check_graph_towers_blocks_pre_06: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024
+)
+
+_check_graph_towers_blocks_ensure_07: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: isinstance(result, list) and len(result) == 5 * len(config["seeds"])
+)
+
+_check_graph_towers_blocks_ensure_08: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: all(isinstance(row, Delayed) for row in result)
+)
+
+_check_graph_towers_blocks_ensure_09: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: len({row.key for row in result}) == len(result)
+)
+
+_check_graph_towers_blocks_ensure_10: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: all(row.key for row in result)
+)
+
+_check_graph_towers_blocks_pre_13: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+    lambda config, reference: valid_seed_values(config["seeds"], offset=1000)
+)
+
+_check_graph_towers_blocks_ensure_14: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: all(isinstance(row.key, str) for row in result)
+)
+
+_check_graph_towers_blocks_ensure_15: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+    lambda config, reference, result: len(result) % 5 == 0
+)
+
+@deal.pre(_check_graph_towers_blocks_pre_01)
+@deal.pre(_check_graph_towers_blocks_pre_02)
+@deal.pre(_check_graph_towers_blocks_pre_03)
+@deal.pre(_check_graph_towers_blocks_pre_04)
+@deal.pre(_check_graph_towers_blocks_pre_05)
+@deal.pre(_check_graph_towers_blocks_pre_06)
+@deal.ensure(_check_graph_towers_blocks_ensure_07)
+@deal.ensure(_check_graph_towers_blocks_ensure_08)
+@deal.ensure(_check_graph_towers_blocks_ensure_09)
+@deal.ensure(_check_graph_towers_blocks_ensure_10)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, NotImplementedError)
 @deal.has("network", "import")
 # The worker receives seed + 1000, not the unshifted base seed.
-@deal.pre(lambda config, reference: valid_seed_values(config["seeds"], offset=1000))
-@deal.ensure(lambda config, reference, result: all(isinstance(row.key, str) for row in result))
-@deal.ensure(lambda config, reference, result: len(result) % 5 == 0)
+@deal.pre(_check_graph_towers_blocks_pre_13)
+@deal.ensure(_check_graph_towers_blocks_ensure_14)
+@deal.ensure(_check_graph_towers_blocks_ensure_15)
 def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Share one lazy cutoff reference and one Gaussian pair across five rules."""
     # The graph returns task handles, never eagerly resolved result rows.
@@ -451,22 +830,76 @@ def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed
     return rows
 
 
-@deal.pre(lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
-@deal.pre(lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000)
-@deal.pre(lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000)
-@deal.pre(lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
+# Typed predicates for graph_sequential_blocks; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_graph_sequential_blocks_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+)
+
+_check_graph_sequential_blocks_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["trials"]) is int and 2 <= config["trials"] <= 100_000_000
+)
+
+_check_graph_sequential_blocks_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: type(config["chunk"]) is int and 1 <= config["chunk"] <= 2_000_000
+)
+
+_check_graph_sequential_blocks_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
+)
+
+_check_graph_sequential_blocks_pre_05: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: valid_seed_values(config["seeds"], offset=2300)
+)
+
+_check_graph_sequential_blocks_pre_06: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024
+)
+
+_check_graph_sequential_blocks_ensure_07: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: isinstance(result, list) and len(result) == 24 * len(config["seeds"])
+)
+
+_check_graph_sequential_blocks_ensure_08: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(isinstance(row, Delayed) for row in result)
+)
+
+_check_graph_sequential_blocks_ensure_09: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len({row.key for row in result}) == len(result)
+)
+
+_check_graph_sequential_blocks_ensure_10: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(row.key for row in result)
+)
+
+_check_graph_sequential_blocks_ensure_13: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) >= 24
+)
+
+_check_graph_sequential_blocks_ensure_14: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: all(isinstance(row.key, str) for row in result)
+)
+
+_check_graph_sequential_blocks_ensure_15: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+    lambda config, result: len(result) % 24 == 0
+)
+
+@deal.pre(_check_graph_sequential_blocks_pre_01)
+@deal.pre(_check_graph_sequential_blocks_pre_02)
+@deal.pre(_check_graph_sequential_blocks_pre_03)
+@deal.pre(_check_graph_sequential_blocks_pre_04)
 # The largest history offset is 2000 + 100 * 3.
-@deal.pre(lambda config: valid_seed_values(config["seeds"], offset=2300))
-@deal.pre(lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024)
-@deal.ensure(lambda config, result: isinstance(result, list) and len(result) == 24 * len(config["seeds"]))
-@deal.ensure(lambda config, result: all(isinstance(row, Delayed) for row in result))
-@deal.ensure(lambda config, result: len({row.key for row in result}) == len(result))
-@deal.ensure(lambda config, result: all(row.key for row in result))
+@deal.pre(_check_graph_sequential_blocks_pre_05)
+@deal.pre(_check_graph_sequential_blocks_pre_06)
+@deal.ensure(_check_graph_sequential_blocks_ensure_07)
+@deal.ensure(_check_graph_sequential_blocks_ensure_08)
+@deal.ensure(_check_graph_sequential_blocks_ensure_09)
+@deal.ensure(_check_graph_sequential_blocks_ensure_10)
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError, KeyError, NotImplementedError)
 @deal.has("network", "import")
-@deal.ensure(lambda config, result: len(result) >= 24)
-@deal.ensure(lambda config, result: all(isinstance(row.key, str) for row in result))
-@deal.ensure(lambda config, result: len(result) % 24 == 0)
+@deal.ensure(_check_graph_sequential_blocks_ensure_13)
+@deal.ensure(_check_graph_sequential_blocks_ensure_14)
+@deal.ensure(_check_graph_sequential_blocks_ensure_15)
 def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     """Generate finite score vectors within each worker, never across workers.
 
@@ -503,21 +936,83 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
-@deal.pre(lambda config, task_count: isinstance(config, dict) and {"trials", "chunk", "seeds", "workers", "engine", "scheduler"} <= config.keys())
-@deal.pre(lambda config, task_count: type(task_count) is int and task_count > 0)
-@deal.pre(lambda config, task_count: type(config["trials"]) is int and config["trials"] >= 2)
-@deal.pre(lambda config, task_count: type(config["chunk"]) is int and config["chunk"] >= 1)
-@deal.pre(lambda config, task_count: isinstance(config["seeds"], list) and bool(config["seeds"]))
-@deal.pre(lambda config, task_count: type(config["workers"]) is int and 1 <= config["workers"] <= 32)
-@deal.pre(lambda config, task_count: config["engine"] in ("blocks", "arrays"))
-@deal.pre(lambda config, task_count: config["scheduler"] in ("processes", "distributed", "single-threaded"))
-@deal.ensure(lambda config, task_count, result: result["graph_tasks"] == task_count)
-@deal.ensure(lambda config, task_count, result: result["samples_per_case"] == config["trials"] * len(config["seeds"]))
-@deal.ensure(lambda config, task_count, result: result["blocks_per_replicate"] == (config["trials"] + config["chunk"] - 1) // config["chunk"])
-@deal.ensure(lambda config, task_count, result: result["estimated_gaussian_input_bytes_per_sequential_block"] == 8 * config["chunk"] *  (13 + 10 + 1))
-@deal.ensure(lambda config, task_count, result: result["expected_rare_events_per_case"] == result["samples_per_case"] / 1_000_000)
-@deal.ensure(lambda config, task_count, result: result["relative_poisson_noise_at_rare_event"] > 0)
-@deal.post(lambda result: result["graph_tasks"] > 0 and result["blocks_per_replicate"] > 0)
+# Typed predicates for execution_plan; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_execution_plan_pre_01: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: isinstance(config, dict) and {"trials", "chunk", "seeds", "workers", "engine", "scheduler"} <= config.keys()
+)
+
+_check_execution_plan_pre_02: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: type(task_count) is int and task_count > 0
+)
+
+_check_execution_plan_pre_03: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: type(config["trials"]) is int and config["trials"] >= 2
+)
+
+_check_execution_plan_pre_04: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: type(config["chunk"]) is int and config["chunk"] >= 1
+)
+
+_check_execution_plan_pre_05: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: isinstance(config["seeds"], list) and bool(config["seeds"])
+)
+
+_check_execution_plan_pre_06: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: type(config["workers"]) is int and 1 <= config["workers"] <= 32
+)
+
+_check_execution_plan_pre_07: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: config["engine"] in ("blocks", "arrays")
+)
+
+_check_execution_plan_pre_08: Final[Callable[[PlanConfig, int], bool | str]] = (
+    lambda config, task_count: config["scheduler"] in ("processes", "distributed", "single-threaded")
+)
+
+_check_execution_plan_ensure_09: Final[Callable[[PlanConfig, int, ExecutionPlan], bool | str]] = (
+    lambda config, task_count, result: result["graph_tasks"] == task_count
+)
+
+_check_execution_plan_ensure_10: Final[Callable[[PlanConfig, int, ExecutionPlan], bool | str]] = (
+    lambda config, task_count, result: result["samples_per_case"] == config["trials"] * len(config["seeds"])
+)
+
+_check_execution_plan_ensure_11: Final[Callable[[PlanConfig, int, ExecutionPlan], bool | str]] = (
+    lambda config, task_count, result: result["blocks_per_replicate"] == (config["trials"] + config["chunk"] - 1) // config["chunk"]
+)
+
+_check_execution_plan_ensure_12: Final[Callable[[PlanConfig, int, ExecutionPlan], bool | str]] = (
+    lambda config, task_count, result: result["estimated_gaussian_input_bytes_per_sequential_block"] == 8 * config["chunk"] *  (13 + 10 + 1)
+)
+
+_check_execution_plan_ensure_13: Final[Callable[[PlanConfig, int, ExecutionPlan], bool | str]] = (
+    lambda config, task_count, result: result["expected_rare_events_per_case"] == result["samples_per_case"] / 1_000_000
+)
+
+_check_execution_plan_ensure_14: Final[Callable[[PlanConfig, int, ExecutionPlan], bool | str]] = (
+    lambda config, task_count, result: result["relative_poisson_noise_at_rare_event"] > 0
+)
+
+_check_execution_plan_post_15: Final[Callable[[ExecutionPlan], bool | str]] = (
+    lambda result: result["graph_tasks"] > 0 and result["blocks_per_replicate"] > 0
+)
+
+@deal.pre(_check_execution_plan_pre_01)
+@deal.pre(_check_execution_plan_pre_02)
+@deal.pre(_check_execution_plan_pre_03)
+@deal.pre(_check_execution_plan_pre_04)
+@deal.pre(_check_execution_plan_pre_05)
+@deal.pre(_check_execution_plan_pre_06)
+@deal.pre(_check_execution_plan_pre_07)
+@deal.pre(_check_execution_plan_pre_08)
+@deal.ensure(_check_execution_plan_ensure_09)
+@deal.ensure(_check_execution_plan_ensure_10)
+@deal.ensure(_check_execution_plan_ensure_11)
+@deal.ensure(_check_execution_plan_ensure_12)
+@deal.ensure(_check_execution_plan_ensure_13)
+@deal.ensure(_check_execution_plan_ensure_14)
+@deal.post(_check_execution_plan_post_15)
 @deal.raises(ZeroDivisionError)
 @deal.has("network")
 def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
@@ -541,21 +1036,75 @@ def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
                   "scheduler overhead and PDF production; measure peak RSS on target hardware.")
     }
 
-@deal.pre(lambda project, rows, reference, config: project in PROJECTS)
-@deal.pre(lambda project, rows, reference, config: isinstance(rows, list) and bool(rows))
-@deal.pre(lambda project, rows, reference, config: isinstance(reference, dict) and reference["project"] == project)
-@deal.ensure(lambda project, rows, reference, config, result: result["project"] == project)
-@deal.post(lambda result: isinstance(result, dict) and bool(result["files"]))
+# Typed predicates for analyze_and_write; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_analyze_and_write_pre_01: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: project in PROJECTS
+)
+
+_check_analyze_and_write_pre_02: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: isinstance(rows, list) and bool(rows)
+)
+
+_check_analyze_and_write_pre_03: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: isinstance(reference, dict) and reference["project"] == project
+)
+
+_check_analyze_and_write_ensure_04: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig, AssetBuild], bool | str]] = (
+    lambda project, rows, reference, config, result: result["project"] == project
+)
+
+_check_analyze_and_write_post_05: Final[Callable[[AssetBuild], bool | str]] = (
+    lambda result: isinstance(result, dict) and bool(result["files"])
+)
+
+_check_analyze_and_write_pre_08: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+)
+
+_check_analyze_and_write_pre_09: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: all(isinstance(row, dict) and row["project"] == project for row in rows)
+)
+
+_check_analyze_and_write_pre_10: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
+)
+
+_check_analyze_and_write_ensure_11: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig, AssetBuild], bool | str]] = (
+    lambda project, rows, reference, config, result: result["n_rows"] > 0
+)
+
+_check_analyze_and_write_ensure_12: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig, AssetBuild], bool | str]] = (
+    lambda project, rows, reference, config, result: result["n_replicates"] == len(rows)
+)
+
+_check_analyze_and_write_ensure_13: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig, AssetBuild], bool | str]] = (
+    lambda project, rows, reference, config, result: len(result["files"]) >= 3
+)
+
+_check_analyze_and_write_ensure_14: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig, AssetBuild], bool | str]] = (
+    lambda project, rows, reference, config, result: all(Path(path).is_file() for path in result["files"])
+)
+
+_check_analyze_and_write_ensure_15: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig, AssetBuild], bool | str]] = (
+    lambda project, rows, reference, config, result: Path(result["directory"]).name == "simulation-data"
+)
+
+@deal.pre(_check_analyze_and_write_pre_01)
+@deal.pre(_check_analyze_and_write_pre_02)
+@deal.pre(_check_analyze_and_write_pre_03)
+@deal.ensure(_check_analyze_and_write_ensure_04)
+@deal.post(_check_analyze_and_write_post_05)
 @deal.raises(OSError, ValueError, TypeError, KeyError, OverflowError, csv.Error)
 @deal.has("network", "read", "write")
-@deal.pre(lambda project, rows, reference, config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys())
-@deal.pre(lambda project, rows, reference, config: all(isinstance(row, dict) and row["project"] == project for row in rows))
-@deal.pre(lambda project, rows, reference, config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"]))
-@deal.ensure(lambda project, rows, reference, config, result: result["n_rows"] > 0)
-@deal.ensure(lambda project, rows, reference, config, result: result["n_replicates"] == len(rows))
-@deal.ensure(lambda project, rows, reference, config, result: len(result["files"]) >= 3)
-@deal.ensure(lambda project, rows, reference, config, result: all(Path(path).is_file() for path in result["files"]))
-@deal.ensure(lambda project, rows, reference, config, result: Path(result["directory"]).name == "simulation-data")
+@deal.pre(_check_analyze_and_write_pre_08)
+@deal.pre(_check_analyze_and_write_pre_09)
+@deal.pre(_check_analyze_and_write_pre_10)
+@deal.ensure(_check_analyze_and_write_ensure_11)
+@deal.ensure(_check_analyze_and_write_ensure_12)
+@deal.ensure(_check_analyze_and_write_ensure_13)
+@deal.ensure(_check_analyze_and_write_ensure_14)
+@deal.ensure(_check_analyze_and_write_ensure_15)
 def analyze_and_write(
     project: str, rows: list[dict[str, object]], reference: ReferenceData,
     config: SimulationConfig,
@@ -594,21 +1143,75 @@ def analyze_and_write(
     return write_assets(project, data)
 
 
-@deal.pre(lambda result: isinstance(result, dict) and result["project"] in PROJECTS)
-@deal.post(lambda result: isinstance(result, dict) and result["pdf_pages"] > 0)
-@deal.post(lambda result: len(result["pdf_sha256"]) == 64)
-@deal.post(lambda result: result["xelatex"] is True)
+# Typed predicates for build_report; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_build_report_pre_01: Final[Callable[[AssetBuild], bool | str]] = (
+    lambda result: isinstance(result, dict) and result["project"] in PROJECTS
+)
+
+_check_build_report_post_02: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: isinstance(result, dict) and result["pdf_pages"] > 0
+)
+
+_check_build_report_post_03: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: len(result["pdf_sha256"]) == 64
+)
+
+_check_build_report_post_04: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: result["xelatex"] is True
+)
+
+_check_build_report_post_07: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: result["project"] in PROJECTS
+)
+
+_check_build_report_post_08: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: result["pdf"].endswith(".pdf")
+)
+
+_check_build_report_post_09: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: result["pdf"].startswith("analyses/")
+)
+
+_check_build_report_post_10: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: result["pdf_sha256"].isascii()
+)
+
+_check_build_report_post_11: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: all(character in "0123456789abcdef" for character in result["pdf_sha256"])
+)
+
+_check_build_report_post_12: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: type(result["pdf_pages"]) is int
+)
+
+_check_build_report_post_13: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: Path(ROOT.joinpath(result["pdf"])).is_file()
+)
+
+_check_build_report_post_14: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: set(result) == {"project", "xelatex", "pdf_pages", "pdf_sha256", "pdf"}
+)
+
+_check_build_report_post_15: Final[Callable[[SimulationPDF], bool | str]] = (
+    lambda result: result["pdf_pages"] < 200
+)
+
+@deal.pre(_check_build_report_pre_01)
+@deal.post(_check_build_report_post_02)
+@deal.post(_check_build_report_post_03)
+@deal.post(_check_build_report_post_04)
 @deal.raises(OSError, ValueError, subprocess.SubprocessError, CalledProcessError, TimeoutExpired)
 @deal.has("network", "read", "write", "syscall")
-@deal.post(lambda result: result["project"] in PROJECTS)
-@deal.post(lambda result: result["pdf"].endswith(".pdf"))
-@deal.post(lambda result: result["pdf"].startswith("analyses/"))
-@deal.post(lambda result: result["pdf_sha256"].isascii())
-@deal.post(lambda result: all(character in "0123456789abcdef" for character in result["pdf_sha256"]))
-@deal.post(lambda result: type(result["pdf_pages"]) is int)
-@deal.post(lambda result: Path(ROOT.joinpath(result["pdf"])).is_file())
-@deal.post(lambda result: set(result) == {"project", "xelatex", "pdf_pages", "pdf_sha256", "pdf"})
-@deal.post(lambda result: result["pdf_pages"] < 200)
+@deal.post(_check_build_report_post_07)
+@deal.post(_check_build_report_post_08)
+@deal.post(_check_build_report_post_09)
+@deal.post(_check_build_report_post_10)
+@deal.post(_check_build_report_post_11)
+@deal.post(_check_build_report_post_12)
+@deal.post(_check_build_report_post_13)
+@deal.post(_check_build_report_post_14)
+@deal.post(_check_build_report_post_15)
 def build_report(result: AssetBuild) -> SimulationPDF:
     """Run XeLaTeX/BibTeX and Poppler only after Dask has written the assets."""
     project = result["project"]
@@ -626,21 +1229,75 @@ def build_report(result: AssetBuild) -> SimulationPDF:
     return {"project": project, "xelatex": True, "pdf_pages": pages, "pdf_sha256": digest(pdf), "pdf": str(pdf.relative_to(ROOT))}
 
 
-@deal.pre(lambda results, config, task_count: isinstance(results, list) and len(results) == 3)
-@deal.pre(lambda results, config, task_count: isinstance(config, dict) and type(task_count) is int and task_count > 0)
-@deal.post(lambda result: result["schema"] == "dask-simulation-reports-v1")
-@deal.post(lambda result: len(result["results"]) == 3 and bool(result["outputs"]))
-@deal.ensure(lambda results, config, task_count, result: result["config"] == config and result["results"] == results)
-@deal.ensure(lambda results, config, task_count, result: result["graph_tasks"] == task_count)
-@deal.post(lambda result: all(len(entry["sha256"]) == 64 for entry in result["sources"] + result["outputs"]))
+# Typed predicates for finalize_run; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_finalize_run_pre_01: Final[Callable[[list[AssetBuild | SimulationPDF], SimulationConfig, int], bool | str]] = (
+    lambda results, config, task_count: isinstance(results, list) and len(results) == 3
+)
+
+_check_finalize_run_pre_02: Final[Callable[[list[AssetBuild | SimulationPDF], SimulationConfig, int], bool | str]] = (
+    lambda results, config, task_count: isinstance(config, dict) and type(task_count) is int and task_count > 0
+)
+
+_check_finalize_run_post_03: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: result["schema"] == "dask-simulation-reports-v1"
+)
+
+_check_finalize_run_post_04: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: len(result["results"]) == 3 and bool(result["outputs"])
+)
+
+_check_finalize_run_ensure_05: Final[Callable[[list[AssetBuild | SimulationPDF], SimulationConfig, int, SimulationRun], bool | str]] = (
+    lambda results, config, task_count, result: result["config"] == config and result["results"] == results
+)
+
+_check_finalize_run_ensure_06: Final[Callable[[list[AssetBuild | SimulationPDF], SimulationConfig, int, SimulationRun], bool | str]] = (
+    lambda results, config, task_count, result: result["graph_tasks"] == task_count
+)
+
+_check_finalize_run_post_07: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: all(len(entry["sha256"]) == 64 for entry in result["sources"] + result["outputs"])
+)
+
+_check_finalize_run_post_10: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: result["matplotlib_used"] is False
+)
+
+_check_finalize_run_post_11: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: len(result["sources"]) > 0
+)
+
+_check_finalize_run_post_12: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: len(result["outputs"]) > 0
+)
+
+_check_finalize_run_post_13: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: all(entry["path"] and not entry["path"].startswith("/") for entry in result["sources"] + result["outputs"])
+)
+
+_check_finalize_run_post_14: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: result["graph_tasks"] > 0
+)
+
+_check_finalize_run_post_15: Final[Callable[[SimulationRun], bool | str]] = (
+    lambda result: all(set(entry) == {"path", "sha256"} for entry in result["sources"] + result["outputs"])
+)
+
+@deal.pre(_check_finalize_run_pre_01)
+@deal.pre(_check_finalize_run_pre_02)
+@deal.post(_check_finalize_run_post_03)
+@deal.post(_check_finalize_run_post_04)
+@deal.ensure(_check_finalize_run_ensure_05)
+@deal.ensure(_check_finalize_run_ensure_06)
+@deal.post(_check_finalize_run_post_07)
 @deal.raises(OSError, ValueError, TypeError)
 @deal.has("network", "read", "write")
-@deal.post(lambda result: result["matplotlib_used"] is False)
-@deal.post(lambda result: len(result["sources"]) > 0)
-@deal.post(lambda result: len(result["outputs"]) > 0)
-@deal.post(lambda result: all(entry["path"] and not entry["path"].startswith("/") for entry in result["sources"] + result["outputs"]))
-@deal.post(lambda result: result["graph_tasks"] > 0)
-@deal.post(lambda result: all(set(entry) == {"path", "sha256"} for entry in result["sources"] + result["outputs"]))
+@deal.post(_check_finalize_run_post_10)
+@deal.post(_check_finalize_run_post_11)
+@deal.post(_check_finalize_run_post_12)
+@deal.post(_check_finalize_run_post_13)
+@deal.post(_check_finalize_run_post_14)
+@deal.post(_check_finalize_run_post_15)
 def finalize_run(
     results: list[AssetBuild | SimulationPDF], config: SimulationConfig,
     task_count: int,

@@ -4,6 +4,8 @@
 Only the explicitly named negative fixture is expected to fail. Its diagnostic
 is checked separately; no maintained implementation or test is exempted.
 """
+from collections.abc import Callable
+from typing import Final
 import argparse
 import json
 from json import JSONDecodeError
@@ -61,27 +63,81 @@ raise SystemExit(main(sys.argv[1:]))
 """
 
 
-@deal.pre(lambda root, paths: isinstance(root, Path))
-@deal.pre(lambda root, paths: root.is_dir() and isinstance(paths, list) and bool(paths) and all((isinstance(path, Path) and path.is_file() and path.is_relative_to(root) and (path.suffix == '.py') for path in paths)))
-@deal.post(lambda result: isinstance(result, dict) and isinstance(result["returncode"], int)
+# Typed predicates for lint_paths; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_lint_paths_pre_01: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: isinstance(root, Path)
+)
+
+_check_lint_paths_pre_02: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: root.is_dir() and isinstance(paths, list) and bool(paths) and all((isinstance(path, Path) and path.is_file() and path.is_relative_to(root) and (path.suffix == '.py') for path in paths))
+)
+
+_check_lint_paths_post_03: Final[Callable[[LintReport], bool | str]] = (
+    lambda result: isinstance(result, dict) and isinstance(result["returncode"], int)
            and isinstance(result["stdout"], str) and isinstance(result["stderr"], str)
-           and isinstance(result["diagnostics"], list) and bool(result["paths"]))
+           and isinstance(result["diagnostics"], list) and bool(result["paths"])
+)
+
+_check_lint_paths_ensure_06: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result:
+             result["paths"] == [str(path.relative_to(root)) for path in paths]
+)
+
+_check_lint_paths_ensure_07: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result:
+             result["argv"] == [sys.executable, "-c", LINT_BOOTSTRAP, "lint", "--json",
+                                *result["paths"]]
+)
+
+_check_lint_paths_ensure_08: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result:
+             all(isinstance(item, dict) for item in result["diagnostics"])
+)
+
+_check_lint_paths_pre_09: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: root.is_absolute()
+)
+
+_check_lint_paths_pre_10: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: all(path.is_absolute() for path in paths)
+)
+
+_check_lint_paths_pre_11: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: len(paths) == len(set(paths))
+)
+
+_check_lint_paths_ensure_12: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: result["returncode"] >= 0
+)
+
+_check_lint_paths_ensure_13: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: result["argv"][0] == sys.executable
+)
+
+_check_lint_paths_ensure_14: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: result["argv"][1:5] == ["-c", LINT_BOOTSTRAP, "lint", "--json"]
+)
+
+_check_lint_paths_ensure_15: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: len(result["argv"]) == 5 + len(paths)
+)
+
+@deal.pre(_check_lint_paths_pre_01)
+@deal.pre(_check_lint_paths_pre_02)
+@deal.post(_check_lint_paths_post_03)
 @deal.raises(OSError, ValueError, JSONDecodeError, TimeoutExpired)
 @deal.has("read", "syscall")
-@deal.ensure(lambda root, paths, result:
-             result["paths"] == [str(path.relative_to(root)) for path in paths])
-@deal.ensure(lambda root, paths, result:
-             result["argv"] == [sys.executable, "-c", LINT_BOOTSTRAP, "lint", "--json",
-                                *result["paths"]])
-@deal.ensure(lambda root, paths, result:
-             all(isinstance(item, dict) for item in result["diagnostics"]))
-@deal.pre(lambda root, paths: root.is_absolute())
-@deal.pre(lambda root, paths: all(path.is_absolute() for path in paths))
-@deal.pre(lambda root, paths: len(paths) == len(set(paths)))
-@deal.ensure(lambda root, paths, result: result["returncode"] >= 0)
-@deal.ensure(lambda root, paths, result: result["argv"][0] == sys.executable)
-@deal.ensure(lambda root, paths, result: result["argv"][1:5] == ["-c", LINT_BOOTSTRAP, "lint", "--json"])
-@deal.ensure(lambda root, paths, result: len(result["argv"]) == 5 + len(paths))
+@deal.ensure(_check_lint_paths_ensure_06)
+@deal.ensure(_check_lint_paths_ensure_07)
+@deal.ensure(_check_lint_paths_ensure_08)
+@deal.pre(_check_lint_paths_pre_09)
+@deal.pre(_check_lint_paths_pre_10)
+@deal.pre(_check_lint_paths_pre_11)
+@deal.ensure(_check_lint_paths_ensure_12)
+@deal.ensure(_check_lint_paths_ensure_13)
+@deal.ensure(_check_lint_paths_ensure_14)
+@deal.ensure(_check_lint_paths_ensure_15)
 def lint_paths(root: Path, paths: list[Path]) -> LintReport:
     """Run the complete Deal linter with normalized synthetic AST locations.
 
@@ -108,48 +164,102 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
             "stdout": stdout, "stderr": stderr, "diagnostics": diagnostics}
 
 
-@deal.pre(lambda positive, negative: isinstance(positive, dict))
-@deal.pre(lambda positive, negative: isinstance(negative, dict) and all((key in record for record in (positive, negative) for key in ('returncode', 'stdout', 'stderr', 'diagnostics'))))
-@deal.post(lambda result: isinstance(result, bool))
-@deal.raises()
-@deal.has()
-@deal.ensure(lambda positive, negative, result:
-             not result or positive["returncode"] == 0)
-@deal.ensure(lambda positive, negative, result:
+# Typed predicates for accepted; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_accepted_pre_01: Final[Callable[[LintReport, LintReport], bool | str]] = (
+    lambda positive, negative: isinstance(positive, dict)
+)
+
+_check_accepted_pre_02: Final[Callable[[LintReport, LintReport], bool | str]] = (
+    lambda positive, negative: isinstance(negative, dict) and all((key in record for record in (positive, negative) for key in ('returncode', 'stdout', 'stderr', 'diagnostics')))
+)
+
+_check_accepted_post_03: Final[Callable[[bool], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_check_accepted_ensure_06: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or positive["returncode"] == 0
+)
+
+_check_accepted_ensure_07: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (positive["stdout"] == "" and
                             positive["stderr"] == "" and
-                            positive["diagnostics"] == []))
-@deal.ensure(lambda positive, negative, result:
-             not result or negative["returncode"] == 1)
-@deal.ensure(lambda positive, negative, result:
+                            positive["diagnostics"] == [])
+)
+
+_check_accepted_ensure_08: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or negative["returncode"] == 1
+)
+
+_check_accepted_ensure_09: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (negative["stderr"] == "" and
-                            len(negative["diagnostics"]) == 1))
-# Each diagnostic assertion checks the untrusted JSON element locally;
-# no assertion relies on type narrowing performed by another decorator.
-@deal.ensure(lambda positive, negative, result:
+                            len(negative["diagnostics"]) == 1)
+)
+
+_check_accepted_ensure_10: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (len(negative["diagnostics"]) == 1
                             and isinstance(negative["diagnostics"][0], dict)
                             and negative["diagnostics"][0].get("path") == NEGATIVE_CONTROL
                             and negative["diagnostics"][0].get("code") == "DEL012"
-                            and negative["diagnostics"][0].get("value") == "-1"))
-@deal.ensure(lambda positive, negative, result:
+                            and negative["diagnostics"][0].get("value") == "-1")
+)
+
+_check_accepted_ensure_11: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (len(negative["diagnostics"]) == 1
                             and isinstance(negative["diagnostics"][0], dict)
-                            and negative["diagnostics"][0].get("text") == "post contract error"))
-@deal.ensure(lambda positive, negative, result:
+                            and negative["diagnostics"][0].get("text") == "post contract error")
+)
+
+_check_accepted_ensure_12: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (len(negative["diagnostics"]) == 1
                             and isinstance(negative["diagnostics"][0], dict)
                             and isinstance(negative["diagnostics"][0].get("content"), str)
-                            and negative["diagnostics"][0]["content"].strip() == "return -1"))
-@deal.ensure(lambda positive, negative, result: not result or negative["stdout"].strip() != "")
-@deal.ensure(lambda positive, negative, result:
+                            and negative["diagnostics"][0]["content"].strip() == "return -1")
+)
+
+_check_accepted_ensure_13: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result: not result or negative["stdout"].strip() != ""
+)
+
+_check_accepted_ensure_14: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (len(negative["diagnostics"]) == 1
                             and isinstance(negative["diagnostics"][0], dict)
-                            and isinstance(negative["diagnostics"][0].get("content"), str)))
-@deal.ensure(lambda positive, negative, result:
+                            and isinstance(negative["diagnostics"][0].get("content"), str))
+)
+
+_check_accepted_ensure_15: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (len(negative["diagnostics"]) == 1
                             and isinstance(negative["diagnostics"][0], dict)
-                            and negative["diagnostics"][0].get("code") == "DEL012"))
+                            and negative["diagnostics"][0].get("code") == "DEL012")
+)
+
+@deal.pre(_check_accepted_pre_01)
+@deal.pre(_check_accepted_pre_02)
+@deal.post(_check_accepted_post_03)
+@deal.raises()
+@deal.has()
+@deal.ensure(_check_accepted_ensure_06)
+@deal.ensure(_check_accepted_ensure_07)
+@deal.ensure(_check_accepted_ensure_08)
+@deal.ensure(_check_accepted_ensure_09)
+# Each diagnostic assertion checks the untrusted JSON element locally;
+# no assertion relies on type narrowing performed by another decorator.
+@deal.ensure(_check_accepted_ensure_10)
+@deal.ensure(_check_accepted_ensure_11)
+@deal.ensure(_check_accepted_ensure_12)
+@deal.ensure(_check_accepted_ensure_13)
+@deal.ensure(_check_accepted_ensure_14)
+@deal.ensure(_check_accepted_ensure_15)
 def accepted(positive: LintReport, negative: LintReport) -> bool:
     """Fail closed unless every source passed and the exact control failed.
 

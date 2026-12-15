@@ -68,11 +68,21 @@ _guard_pre_reference_inputs: Final[Callable[[object], bool]] = lambda _: referen
 _guard_pre_asset_root_matches: Final[Callable[[object], bool]] = lambda _: assets.ROOT == ROOT
 
 
+# Typed predicates for moment_meta; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_moment_meta_post_04: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda result: isinstance(result, dict) and result["project"] == HOEFLIN
+)
+
+_check_moment_meta_post_05: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda result: result["n_samples"] == 3 and result["n"] == 2
+)
+
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(lambda result: isinstance(result, dict) and result["project"] == HOEFLIN)
-@deal.post(lambda result: result["n_samples"] == 3 and result["n"] == 2)
+@deal.post(_check_moment_meta_post_04)
+@deal.post(_check_moment_meta_post_05)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read")
@@ -92,11 +102,21 @@ def moment_meta() -> dict[str, str | int | float]:
             "theory_sd": 0.8 ** 0.5, "theory_mse": 0.25}
 
 
+# Typed predicates for event_meta; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_event_meta_post_04: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda result: isinstance(result, dict) and result["project"] == TOWERS
+)
+
+_check_event_meta_post_05: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda result: result["n_samples"] == 1000 and result["p_a"] != result["p_b"]
+)
+
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(lambda result: isinstance(result, dict) and result["project"] == TOWERS)
-@deal.post(lambda result: result["n_samples"] == 1000 and result["p_a"] != result["p_b"])
+@deal.post(_check_event_meta_post_04)
+@deal.post(_check_event_meta_post_05)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read")
@@ -117,9 +137,23 @@ def event_meta() -> dict[str, str | int | float]:
             "cutoff_a": 0.0, "cutoff_b": 0.0}
 
 
-@deal.pre(lambda moment_meta: protected_history_intact())
-@deal.pre(lambda moment_meta: reference_inputs_intact())
-@deal.pre(lambda moment_meta: isinstance(moment_meta, dict) and moment_meta["n_samples"] == 3)
+# Typed predicates for test_moment_pool_matches_combined_sample_not_average_of_variances; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda moment_meta: protected_history_intact()
+)
+
+_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda moment_meta: reference_inputs_intact()
+)
+
+_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda moment_meta: isinstance(moment_meta, dict) and moment_meta["n_samples"] == 3
+)
+
+@deal.pre(_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01)
+@deal.pre(_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02)
+@deal.pre(_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -185,16 +219,22 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     assert minimum["mse"] == second["mse"]
 
 
+# Typed predicates for test_pool_rejects_duplicate_or_incompatible_replicates; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[Callable[[dict[str, str | int | float], str], bool | str]] = (
+    lambda moment_meta, damage: damage in {
+    "duplicate", "duplicate_seed", "boolean_replicate", "negative_seed",
+    "theory", "project", "zero_size", "one_size",
+}
+)
+
 @pytest.mark.parametrize("damage", [
     "duplicate", "duplicate_seed", "boolean_replicate", "negative_seed",
     "theory", "project", "zero_size", "one_size",
 ])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda moment_meta, damage: damage in {
-    "duplicate", "duplicate_seed", "boolean_replicate", "negative_seed",
-    "theory", "project", "zero_size", "one_size",
-})
+@deal.pre(_check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -232,10 +272,16 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
         statistics.pool_rows(HOEFLIN, [first, second])
 
 
+# Typed predicates for test_invalid_moments_are_rejected; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_invalid_moments_are_rejected_pre_04: Final[Callable[[dict[str, str | int | float], str, float], bool | str]] = (
+    lambda moment_meta, field, value: field in {"mean", "variance", "mse"}
+)
+
 @pytest.mark.parametrize("field,value", [("mean", float("nan")), ("variance", -0.1), ("mse", -0.1)])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda moment_meta, field, value: field in {"mean", "variance", "mse"})
+@deal.pre(_check_test_invalid_moments_are_rejected_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -259,9 +305,23 @@ def test_invalid_moments_are_rejected(
         statistics.moment_result(moment_meta, arguments["mean"], arguments["variance"], arguments["mse"])
 
 
-@deal.pre(lambda event_meta: protected_history_intact())
-@deal.pre(lambda event_meta: reference_inputs_intact())
-@deal.pre(lambda event_meta: isinstance(event_meta, dict) and event_meta["n_samples"] == 1000)
+# Typed predicates for test_conditional_intervals_use_observed_marginal_denominators; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_conditional_intervals_use_observed_marginal_denominators_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda event_meta: protected_history_intact()
+)
+
+_check_test_conditional_intervals_use_observed_marginal_denominators_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda event_meta: reference_inputs_intact()
+)
+
+_check_test_conditional_intervals_use_observed_marginal_denominators_pre_03: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda event_meta: isinstance(event_meta, dict) and event_meta["n_samples"] == 1000
+)
+
+@deal.pre(_check_test_conditional_intervals_use_observed_marginal_denominators_pre_01)
+@deal.pre(_check_test_conditional_intervals_use_observed_marginal_denominators_pre_02)
+@deal.pre(_check_test_conditional_intervals_use_observed_marginal_denominators_pre_03)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -348,10 +408,16 @@ def test_conditional_intervals_use_observed_marginal_denominators(
         assert isinstance(lower, float) and lower < 1
 
 
+# Typed predicates for test_event_partition_corruption_is_rejected; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_event_partition_corruption_is_rejected_pre_04: Final[Callable[[dict[str, str | int | float], tuple[int, int, int, int]], bool | str]] = (
+    lambda event_meta, counts: isinstance(counts, tuple) and len(counts) == 4
+)
+
 @pytest.mark.parametrize("counts", [(600, 100, 200, 99), (600, 100, 200, 101), (600, -1, 301, 100), (600, 100, 200, True)])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda event_meta, counts: isinstance(counts, tuple) and len(counts) == 4)
+@deal.pre(_check_test_event_partition_corruption_is_rejected_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -373,10 +439,24 @@ def test_event_partition_corruption_is_rejected(
         statistics.event_result(event_meta, counts)
 
 
-@deal.pre(lambda event_meta: protected_history_intact())
-@deal.pre(lambda event_meta: reference_inputs_intact())
-@deal.pre(lambda event_meta: isinstance(event_meta, dict)
-          and type(event_meta["n_samples"]) is int and event_meta["n_samples"] >= 2)
+# Typed predicates for test_zero_events_retain_upper_uncertainty_and_undefined_conditionals; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda event_meta: protected_history_intact()
+)
+
+_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda event_meta: reference_inputs_intact()
+)
+
+_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda event_meta: isinstance(event_meta, dict)
+          and type(event_meta["n_samples"]) is int and event_meta["n_samples"] >= 2
+)
+
+@deal.pre(_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01)
+@deal.pre(_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02)
+@deal.pre(_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -426,9 +506,23 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
         assert row[direction + "_high"] is None
 
 
-@deal.pre(lambda moment_meta: protected_history_intact())
-@deal.pre(lambda moment_meta: reference_inputs_intact())
-@deal.pre(lambda moment_meta: isinstance(moment_meta, dict) and moment_meta["n_samples"] == 3)
+# Typed predicates for test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda moment_meta: protected_history_intact()
+)
+
+_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda moment_meta: reference_inputs_intact()
+)
+
+_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+    lambda moment_meta: isinstance(moment_meta, dict) and moment_meta["n_samples"] == 3
+)
+
+@deal.pre(_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01)
+@deal.pre(_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02)
+@deal.pre(_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -536,10 +630,24 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
 
 
 
+# Typed predicates for test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02: Final[Callable[[float], bool | str]] = (
+    lambda value: protected_history_intact()
+)
+
+_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03: Final[Callable[[float], bool | str]] = (
+    lambda value: reference_inputs_intact()
+)
+
+_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04: Final[Callable[[float], bool | str]] = (
+    lambda value: isinstance(value, float)
+)
+
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
-@deal.pre(lambda value: protected_history_intact())
-@deal.pre(lambda value: reference_inputs_intact())
-@deal.pre(lambda value: isinstance(value, float))
+@deal.pre(_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02)
+@deal.pre(_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03)
+@deal.pre(_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -559,10 +667,16 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value: float) 
         assets.format_number(value)
 
 
+# Typed predicates for test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04: Final[Callable[[Path, int | None | tuple[str, ...]], bool | str]] = (
+    lambda tmp_path, invalid_key: isinstance(tmp_path, Path) and tmp_path.is_dir()
+)
+
 @pytest.mark.parametrize("invalid_key", [1, None, ("column",)])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda tmp_path, invalid_key: isinstance(tmp_path, Path) and tmp_path.is_dir())
+@deal.pre(_check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -651,11 +765,21 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
         assets.write_csv(tmp_path.joinpath("bad.csv"), [{"count": 1}, {"rate": 0.1}])
 
 
+# Typed predicates for small_config; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_small_config_post_04: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda result: isinstance(result, dict) and result["trials"] == 2000
+)
+
+_check_small_config_post_05: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda result: result["chunk"] == 500 and len(result["seeds"]) == 1
+)
+
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(lambda result: isinstance(result, dict) and result["trials"] == 2000)
-@deal.post(lambda result: result["chunk"] == 500 and len(result["seeds"]) == 1)
+@deal.post(_check_small_config_post_04)
+@deal.post(_check_small_config_post_05)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read")
@@ -673,10 +797,16 @@ def small_config() -> GraphConfig:
     return {"trials": 2000, "chunk": 500, "seeds": [20261114]}
 
 
+# Typed predicates for test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04: Final[Callable[[GraphConfig, str, Path], bool | str]] = (
+    lambda small_config, project, tmp_path: project in {HOEFLIN, SEQUENTIAL}
+)
+
 @pytest.mark.parametrize("project", [HOEFLIN, SEQUENTIAL])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda small_config, project, tmp_path: project in {HOEFLIN, SEQUENTIAL})
+@deal.pre(_check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -823,34 +953,100 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 # Separate the actual Dask execution boundary from consumers of its resolved
 # records. Pytest supplies the records to tests as a normal fixture argument;
 # the static Deal evaluator need not approximate the lazy graph as an empty list.
+# Typed predicates for towers_rows; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_towers_rows_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda small_config: isinstance(small_config, dict)
+)
+
+_check_towers_rows_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda small_config: {"trials", "chunk", "seeds"} <= small_config.keys()
+)
+
+_check_towers_rows_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda small_config: small_config["trials"] == 2000
+)
+
+_check_towers_rows_pre_05: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda small_config: 0 < small_config["chunk"] <= small_config["trials"]
+)
+
+_check_towers_rows_pre_06: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda small_config: len(small_config["seeds"]) == 1
+)
+
+_check_towers_rows_pre_07: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda small_config: protected_history_intact()
+)
+
+_check_towers_rows_pre_08: Final[Callable[[GraphConfig], bool | str]] = (
+    lambda small_config: reference_inputs_intact()
+)
+
+_check_towers_rows_post_09: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: isinstance(result, list) and
+           (not result or len(result) == 5)
+)
+
+_check_towers_rows_post_10: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(isinstance(row, dict) for row in result)
+)
+
+_check_towers_rows_post_11: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: not result or
+           {row["case_index"] for row in result} == {1, 2, 3, 4, 5}
+)
+
+_check_towers_rows_post_12: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(row["project"] == TOWERS for row in result)
+)
+
+_check_towers_rows_ensure_13: Final[Callable[[GraphConfig, list[dict[str, object]]], bool | str]] = (
+    lambda small_config, result:
+             all(row["n_samples"] == small_config["trials"] for row in result)
+)
+
+_check_towers_rows_post_14: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(row["replicate"] == 1 for row in result)
+)
+
+_check_towers_rows_ensure_15: Final[Callable[[GraphConfig, list[dict[str, object]]], bool | str]] = (
+    lambda small_config, result:
+             all(row["seed"] == small_config["seeds"][0] + 1000 for row in result)
+)
+
+_check_towers_rows_post_16: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(type(row[key]) is int for row in result
+                             for key in ("neither", "a_only", "b_only", "both"))
+)
+
+_check_towers_rows_post_17: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(
+    sum(value for value in (row["neither"], row["a_only"], row["b_only"], row["both"])
+        if isinstance(value, int)) == row["n_samples"] for row in result)
+)
+
 @pytest.fixture
-@deal.pre(lambda small_config: isinstance(small_config, dict))
-@deal.pre(lambda small_config: {"trials", "chunk", "seeds"} <= small_config.keys())
-@deal.pre(lambda small_config: small_config["trials"] == 2000)
-@deal.pre(lambda small_config: 0 < small_config["chunk"] <= small_config["trials"])
-@deal.pre(lambda small_config: len(small_config["seeds"]) == 1)
-@deal.pre(lambda small_config: protected_history_intact())
-@deal.pre(lambda small_config: reference_inputs_intact())
+@deal.pre(_check_towers_rows_pre_02)
+@deal.pre(_check_towers_rows_pre_03)
+@deal.pre(_check_towers_rows_pre_04)
+@deal.pre(_check_towers_rows_pre_05)
+@deal.pre(_check_towers_rows_pre_06)
+@deal.pre(_check_towers_rows_pre_07)
+@deal.pre(_check_towers_rows_pre_08)
 # Deal's static evaluator treats the dynamically populated graph as [].
 # The explicit runtime checks below reject empty or incomplete results
 # unconditionally (including when Python assertions are disabled).
-@deal.post(lambda result: isinstance(result, list) and
-           (not result or len(result) == 5))
-@deal.post(lambda result: all(isinstance(row, dict) for row in result))
-@deal.post(lambda result: not result or
-           {row["case_index"] for row in result} == {1, 2, 3, 4, 5})
-@deal.post(lambda result: all(row["project"] == TOWERS for row in result))
-@deal.ensure(lambda small_config, result:
-             all(row["n_samples"] == small_config["trials"] for row in result))
-@deal.post(lambda result: all(row["replicate"] == 1 for row in result))
-@deal.ensure(lambda small_config, result:
-             all(row["seed"] == small_config["seeds"][0] + 1000 for row in result))
+@deal.post(_check_towers_rows_post_09)
+@deal.post(_check_towers_rows_post_10)
+@deal.post(_check_towers_rows_post_11)
+@deal.post(_check_towers_rows_post_12)
+@deal.ensure(_check_towers_rows_ensure_13)
+@deal.post(_check_towers_rows_post_14)
+@deal.ensure(_check_towers_rows_ensure_15)
 # Separate exact integer representation from partition conservation.
-@deal.post(lambda result: all(type(row[key]) is int for row in result
-                             for key in ("neither", "a_only", "b_only", "both")))
-@deal.post(lambda result: all(
-    sum(value for value in (row["neither"], row["a_only"], row["b_only"], row["both"])
-        if isinstance(value, int)) == row["n_samples"] for row in result))
+@deal.post(_check_towers_rows_post_16)
+@deal.post(_check_towers_rows_post_17)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
@@ -885,9 +1081,15 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     return rows
 
 
+# Typed predicates for test_small_towers_graph_counts_every_pair_once_in_all_five_cases; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: Final[Callable[[GraphConfig, Path, list[dict[str, object]]], bool | str]] = (
+    lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict) and small_config["trials"] == 2000
+)
+
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict) and small_config["trials"] == 2000)
+@deal.pre(_check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -1001,10 +1203,16 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     assert (pooled, replicas) == before
 
 
+# Typed predicates for test_invalid_dask_simulation_domains_are_rejected; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[Callable[[GraphConfig, GraphConfigOverride], bool | str]] = (
+    lambda small_config, change: isinstance(change, dict) and len(change) == 1
+)
+
 @pytest.mark.parametrize("change", [{"trials": 1}, {"chunk": 0}, {"seeds": [1, 1]}])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda small_config, change: isinstance(change, dict) and len(change) == 1)
+@deal.pre(_check_test_invalid_dask_simulation_domains_are_rejected_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -1033,10 +1241,16 @@ def test_invalid_dask_simulation_domains_are_rejected(
         simulate.graph_hoeflin(damaged)
 
 
+# Typed predicates for test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04: Final[Callable[[dict[str, str | int | float], dict[str, str | int | float], str], bool | str]] = (
+    lambda moment_meta, event_meta, project: project in {HOEFLIN, TOWERS}
+)
+
 @pytest.mark.parametrize("project", [HOEFLIN, TOWERS])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda moment_meta, event_meta, project: project in {HOEFLIN, TOWERS})
+@deal.pre(_check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -1088,27 +1302,61 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
 
 # Regression for the retained campaign: no new random draws are needed
 # to verify that its generated report text agrees with its observed counts.
-@deal.pre(lambda tmp_path, monkeypatch: isinstance(tmp_path, Path))
-@deal.pre(lambda tmp_path, monkeypatch: tmp_path.is_dir())
-@deal.pre(lambda tmp_path, monkeypatch: not any(tmp_path.iterdir()))
-@deal.pre(lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT))
+# Typed predicates for test_hoeflin_retained_rare_count_range; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_check_test_hoeflin_retained_rare_count_range_pre_01: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
+    lambda tmp_path, monkeypatch: isinstance(tmp_path, Path)
+)
+
+_check_test_hoeflin_retained_rare_count_range_pre_02: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
+    lambda tmp_path, monkeypatch: tmp_path.is_dir()
+)
+
+_check_test_hoeflin_retained_rare_count_range_pre_03: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
+    lambda tmp_path, monkeypatch: not any(tmp_path.iterdir())
+)
+
+_check_test_hoeflin_retained_rare_count_range_pre_04: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
+    lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT)
+)
+
+_check_test_hoeflin_retained_rare_count_range_pre_08: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
+    lambda tmp_path, monkeypatch:
+          ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "summary.json").is_file()
+)
+
+_check_test_hoeflin_retained_rare_count_range_pre_09: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
+    lambda tmp_path, monkeypatch:
+          ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "moments.csv").is_file()
+)
+
+_check_test_hoeflin_retained_rare_count_range_ensure_14: Final[Callable[[Path, pytest.MonkeyPatch, None], bool | str]] = (
+    lambda tmp_path, monkeypatch, result:
+             tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
+                               "results-discussion.tex").is_file()
+)
+
+_check_test_hoeflin_retained_rare_count_range_ensure_15: Final[Callable[[Path, pytest.MonkeyPatch, None], bool | str]] = (
+    lambda tmp_path, monkeypatch, result:
+             tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
+                               "macros.tex").is_file()
+)
+
+@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_01)
+@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_02)
+@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_03)
+@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_04)
 @deal.pre(_guard_pre_asset_root_matches)
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(lambda tmp_path, monkeypatch:
-          ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "summary.json").is_file())
-@deal.pre(lambda tmp_path, monkeypatch:
-          ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "moments.csv").is_file())
+@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_08)
+@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_09)
 @deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "global")
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
-@deal.ensure(lambda tmp_path, monkeypatch, result:
-             tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
-                               "results-discussion.tex").is_file())
-@deal.ensure(lambda tmp_path, monkeypatch, result:
-             tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
-                               "macros.tex").is_file())
+@deal.ensure(_check_test_hoeflin_retained_rare_count_range_ensure_14)
+@deal.ensure(_check_test_hoeflin_retained_rare_count_range_ensure_15)
 def test_hoeflin_retained_rare_count_range(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
