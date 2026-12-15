@@ -2419,6 +2419,65 @@ separate cross-checker experiment. No diagnostic suppression,
 contract weakening, new simulation, Rocq proof, PDF build or
 main merge is claimed.
 
+## R73 measured partial verification and R74 control-generation repair
+
+Computer10 R36 identifies local commit
+9475fd57373b98ba375abb4b93c0e1e04eac179a with empty source-status.
+The application log and archived patch confirm 130 validators,
+245 parameters, 31 functions and thirteen modules. The later
+dry-run was refused because the migration was already committed;
+the repeated commit attempt correctly found nothing to commit.
+Do not reverse or reapply the completed migration.
+
+Preliminary and full annotated BasedPyright agree at 1508 errors
+in 27 files, down 448 from R71's 1956 (22.90%). Independent upstream
+scan 3712, down 318 from 4030. Distribution: 375 Any, 308 unknown
+lambda, 303 unknown argument, 206 unnecessary isinstance, 179
+unknown variable, 111 unknown member, ten private usage, six
+assignment-type, six argument-type and four unnecessary comparison.
+The provisional count of 1356 from failed R35 is not a valid baseline.
+The 1000-diagnostic reduction target was not met.
+
+Ordinary Mypy passed all 24 core files and all three standalone
+entry points. Contract audit (27 files, 156 functions, 2491
+contracts, minimum 15), Deal lint (26 positives and DEL012 negative),
+ShellCheck, ownership and eight book-template checks passed.
+Pytest 134 passed in 27.94 s during repeated preflight and 28.03 s
+in the archived full execution. Upstream Deal core retains 52
+errors in five files. The full R36 run stopped at
+deal-mypy-negative: its generated negative source remained
+identical to the positive source after the old sed substitution
+missed the now-named float postcondition. Exit 2, wall 303.34 s,
+peak RSS 901240 KiB, zero swaps. The corrected plugin gates were
+not reached. R71 remains the last fully validated baseline.
+
+R74 updates both the ordinary and defaulted Deal Mypy control
+generators to reuse a small AST-based scratch-fixture reconstruction
+helper. Resolve the fixture's module-level Final lambda bindings
+into the original inline decorator arguments, remove only those
+resolved declarations, fail on unresolved or still-referenced
+bindings, compile and round-trip the result. Both generators then
+make their existing exactly-one invalid float.upper mutation.
+The defaulted control still changes the denominator default and
+uses a keyword-only result. No diagnostic expectation, checker
+policy, runtime contract, numerical implementation or plugin
+digest is weakened or changed. A local Python test of the
+archived R36 fixture resolved all 26 bindings and compiled
+all four positive/negative variants with exactly one invalid
+expression in each negative. The installed analyzer and ShellCheck
+environment must still verify the actual scripts on computer10.
+
+The repair is isolated on a separate branch based on the
+remote preparation commit, because the validated-preflight
+migration is already a local unpushed commit. Cherry-pick the
+repair after 9475fd5 on computer10 rather than overwriting or
+diverging the remote refactor branch. Re-run full verification
+in a fresh R37 evidence folder, and push only on success.
+Expected count near 1508, not a new 1000-error reduction in
+this corrective cycle; 27 files, 156 named functions, 2491
+contracts, minimum 15, 134 tests and all 27 mandatory gates.
+No simulation, Rocq proof, PDF build or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

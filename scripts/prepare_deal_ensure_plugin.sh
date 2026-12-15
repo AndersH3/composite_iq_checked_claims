@@ -23,7 +23,14 @@ diff -u "$work/upstream_mypy.py" "$work/deal_ensure_probe_plugin.py" > "$work/pl
 
 # Derive defaulted controls from the maintained, fully contracted fixture.
 # The negative copy changes exactly one ensure expression. Never run it.
-fixture=tests/fixtures/nonzero_division_lint_probe.py
+# Restore inline validators before changing the signature in the scratch
+# copy; the maintained fixture may use typed, named lambda bindings.
+shellcheck scripts/prepare_deal_inline_control.sh
+bash -n scripts/prepare_deal_inline_control.sh
+fixture="$work/inline_positive.py"
+bash scripts/prepare_deal_inline_control.sh "$python" \
+    tests/fixtures/nonzero_division_lint_probe.py "$fixture"
+test "$(grep -Fc 'result: result <= numerator)' "$fixture")" = 1
 sed -e 's/denominator: float) -> float:/denominator: float = 2.0) -> float:/' \
     -e 's/lambda numerator, denominator, result:/lambda numerator, denominator=2.0, *, result:/g' \
     -e 's/lambda numerator, denominator:/lambda numerator, denominator=2.0:/g' \
