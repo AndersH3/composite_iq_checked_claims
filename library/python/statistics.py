@@ -12,8 +12,8 @@ perform no I/O and never draw or replace random seeds after seeing a result.
 import json
 import math
 import numbers
-from collections.abc import Mapping, Sequence
-from typing import SupportsIndex, TypedDict
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final, SupportsIndex, TypedDict
 
 import deal
 from scipy.stats import binomtest, chi2, norm
@@ -32,20 +32,79 @@ EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cut
 # Validate and normalize stream identifiers at the statistical boundary.
 # NumPy Integral values are accepted here and converted to exact Python
 # integers; the downstream JSON report projection is deliberately stricter.
-@deal.pre(lambda meta: isinstance(meta, dict))
-@deal.pre(lambda meta: "n_samples" in meta)
-@deal.pre(lambda meta: "replicate" in meta)
-@deal.pre(lambda meta: "seed" in meta)
-@deal.post(lambda result: isinstance(result, tuple) and len(result) == 3)
-@deal.post(lambda result: type(result[0]) is int)
-@deal.post(lambda result: type(result[1]) is int)
-@deal.post(lambda result: type(result[2]) is int)
-@deal.post(lambda result: result[0] >= 2)
-@deal.post(lambda result: result[1] >= 0)
-@deal.post(lambda result: result[2] >= 0)
-@deal.ensure(lambda meta, result: result[0] == meta["n_samples"])
-@deal.ensure(lambda meta, result: result[1] == meta["replicate"])
-@deal.ensure(lambda meta, result: result[2] == meta["seed"])
+# Typed predicates for _sample_identifiers: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_sample_identifiers_pre_01: Final[Callable[[Mapping[str, object]], bool | str]] = (
+    lambda meta: isinstance(meta, dict)
+)
+
+_check_sample_identifiers_pre_02: Final[Callable[[Mapping[str, object]], bool | str]] = (
+    lambda meta: "n_samples" in meta
+)
+
+_check_sample_identifiers_pre_03: Final[Callable[[Mapping[str, object]], bool | str]] = (
+    lambda meta: "replicate" in meta
+)
+
+_check_sample_identifiers_pre_04: Final[Callable[[Mapping[str, object]], bool | str]] = (
+    lambda meta: "seed" in meta
+)
+
+_check_sample_identifiers_post_01: Final[Callable[[tuple[int, int, int]], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(result) == 3
+)
+
+_check_sample_identifiers_post_02: Final[Callable[[tuple[int, int, int]], bool | str]] = (
+    lambda result: type(result[0]) is int
+)
+
+_check_sample_identifiers_post_03: Final[Callable[[tuple[int, int, int]], bool | str]] = (
+    lambda result: type(result[1]) is int
+)
+
+_check_sample_identifiers_post_04: Final[Callable[[tuple[int, int, int]], bool | str]] = (
+    lambda result: type(result[2]) is int
+)
+
+_check_sample_identifiers_post_05: Final[Callable[[tuple[int, int, int]], bool | str]] = (
+    lambda result: result[0] >= 2
+)
+
+_check_sample_identifiers_post_06: Final[Callable[[tuple[int, int, int]], bool | str]] = (
+    lambda result: result[1] >= 0
+)
+
+_check_sample_identifiers_post_07: Final[Callable[[tuple[int, int, int]], bool | str]] = (
+    lambda result: result[2] >= 0
+)
+
+_check_sample_identifiers_ensure_01: Final[Callable[[Mapping[str, object], tuple[int, int, int]], bool | str]] = (
+    lambda meta, result: result[0] == meta["n_samples"]
+)
+
+_check_sample_identifiers_ensure_02: Final[Callable[[Mapping[str, object], tuple[int, int, int]], bool | str]] = (
+    lambda meta, result: result[1] == meta["replicate"]
+)
+
+_check_sample_identifiers_ensure_03: Final[Callable[[Mapping[str, object], tuple[int, int, int]], bool | str]] = (
+    lambda meta, result: result[2] == meta["seed"]
+)
+
+@deal.pre(_check_sample_identifiers_pre_01)
+@deal.pre(_check_sample_identifiers_pre_02)
+@deal.pre(_check_sample_identifiers_pre_03)
+@deal.pre(_check_sample_identifiers_pre_04)
+@deal.post(_check_sample_identifiers_post_01)
+@deal.post(_check_sample_identifiers_post_02)
+@deal.post(_check_sample_identifiers_post_03)
+@deal.post(_check_sample_identifiers_post_04)
+@deal.post(_check_sample_identifiers_post_05)
+@deal.post(_check_sample_identifiers_post_06)
+@deal.post(_check_sample_identifiers_post_07)
+@deal.ensure(_check_sample_identifiers_ensure_01)
+@deal.ensure(_check_sample_identifiers_ensure_02)
+@deal.ensure(_check_sample_identifiers_ensure_03)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 def _sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
@@ -76,26 +135,81 @@ def _sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
 
 # Sequential reporting uses a single affine IQ scale. Keeping the
 # transformation separate makes the model-independent moment logic clearer.
-@deal.pre(lambda n, mean, mu, variance, v, se: type(n) is int and n >= 2)
-@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(mean))
-@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(mu))
-@deal.pre(lambda n, mean, mu, variance, v, se:
-          math.isfinite(variance) and variance >= 0)
-@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(v) and v >= 0)
-@deal.pre(lambda n, mean, mu, variance, v, se: math.isfinite(se) and se >= 0)
-@deal.ensure(lambda n, mean, mu, variance, v, se, result:
-             result["mean_iq"] == 100 + 15 * mean)
-@deal.ensure(lambda n, mean, mu, variance, v, se, result:
-             result["theory_mean_iq"] == 100 + 15 * mu)
-@deal.ensure(lambda n, mean, mu, variance, v, se, result:
-             result["sd_iq"] == 15 * math.sqrt(variance))
-@deal.ensure(lambda n, mean, mu, variance, v, se, result:
-             result["theory_sd_iq"] == 15 * math.sqrt(v))
-@deal.ensure(lambda n, mean, mu, variance, v, se, result:
-             result["mean_se_iq"] == 15 * se)
-@deal.post(lambda result: 0 <= result["sd_low_iq"] <= result["sd_high_iq"])
-@deal.ensure(lambda n, mean, mu, variance, v, se, result:
-             variance != 0 or result["sd_low_iq"] == result["sd_high_iq"] == 0)
+# Typed predicates for _sequential_iq_fields: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_sequential_iq_fields_pre_01: Final[Callable[[int, float, float, float, float, float], bool | str]] = (
+    lambda n, mean, mu, variance, v, se: type(n) is int and n >= 2
+)
+
+_check_sequential_iq_fields_pre_02: Final[Callable[[int, float, float, float, float, float], bool | str]] = (
+    lambda n, mean, mu, variance, v, se: math.isfinite(mean)
+)
+
+_check_sequential_iq_fields_pre_03: Final[Callable[[int, float, float, float, float, float], bool | str]] = (
+    lambda n, mean, mu, variance, v, se: math.isfinite(mu)
+)
+
+_check_sequential_iq_fields_pre_04: Final[Callable[[int, float, float, float, float, float], bool | str]] = (
+    lambda n, mean, mu, variance, v, se:
+          math.isfinite(variance) and variance >= 0
+)
+
+_check_sequential_iq_fields_pre_05: Final[Callable[[int, float, float, float, float, float], bool | str]] = (
+    lambda n, mean, mu, variance, v, se: math.isfinite(v) and v >= 0
+)
+
+_check_sequential_iq_fields_pre_06: Final[Callable[[int, float, float, float, float, float], bool | str]] = (
+    lambda n, mean, mu, variance, v, se: math.isfinite(se) and se >= 0
+)
+
+_check_sequential_iq_fields_ensure_01: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
+    lambda n, mean, mu, variance, v, se, result:
+             result["mean_iq"] == 100 + 15 * mean
+)
+
+_check_sequential_iq_fields_ensure_02: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
+    lambda n, mean, mu, variance, v, se, result:
+             result["theory_mean_iq"] == 100 + 15 * mu
+)
+
+_check_sequential_iq_fields_ensure_03: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
+    lambda n, mean, mu, variance, v, se, result:
+             result["sd_iq"] == 15 * math.sqrt(variance)
+)
+
+_check_sequential_iq_fields_ensure_04: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
+    lambda n, mean, mu, variance, v, se, result:
+             result["theory_sd_iq"] == 15 * math.sqrt(v)
+)
+
+_check_sequential_iq_fields_ensure_05: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
+    lambda n, mean, mu, variance, v, se, result:
+             result["mean_se_iq"] == 15 * se
+)
+
+_check_sequential_iq_fields_post_01: Final[Callable[[dict[str, float]], bool | str]] = (
+    lambda result: 0 <= result["sd_low_iq"] <= result["sd_high_iq"]
+)
+
+_check_sequential_iq_fields_ensure_06: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
+    lambda n, mean, mu, variance, v, se, result:
+             variance != 0 or result["sd_low_iq"] == result["sd_high_iq"] == 0
+)
+
+@deal.pre(_check_sequential_iq_fields_pre_01)
+@deal.pre(_check_sequential_iq_fields_pre_02)
+@deal.pre(_check_sequential_iq_fields_pre_03)
+@deal.pre(_check_sequential_iq_fields_pre_04)
+@deal.pre(_check_sequential_iq_fields_pre_05)
+@deal.pre(_check_sequential_iq_fields_pre_06)
+@deal.ensure(_check_sequential_iq_fields_ensure_01)
+@deal.ensure(_check_sequential_iq_fields_ensure_02)
+@deal.ensure(_check_sequential_iq_fields_ensure_03)
+@deal.ensure(_check_sequential_iq_fields_ensure_04)
+@deal.ensure(_check_sequential_iq_fields_ensure_05)
+@deal.post(_check_sequential_iq_fields_post_01)
+@deal.ensure(_check_sequential_iq_fields_ensure_06)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 def _sequential_iq_fields(
@@ -148,26 +262,93 @@ class MomentEstimates(TypedDict):
 
 # Separate model-independent moment calculations from case metadata and
 # project-specific IQ units. The flat publication record remains unchanged.
-@deal.pre(lambda n, mean, variance, mse, counts, meta: type(n) is int and n >= 2)
-@deal.pre(lambda n, mean, variance, mse, counts, meta:
-          isinstance(counts, (tuple, list)) and len(counts) == 3)
-@deal.pre(lambda n, mean, variance, mse, counts, meta:
-          isinstance(meta, dict) and {"theory_mean", "theory_variance"} <= meta.keys())
-@deal.ensure(lambda n, mean, variance, mse, counts, meta, result:
-             (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
-@deal.ensure(lambda n, mean, variance, mse, counts, meta, result:
-             0 <= result["count_rare"] <= result["count3"] <= result["count2"] <= n)
-@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate2"] == result["count2"] / n)
-@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate3"] == result["count3"] / n)
-@deal.ensure(lambda n, mean, variance, mse, counts, meta, result: result["rate_rare"] == result["count_rare"] / n)
-@deal.post(lambda result: math.isfinite(result["mean"]))
-@deal.post(lambda result: math.isfinite(result["variance"]) and result["variance"] >= 0)
-@deal.post(lambda result: math.isfinite(result["mse"]) and result["mse"] >= 0)
-@deal.post(lambda result: result["observed_sd"] == math.sqrt(result["variance"]))
-@deal.post(lambda result: result["mean_se"] >= 0)
-@deal.post(lambda result: result["mean_error_se"] >= 0)
-@deal.post(lambda result: 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
-@deal.post(lambda result: result["theory_rate_rare"] == 1e-6)
+# Typed predicates for _moment_estimates: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_moment_estimates_pre_01: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object]], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta: type(n) is int and n >= 2
+)
+
+_check_moment_estimates_pre_02: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object]], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta:
+          isinstance(counts, (tuple, list)) and len(counts) == 3
+)
+
+_check_moment_estimates_pre_03: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object]], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta:
+          isinstance(meta, dict) and {"theory_mean", "theory_variance"} <= meta.keys()
+)
+
+_check_moment_estimates_ensure_01: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta, result:
+             (result["count2"], result["count3"], result["count_rare"]) == tuple(counts)
+)
+
+_check_moment_estimates_ensure_02: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta, result:
+             0 <= result["count_rare"] <= result["count3"] <= result["count2"] <= n
+)
+
+_check_moment_estimates_ensure_03: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta, result: result["rate2"] == result["count2"] / n
+)
+
+_check_moment_estimates_ensure_04: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta, result: result["rate3"] == result["count3"] / n
+)
+
+_check_moment_estimates_ensure_05: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
+    lambda n, mean, variance, mse, counts, meta, result: result["rate_rare"] == result["count_rare"] / n
+)
+
+_check_moment_estimates_post_01: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: math.isfinite(result["mean"])
+)
+
+_check_moment_estimates_post_02: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: math.isfinite(result["variance"]) and result["variance"] >= 0
+)
+
+_check_moment_estimates_post_03: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: math.isfinite(result["mse"]) and result["mse"] >= 0
+)
+
+_check_moment_estimates_post_04: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: result["observed_sd"] == math.sqrt(result["variance"])
+)
+
+_check_moment_estimates_post_05: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: result["mean_se"] >= 0
+)
+
+_check_moment_estimates_post_06: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: result["mean_error_se"] >= 0
+)
+
+_check_moment_estimates_post_07: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1
+)
+
+_check_moment_estimates_post_08: Final[Callable[[MomentEstimates], bool | str]] = (
+    lambda result: result["theory_rate_rare"] == 1e-6
+)
+
+@deal.pre(_check_moment_estimates_pre_01)
+@deal.pre(_check_moment_estimates_pre_02)
+@deal.pre(_check_moment_estimates_pre_03)
+@deal.ensure(_check_moment_estimates_ensure_01)
+@deal.ensure(_check_moment_estimates_ensure_02)
+@deal.ensure(_check_moment_estimates_ensure_03)
+@deal.ensure(_check_moment_estimates_ensure_04)
+@deal.ensure(_check_moment_estimates_ensure_05)
+@deal.post(_check_moment_estimates_post_01)
+@deal.post(_check_moment_estimates_post_02)
+@deal.post(_check_moment_estimates_post_03)
+@deal.post(_check_moment_estimates_post_04)
+@deal.post(_check_moment_estimates_post_05)
+@deal.post(_check_moment_estimates_post_06)
+@deal.post(_check_moment_estimates_post_07)
+@deal.post(_check_moment_estimates_post_08)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 def _moment_estimates(
@@ -317,31 +498,86 @@ def moment_result(
 
 # The same selected-denominator calculation applies in both directions.
 # A zero denominator has no conditional probability or confidence interval.
-@deal.pre(lambda both, selected: type(both) is int)
-@deal.pre(lambda both, selected: type(selected) is int)
-@deal.pre(lambda both, selected: both >= 0)
-@deal.pre(lambda both, selected: both <= selected)
-@deal.post(lambda result: isinstance(result, tuple) and len(result) == 3)
-@deal.ensure(lambda both, selected, result:
-             selected != 0 or result == (None, None, None))
-@deal.ensure(lambda both, selected, result:
-             selected == 0 or result[0] == both / selected)
-@deal.ensure(lambda both, selected, result:
-             selected == 0 or all(isinstance(value, float) for value in result))
+# Typed predicates for _conditional_wilson: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_conditional_wilson_pre_01: Final[Callable[[int, int], bool | str]] = (
+    lambda both, selected: type(both) is int
+)
+
+_check_conditional_wilson_pre_02: Final[Callable[[int, int], bool | str]] = (
+    lambda both, selected: type(selected) is int
+)
+
+_check_conditional_wilson_pre_03: Final[Callable[[int, int], bool | str]] = (
+    lambda both, selected: both >= 0
+)
+
+_check_conditional_wilson_pre_04: Final[Callable[[int, int], bool | str]] = (
+    lambda both, selected: both <= selected
+)
+
+_check_conditional_wilson_post_01: Final[Callable[[tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(result) == 3
+)
+
+_check_conditional_wilson_ensure_01: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected != 0 or result == (None, None, None)
+)
+
+_check_conditional_wilson_ensure_02: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected == 0 or result[0] == both / selected
+)
+
+_check_conditional_wilson_ensure_03: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected == 0 or all(isinstance(value, float) for value in result)
+)
+
+_check_conditional_wilson_ensure_04: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected == 0 or (result[1] is not None and result[0] is not None
+                               and 0 <= result[1] <= result[0])
+)
+
+_check_conditional_wilson_ensure_05: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected == 0 or (result[0] is not None and result[2] is not None
+                               and result[0] <= result[2] <= 1)
+)
+
+_check_conditional_wilson_ensure_06: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected == 0 or both != 0 or result[1] == 0
+)
+
+_check_conditional_wilson_ensure_07: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected == 0 or both != selected or result[2] == 1
+)
+
+_check_conditional_wilson_ensure_08: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+    lambda both, selected, result:
+             selected == 0 or both != 0 or (result[2] is not None and result[2] > 0)
+)
+
+@deal.pre(_check_conditional_wilson_pre_01)
+@deal.pre(_check_conditional_wilson_pre_02)
+@deal.pre(_check_conditional_wilson_pre_03)
+@deal.pre(_check_conditional_wilson_pre_04)
+@deal.post(_check_conditional_wilson_post_01)
+@deal.ensure(_check_conditional_wilson_ensure_01)
+@deal.ensure(_check_conditional_wilson_ensure_02)
+@deal.ensure(_check_conditional_wilson_ensure_03)
 # Bounds must independently establish defined endpoints before comparing
 # them. A prior decorator cannot narrow the result inside this validator.
-@deal.ensure(lambda both, selected, result:
-             selected == 0 or (result[1] is not None and result[0] is not None
-                               and 0 <= result[1] <= result[0]))
-@deal.ensure(lambda both, selected, result:
-             selected == 0 or (result[0] is not None and result[2] is not None
-                               and result[0] <= result[2] <= 1))
-@deal.ensure(lambda both, selected, result:
-             selected == 0 or both != 0 or result[1] == 0)
-@deal.ensure(lambda both, selected, result:
-             selected == 0 or both != selected or result[2] == 1)
-@deal.ensure(lambda both, selected, result:
-             selected == 0 or both != 0 or (result[2] is not None and result[2] > 0))
+@deal.ensure(_check_conditional_wilson_ensure_04)
+@deal.ensure(_check_conditional_wilson_ensure_05)
+@deal.ensure(_check_conditional_wilson_ensure_06)
+@deal.ensure(_check_conditional_wilson_ensure_07)
+@deal.ensure(_check_conditional_wilson_ensure_08)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 def _conditional_wilson(
@@ -399,24 +635,95 @@ class EventEstimates(TypedDict):
 
 
 # The typed numerical kernel neither reads nor rewrites provenance.
-@deal.pre(lambda n, counts, meta: type(n) is int and n >= 2)
-@deal.pre(lambda n, counts, meta: isinstance(counts, (tuple, list)) and len(counts) == 4)
-@deal.pre(lambda n, counts, meta: isinstance(meta, dict))
-@deal.pre(lambda n, counts, meta: {"p_a", "p_b", "theory_joint"} <= meta.keys())
-@deal.ensure(lambda n, counts, meta, result:
-             result["neither"] + result["a_only"] + result["b_only"] + result["both"] == n)
-@deal.post(lambda result: min(result["neither"], result["a_only"], result["b_only"], result["both"]) >= 0)
-@deal.post(lambda result: result["marginal_a"] == result["a_only"] + result["both"])
-@deal.post(lambda result: result["marginal_b"] == result["b_only"] + result["both"])
-@deal.post(lambda result: result["union_count"] == result["a_only"] + result["b_only"] + result["both"])
-@deal.ensure(lambda n, counts, meta, result: result["joint"] == result["both"] / n)
-@deal.ensure(lambda n, counts, meta, result: result["union"] == result["union_count"] / n)
-@deal.post(lambda result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
-@deal.post(lambda result: 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
-@deal.post(lambda result: 0 <= result["exact_joint_low"] <= result["joint"] <= result["exact_joint_high"] <= 1)
-@deal.post(lambda result: result["marginal_a"] != 0 or result["conditional_b_given_a"] is None)
-@deal.post(lambda result: result["marginal_b"] != 0 or result["conditional_a_given_b"] is None)
-@deal.post(lambda result: result["mean_error_se"] >= 0)
+# Typed predicates for _event_estimates: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_event_estimates_pre_01: Final[Callable[[int, Sequence[object], Mapping[str, object]], bool | str]] = (
+    lambda n, counts, meta: type(n) is int and n >= 2
+)
+
+_check_event_estimates_pre_02: Final[Callable[[int, Sequence[object], Mapping[str, object]], bool | str]] = (
+    lambda n, counts, meta: isinstance(counts, (tuple, list)) and len(counts) == 4
+)
+
+_check_event_estimates_pre_03: Final[Callable[[int, Sequence[object], Mapping[str, object]], bool | str]] = (
+    lambda n, counts, meta: isinstance(meta, dict)
+)
+
+_check_event_estimates_pre_04: Final[Callable[[int, Sequence[object], Mapping[str, object]], bool | str]] = (
+    lambda n, counts, meta: {"p_a", "p_b", "theory_joint"} <= meta.keys()
+)
+
+_check_event_estimates_ensure_01: Final[Callable[[int, Sequence[object], Mapping[str, object], EventEstimates], bool | str]] = (
+    lambda n, counts, meta, result:
+             result["neither"] + result["a_only"] + result["b_only"] + result["both"] == n
+)
+
+_check_event_estimates_post_01: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: min(result["neither"], result["a_only"], result["b_only"], result["both"]) >= 0
+)
+
+_check_event_estimates_post_02: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: result["marginal_a"] == result["a_only"] + result["both"]
+)
+
+_check_event_estimates_post_03: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: result["marginal_b"] == result["b_only"] + result["both"]
+)
+
+_check_event_estimates_post_04: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: result["union_count"] == result["a_only"] + result["b_only"] + result["both"]
+)
+
+_check_event_estimates_ensure_02: Final[Callable[[int, Sequence[object], Mapping[str, object], EventEstimates], bool | str]] = (
+    lambda n, counts, meta, result: result["joint"] == result["both"] / n
+)
+
+_check_event_estimates_ensure_03: Final[Callable[[int, Sequence[object], Mapping[str, object], EventEstimates], bool | str]] = (
+    lambda n, counts, meta, result: result["union"] == result["union_count"] / n
+)
+
+_check_event_estimates_post_05: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1
+)
+
+_check_event_estimates_post_06: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1
+)
+
+_check_event_estimates_post_07: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: 0 <= result["exact_joint_low"] <= result["joint"] <= result["exact_joint_high"] <= 1
+)
+
+_check_event_estimates_post_08: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: result["marginal_a"] != 0 or result["conditional_b_given_a"] is None
+)
+
+_check_event_estimates_post_09: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: result["marginal_b"] != 0 or result["conditional_a_given_b"] is None
+)
+
+_check_event_estimates_post_10: Final[Callable[[EventEstimates], bool | str]] = (
+    lambda result: result["mean_error_se"] >= 0
+)
+
+@deal.pre(_check_event_estimates_pre_01)
+@deal.pre(_check_event_estimates_pre_02)
+@deal.pre(_check_event_estimates_pre_03)
+@deal.pre(_check_event_estimates_pre_04)
+@deal.ensure(_check_event_estimates_ensure_01)
+@deal.post(_check_event_estimates_post_01)
+@deal.post(_check_event_estimates_post_02)
+@deal.post(_check_event_estimates_post_03)
+@deal.post(_check_event_estimates_post_04)
+@deal.ensure(_check_event_estimates_ensure_02)
+@deal.ensure(_check_event_estimates_ensure_03)
+@deal.post(_check_event_estimates_post_05)
+@deal.post(_check_event_estimates_post_06)
+@deal.post(_check_event_estimates_post_07)
+@deal.post(_check_event_estimates_post_08)
+@deal.post(_check_event_estimates_post_09)
+@deal.post(_check_event_estimates_post_10)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
 def _event_estimates(
@@ -485,27 +792,82 @@ def _event_estimates(
     }
 
 
-@deal.pre(lambda meta, counts: isinstance(meta, dict) and EVENT_META <= meta.keys())
-@deal.pre(lambda meta, counts: meta["project"] == TOWERS)
-@deal.pre(lambda meta, counts: isinstance(counts, (tuple, list)) and len(counts) == 4)
-@deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
-@deal.ensure(lambda meta, counts, result: sum(int(count) for count in counts) == result["n_samples"])
-@deal.ensure(lambda meta, counts, result: (result["neither"], result["a_only"], result["b_only"], result["both"]) == tuple(counts))
-@deal.ensure(lambda meta, counts, result: result["joint"] == int(counts[3]) / _sample_identifiers(meta)[0])
-@deal.post(lambda result: isinstance(result["joint_low"], float)
+# Typed predicates for event_result: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_event_result_pre_01: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex]], bool | str]] = (
+    lambda meta, counts: isinstance(meta, dict) and EVENT_META <= meta.keys()
+)
+
+_check_event_result_pre_02: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex]], bool | str]] = (
+    lambda meta, counts: meta["project"] == TOWERS
+)
+
+_check_event_result_pre_03: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex]], bool | str]] = (
+    lambda meta, counts: isinstance(counts, (tuple, list)) and len(counts) == 4
+)
+
+_check_event_result_post_01: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict)
+)
+
+_check_event_result_ensure_01: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
+    lambda meta, counts, result: sum(int(count) for count in counts) == result["n_samples"]
+)
+
+_check_event_result_ensure_02: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
+    lambda meta, counts, result: (result["neither"], result["a_only"], result["b_only"], result["both"]) == tuple(counts)
+)
+
+_check_event_result_ensure_03: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
+    lambda meta, counts, result: result["joint"] == int(counts[3]) / _sample_identifiers(meta)[0]
+)
+
+_check_event_result_post_02: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result["joint_low"], float)
            and isinstance(result["joint"], float) and isinstance(result["joint_high"], float)
-           and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
-@deal.post(lambda result: isinstance(result["union_low"], float)
+           and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1
+)
+
+_check_event_result_post_03: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result["union_low"], float)
            and isinstance(result["union"], float) and isinstance(result["union_high"], float)
-           and 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1)
-@deal.ensure(lambda meta, counts, result: result["conditional_b_given_a"] == (int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) + int(counts[3]) else None))
-@deal.ensure(lambda meta, counts, result: result["conditional_a_given_b"] == (int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) + int(counts[3]) else None))
+           and 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1
+)
+
+_check_event_result_ensure_04: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
+    lambda meta, counts, result: result["conditional_b_given_a"] == (int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) + int(counts[3]) else None)
+)
+
+_check_event_result_ensure_05: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
+    lambda meta, counts, result: result["conditional_a_given_b"] == (int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) + int(counts[3]) else None)
+)
+
+_check_event_result_post_04: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: type(result["a_only"]) is int and type(result["both"]) is int
+           and result["marginal_a"] == result["a_only"] + result["both"]
+)
+
+_check_event_result_post_05: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: type(result["b_only"]) is int and type(result["both"]) is int
+           and result["marginal_b"] == result["b_only"] + result["both"]
+)
+
+@deal.pre(_check_event_result_pre_01)
+@deal.pre(_check_event_result_pre_02)
+@deal.pre(_check_event_result_pre_03)
+@deal.post(_check_event_result_post_01)
+@deal.ensure(_check_event_result_ensure_01)
+@deal.ensure(_check_event_result_ensure_02)
+@deal.ensure(_check_event_result_ensure_03)
+@deal.post(_check_event_result_post_02)
+@deal.post(_check_event_result_post_03)
+@deal.ensure(_check_event_result_ensure_04)
+@deal.ensure(_check_event_result_ensure_05)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: type(result["a_only"]) is int and type(result["both"]) is int
-           and result["marginal_a"] == result["a_only"] + result["both"])
-@deal.post(lambda result: type(result["b_only"]) is int and type(result["both"]) is int
-           and result["marginal_b"] == result["b_only"] + result["both"])
+@deal.post(_check_event_result_post_04)
+@deal.post(_check_event_result_post_05)
 def event_result(
     meta: Mapping[str, object], counts: Sequence[SupportsIndex],
 ) -> dict[str, object]:
@@ -533,15 +895,65 @@ def event_result(
 
 # This boundary receives sufficient statistics already validated by pool_rows.
 # Reuse MomentSummary for the two-pass merge rather than duplicate its schema.
-@deal.pre(lambda meta, group: isinstance(meta, dict) and MOMENT_META <= meta.keys())
-@deal.pre(lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL))
-@deal.pre(lambda meta, group: isinstance(group, list) and bool(group))
-@deal.pre(lambda meta, group: type(meta["n_samples"]) is int and meta["n_samples"] >= 2)
-@deal.pre(lambda meta, group: meta["n_samples"] == sum(part["n"] for part in group))
-@deal.post(lambda result: isinstance(result, dict))
-@deal.post(lambda result: all(isinstance(value, float) and value >= 0
-                              for value in (result["variance"], result["mse"])))
-@deal.ensure(lambda meta, group, result: result["n_samples"] == meta["n_samples"])
+# Typed predicates for _pool_moment_group: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_pool_moment_group_pre_01: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
+    lambda meta, group: isinstance(meta, dict) and MOMENT_META <= meta.keys()
+)
+
+_check_pool_moment_group_pre_02: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
+    lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL)
+)
+
+_check_pool_moment_group_pre_03: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
+    lambda meta, group: isinstance(group, list) and bool(group)
+)
+
+_check_pool_moment_group_pre_04: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
+    lambda meta, group: type(meta["n_samples"]) is int and meta["n_samples"] >= 2
+)
+
+_check_pool_moment_group_pre_05: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
+    lambda meta, group: meta["n_samples"] == sum(part["n"] for part in group)
+)
+
+_check_pool_moment_group_post_01: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result, dict)
+)
+
+_check_pool_moment_group_post_02: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: all(isinstance(value, float) and value >= 0
+                              for value in (result["variance"], result["mse"]))
+)
+
+_check_pool_moment_group_ensure_01: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
+    lambda meta, group, result: result["n_samples"] == meta["n_samples"]
+)
+
+_check_pool_moment_group_ensure_02: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
+    lambda meta, group, result:
+             result["count2"] == sum(part["counts"][0] for part in group)
+)
+
+_check_pool_moment_group_ensure_03: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
+    lambda meta, group, result:
+             result["count3"] == sum(part["counts"][1] for part in group)
+)
+
+_check_pool_moment_group_ensure_04: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
+    lambda meta, group, result:
+             result["count_rare"] == sum(part["counts"][2] for part in group)
+)
+
+@deal.pre(_check_pool_moment_group_pre_01)
+@deal.pre(_check_pool_moment_group_pre_02)
+@deal.pre(_check_pool_moment_group_pre_03)
+@deal.pre(_check_pool_moment_group_pre_04)
+@deal.pre(_check_pool_moment_group_pre_05)
+@deal.post(_check_pool_moment_group_post_01)
+@deal.post(_check_pool_moment_group_post_02)
+@deal.ensure(_check_pool_moment_group_ensure_01)
 @deal.ensure(
     lambda meta, group, result: result["mean"] ==
     math.fsum(part["n"] * part["mean"] for part in group) / sum(part["n"] for part in group)
@@ -557,12 +969,9 @@ def event_result(
     lambda meta, group, result: result["mse"] ==
     math.fsum(part["mse_sum"] for part in group) / sum(part["n"] for part in group)
 )
-@deal.ensure(lambda meta, group, result:
-             result["count2"] == sum(part["counts"][0] for part in group))
-@deal.ensure(lambda meta, group, result:
-             result["count3"] == sum(part["counts"][1] for part in group))
-@deal.ensure(lambda meta, group, result:
-             result["count_rare"] == sum(part["counts"][2] for part in group))
+@deal.ensure(_check_pool_moment_group_ensure_02)
+@deal.ensure(_check_pool_moment_group_ensure_03)
+@deal.ensure(_check_pool_moment_group_ensure_04)
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
 @deal.has("network")
 def _pool_moment_group(
@@ -588,15 +997,66 @@ def _pool_moment_group(
     return moment_result(meta, merged["mean"], variance, mse, merged["counts"])
 
 
-@deal.pre(lambda project, rows: project in PROJECTS)
-@deal.pre(lambda project, rows: isinstance(rows, list) and bool(rows) and all(isinstance(row, dict) for row in rows))
-@deal.pre(lambda project, rows: all(row.get("project") == project for row in rows))
-@deal.post(lambda result: isinstance(result, list))
-@deal.post(lambda result: all(row["replicate"] == 0 and row["seed"] == 0 for row in result))
-@deal.ensure(lambda project, rows, result:
+# Typed predicates for pool_rows: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_pool_rows_pre_01: Final[Callable[[str, Sequence[Mapping[str, object]]], bool | str]] = (
+    lambda project, rows: project in PROJECTS
+)
+
+_check_pool_rows_pre_02: Final[Callable[[str, Sequence[Mapping[str, object]]], bool | str]] = (
+    lambda project, rows: isinstance(rows, list) and bool(rows) and all(isinstance(row, dict) for row in rows)
+)
+
+_check_pool_rows_pre_03: Final[Callable[[str, Sequence[Mapping[str, object]]], bool | str]] = (
+    lambda project, rows: all(row.get("project") == project for row in rows)
+)
+
+_check_pool_rows_post_01: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: isinstance(result, list)
+)
+
+_check_pool_rows_post_02: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(row["replicate"] == 0 and row["seed"] == 0 for row in result)
+)
+
+_check_pool_rows_ensure_01: Final[Callable[[str, Sequence[Mapping[str, object]], list[dict[str, object]]], bool | str]] = (
+    lambda project, rows, result:
              sum(_sample_identifiers(row)[0] for row in result)
-             == sum(_sample_identifiers(row)[0] for row in rows))
-@deal.ensure(lambda project, rows, result: bool(result) and len(result) <= len(rows))
+             == sum(_sample_identifiers(row)[0] for row in rows)
+)
+
+_check_pool_rows_ensure_02: Final[Callable[[str, Sequence[Mapping[str, object]], list[dict[str, object]]], bool | str]] = (
+    lambda project, rows, result: bool(result) and len(result) <= len(rows)
+)
+
+_check_pool_rows_post_03: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(type(row["n_samples"]) is int and row["n_samples"] >= 2 for row in result)
+)
+
+_check_pool_rows_post_04: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all("_meta" in row and isinstance(row["_meta"], dict) for row in result)
+)
+
+_check_pool_rows_post_05: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(row["project"] in PROJECTS for row in result)
+)
+
+_check_pool_rows_post_06: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all("seeds" in row and isinstance(row["seeds"], list) for row in result)
+)
+
+_check_pool_rows_post_07: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(isinstance(row["seeds"], list) and len(set(row["seeds"])) == row["replicates"] for row in result)
+)
+
+@deal.pre(_check_pool_rows_pre_01)
+@deal.pre(_check_pool_rows_pre_02)
+@deal.pre(_check_pool_rows_pre_03)
+@deal.post(_check_pool_rows_post_01)
+@deal.post(_check_pool_rows_post_02)
+@deal.ensure(_check_pool_rows_ensure_01)
+@deal.ensure(_check_pool_rows_ensure_02)
 @deal.post(
     lambda result: all(
         type(row["replicates"]) is int and row["replicates"] >= 1
@@ -606,11 +1066,11 @@ def _pool_moment_group(
 )
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: all(type(row["n_samples"]) is int and row["n_samples"] >= 2 for row in result))
-@deal.post(lambda result: all("_meta" in row and isinstance(row["_meta"], dict) for row in result))
-@deal.post(lambda result: all(row["project"] in PROJECTS for row in result))
-@deal.post(lambda result: all("seeds" in row and isinstance(row["seeds"], list) for row in result))
-@deal.post(lambda result: all(isinstance(row["seeds"], list) and len(set(row["seeds"])) == row["replicates"] for row in result))
+@deal.post(_check_pool_rows_post_03)
+@deal.post(_check_pool_rows_post_04)
+@deal.post(_check_pool_rows_post_05)
+@deal.post(_check_pool_rows_post_06)
+@deal.post(_check_pool_rows_post_07)
 def pool_rows(
     project: str, rows: Sequence[Mapping[str, object]],
 ) -> list[dict[str, object]]:

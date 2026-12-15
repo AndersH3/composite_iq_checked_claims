@@ -295,6 +295,20 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     assert named_report["returncode"] != 0
     assert any(row["code"] == "DEL012" for row in named_report["diagnostics"])
 
+    # Argument-dependent named validators must remain visible to Deal's
+    # call-site linter. The negative input is source only, never executed.
+    named_pre = tmp_path.joinpath("named_pre.py")
+    named_pre.write_text(
+        "from collections.abc import Callable\nfrom typing import Final\nimport deal\n"
+        "positive: Final[Callable[[float], bool]] = lambda value: value > 0\n"
+        "@deal.pre(positive)\ndef checked(value: float) -> float:\n    return value\n"
+        "checked(-1.0)\n",
+        encoding="utf-8",
+    )
+    named_pre_report = lint_checker.lint_paths(tmp_path, [named_pre])
+    assert named_pre_report["returncode"] != 0
+    assert any(row["code"] == "DEL011" for row in named_pre_report["diagnostics"])
+
 
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)

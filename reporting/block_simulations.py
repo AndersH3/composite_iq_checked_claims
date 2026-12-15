@@ -20,8 +20,8 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
-from collections.abc import Mapping, Sequence
-from typing import TypeVar, TypedDict
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final, TypeVar, TypedDict
 
 import deal
 import numpy as np
@@ -84,25 +84,80 @@ class ReferenceData(TypedDict):
 # independent lint gate and negative control intact. Other result-only
 # checks remain posts; conservation and count bounds remain ensures.
 # Exact keys determine cardinality, so check finite M2 independently.
-@deal.pre(lambda seed, block_index, size, rare_threshold: type(seed) is int and 0 <= seed < 2**32)
-@deal.pre(lambda seed, block_index, size, rare_threshold: type(block_index) is int and block_index >= 0)
-@deal.pre(lambda seed, block_index, size, rare_threshold: type(size) is int and 1 <= size <= 2_000_000)
-@deal.pre(lambda seed, block_index, size, rare_threshold: type(rare_threshold) is float and math.isfinite(rare_threshold) and rare_threshold > 3)
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result:
-             isinstance(result, dict) and set(result) == set(COUNTS))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result:
-             all(type(row["n"]) is int and row["n"] == size for row in result.values()))
-@deal.post(lambda result: all(row["m2"] >= 0 and row["mse_sum"] >= 0 for row in result.values()))
-@deal.post(lambda result: all(row["counts"][0] >= row["counts"][1] >= row["counts"][2] >= 0
-                      for row in result.values()))
-@deal.ensure(lambda seed, block_index, size, rare_threshold, result: all(row["counts"][0] <= size for row in result.values()))
-@deal.post(lambda result: all(math.isfinite(row["mean"]) for row in result.values()))
-@deal.post(lambda result: all(math.isfinite(row["m2"]) for row in result.values()))
+# Typed predicates for hoeflin_block: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_hoeflin_block_pre_01: Final[Callable[[int, int, int, float], bool | str]] = (
+    lambda seed, block_index, size, rare_threshold: type(seed) is int and 0 <= seed < 2**32
+)
+
+_check_hoeflin_block_pre_02: Final[Callable[[int, int, int, float], bool | str]] = (
+    lambda seed, block_index, size, rare_threshold: type(block_index) is int and block_index >= 0
+)
+
+_check_hoeflin_block_pre_03: Final[Callable[[int, int, int, float], bool | str]] = (
+    lambda seed, block_index, size, rare_threshold: type(size) is int and 1 <= size <= 2_000_000
+)
+
+_check_hoeflin_block_pre_04: Final[Callable[[int, int, int, float], bool | str]] = (
+    lambda seed, block_index, size, rare_threshold: type(rare_threshold) is float and math.isfinite(rare_threshold) and rare_threshold > 3
+)
+
+_check_hoeflin_block_ensure_01: Final[Callable[[int, int, int, float, dict[int, MomentSummary]], bool | str]] = (
+    lambda seed, block_index, size, rare_threshold, result:
+             isinstance(result, dict) and set(result) == set(COUNTS)
+)
+
+_check_hoeflin_block_ensure_02: Final[Callable[[int, int, int, float, dict[int, MomentSummary]], bool | str]] = (
+    lambda seed, block_index, size, rare_threshold, result:
+             all(type(row["n"]) is int and row["n"] == size for row in result.values())
+)
+
+_check_hoeflin_block_post_01: Final[Callable[[dict[int, MomentSummary]], bool | str]] = (
+    lambda result: all(row["m2"] >= 0 and row["mse_sum"] >= 0 for row in result.values())
+)
+
+_check_hoeflin_block_post_02: Final[Callable[[dict[int, MomentSummary]], bool | str]] = (
+    lambda result: all(row["counts"][0] >= row["counts"][1] >= row["counts"][2] >= 0
+                      for row in result.values())
+)
+
+_check_hoeflin_block_ensure_03: Final[Callable[[int, int, int, float, dict[int, MomentSummary]], bool | str]] = (
+    lambda seed, block_index, size, rare_threshold, result: all(row["counts"][0] <= size for row in result.values())
+)
+
+_check_hoeflin_block_post_03: Final[Callable[[dict[int, MomentSummary]], bool | str]] = (
+    lambda result: all(math.isfinite(row["mean"]) for row in result.values())
+)
+
+_check_hoeflin_block_post_04: Final[Callable[[dict[int, MomentSummary]], bool | str]] = (
+    lambda result: all(math.isfinite(row["m2"]) for row in result.values())
+)
+
+_check_hoeflin_block_post_05: Final[Callable[[dict[int, MomentSummary]], bool | str]] = (
+    lambda result: all(len(row["counts"]) == 3 and all(type(count) is int for count in row["counts"])
+                      for row in result.values())
+)
+
+_check_hoeflin_block_post_06: Final[Callable[[dict[int, MomentSummary]], bool | str]] = (
+    lambda result: all(math.isfinite(row["mse_sum"]) for row in result.values())
+)
+
+@deal.pre(_check_hoeflin_block_pre_01)
+@deal.pre(_check_hoeflin_block_pre_02)
+@deal.pre(_check_hoeflin_block_pre_03)
+@deal.pre(_check_hoeflin_block_pre_04)
+@deal.ensure(_check_hoeflin_block_ensure_01)
+@deal.ensure(_check_hoeflin_block_ensure_02)
+@deal.post(_check_hoeflin_block_post_01)
+@deal.post(_check_hoeflin_block_post_02)
+@deal.ensure(_check_hoeflin_block_ensure_03)
+@deal.post(_check_hoeflin_block_post_03)
+@deal.post(_check_hoeflin_block_post_04)
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError)
 @deal.has("network", "random", "import")
-@deal.post(lambda result: all(len(row["counts"]) == 3 and all(type(count) is int for count in row["counts"])
-                      for row in result.values()))
-@deal.post(lambda result: all(math.isfinite(row["mse_sum"]) for row in result.values()))
+@deal.post(_check_hoeflin_block_post_05)
+@deal.post(_check_hoeflin_block_post_06)
 def hoeflin_block(seed: int, block_index: int, size: int,
                   rare_threshold: float) -> dict[int, MomentSummary]:
     """Compute all eight composite-score cases from one common pair of draws.
@@ -124,25 +179,80 @@ def hoeflin_block(seed: int, block_index: int, size: int,
     return result
 
 
-@deal.pre(lambda seed, block_index, size, reference: type(seed) is int and 0 <= seed < 2**32)
-@deal.pre(lambda seed, block_index, size, reference: type(block_index) is int and block_index >= 0)
-@deal.pre(lambda seed, block_index, size, reference: type(size) is int and 1 <= size <= 2_000_000)
-@deal.pre(lambda seed, block_index, size, reference: isinstance(reference, dict) and reference.get("project") == "towers-multiple-test-admissions")
-@deal.pre(lambda seed, block_index, size, reference: len(reference["cases"]) == 5)
-@deal.pre(lambda seed, block_index, size, reference: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in reference["cases"]))
+# Typed predicates for towers_block: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_towers_block_pre_01: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: type(seed) is int and 0 <= seed < 2**32
+)
+
+_check_towers_block_pre_02: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: type(block_index) is int and block_index >= 0
+)
+
+_check_towers_block_pre_03: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: type(size) is int and 1 <= size <= 2_000_000
+)
+
+_check_towers_block_pre_04: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: isinstance(reference, dict) and reference.get("project") == "towers-multiple-test-admissions"
+)
+
+_check_towers_block_pre_05: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: len(reference["cases"]) == 5
+)
+
+_check_towers_block_pre_06: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in reference["cases"])
+)
+
+_check_towers_block_ensure_01: Final[Callable[[int, int, int, ReferenceData, dict[int, EventCounts]], bool | str]] = (
+    lambda seed, block_index, size, reference, result:
+             isinstance(result, dict) and set(result) == {1, 2, 3, 4, 5}
+)
+
+_check_towers_block_post_01: Final[Callable[[dict[int, EventCounts]], bool | str]] = (
+    lambda result: all(len(counts) == 4 for counts in result.values())
+)
+
+_check_towers_block_ensure_02: Final[Callable[[int, int, int, ReferenceData, dict[int, EventCounts]], bool | str]] = (
+    lambda seed, block_index, size, reference, result: all(sum(counts) == size for counts in result.values())
+)
+
+_check_towers_block_post_02: Final[Callable[[dict[int, EventCounts]], bool | str]] = (
+    lambda result: all(all(type(count) is int and count >= 0 for count in counts)
+                      for counts in result.values())
+)
+
+_check_towers_block_ensure_03: Final[Callable[[int, int, int, ReferenceData, dict[int, EventCounts]], bool | str]] = (
+    lambda seed, block_index, size, reference, result: len(result) == len(reference["cases"])
+)
+
+_check_towers_block_pre_07: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: all(math.isfinite(float(case["cutoff_a"])) for case in reference["cases"])
+)
+
+_check_towers_block_pre_08: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
+    lambda seed, block_index, size, reference: all(math.isfinite(float(case["cutoff_b"])) for case in reference["cases"])
+)
+
+@deal.pre(_check_towers_block_pre_01)
+@deal.pre(_check_towers_block_pre_02)
+@deal.pre(_check_towers_block_pre_03)
+@deal.pre(_check_towers_block_pre_04)
+@deal.pre(_check_towers_block_pre_05)
+@deal.pre(_check_towers_block_pre_06)
 # Match the actual reference case enumeration, including its one-based
 # indexing, rather than relying on a static inference of the accumulator.
-@deal.ensure(lambda seed, block_index, size, reference, result:
-             isinstance(result, dict) and set(result) == {1, 2, 3, 4, 5})
-@deal.post(lambda result: all(len(counts) == 4 for counts in result.values()))
-@deal.ensure(lambda seed, block_index, size, reference, result: all(sum(counts) == size for counts in result.values()))
-@deal.post(lambda result: all(all(type(count) is int and count >= 0 for count in counts)
-                      for counts in result.values()))
-@deal.ensure(lambda seed, block_index, size, reference, result: len(result) == len(reference["cases"]))
+@deal.ensure(_check_towers_block_ensure_01)
+@deal.post(_check_towers_block_post_01)
+@deal.ensure(_check_towers_block_ensure_02)
+@deal.post(_check_towers_block_post_02)
+@deal.ensure(_check_towers_block_ensure_03)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
 @deal.has("network", "random", "import")
-@deal.pre(lambda seed, block_index, size, reference: all(math.isfinite(float(case["cutoff_a"])) for case in reference["cases"]))
-@deal.pre(lambda seed, block_index, size, reference: all(math.isfinite(float(case["cutoff_b"])) for case in reference["cases"]))
+@deal.pre(_check_towers_block_pre_07)
+@deal.pre(_check_towers_block_pre_08)
 def towers_block(
     seed: int, block_index: int, size: int, reference: ReferenceData
 ) -> dict[int, EventCounts]:
@@ -169,27 +279,82 @@ def towers_block(
 # Exact key coverage includes both limit cases and fixes cardinality.
 # Check the integer types of the zero tail counts as a distinct invariant:
 # Python considers False and 0.0 equal to zero.
-@deal.pre(lambda seed, block_index, size, r: type(seed) is int and 0 <= seed < 2**32)
-@deal.pre(lambda seed, block_index, size, r: type(block_index) is int and block_index >= 0)
-@deal.pre(lambda seed, block_index, size, r: type(size) is int and 1 <= size <= 2_000_000)
-@deal.pre(lambda seed, block_index, size, r: type(r) is int and r in (1, 2, 3))
-@deal.post(lambda result: isinstance(result, dict))
+# Typed predicates for sequential_block: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_sequential_block_pre_01: Final[Callable[[int, int, int, int], bool | str]] = (
+    lambda seed, block_index, size, r: type(seed) is int and 0 <= seed < 2**32
+)
+
+_check_sequential_block_pre_02: Final[Callable[[int, int, int, int], bool | str]] = (
+    lambda seed, block_index, size, r: type(block_index) is int and block_index >= 0
+)
+
+_check_sequential_block_pre_03: Final[Callable[[int, int, int, int], bool | str]] = (
+    lambda seed, block_index, size, r: type(size) is int and 1 <= size <= 2_000_000
+)
+
+_check_sequential_block_pre_04: Final[Callable[[int, int, int, int], bool | str]] = (
+    lambda seed, block_index, size, r: type(r) is int and r in (1, 2, 3)
+)
+
+_check_sequential_block_post_01: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda result: isinstance(result, dict)
+)
+
+_check_sequential_block_ensure_01: Final[Callable[[int, int, int, int, dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda seed, block_index, size, r, result:
+             set(result) == {(k, mode) for k in (1, 2, 10, 0)
+                             for mode in ("population", "conditional")}
+)
+
+_check_sequential_block_ensure_02: Final[Callable[[int, int, int, int, dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda seed, block_index, size, r, result:
+             all(type(row["n"]) is int and row["n"] == size for row in result.values())
+)
+
+_check_sequential_block_post_02: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda result: all(row["m2"] >= 0 and row["mse_sum"] == 0 for row in result.values())
+)
+
+_check_sequential_block_post_03: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda result: all(row["counts"] == (0, 0, 0) for row in result.values())
+)
+
+_check_sequential_block_post_04: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda result: all(math.isfinite(row["mean"]) for row in result.values())
+)
+
+_check_sequential_block_post_05: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda result: all(isinstance(row["counts"], tuple) and all(type(count) is int for count in row["counts"])
+                      for row in result.values())
+)
+
+_check_sequential_block_post_06: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda result: all(set(row) == {"n", "mean", "m2", "mse_sum", "counts"} for row in result.values())
+)
+
+_check_sequential_block_post_07: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+    lambda result: all(math.isfinite(row["m2"]) for row in result.values())
+)
+
+@deal.pre(_check_sequential_block_pre_01)
+@deal.pre(_check_sequential_block_pre_02)
+@deal.pre(_check_sequential_block_pre_03)
+@deal.pre(_check_sequential_block_pre_04)
+@deal.post(_check_sequential_block_post_01)
 # Preserve the complete finite/limit case set in a runtime ensure, as
 # for the other two loop-populated dictionaries (R23 lint limitation).
-@deal.ensure(lambda seed, block_index, size, r, result:
-             set(result) == {(k, mode) for k in (1, 2, 10, 0)
-                             for mode in ("population", "conditional")})
-@deal.ensure(lambda seed, block_index, size, r, result:
-             all(type(row["n"]) is int and row["n"] == size for row in result.values()))
-@deal.post(lambda result: all(row["m2"] >= 0 and row["mse_sum"] == 0 for row in result.values()))
-@deal.post(lambda result: all(row["counts"] == (0, 0, 0) for row in result.values()))
-@deal.post(lambda result: all(math.isfinite(row["mean"]) for row in result.values()))
-@deal.post(lambda result: all(isinstance(row["counts"], tuple) and all(type(count) is int for count in row["counts"])
-                      for row in result.values()))
+@deal.ensure(_check_sequential_block_ensure_01)
+@deal.ensure(_check_sequential_block_ensure_02)
+@deal.post(_check_sequential_block_post_02)
+@deal.post(_check_sequential_block_post_03)
+@deal.post(_check_sequential_block_post_04)
+@deal.post(_check_sequential_block_post_05)
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError)
 @deal.has("network", "random", "import")
-@deal.post(lambda result: all(set(row) == {"n", "mean", "m2", "mse_sum", "counts"} for row in result.values()))
-@deal.post(lambda result: all(math.isfinite(row["m2"]) for row in result.values()))
+@deal.post(_check_sequential_block_post_06)
+@deal.post(_check_sequential_block_post_07)
 def sequential_block(seed: int, block_index: int, size: int,
                      r: int) -> dict[tuple[int, str], MomentSummary]:
     """Compute all eight conditional/population cases for one starting count.
@@ -273,29 +438,84 @@ def finish_moment(
     )
 
 
-@deal.pre(lambda meta, parts, index, reference: isinstance(meta, dict) and {"n_samples", "project", "seed", "replicate"} <= meta.keys())
-@deal.pre(lambda meta, parts, index, reference: meta["project"] == "towers-multiple-test-admissions")
-@deal.pre(lambda meta, parts, index, reference: isinstance(parts, list) and bool(parts))
-@deal.pre(lambda meta, parts, index, reference: type(index) is int and 1 <= index <= 5)
-@deal.pre(lambda meta, parts, index, reference: isinstance(reference, dict) and reference["project"] == meta["project"])
-@deal.pre(lambda meta, parts, index, reference: len(reference["cases"]) == 5 and all(index in block for block in parts))
-@deal.pre(lambda meta, parts, index, reference:
-          sum(sum(int(count) for count in block[index]) for block in parts) == meta["n_samples"])
-@deal.ensure(lambda meta, parts, index, reference, result: isinstance(result, dict) and result["case_index"] == index)
-@deal.ensure(lambda meta, parts, index, reference, result: result["n_samples"] == meta["n_samples"])
-@deal.ensure(lambda meta, parts, index, reference, result:
+# Typed predicates for finish_event: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_finish_event_pre_01: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
+    lambda meta, parts, index, reference: isinstance(meta, dict) and {"n_samples", "project", "seed", "replicate"} <= meta.keys()
+)
+
+_check_finish_event_pre_02: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
+    lambda meta, parts, index, reference: meta["project"] == "towers-multiple-test-admissions"
+)
+
+_check_finish_event_pre_03: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
+    lambda meta, parts, index, reference: isinstance(parts, list) and bool(parts)
+)
+
+_check_finish_event_pre_04: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
+    lambda meta, parts, index, reference: type(index) is int and 1 <= index <= 5
+)
+
+_check_finish_event_pre_05: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
+    lambda meta, parts, index, reference: isinstance(reference, dict) and reference["project"] == meta["project"]
+)
+
+_check_finish_event_pre_06: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
+    lambda meta, parts, index, reference: len(reference["cases"]) == 5 and all(index in block for block in parts)
+)
+
+_check_finish_event_pre_07: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
+    lambda meta, parts, index, reference:
+          sum(sum(int(count) for count in block[index]) for block in parts) == meta["n_samples"]
+)
+
+_check_finish_event_ensure_01: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (
+    lambda meta, parts, index, reference, result: isinstance(result, dict) and result["case_index"] == index
+)
+
+_check_finish_event_ensure_02: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (
+    lambda meta, parts, index, reference, result: result["n_samples"] == meta["n_samples"]
+)
+
+_check_finish_event_ensure_03: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (
+    lambda meta, parts, index, reference, result:
              all(result[field] == sum(block[index][j] for block in parts)
-                 for j, field in enumerate(("neither", "a_only", "b_only", "both"))))
-@deal.ensure(lambda meta, parts, index, reference, result: result["replicate"] == meta["replicate"] and result["seed"] == meta["seed"])
-@deal.ensure(lambda meta, parts, index, reference, result:
+                 for j, field in enumerate(("neither", "a_only", "b_only", "both")))
+)
+
+_check_finish_event_ensure_04: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (
+    lambda meta, parts, index, reference, result: result["replicate"] == meta["replicate"] and result["seed"] == meta["seed"]
+)
+
+_check_finish_event_ensure_05: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (
+    lambda meta, parts, index, reference, result:
              isinstance(result["joint"], float) and isinstance(result["union"], float)
-             and 0 <= result["joint"] <= result["union"] <= 1)
-@deal.raises(ValueError, TypeError, OverflowError, KeyError)
-@deal.has("network")
-@deal.ensure(lambda meta, parts, index, reference, result:
+             and 0 <= result["joint"] <= result["union"] <= 1
+)
+
+_check_finish_event_ensure_06: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (
+    lambda meta, parts, index, reference, result:
              isinstance(result["joint_low"], float) and isinstance(result["joint"], float)
              and isinstance(result["joint_high"], float)
-             and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1)
+             and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1
+)
+
+@deal.pre(_check_finish_event_pre_01)
+@deal.pre(_check_finish_event_pre_02)
+@deal.pre(_check_finish_event_pre_03)
+@deal.pre(_check_finish_event_pre_04)
+@deal.pre(_check_finish_event_pre_05)
+@deal.pre(_check_finish_event_pre_06)
+@deal.pre(_check_finish_event_pre_07)
+@deal.ensure(_check_finish_event_ensure_01)
+@deal.ensure(_check_finish_event_ensure_02)
+@deal.ensure(_check_finish_event_ensure_03)
+@deal.ensure(_check_finish_event_ensure_04)
+@deal.ensure(_check_finish_event_ensure_05)
+@deal.raises(ValueError, TypeError, OverflowError, KeyError)
+@deal.has("network")
+@deal.ensure(_check_finish_event_ensure_06)
 def finish_event(
     meta: Mapping[str, object], parts: Sequence[Mapping[int, EventCounts]],
     index: int, reference: ReferenceData,

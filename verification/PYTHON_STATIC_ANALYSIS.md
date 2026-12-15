@@ -2069,6 +2069,68 @@ validator resolution, static lint and strict Mypy compatibility
 require validation on computer10. No production campaign, Rocq
 proof, PDF build or main merge is claimed.
 
+## R67 measured validation and R68 argument-dependent predicate typing
+
+Computer10 R30 identifies 5993e0cf501cdaed83fc734f3118f4a1a6a4562f
+with empty source-status. Preliminary and full annotated BasedPyright
+agree at 6317 errors across 27 files, down 1666 from 7983 (20.87%).
+The independent upstream scan also fell from 8327 to 7495. All
+27 mandatory analyzer gates passed (20 clean and seven expected
+findings); all 134 regression tests passed in 25.36 s. Deal lint
+passed 26 positive files and the DEL012 negative control. ShellCheck,
+source ownership and eight book template checks passed. The
+structural audit records 27 files, 156 functions, 2491 contracts,
+minimum 15, no problems. Ordinary and corrected core Mypy remain
+clean in 24 files and the three standalone entry points; upstream
+Deal core retains 52 errors in five files. Timed make check:
+411.65 s, peak RSS 867000 KiB, zero swaps, exit 0.
+
+Current annotated BasedPyright distribution: 3197 unknown lambda,
+1964 unknown argument, 413 unknown variable, 365 Any, 323 unknown
+member, 32 unnecessary isinstance, ten private usage, six assignment,
+six argument type and one unnecessary comparison. Unknown lambda
+and unknown argument each fell by 834; Any grew by six and
+unnecessary isinstance fell by four. Cumulative reduction since
+R64 is 3108 (32.98%), or 1036 per cycle.
+
+R68 extends the measured R67 Final callable technique to the
+argument-dependent validators. In six modules, 475 decorator
+sites on 42 functions are moved into explicit, module-local
+Final[Callable[[...], bool | str]] bindings. Their 1353 formal
+parameters are typed from the existing protected-function annotations:
+pre uses the inputs, post the return type, and ensure the inputs
+plus return type. The exact lambda signatures and expressions are
+retained, including keyword names and short-circuit checks. Only
+ordinary positional signatures without defaults or generic type
+variables are included; TypeGuard-return functions are deferred.
+No object widening, cast, source exclusion, checker-rule suppression
+or numerical change is used. Existing type annotations may be
+object where that is already the protected function's declared
+boundary. Group comments identify the owning function; predicate
+names retain the phase and order. The auditor's R67 named-lambda
+resolution remains applicable. No new executable def or contract
+declaration is added. This batch is intentionally module-local
+to preserve global lookup and avoid cross-module lint ambiguity.
+
+The prior Deal plugin inferred validator types from their decorated
+functions only for inline lambdas. Explicit bindings instead use
+the matching annotations directly in both type checkers. This
+does not itself enforce future signature synchronization; review
+the bindings whenever the function signature changes. The existing
+negative named-post lint test is extended with a negative
+argument-dependent named-pre call (expected DEL011). The original
+negative fixture and all existing gates remain. No static type
+proof of the runtime implementation is claimed.
+
+Target at most 5317 annotated BasedPyright errors. The 475
+sites and 1353 parameters give a source-level target
+population of 1828, not a measured reduction.
+Type narrowing and third-party interfaces can introduce additional
+findings. Expected runtime inventory 27 files, 156 named functions,
+2491 contracts, minimum 15, 134 tests, 27 gates. No new production
+simulation, Rocq proof, PDF build or main merge is claimed. Await
+computer10 validation before accepting the batch.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
