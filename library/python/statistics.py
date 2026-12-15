@@ -29,6 +29,46 @@ MOMENT_META = COMMON | {"theory_mean", "theory_variance"}
 EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b"}
 
 
+class AdmissionRow(TypedDict):
+    """Analytic Gaussian admission probabilities and cutoffs for one case.
+
+    The case label is textual; all other fields are real-valued model
+    quantities. Declaration order matches ADMISSION_FIELDS for CSV output.
+    """
+
+    case: str
+    rho: float
+    cutoff_a_z: float
+    cutoff_b_z: float
+    p_a: float
+    p_b: float
+    joint: float
+    union: float
+    conditional_b_given_a: float
+    conditional_a_given_b: float
+    phi: float
+
+
+class GridRow(TypedDict):
+    """Historical BASIC grid comparison at one integer IQ cutoff.
+
+    Continuous and discretized probabilities retain distinct field names.
+    The schema mirrors GRID_FIELDS without changing the stored values.
+    """
+
+    cutoff_iq: int
+    marginal_continuous: float
+    joint_continuous: float
+    conditional_continuous: float
+    grid_joint: float
+    grid_marginal: float
+    grid_conditional: float
+    published_rounded_denominator: float
+    grid_div_rounded: float
+    published_joint: float
+    grid_minus_published: float
+
+
 # Validate and normalize stream identifiers at the statistical boundary.
 # NumPy Integral values are accepted here and converted to exact Python
 # integers; the downstream JSON report projection is deliberately stricter.

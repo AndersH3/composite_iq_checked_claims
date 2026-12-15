@@ -523,11 +523,16 @@ _check_check_close_pre_01: Final[Callable[[float, float, str], bool | str]] = (
           and isinstance(label, str)
 )
 
+# Keep the mismatch condition independently typed, including the labeled error.
+_check_check_close_reason: Final[Callable[[float, float, str], bool]] = (
+    lambda actual, expected, label:
+             not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-9)
+)
+
 @deal.pre(_check_check_close_pre_01)
 @deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
-@deal.reason(ValueError, lambda actual, expected, label:
-             not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-9))
+@deal.reason(ValueError, _check_check_close_reason)
 @deal.has()
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_guard_pre_root_absolute)

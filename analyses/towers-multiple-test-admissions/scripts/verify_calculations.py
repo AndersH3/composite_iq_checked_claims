@@ -27,6 +27,7 @@ REPOSITORY_ROOT = ROOT.parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 from library.python.numeric import finite_real as _finite
+from library.python.statistics import AdmissionRow, GridRow
 
 RHO = 0.7
 CASES = (
@@ -45,46 +46,6 @@ GRID_FIELDS = (
     "grid_conditional", "published_rounded_denominator", "grid_div_rounded",
     "published_joint", "grid_minus_published",
 )
-
-
-class AdmissionRow(TypedDict):
-    """Analytic Gaussian admission probabilities and cutoffs for one case.
-
-    The case label is textual; all other fields are real-valued model
-    quantities. Declaration order matches ADMISSION_FIELDS for CSV output.
-    """
-
-    case: str
-    rho: float
-    cutoff_a_z: float
-    cutoff_b_z: float
-    p_a: float
-    p_b: float
-    joint: float
-    union: float
-    conditional_b_given_a: float
-    conditional_a_given_b: float
-    phi: float
-
-
-class GridRow(TypedDict):
-    """Historical BASIC grid comparison at one integer IQ cutoff.
-
-    Continuous and discretized probabilities retain distinct field names.
-    The schema mirrors GRID_FIELDS without changing the stored values.
-    """
-
-    cutoff_iq: int
-    marginal_continuous: float
-    joint_continuous: float
-    conditional_continuous: float
-    grid_joint: float
-    grid_marginal: float
-    grid_conditional: float
-    published_rounded_denominator: float
-    grid_div_rounded: float
-    published_joint: float
-    grid_minus_published: float
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -346,6 +307,24 @@ _r75_check_joint_tail_ensure_03: Final[Callable[[_R75Bound_joint_tail_ensure], b
 )
 )
 
+# The nested Plackett integrand's validators depend only on its own input
+# or result, never on the enclosing cutoff coordinates. Retain their exact
+# expressions and argument names in typed module-level bindings.
+_r77_density_pre_01: Final[Callable[[float], bool]] = lambda r: _finite(r)
+_r77_density_pre_02: Final[Callable[[float], bool]] = lambda r: -0.95 <= r <= 0.95
+_r77_density_post_03: Final[Callable[[float], bool]] = lambda result: _finite(result) and result >= 0
+_r77_density_pre_04: Final[Callable[[float], bool]] = lambda r: isinstance(r, (int, float))
+_r77_density_pre_05: Final[Callable[[float], bool]] = lambda r: not isinstance(r, bool)
+_r77_density_pre_06: Final[Callable[[float], bool]] = lambda r: r >= -0.95
+_r77_density_pre_07: Final[Callable[[float], bool]] = lambda r: r <= 0.95
+_r77_density_pre_08: Final[Callable[[float], bool]] = lambda r: -1 < r < 1
+_r77_density_pre_09: Final[Callable[[float], bool]] = lambda r: 0 <= r * r < 1
+_r77_density_pre_10: Final[Callable[[float], bool]] = lambda r: 1 - r * r > 0
+_r77_density_pre_11: Final[Callable[[float], bool]] = lambda r: 1 - r * r >= 0.0975
+_r77_density_pre_12: Final[Callable[[float], bool]] = lambda r: abs(r) <= 0.95
+_r77_density_post_13: Final[Callable[[float], bool]] = lambda result: result < 1
+
+
 @deal.pre(_r75_check_joint_tail_pre_01)
 @deal.post(_r72_check_joint_tail_post_02)
 @deal.ensure(_r75_check_joint_tail_ensure_03)
@@ -369,22 +348,22 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
         lambda x: norm.pdf(x) * norm.sf((b - rho * x) / scale),
         a, math.inf, epsabs=1e-14, epsrel=2e-14, limit=200,
     )
-    @deal.pre(lambda r: _finite(r))
-    @deal.pre(lambda r: -0.95 <= r <= 0.95)
-    @deal.post(lambda result: _finite(result) and result >= 0)
+    @deal.pre(_r77_density_pre_01)
+    @deal.pre(_r77_density_pre_02)
+    @deal.post(_r77_density_post_03)
     @deal.has("network")
     @deal.raises()
     # Independent domain, reference-model and data-integrity obligations.
-    @deal.pre(lambda r: isinstance(r, (int, float)))
-    @deal.pre(lambda r: not isinstance(r, bool))
-    @deal.pre(lambda r: r >= -0.95)
-    @deal.pre(lambda r: r <= 0.95)
-    @deal.pre(lambda r: -1 < r < 1)
-    @deal.pre(lambda r: 0 <= r * r < 1)
-    @deal.pre(lambda r: 1 - r * r > 0)
-    @deal.pre(lambda r: 1 - r * r >= 0.0975)
-    @deal.pre(lambda r: abs(r) <= 0.95)
-    @deal.post(lambda result: result < 1)
+    @deal.pre(_r77_density_pre_04)
+    @deal.pre(_r77_density_pre_05)
+    @deal.pre(_r77_density_pre_06)
+    @deal.pre(_r77_density_pre_07)
+    @deal.pre(_r77_density_pre_08)
+    @deal.pre(_r77_density_pre_09)
+    @deal.pre(_r77_density_pre_10)
+    @deal.pre(_r77_density_pre_11)
+    @deal.pre(_r77_density_pre_12)
+    @deal.post(_r77_density_post_13)
     def density_at_cutoffs(r: float) -> float:
         """Evaluate the correlation derivative of the bivariate Gaussian upper tail.
         

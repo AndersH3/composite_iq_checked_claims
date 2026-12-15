@@ -465,22 +465,35 @@ _r75_check_main_pre_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
 )
 )
 
+# Closed CLI frame checks remain independent of the supplied argument list.
+_r77_main_frame_01: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
+_r77_main_frame_02: Final[Callable[[object], bool]] = lambda _: CAMPAIGN.is_file()
+_r77_main_frame_03: Final[Callable[[object], bool]] = lambda _: bool(DOCUMENTS) and len(DOCUMENTS) == 8
+_r77_main_frame_04: Final[Callable[[object], bool]] = lambda _: RECORD.suffix == ".json"
+_r77_main_frame_05: Final[Callable[[object], bool]] = lambda _: all(isinstance(document, tuple) and len(document) == 2 for document in DOCUMENTS)
+_r77_main_frame_06: Final[Callable[[object], bool]] = lambda _: all(ROOT.joinpath("analyses", project).is_dir() for project, _ in DOCUMENTS)
+_r77_main_frame_07: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting", "provenance.py").is_file()
+_r77_main_frame_08: Final[Callable[[object], bool]] = lambda _: isinstance(REQUIRED_PACKAGES, tuple) and len(REQUIRED_PACKAGES) >= 18
+_r77_main_frame_09: Final[Callable[[object], bool]] = lambda _: all(isinstance(package, str) and bool(package) for package in REQUIRED_PACKAGES)
+_r77_main_frame_10: Final[Callable[[object], bool]] = lambda _: all(" " not in package for package in REQUIRED_PACKAGES)
+
+
 @deal.pre(_r75_check_main_pre_01)
-@deal.pre(lambda argv=None: ROOT.is_dir())
-@deal.pre(lambda argv=None: CAMPAIGN.is_file())
-@deal.pre(lambda argv=None: bool(DOCUMENTS) and len(DOCUMENTS) == 8)
-@deal.pre(lambda argv=None: RECORD.suffix == ".json")
+@deal.pre(_r77_main_frame_01)
+@deal.pre(_r77_main_frame_02)
+@deal.pre(_r77_main_frame_03)
+@deal.pre(_r77_main_frame_04)
 # This output-side file obligation does not depend on the optional argv.
 @deal.post(_r72_check_main_post_06)
 @deal.post(_r72_check_main_post_07)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError, StopIteration, IndexError, OverflowError, csv.Error, subprocess.SubprocessError, CalledProcessError, TimeoutExpired, RuntimeError, SystemExit)
 @deal.has("network", "read", "write", "syscall", "import", "stdout", "stderr")
-@deal.pre(lambda argv=None: all(isinstance(document, tuple) and len(document) == 2 for document in DOCUMENTS))
-@deal.pre(lambda argv=None: all(ROOT.joinpath("analyses", project).is_dir() for project, _ in DOCUMENTS))
-@deal.pre(lambda argv=None: ROOT.joinpath("reporting", "provenance.py").is_file())
-@deal.pre(lambda argv=None: isinstance(REQUIRED_PACKAGES, tuple) and len(REQUIRED_PACKAGES) >= 18)
-@deal.pre(lambda argv=None: all(isinstance(package, str) and bool(package) for package in REQUIRED_PACKAGES))
-@deal.pre(lambda argv=None: all(" " not in package for package in REQUIRED_PACKAGES))
+@deal.pre(_r77_main_frame_05)
+@deal.pre(_r77_main_frame_06)
+@deal.pre(_r77_main_frame_07)
+@deal.pre(_r77_main_frame_08)
+@deal.pre(_r77_main_frame_09)
+@deal.pre(_r77_main_frame_10)
 def main(argv: list[str] | None = None) -> int:
     """Schedule the chosen documents from existing versioned Dask data."""
     parser = argparse.ArgumentParser(description=__doc__)

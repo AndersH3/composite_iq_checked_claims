@@ -2618,6 +2618,54 @@ real lint and pytest preflight followed by full verification.
 No new numerical campaign, Rocq proof, PDF build or main merge
 is claimed.
 
+## R76 measured verification and R77 numerical fixture interfaces
+
+Computer10 R39 identifies c6c9cecc7724a348daa0311b7a7cdbbadc6835b7
+with empty source-status. Preliminary and full annotated BasedPyright
+agree at 1120 errors (104 below R75's 1224, 8.50%; target missed by
+896). Raw upstream 3358 (103 below 3461); both local-import lists
+empty. Distribution: 280 Any, 214 unnecessary isinstance, 198
+unknown argument, 159 unknown lambda, 152 unknown variable, 100
+unknown member, six assignment type, six argument type and five
+unnecessary comparison. All ten private usage findings eliminated.
+Cumulative annotated reduction 8305 from 9425 (88.12%).
+
+All 31 mandatory analyzer gates passed (24 clean, seven expected
+findings). Ordinary, upstream Deal and corrected Deal Mypy all clean.
+Structural audit 27 files, 156 functions, 2491 contracts, minimum
+15, no problems. Deal lint 26 positives and expected DEL012 negative.
+134 tests passed in 32.64 s preflight and 32.36 s full. ShellCheck,
+source ownership and eight book templates passed. Full wall 428.90 s,
+peak RSS 894728 KiB, zero swaps, exit 0.
+
+R77 extends the validated runtime-checkable fixture protocol design
+to the two standalone numerical verifiers. Move the unchanged
+AdmissionRow and GridRow declarations to the existing shared
+statistics module, import them back into the Towers verifier,
+and use the same canonical schemas in test interfaces. Keep actual
+dynamic modules and callable checks, no unchecked casts. Preserve
+the fractional-count runtime negative test's deliberately dynamic
+call rather than claim that an invalid float is a valid integer.
+Corrupt table copies retain object-valued fields rather than
+mutating the valid typed rows. Keep all published CSV comparisons
+and Deal-generated tests. Explicitly annotate the selected generated
+test function and Hypothesis strategy mapping.
+
+Fifteen closed defaulted CLI preconditions in simulate and rebuild
+are represented by named one-underscore validators; the exact
+expressions are preserved and never access argv. Type the Hoeflin
+mismatch reason and thirteen nested Plackett integrand predicates
+that do not capture cutoff coordinates, without changing their
+conditions, the nested function, or quadrature algorithm. Maintain
+the 15-contract floor and all previous independent controls.
+No checker setting or suppression change. This source candidate
+has not been compiled or run with the pinned repository environment;
+early Mypy, structural audit, lint and pytest are mandatory.
+Target remains <=120 annotated diagnostics but the present batch
+addresses only a subset of residual causes. Generic finish_moment,
+Dask interfaces, JSON and defensive checks remain open. No new
+numerical campaign, Rocq proof, PDF build or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

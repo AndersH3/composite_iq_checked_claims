@@ -1396,8 +1396,16 @@ _r75_check_main_pre_11: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
 )
 )
 
+# Closed CLI frame checks remain independent of the supplied argument list.
+_r77_main_frame_01: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
+_r77_main_frame_02: Final[Callable[[object], bool]] = lambda _: isinstance(PROJECTS, tuple) and len(PROJECTS) == 3
+_r77_main_frame_03: Final[Callable[[object], bool]] = lambda _: len(set(PROJECTS)) == len(PROJECTS)
+_r77_main_frame_04: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
+_r77_main_frame_05: Final[Callable[[object], bool]] = lambda _: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS)
+
+
 @deal.pre(_r75_check_main_pre_01)
-@deal.pre(lambda argv=None: ROOT.is_dir())
+@deal.pre(_r77_main_frame_01)
 @deal.post(_r72_check_main_post_03)
 @deal.pre(_r75_check_main_pre_04)
 @deal.pre(_r75_check_main_pre_05)
@@ -1412,10 +1420,10 @@ _r75_check_main_pre_11: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
 # Do not apply @deal.has to the *outer* Dask scheduler entrypoint: its
 # socket monkeypatch breaks ssl.SSLSocket when Dask imports distributed.
 # Contracted inner data/report operations retain their own effect scopes.
-@deal.pre(lambda argv=None: isinstance(PROJECTS, tuple) and len(PROJECTS) == 3)
-@deal.pre(lambda argv=None: len(set(PROJECTS)) == len(PROJECTS))
-@deal.pre(lambda argv=None: ROOT.is_absolute())
-@deal.pre(lambda argv=None: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS))
+@deal.pre(_r77_main_frame_02)
+@deal.pre(_r77_main_frame_03)
+@deal.pre(_r77_main_frame_04)
+@deal.pre(_r77_main_frame_05)
 def main(argv: list[str] | None = None) -> int:
     """Execute one shared graph for all three sub-projects, not a case loop of compute calls."""
     parser = argparse.ArgumentParser(description=__doc__)

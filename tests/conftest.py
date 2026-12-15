@@ -6,13 +6,62 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from typing import Final, Protocol, runtime_checkable
 import deal
 
 import pytest
 
 from verification.check_contract_coverage import FileAudit
+from library.python.statistics import AdmissionRow, GridRow
+
+
+@runtime_checkable
+class HoeflinNumbers(Protocol):
+    """Exports of the canonical Hoeflin verifier used by numerical tests.
+
+    Signatures mirror the production source, including its CSV tuple schema.
+    Runtime presence checks do not claim to prove callable signatures.
+    """
+
+    FIELDS: tuple[str, ...]
+    CSV_PATH: Path
+    variance_factor: Callable[[int, float], float]
+    mean_threshold: Callable[[int, float, float], float]
+    thresholds: Callable[[], list[tuple[str, float, float]]]
+    verify_csv: Callable[[list[tuple[str, float, float]]], None]
+    verify_source_values: Callable[[list[tuple[str, float, float]]], None]
+    verify_examples: Callable[[], None]
+    write_csv: Callable[[list[tuple[str, float, float]]], None]
+    _finite: Callable[[object], bool]
+    _valid_rows: Callable[[object], bool]
+
+
+@runtime_checkable
+class TowersNumbers(Protocol):
+    """Exports of the canonical Towers analytic and BASIC grid verifier.
+
+    Share the production row definitions so tests cannot drift to a
+    different statistical table schema.
+    """
+
+    ROOT: Path
+    RHO: float
+    CASES: tuple[tuple[str, float, float], ...]
+    ADMISSION_FIELDS: tuple[str, ...]
+    GRID_FIELDS: tuple[str, ...]
+    probability_union: Callable[[float, float, float], float]
+    conditional_probability: Callable[[float, float], float]
+    joint_tail: Callable[[float, float, float], float]
+    admission_rows: Callable[[], list[AdmissionRow]]
+    basic_grid: Callable[[], list[GridRow]]
+    verify_csv: Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], None]
+    verify_known_results: Callable[[Sequence[AdmissionRow], Sequence[GridRow]], None]
+    write_csv: Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], None]
+    _finite: Callable[[object], bool]
+    _valid_admissions: Callable[[object], bool]
+    _valid_grid: Callable[[object], bool]
+    _valid_fields_rows: Callable[[object, object], bool]
 
 
 @runtime_checkable
@@ -254,17 +303,18 @@ def contracts_enabled() -> None:
 
 # Typed predicates for hoeflin; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_hoeflin_ensure_03: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_hoeflin_ensure_03: Final[Callable[[HoeflinNumbers], bool | str]] = (
     lambda result: protected_history_intact()
 )
 
-_r72_check_hoeflin_ensure_04: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_hoeflin_ensure_04: Final[Callable[[HoeflinNumbers], bool | str]] = (
     lambda result: reference_inputs_intact()
 )
 
-_r72_check_hoeflin_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
-    lambda result: isinstance(result, ModuleType)
+_r72_check_hoeflin_ensure_05: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, HoeflinNumbers)
            and callable(result.variance_factor) and callable(result.thresholds)
+           and isinstance(result, ModuleType)
 )
 
 @pytest.fixture(scope="session")
@@ -288,28 +338,46 @@ _r72_check_hoeflin_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
 @deal.pre(lambda: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
 @deal.pre(lambda: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("verification","check_static_lint.py").is_file())
-def hoeflin() -> ModuleType:
+def hoeflin() -> HoeflinNumbers:
     """Provide the isolated Hoeflin report calculation module for regression tests.
     
     Load the production verifier rather than a test-only approximation.
     Keep the same source and strict Deal checks used to regenerate the report.
     """
-    return load_script("checked_hoeflin_numbers", "analyses/hoeflin-ferguson/scripts/verify_calculations.py")
+    module: object = load_script("checked_hoeflin_numbers", "analyses/hoeflin-ferguson/scripts/verify_calculations.py")
+    # Keep the actual module, but reject missing/noncallable exports
+    # independently of enabled Deal checks.
+    if (not isinstance(module, HoeflinNumbers)
+            or not all(callable(export) for export in (
+                module.variance_factor,
+                module.thresholds,
+                module.mean_threshold,
+                module.verify_csv,
+                module.verify_source_values,
+                module.verify_examples,
+                module.write_csv,
+                module._finite,
+                module._valid_rows,
+            ))
+            or not isinstance(module, ModuleType)):
+        raise TypeError("The hoeflin fixture requires the maintained numerical interface")
+    return module
 
 
 # Typed predicates for towers; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_towers_ensure_03: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_towers_ensure_03: Final[Callable[[TowersNumbers], bool | str]] = (
     lambda result: protected_history_intact()
 )
 
-_r72_check_towers_ensure_04: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_towers_ensure_04: Final[Callable[[TowersNumbers], bool | str]] = (
     lambda result: reference_inputs_intact()
 )
 
-_r72_check_towers_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
-    lambda result: isinstance(result, ModuleType)
+_r72_check_towers_ensure_05: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, TowersNumbers)
            and callable(result.joint_tail) and callable(result.admission_rows)
+           and isinstance(result, ModuleType)
 )
 
 @pytest.fixture(scope="session")
@@ -333,13 +401,33 @@ _r72_check_towers_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
 @deal.pre(lambda: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
 @deal.pre(lambda: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("verification","check_static_lint.py").is_file())
-def towers() -> ModuleType:
+def towers() -> TowersNumbers:
     """Provide the isolated Towers admission reference implementation to tests.
     
     Use the maintained Gaussian quadrature module and its original constants.
     Avoid accidentally importing the unrelated Hoeflin verifier of the same name.
     """
-    return load_script("checked_towers_numbers", "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py")
+    module: object = load_script("checked_towers_numbers", "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py")
+    # Keep the actual module, but reject missing/noncallable exports
+    # independently of enabled Deal checks.
+    if (not isinstance(module, TowersNumbers)
+            or not all(callable(export) for export in (
+                module.joint_tail,
+                module.admission_rows,
+                module.probability_union,
+                module.conditional_probability,
+                module.basic_grid,
+                module.verify_csv,
+                module.verify_known_results,
+                module.write_csv,
+                module._finite,
+                module._valid_admissions,
+                module._valid_grid,
+                module._valid_fields_rows,
+            ))
+            or not isinstance(module, ModuleType)):
+        raise TypeError("The towers fixture requires the maintained numerical interface")
+    return module
 
 
 # Typed predicates for coverage_checker; input and result types mirror its signature.

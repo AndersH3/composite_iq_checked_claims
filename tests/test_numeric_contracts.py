@@ -1,5 +1,7 @@
 """Check domain rejection and independent mathematical properties."""
-from conftest import ROOT, protected_history_intact, reference_inputs_intact
+from conftest import (
+    ROOT, HoeflinNumbers, TowersNumbers, protected_history_intact, reference_inputs_intact,
+)
 import math
 import csv
 from itertools import pairwise
@@ -71,6 +73,8 @@ def test_variance_rejects_invalid_domain(
     Parametrized invalid cases must raise Deal's runtime precondition error.
     No numerical threshold may be produced from an inadmissible covariance.
     """
+    # Deliberately cross the static int domain with a fractional count.
+    # This one dynamic call tests runtime rejection, not a valid typed call.
     with pytest.raises(deal.PreContractError):
         hoeflin.variance_factor(n, rho)
 
@@ -93,7 +97,7 @@ def test_variance_rejects_invalid_domain(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_threshold_rejects_invalid_quantile(
-    hoeflin: ModuleType, quantile: float,
+    hoeflin: HoeflinNumbers, quantile: float,
 ) -> None:
     """Reject invalid quantiles before computing the Hoeflin component threshold.
     
@@ -123,7 +127,7 @@ def test_threshold_rejects_invalid_quantile(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_variance_between_independent_and_identical_limits(
-    hoeflin: ModuleType, n: int, rho: float,
+    hoeflin: HoeflinNumbers, n: int, rho: float,
 ) -> None:
     """Bound composite variance between independent and completely shared limits.
     
@@ -156,7 +160,7 @@ def test_variance_between_independent_and_identical_limits(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_more_tests_reduce_required_mean_at_fixed_correlation(
-    hoeflin: ModuleType, n: int, extra: int, rho: float,
+    hoeflin: HoeflinNumbers, n: int, extra: int, rho: float,
 ) -> None:
     """Check monotonic improvement as an equal-weight battery gains more tests.
     
@@ -187,7 +191,7 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_one_test_is_unaffected_by_intertest_correlation(
-    hoeflin: ModuleType, rho: float, quantile: float,
+    hoeflin: HoeflinNumbers, rho: float, quantile: float,
 ) -> None:
     """Verify that a single standardized result has unit variance.
     
@@ -200,7 +204,7 @@ def test_one_test_is_unaffected_by_intertest_correlation(
 
 # Typed predicates for test_corrected_hundred_test_threshold_and_stored_table; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: Final[Callable[[HoeflinNumbers], bool | str]] = (
     lambda hoeflin: protected_history_intact()
 )
 
@@ -221,7 +225,7 @@ _r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: Final[
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_corrected_hundred_test_threshold_and_stored_table(
-    hoeflin: ModuleType,
+    hoeflin: HoeflinNumbers,
 ) -> None:
     """Reproduce the corrected hundred-test Hoeflin threshold and report table.
     
@@ -258,7 +262,7 @@ def test_corrected_hundred_test_threshold_and_stored_table(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_union_rejects_impossible_probabilities(
-    towers: ModuleType, p_a: float, p_b: float, joint: float,
+    towers: TowersNumbers, p_a: float, p_b: float, joint: float,
 ) -> None:
     """Reject impossible marginals and intersections for two selection events.
     
@@ -289,7 +293,7 @@ def test_union_rejects_impossible_probabilities(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_conditional_rejects_invalid_domain(
-    towers: ModuleType, joint: float, marginal: float,
+    towers: TowersNumbers, joint: float, marginal: float,
 ) -> None:
     """Reject undefined or impossible conditional admission probabilities.
     
@@ -319,7 +323,7 @@ def test_conditional_rejects_invalid_domain(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_union_matches_independent_finite_set_counting(
-    towers: ModuleType, a: set[int], b: set[int],
+    towers: TowersNumbers, a: set[int], b: set[int],
 ) -> None:
     """Verify inclusion-exclusion using explicit finite-set cardinalities.
     
@@ -356,7 +360,7 @@ def test_union_matches_independent_finite_set_counting(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_joint_tail_rejects_invalid_domain(
-    towers: ModuleType, a: float, b: float, rho: float,
+    towers: TowersNumbers, a: float, b: float, rho: float,
 ) -> None:
     """Reject nonfinite cutoffs and inadmissible Gaussian correlations.
     
@@ -387,7 +391,7 @@ def test_joint_tail_rejects_invalid_domain(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_independent_gaussian_tail_factorizes(
-    towers: ModuleType, a: float, b: float,
+    towers: TowersNumbers, a: float, b: float,
 ) -> None:
     """Verify that zero correlation yields a product of two Gaussian upper tails.
     
@@ -418,7 +422,7 @@ def test_independent_gaussian_tail_factorizes(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_joint_tail_is_symmetric_and_bounded(
-    towers: ModuleType, a: float, b: float, rho: float,
+    towers: TowersNumbers, a: float, b: float, rho: float,
 ) -> None:
     """Check exchangeability and Fréchet bounds for Gaussian joint exceedance.
     
@@ -451,7 +455,7 @@ def test_joint_tail_is_symmetric_and_bounded(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_admission_reference_overlaps(
-    towers: ModuleType, p_a: float, p_b: float, expected: float,
+    towers: TowersNumbers, p_a: float, p_b: float, expected: float,
 ) -> None:
     """Compare selected Towers admission overlaps to independent numeric anchors.
     
@@ -464,7 +468,7 @@ def test_admission_reference_overlaps(
 
 # Typed predicates for test_higher_correlation_increases_mixed_overlap; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[Callable[[TowersNumbers], bool | str]] = (
     lambda towers: protected_history_intact()
 )
 
@@ -485,7 +489,7 @@ _r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[Callabl
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_higher_correlation_increases_mixed_overlap(
-    towers: ModuleType,
+    towers: TowersNumbers,
 ) -> None:
     """Test the expected positive dependence of Gaussian exceedance events.
     
@@ -499,7 +503,7 @@ def test_higher_correlation_increases_mixed_overlap(
 
 # Typed predicates for test_towers_reference_csvs; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_towers_reference_csvs_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+_r72_check_test_towers_reference_csvs_pre_01: Final[Callable[[TowersNumbers], bool | str]] = (
     lambda towers: protected_history_intact()
 )
 
@@ -520,7 +524,7 @@ _r72_check_test_towers_reference_csvs_pre_01: Final[Callable[[ModuleType], bool 
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_towers_reference_csvs(
-    towers: ModuleType,
+    towers: TowersNumbers,
 ) -> None:
     """Verify that published Towers admission and grid CSVs match recalculation.
     
@@ -546,7 +550,7 @@ def test_towers_reference_csvs(
     # Cardinality errors must reject the table without a zip exception.
     assert not towers._valid_admissions([])
     assert not towers._valid_admissions(admissions[:-1])
-    assert not towers._valid_admissions(admissions + [dict(admissions[-1])])
+    assert not towers._valid_admissions([*admissions, dict(admissions[-1])])
     bad_value: object
     for field, bad_value in (
         ("rho", 0.6),
@@ -556,7 +560,7 @@ def test_towers_reference_csvs(
         ("conditional_a_given_b", admissions[0]["conditional_a_given_b"] + 0.1),
         ("joint", "not-a-number"),
     ):
-        invalid = [dict(row) for row in admissions]
+        invalid: list[dict[str, object]] = [dict(row) for row in admissions]
         invalid[0][field] = bad_value
         assert not towers._valid_admissions(invalid), field
     towers.verify_csv(towers.ROOT / "data/admission_probabilities.csv", towers.ADMISSION_FIELDS, admissions)
@@ -582,7 +586,7 @@ def test_towers_reference_csvs(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_deal_generated_contract_cases(
-    hoeflin: ModuleType, towers: ModuleType, kernel: str,
+    hoeflin: HoeflinNumbers, towers: TowersNumbers, kernel: str,
 ) -> None:
     """Exercise Deal-generated inputs on both maintained report validators.
     
@@ -590,6 +594,8 @@ def test_deal_generated_contract_cases(
     Prevent successful random cases from masking invalid-domain precondition handling.
     """
     # Exercise deal's own generator/introspection as well as direct Hypothesis.
+    function: Callable[..., float]
+    kwargs: dict[str, st.SearchStrategy[int] | st.SearchStrategy[float]]
     if kernel == "variance":
         function = hoeflin.variance_factor
         kwargs = {"n": st.integers(1, 1_000_000), "rho": UNIT}
@@ -626,7 +632,7 @@ def test_deal_generated_contract_cases(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_legacy_finite_number_guards_reject_invalid_types(
-    hoeflin: ModuleType, towers: ModuleType, value: object, expected: bool,
+    hoeflin: HoeflinNumbers, towers: TowersNumbers, value: object, expected: bool,
 ) -> None:
     """Both original model scripts must reject non-finite input categories."""
     assert hoeflin._finite(value) is expected
@@ -635,12 +641,12 @@ def test_legacy_finite_number_guards_reject_invalid_types(
 
 # Typed predicates for test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02: Final[Callable[[ModuleType, Path, pytest.MonkeyPatch, None], bool | str]] = (
+_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02: Final[Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]] = (
     lambda hoeflin, tmp_path, monkeypatch, result:
              protected_history_intact()
 )
 
-_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03: Final[Callable[[ModuleType, Path, pytest.MonkeyPatch, None], bool | str]] = (
+_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03: Final[Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]] = (
     lambda hoeflin, tmp_path, monkeypatch, result:
              reference_inputs_intact()
 )
@@ -665,7 +671,7 @@ _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_composite_iq_analysis_tex_file)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_directory)
 def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
-    hoeflin: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    hoeflin: HoeflinNumbers, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Write only into a temporary path and independently parse every field."""
     destination = tmp_path / "thresholds.csv"
@@ -711,12 +717,12 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
-    towers: ModuleType, tmp_path: Path,
+    towers: TowersNumbers, tmp_path: Path,
 ) -> None:
     """Exercise csv.DictWriter with a real embedded delimiter/newline."""
     path = tmp_path / "quoted-original-model.csv"
     fields = ("case", "rho", "source notes")
-    records = [
+    records: list[dict[str, str | float]] = [
         {"case": "first,case", "rho": 0.25, "source notes": "two\nlines"},
         {"case": "second", "rho": 0.5, "source notes": "has,comma"},
     ]
