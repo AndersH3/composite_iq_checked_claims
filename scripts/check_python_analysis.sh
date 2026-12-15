@@ -113,7 +113,10 @@ basedpyright_command=("$basedpyright" --project pyrightconfig.json --pythonpath 
 }
 raw_stubs=$(mktemp -d "$out/raw-stubs-XXXXXXXX")
 raw_config="$out/pyright-upstream.json"
-"$python" -c 'import json, sys; from pathlib import Path; print(json.dumps({"extends": str(Path("pyrightconfig.json").resolve()), "stubPath": sys.argv[1]}))' "$raw_stubs" > "$raw_config"
+# The child config lives outside the checkout. Explicitly preserve the
+# repository execution root and original extraPaths; otherwise local imports
+# can silently resolve differently from the annotated scan (R37: 27 missing).
+"$python" -c 'import json, sys; from pathlib import Path; root=Path.cwd(); base=root/"pyrightconfig.json"; cfg=json.loads(base.read_text(encoding="utf-8")); extra=[str(root/p) for p in cfg.get("extraPaths", [])]; print(json.dumps({"extends":str(base), "stubPath":sys.argv[1], "extraPaths":extra, "executionEnvironments":[{"root":str(root),"extraPaths":extra}]}))' "$raw_stubs" > "$raw_config"
 run_check basedpyright-upstream baseline 1 "$basedpyright" --project "$raw_config" --pythonpath "$python" --warnings --outputjson "${files[@]}"
 run_check basedpyright baseline 1 "${basedpyright_command[@]}" "${files[@]}"
 
@@ -233,6 +236,16 @@ if ! "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf
   echo 'Incomplete upstream BasedPyright source scan' >&2
   failed=1
 fi
+
+# The independent scans must resolve repository-owned imports. Missing
+# local modules invalidate a numerical comparison even when JSON and
+# file counts are correct. Keep the diagnostics in the original reports.
+for scan in basedpyright basedpyright-upstream; do
+  if ! "$python" -c 'import json, re, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); missing=[x for x in d["generalDiagnostics"] if x.get("rule") in {"reportMissingImports", "reportMissingModuleSource"} and re.search(r"Import \"(?:library|reporting|verification|conftest)(?:[.\"])", x["message"])]; print(json.dumps(missing, indent=2)); sys.exit(bool(missing))' "$out/$scan.log" > "$out/$scan-local-imports.json"; then
+    echo "$scan: unresolved repository imports; comparison invalid" >&2
+    failed=1
+  fi
+done
 
 # Deal's upstream Mypy plugin caught the invalid float validator in R26.
 # Preserve ordinary Mypy as an independent scan and add a separate,

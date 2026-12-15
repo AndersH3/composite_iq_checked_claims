@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare the R71 or corrected R73 typed-validator batch for Anders Hellström.
+# Prepare R71, R73, or R75 typed-validator batches for Anders Hellström.
 # AI-assisted one-time migration; AST spans and inverse structural checks
 # prevent the multiline extraction defect encountered in R68. No dependencies
 # beyond Python 3.13 and Git; dry-run by default, no commits or pushes.
@@ -15,18 +15,23 @@ are generated. The existing Deal, Mypy and runtime gates remain mandatory.
 """
 import argparse
 import ast
+from copy import deepcopy
 import subprocess
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--apply', action='store_true', help='write verified candidates')
-parser.add_argument('--remaining', action='store_true',
-                    help='R73: remaining eligible predicates, excluding defaulted lambdas')
-parser.add_argument('--base', help='exact source baseline (default: validated R70 or R71)')
+modes = parser.add_mutually_exclusive_group()
+modes.add_argument('--remaining', action='store_true',
+                   help='R73: remaining eligible predicates, excluding defaulted lambdas')
+modes.add_argument('--bound-defaults', action='store_true',
+                   help='R75: typed short-signature validators for defaulted functions')
+parser.add_argument('--base', help='exact source baseline (default: corresponding validated round)')
 options = parser.parse_args()
 if options.base is None:
-    options.base = ('857e00c050765fe4900b922000065444518c7207'
-                    if options.remaining else '538e0caf42bede77df2e7f7859036399d306f55d')
+    options.base = ('554dc556cd0d7351e4db5f8e4af366f284ae1c79' if options.bound_defaults
+                    else '857e00c050765fe4900b922000065444518c7207' if options.remaining
+                    else '538e0caf42bede77df2e7f7859036399d306f55d')
 root = Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'],
                                     text=True).strip())
 paths = (
@@ -56,6 +61,16 @@ if options.remaining:
         'tests/test_sequential_arbitrary_n.py',
         'tests/test_static_lint_contracts.py',
         'tests/fixtures/nonzero_division_lint_probe.py',
+    )
+if options.bound_defaults:
+    paths = (
+        'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py',
+        'library/python/moments.py',
+        'library/python/numeric.py',
+        'library/python/statistics.py',
+        'reporting/assets.py',
+        'reporting/simulate.py',
+        'reporting/rebuild_proofs.py',
     )
 # Parse and compile the whole tracked Python inventory before transformation.
 tracked = set(subprocess.check_output(['git', 'ls-files', '-z', '--', '*.py'],
@@ -90,15 +105,25 @@ for path in paths:
                      {'TypeVar', 'ParamSpec', 'TypeVarTuple'}}
     edits = []
     bindings = {}
+    replacement_lambdas = {}
+    schemas = {}
     parameter_count = function_count = 0
     for node in tree.body:
         if not isinstance(node, ast.FunctionDef) or node.returns is None or node.type_params:
             continue
         args = node.args
-        if (args.posonlyargs or args.vararg or args.kwarg or args.kwonlyargs
-                or (args.defaults and not options.remaining)):
+        if args.posonlyargs or args.vararg or args.kwarg:
             continue
-        if any(arg.annotation is None for arg in args.args):
+        if options.bound_defaults:
+            if not (args.defaults or any(x is not None for x in args.kw_defaults)):
+                continue
+            # Deal adds the result to the bound mapping for ensures.
+            if any(arg.arg in {'_', 'result'} for arg in [*args.args, *args.kwonlyargs]):
+                continue
+        elif args.kwonlyargs or (args.defaults and not options.remaining):
+            continue
+        all_args = [*args.args, *args.kwonlyargs]
+        if any(arg.annotation is None for arg in all_args):
             continue
         # TypeGuard is a function-return narrowing annotation, not a
         # runtime value type. Its actual result is bool. R72 can therefore
@@ -108,15 +133,15 @@ for path in paths:
                         and ast.unparse(node.returns.value) in {'TypeGuard', 'TypeIs'})
         return_annotation = (ast.Name(id='bool', ctx=ast.Load())
                              if options.remaining and guard_return else node.returns)
-        annotations = [arg.annotation for arg in args.args] + [return_annotation]
+        annotations = [arg.annotation for arg in all_args] + [return_annotation]
         # Defer generic signatures and forward references. Keep the
         # original R71 eligibility behavior when --remaining is absent.
         if any(isinstance(part, ast.Constant) and isinstance(part.value, str)
                or isinstance(part, ast.Name) and part.id in generic_names | {'TypeGuard', 'TypeIs'}
                for annotation in annotations for part in ast.walk(annotation)):
             continue
-        argument_names = [arg.arg for arg in args.args]
-        argument_types = [ast.unparse(arg.annotation) for arg in args.args]
+        argument_names = [arg.arg for arg in all_args]
+        argument_types = [ast.unparse(arg.annotation) for arg in all_args]
         return_type = ast.unparse(return_annotation)
         declarations = []
         for index, decorator in enumerate(node.decorator_list, 1):
@@ -131,6 +156,92 @@ for path in paths:
             if not isinstance(predicate, ast.Lambda):
                 continue
             parameters = predicate.args
+            if options.bound_defaults:
+                # Deal's one-underscore short signature binds the actual
+                # protected function signature, including omitted defaults.
+                # Migrate only exact signature matches, never infer defaults.
+                if kind not in {'pre', 'ensure'}:
+                    continue
+                expected_args = deepcopy(args)
+                for arg in [*expected_args.args, *expected_args.kwonlyargs]:
+                    arg.annotation = None
+                if kind == 'ensure':
+                    expected_args.kwonlyargs.append(ast.arg(arg='result'))
+                    expected_args.kw_defaults.append(None)
+                if ast.dump(parameters) != ast.dump(expected_args):
+                    continue
+                fields = argument_names + (['result'] if kind == 'ensure' else [])
+                field_types = argument_types + ([return_type] if kind == 'ensure' else [])
+                # Exclude shadowed names, nested lambdas, assignment
+                # expressions and existing underscore references. This
+                # makes load-name replacement capture-free.
+                if any(isinstance(part, (ast.Lambda, ast.NamedExpr))
+                       or (isinstance(part, ast.Name)
+                           and (part.id == '_' or (part.id in fields and not isinstance(part.ctx, ast.Load))))
+                       for part in ast.walk(predicate.body)):
+                    continue
+                if not any(isinstance(part, ast.Name) and part.id in fields
+                           for part in ast.walk(predicate.body)):
+                    continue
+                schema = f'_R75Bound_{node.name.lstrip("_")}_{kind}'
+                name = f'_r75_check_{node.name.lstrip("_")}_{kind}_{index:02d}'
+                if name in names or name in bindings or schema in names:
+                    raise SystemExit(f'Bound predicate name collision: {path}: {name}')
+                if schema not in schemas:
+                    declaration = (f'class {schema}(TypedDict):\n'
+                                   f'    """Exact bound {kind} argument record for {node.name}."""\n'
+                                   + ''.join(f'    {field}: {typ}\n' for field, typ in zip(fields, field_types, strict=True))
+                                   + '\n\n')
+                    schemas[schema] = ast.parse(declaration).body[0]
+                    declarations.append(declaration)
+                # Substitute only free load occurrences of the original
+                # parameters. Complete byte spans keep all other syntax.
+                body_start = offsets[predicate.body.lineno - 1] + predicate.body.col_offset
+                body_end = offsets[predicate.body.end_lineno - 1] + predicate.body.end_col_offset
+                body = original[body_start:body_end]
+                substitutions = [
+                    (offsets[part.lineno - 1] + part.col_offset - body_start,
+                     offsets[part.end_lineno - 1] + part.end_col_offset - body_start,
+                     f'_[{part.id!r}]'.encode())
+                    for part in ast.walk(predicate.body)
+                    if isinstance(part, ast.Name) and part.id in fields
+                ]
+                if not substitutions:
+                    continue
+                for a, z, replacement in sorted(substitutions, reverse=True):
+                    body = body[:a] + replacement + body[z:]
+                expression = 'lambda _: (' + body.decode('utf-8') + '\n)'
+                replacement_lambda = ast.parse(expression, mode='eval').body
+                # Independently invert every generated mapping access.
+                # Reject any change beyond parameter binding in the body.
+                reverse_body = deepcopy(replacement_lambda.body)
+                for parent in list(ast.walk(reverse_body)):
+                    for field, child in ast.iter_fields(parent):
+                        if isinstance(child, ast.Subscript) and isinstance(child.value, ast.Name) and child.value.id == '_':
+                            if not isinstance(child.slice, ast.Constant) or child.slice.value not in fields:
+                                raise SystemExit(f'Unexpected bound lookup: {path}: {name}')
+                            setattr(parent, field, ast.Name(id=child.slice.value, ctx=ast.Load()))
+                        elif isinstance(child, list):
+                            for j, item in enumerate(child):
+                                if isinstance(item, ast.Subscript) and isinstance(item.value, ast.Name) and item.value.id == '_':
+                                    if not isinstance(item.slice, ast.Constant) or item.slice.value not in fields:
+                                        raise SystemExit(f'Unexpected bound lookup: {path}: {name}')
+                                    child[j] = ast.Name(id=item.slice.value, ctx=ast.Load())
+                if isinstance(reverse_body, ast.Subscript) and isinstance(reverse_body.value, ast.Name) and reverse_body.value.id == '_':
+                    if not isinstance(reverse_body.slice, ast.Constant) or reverse_body.slice.value not in fields:
+                        raise SystemExit(f'Unexpected bound lookup: {path}: {name}')
+                    reverse_body = ast.Name(id=reverse_body.slice.value, ctx=ast.Load())
+                if ast.dump(reverse_body) != ast.dump(predicate.body):
+                    raise SystemExit(f'Bound body inverse comparison failed: {path}: {name}')
+                declarations.append(f'{name}: Final[Callable[[{schema}], bool | str]] = (\n'
+                                    f'    {expression}\n)\n\n')
+                bindings[name] = predicate
+                replacement_lambdas[name] = replacement_lambda
+                start = offsets[predicate.lineno - 1] + predicate.col_offset
+                end = offsets[predicate.end_lineno - 1] + predicate.end_col_offset
+                edits.append((start, end, name.encode()))
+                parameter_count += len(fields)
+                continue
             if (parameters.posonlyargs or parameters.kwonlyargs or parameters.vararg
                     or parameters.kwarg or parameters.defaults):
                 continue
@@ -168,13 +279,18 @@ for path in paths:
             function_count += 1
             start = offsets[node.decorator_list[0].lineno - 1]
             header = (f'# Typed predicates for {node.name}; input and result types mirror its signature.\n'
-                      '# Preserve the complete original lambda and its runtime argument names.\n')
+                      + ('# Deal binds defaults and keyword arguments into the exact short-signature record.\n'
+                         if options.bound_defaults else
+                         '# Preserve the complete original lambda and its runtime argument names.\n'))
             edits.append((start, start, (header + ''.join(declarations)).encode()))
     if not bindings:
         print(f'{path}: no eligible predicates')
         continue
     added_imports = []
-    for module, symbol in (('collections.abc', 'Callable'), ('typing', 'Final')):
+    required_imports = [('collections.abc', 'Callable'), ('typing', 'Final')]
+    if options.bound_defaults:
+        required_imports.append(('typing', 'TypedDict'))
+    for module, symbol in required_imports:
         if not any(isinstance(node, ast.ImportFrom) and node.module == module
                    and any(alias.name == symbol and alias.asname is None for alias in node.names)
                    for node in tree.body):
@@ -199,8 +315,12 @@ for path in paths:
     restored = set()
     retained = []
     for node in inverse.body:
+        if isinstance(node, ast.ClassDef) and node.name in schemas:
+            if ast.dump(node) != ast.dump(schemas[node.name]):
+                raise SystemExit(f'Changed bound argument schema: {path}: {node.name}')
+            continue
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in bindings:
-            if ast.dump(node.value) != ast.dump(bindings[node.target.id]):
+            if ast.dump(node.value) != ast.dump(replacement_lambdas.get(node.target.id, bindings[node.target.id])):
                 raise SystemExit(f'Changed validator expression: {path}: {node.target.id}')
             continue
         if ast.dump(node) in inserted_imports:

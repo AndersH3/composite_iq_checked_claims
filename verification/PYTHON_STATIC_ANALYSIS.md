@@ -2478,6 +2478,70 @@ this corrective cycle; 27 files, 156 named functions, 2491
 contracts, minimum 15, 134 tests and all 27 mandatory gates.
 No simulation, Rocq proof, PDF build or main merge is claimed.
 
+## R74 measured validation and R75 bound-default migration preparation
+
+Computer10 R37 identifies 554dc556cd0d7351e4db5f8e4af366f284ae1c79
+with empty source-status. Full make check exit 0; all 27 analyzer
+gates passed (20 clean, seven expected findings), 134 tests in
+27.69 s, 27 Python files, 156 functions, 2491 contracts, minimum
+15, no structural problems. Ordinary and corrected Mypy clean
+across all entry points. Upstream Deal core retains 52 errors in
+five files; standalone upstream plugin findings are retained.
+ShellCheck, Deal lint (26 positives and DEL012 negative), source
+ownership and eight book templates passed. Wall 423.50 s, peak
+RSS 878640 KiB, zero swaps. Both local commits were pushed.
+
+Annotated BasedPyright 1508 (448 below validated R71's 1956,
+22.90%; target missed by 552), cumulative reduction 7917 from
+R64's 9425 (84.00%). Distribution: 375 Any, 308 unknown lambda,
+303 unknown argument, 206 unnecessary isinstance, 179 unknown
+variable, 111 unknown member, ten private usage, six assignment,
+six argument type and four unnecessary comparison. The actual
+R37 upstream report has 4774 errors, including 27 unresolved
+repository-owned imports. This corrects the previously stated
+3712 count; it is not a valid like-for-like upstream comparator.
+The raw config is outside the checkout and its default execution
+root differs from the annotated config. Explicitly set the raw
+execution environment root and absolute inherited extraPaths.
+Both scans now fail completeness verification on unresolved
+repository imports (rather than silently count them as debt).
+No checker diagnostic rule is disabled; keep the entire raw
+report and establish a new comparable raw baseline.
+
+R75 prepares an opt-in --bound-defaults mode of the shared
+AST migration. The R35 experiment established that plain Callable
+contextual typing cannot infer defaulted lambdas in Mypy.
+Upstream Mypy infer_lambda_type_using_context requires matching
+argument kinds; a callback Protocol is not a CallableType in
+that routine. Instead, use Deal's documented single-underscore
+short signature, which binds the actual protected function's
+arguments and defaults and retains result for ensure. Introduce
+module-local TypedDict records and typed Final lambda bindings.
+Only exact original signature/default matches qualify; for ensure
+the original result must be required keyword-only. Exclude generic,
+variadic, shadowed, nested lambda and assignment-expression cases.
+Replace free parameter loads with literal record-key access and
+independently invert the body AST to verify preservation. Preserve
+all other decorators and executable function bodies. Compile
+all proposals, recover the complete original module AST, and
+refuse stale source before writing. No new named Python functions
+or numerical algorithms are added.
+
+The short signature changes validator binding representation, not
+the protected function signature, so AST equality alone is not
+runtime equivalence evidence. In particular, Deal's invalid-call
+diagnostics and lint inference require separate checking. Run
+the existing defaulted runtime tests, independent inline plugin
+controls, all regressions and ordinary/corrected Mypy before
+acceptance. The migration is prepared, not yet executed on
+computer10. The desired annotated target is <=508 (1000 net
+reduction), but a defaulted-validator-only batch is unlikely to
+meet it by itself; measure rather than claim. Follow with typed
+dynamic module boundaries and generic contracts, then Dask
+interface correction and the remaining legitimate defensive
+validation diagnostics. No new proof, publication, simulation,
+PDF build or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
