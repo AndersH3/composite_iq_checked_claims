@@ -319,12 +319,14 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
 
     # Deal's CheckPre is a FuncRule: it analyzes calls inside contracted
     # function bodies, not arbitrary module-level expressions. Match the
-    # upstream test_check_pre pattern. Exercise inline and annotated
-    # named validators independently with the same literal arguments.
+    # upstream test_check_pre pattern. Exercise inline, annotated named,
+    # and typed short-signature validators independently with the same
+    # literal arguments. The short form binds the defaulted signature.
     # These disposable minimal linter probes are inspected, never executed.
     for style, validator in (
         ("inline", "lambda value: value > 0"),
         ("named", "positive"),
+        ("bound", "bound_positive"),
     ):
         for case, argument, expected_value in (
             ("positive", "1.0", None),
@@ -332,10 +334,13 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
             ("keyword_negative", "value=-1.0", "value=-1.0"),
         ):
             probe = tmp_path.joinpath(f"pre_{style}_{case}.py")
+            signature = "value: float = 1.0" if style == "bound" else "value: float"
             probe.write_text(
-                "from collections.abc import Callable\nfrom typing import Final\nimport deal\n"
+                "from collections.abc import Callable\nfrom typing import Final, TypedDict\nimport deal\n"
                 "positive: Final[Callable[[float], bool]] = lambda value: value > 0\n"
-                f"@deal.pre({validator})\ndef checked(value: float) -> float:\n    return value\n"
+                "class Bound(TypedDict):\n    value: float\n"
+                "bound_positive: Final[Callable[[Bound], bool]] = lambda _: _['value'] > 0\n"
+                f"@deal.pre({validator})\ndef checked({signature}) -> float:\n    return value\n"
                 "@deal.raises()\ndef caller() -> float:\n"
                 f"    return checked({argument})\n",
                 encoding="utf-8",

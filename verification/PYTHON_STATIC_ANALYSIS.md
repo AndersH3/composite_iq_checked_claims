@@ -2542,6 +2542,15 @@ interface correction and the remaining legitimate defensive
 validation diagnostics. No new proof, publication, simulation,
 PDF build or main merge is claimed.
 
+R75 also extends the existing contracted-caller DEL011 regression
+with a typed short-signature named precondition on a defaulted
+function. It must accept a positive positional value and reject
+both negative positional and negative keyword values, using the
+same exact diagnostic/value/path/content checks as the existing
+inline and ordinary named controls. The test count and contract
+inventory are unchanged. This is an additional independent lint
+control, not a substitute for the defaulted runtime tests.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
