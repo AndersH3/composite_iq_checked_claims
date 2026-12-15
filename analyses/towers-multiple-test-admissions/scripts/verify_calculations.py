@@ -703,9 +703,10 @@ _check_admission_rows_post_03: Final[Callable[[list[AdmissionRow]], bool | str]]
 
 _check_admission_rows_post_04: Final[Callable[[list[AdmissionRow]], bool | str]] = (
     lambda result: not result or (
-    len(result) == len(CASES)
-    and all(row["p_a"] == p_a and row["p_b"] == p_b
-            for row, (_, p_a, p_b) in zip(result, CASES, strict=True)
+        len(result) == len(CASES)
+        and all(row["p_a"] == p_a and row["p_b"] == p_b
+                for row, (_, p_a, p_b) in zip(result, CASES, strict=True))
+    )
 )
 
 _check_admission_rows_post_05: Final[Callable[[list[AdmissionRow]], bool | str]] = (
@@ -752,7 +753,6 @@ _check_admission_rows_post_10: Final[Callable[[list[AdmissionRow]], bool | str]]
 # empty results at runtime. Check cardinality before strict iteration so
 # this independent marginal check returns a Boolean rather than raising.
 @deal.post(_check_admission_rows_post_04)
-))
 @deal.post(_check_admission_rows_post_05)
 # Independent probability-domain, schema, and reconstruction properties.
 @deal.post(_check_admission_rows_post_06)

@@ -2131,6 +2131,52 @@ findings. Expected runtime inventory 27 files, 156 named functions,
 simulation, Rocq proof, PDF build or main merge is claimed. Await
 computer10 validation before accepting the batch.
 
+## R68 failed syntax validation and R69 recovery
+
+Computer10 R31 checked out e10a691303f8fa2d7448e7440a02bd096002959a.
+The preliminary annotated BasedPyright scan reports 3824 errors in
+27 files (2493 fewer than the fully validated R67 baseline of 6317).
+This is provisional: two parser diagnostics and six consequent
+undefined-name diagnostics appear in the Towers verifier.
+Distribution: 1686 unknown lambda, 1140 unknown argument, 367 Any,
+278 unknown variable, 227 unknown member, 93 unnecessary isinstance,
+ten private usage, six undefined variable, six assignment-type,
+six argument-type, three unnecessary comparison, two syntax errors.
+ShellCheck, source ownership and eight book-template checks passed.
+The contract auditor stopped at SyntaxError in the Towers verifier,
+line 706, before lint, pytest or the ten-analyzer suite ran.
+Timed make check: 3.34 s, peak RSS 377368 KiB, zero swaps, exit 2.
+No full analyzer archive or completed gate count exists for R31.
+The last fully validated baseline remains R67, not 3824.
+
+R69 fixes the extraction defect in _check_admission_rows_post_04:
+the indentation-based R68 extraction incorrectly stopped before an
+unindented double closing parenthesis. Restore the complete original
+lambda expression (including strict zip) inside the typed callable
+binding, remove the orphan closing parentheses after the decorator,
+and indent the inner expression consistently. Retain the check's
+original phase, argument name, Boolean semantics and declaration
+count. No numerical implementation or other runtime predicate
+changes in R69.
+
+An inverse textual audit of all six transformed modules restored
+475 original decorator expressions and compared their bodies and
+order against R67. After the parenthesis repair, the reconstructed
+sources match the originals apart from blank lines and the added
+typing imports; the final repair also adjusts whitespace inside
+the parenthesized expression. This is a source-level comparison,
+not a claim that the full repository has compiled or passed tests.
+The repository policy now requires a syntax preflight and complete
+AST source spans for future automated extraction. The added named
+precondition lint control, all previous gates, and independent
+upstream scan remain mandatory. R69 is a corrective cycle, not a
+new 1000-finding target against an invalid preliminary baseline.
+Target at most 5317 verified errors relative to R67, ideally near
+the R31 provisional 3824. Expected 27 files, 156 functions, 2491
+contracts, minimum 15, 134 tests, 27 mandatory gates. Actual
+Mypy, Deal lint and runtime results require computer10 validation.
+No new production campaign, proof, PDF build or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
