@@ -258,9 +258,14 @@ if ! grep -Eq "checked ${#core[@]} source files\)|Success: no issues found in ${
   failed=1
 fi
 
-# Copy the maintained, fully contracted fixture; the negative source differs
-# only in one validator expression. Never execute these temporary sources.
-cp tests/fixtures/nonzero_division_lint_probe.py "$control_dir/deal_positive.py"
+# Resolve maintained typed predicates to inline lambdas in the scratch
+# fixture. This tests Deal's plugin inference, not just ordinary Mypy
+# checking of explicitly annotated callables. Never execute the negative.
+shellcheck scripts/prepare_deal_inline_control.sh
+bash -n scripts/prepare_deal_inline_control.sh
+bash scripts/prepare_deal_inline_control.sh "$python" \
+    tests/fixtures/nonzero_division_lint_probe.py "$control_dir/deal_positive.py"
+test "$(grep -c '^@deal.post(lambda result: result.hex() == ' "$control_dir/deal_positive.py")" = 1
 sed 's/^@deal.post(lambda result: result.hex() == .*$/@deal.post(lambda result: result.upper() == "X")/' \
     "$control_dir/deal_positive.py" > "$control_dir/deal_negative.py"
 if ! grep -Fqx '@deal.post(lambda result: result.upper() == "X")' "$control_dir/deal_negative.py" ||
