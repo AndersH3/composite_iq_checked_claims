@@ -9,18 +9,28 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 from fractions import Fraction as F
 from inspect import signature
 
+from collections.abc import Callable
+from typing import Final
 import deal
 
-# Argument-independent preconditions deliberately use Deal's short
-# signature (one unused _ parameter), or lambda: for zero-argument
-# callables. Their predicates are unchanged; input-dependent contracts
-# keep their explicit signatures for runtime and contract-aware typing.
 import numpy as np
 from numpy.linalg import LinAlgError
 import pytest
 
 from conftest import protected_history_intact, reference_inputs_intact
 from library.python.sequential import admissible_equicorrelation, equal_initial_scores
+
+
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protected_history_intact()
+_guard_pre_reference_inputs: Final[Callable[[object], bool]] = lambda _: reference_inputs_intact()
+_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
 
 
 @pytest.mark.parametrize(
@@ -45,11 +55,11 @@ from library.python.sequential import admissible_equicorrelation, equal_initial_
 @deal.pre(lambda n, k, a, c, expected: all(type(value) is F for value in expected))
 @deal.pre(lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0)
 @deal.pre(lambda n, k, a, c, expected: expected[3] <= expected[2])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.ensure(lambda n, k, a, c, expected, result: result is None)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.raises(AssertionError, LinAlgError)
 @deal.has("read", "import")
 def test_general_n_exact_values_and_gaussian_schur_complement(

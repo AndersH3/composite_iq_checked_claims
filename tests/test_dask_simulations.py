@@ -12,17 +12,13 @@ from pathlib import Path
 from fractions import Fraction
 from collections.abc import Callable
 from functools import partial
-from typing import TypedDict, cast
+from typing import Final, TypedDict, cast
 
 from dask.base import compute
 from dask.delayed import delayed
 import dask.array as da
 import deal
 
-# Argument-independent preconditions deliberately use Deal's short
-# signature (one unused _ parameter), or lambda: for zero-argument
-# callables. Their predicates are unchanged; input-dependent contracts
-# keep their explicit signatures for runtime and contract-aware typing.
 import numpy as np
 import pytest
 from scipy.stats import binomtest
@@ -50,13 +46,35 @@ class GraphConfigOverride(TypedDict, total=False):
     seeds: list[int]
 
 
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_pre_three_distinct_projects: Final[Callable[[object], bool]] = lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3
+_guard_pre_reporting_block_simulations_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file()
+_guard_pre_reporting_simulate_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting","simulate.py").is_file()
+_guard_pre_reporting_assets_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting","assets.py").is_file()
+_guard_pre_statistics_moment_result_callable: Final[Callable[[object], bool]] = lambda _: callable(statistics.moment_result)
+_guard_pre_statistics_event_result_callable: Final[Callable[[object], bool]] = lambda _: callable(statistics.event_result)
+_guard_pre_statistics_pool_rows_callable: Final[Callable[[object], bool]] = lambda _: callable(statistics.pool_rows)
+_guard_pre_assets_write_assets_callable: Final[Callable[[object], bool]] = lambda _: callable(assets.write_assets)
+_guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protected_history_intact()
+_guard_pre_reference_inputs: Final[Callable[[object], bool]] = lambda _: reference_inputs_intact()
+_guard_pre_asset_root_matches: Final[Callable[[object], bool]] = lambda _: assets.ROOT == ROOT
+
+
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, dict) and result["project"] == HOEFLIN)
 @deal.post(lambda result: result["n_samples"] == 3 and result["n"] == 2)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
@@ -79,8 +97,8 @@ def moment_meta() -> dict[str, str | int | float]:
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, dict) and result["project"] == TOWERS)
 @deal.post(lambda result: result["n_samples"] == 1000 and result["p_a"] != result["p_b"])
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
@@ -102,19 +120,19 @@ def event_meta() -> dict[str, str | int | float]:
 @deal.pre(lambda moment_meta: protected_history_intact())
 @deal.pre(lambda moment_meta: reference_inputs_intact())
 @deal.pre(lambda moment_meta: isinstance(moment_meta, dict) and moment_meta["n_samples"] == 3)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "random", "global", "import", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_moment_pool_matches_combined_sample_not_average_of_variances(
     moment_meta: dict[str, str | int | float],
 ) -> None:
@@ -171,25 +189,25 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     "duplicate", "duplicate_seed", "boolean_replicate", "negative_seed",
     "theory", "project", "zero_size", "one_size",
 ])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda moment_meta, damage: damage in {
     "duplicate", "duplicate_seed", "boolean_replicate", "negative_seed",
     "theory", "project", "zero_size", "one_size",
 })
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_pool_rejects_duplicate_or_incompatible_replicates(
     moment_meta: dict[str, str | int | float], damage: str,
 ) -> None:
@@ -215,22 +233,22 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
 
 
 @pytest.mark.parametrize("field,value", [("mean", float("nan")), ("variance", -0.1), ("mse", -0.1)])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda moment_meta, field, value: field in {"mean", "variance", "mse"})
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_invalid_moments_are_rejected(
     moment_meta: dict[str, str | int | float], field: str, value: float,
 ) -> None:
@@ -244,19 +262,19 @@ def test_invalid_moments_are_rejected(
 @deal.pre(lambda event_meta: protected_history_intact())
 @deal.pre(lambda event_meta: reference_inputs_intact())
 @deal.pre(lambda event_meta: isinstance(event_meta, dict) and event_meta["n_samples"] == 1000)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "random", "global", "import", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_conditional_intervals_use_observed_marginal_denominators(
     event_meta: dict[str, str | int | float],
 ) -> None:
@@ -331,22 +349,22 @@ def test_conditional_intervals_use_observed_marginal_denominators(
 
 
 @pytest.mark.parametrize("counts", [(600, 100, 200, 99), (600, 100, 200, 101), (600, -1, 301, 100), (600, 100, 200, True)])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda event_meta, counts: isinstance(counts, tuple) and len(counts) == 4)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_event_partition_corruption_is_rejected(
     event_meta: dict[str, str | int | float], counts: tuple[int, int, int, int],
 ) -> None:
@@ -359,19 +377,19 @@ def test_event_partition_corruption_is_rejected(
 @deal.pre(lambda event_meta: reference_inputs_intact())
 @deal.pre(lambda event_meta: isinstance(event_meta, dict)
           and type(event_meta["n_samples"]) is int and event_meta["n_samples"] >= 2)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
     event_meta: dict[str, str | int | float],
 ) -> None:
@@ -411,19 +429,19 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
 @deal.pre(lambda moment_meta: protected_history_intact())
 @deal.pre(lambda moment_meta: reference_inputs_intact())
 @deal.pre(lambda moment_meta: isinstance(moment_meta, dict) and moment_meta["n_samples"] == 3)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     moment_meta: dict[str, str | int | float],
 ) -> None:
@@ -522,19 +540,19 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
 @deal.pre(lambda value: protected_history_intact())
 @deal.pre(lambda value: reference_inputs_intact())
 @deal.pre(lambda value: isinstance(value, float))
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value: float) -> None:
     """Formatting must fail rather than conceal NaN or infinity in a table."""
     with pytest.raises((ValueError, deal.PreContractError)):
@@ -542,22 +560,22 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value: float) 
 
 
 @pytest.mark.parametrize("invalid_key", [1, None, ("column",)])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda tmp_path, invalid_key: isinstance(tmp_path, Path) and tmp_path.is_dir())
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     tmp_path: Path, invalid_key: int | None | tuple[str, ...],
 ) -> None:
@@ -638,8 +656,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(lambda result: isinstance(result, dict) and result["trials"] == 2000)
 @deal.post(lambda result: result["chunk"] == 500 and len(result["seeds"]) == 1)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
@@ -656,22 +674,22 @@ def small_config() -> GraphConfig:
 
 
 @pytest.mark.parametrize("project", [HOEFLIN, SEQUENTIAL])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda small_config, project, tmp_path: project in {HOEFLIN, SEQUENTIAL})
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     small_config: GraphConfig, project: str, tmp_path: Path,
 ) -> None:
@@ -833,8 +851,8 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 @deal.post(lambda result: all(
     sum(value for value in (row["neither"], row["a_only"], row["b_only"], row["both"])
         if isinstance(value, int)) == row["n_samples"] for row in result))
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
 def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     """Resolve the five Towers reference-engine cases once for runtime tests.
@@ -867,22 +885,22 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     return rows
 
 
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict) and small_config["trials"] == 2000)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     small_config: GraphConfig, tmp_path: Path, towers_rows: list[dict[str, object]],
 ) -> None:
@@ -984,22 +1002,22 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
 
 
 @pytest.mark.parametrize("change", [{"trials": 1}, {"chunk": 0}, {"seeds": [1, 1]}])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda small_config, change: isinstance(change, dict) and len(change) == 1)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "random", "global", "import", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_invalid_dask_simulation_domains_are_rejected(
     small_config: GraphConfig, change: GraphConfigOverride,
 ) -> None:
@@ -1016,22 +1034,22 @@ def test_invalid_dask_simulation_domains_are_rejected(
 
 
 @pytest.mark.parametrize("project", [HOEFLIN, TOWERS])
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda moment_meta, event_meta, project: project in {HOEFLIN, TOWERS})
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda _: ROOT.joinpath("reporting","block_simulations.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("reporting","assets.py").is_file())
-@deal.pre(lambda _: callable(statistics.moment_result))
-@deal.pre(lambda _: callable(statistics.event_result))
-@deal.pre(lambda _: callable(statistics.pool_rows))
-@deal.pre(lambda _: callable(assets.write_assets))
+@deal.pre(_guard_pre_three_distinct_projects)
+@deal.pre(_guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_assets_py_file)
+@deal.pre(_guard_pre_statistics_moment_result_callable)
+@deal.pre(_guard_pre_statistics_event_result_callable)
+@deal.pre(_guard_pre_statistics_pool_rows_callable)
+@deal.pre(_guard_pre_assets_write_assets_callable)
 def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
     moment_meta: dict[str, str | int | float],
     event_meta: dict[str, str | int | float], project: str,
@@ -1074,17 +1092,17 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
 @deal.pre(lambda tmp_path, monkeypatch: tmp_path.is_dir())
 @deal.pre(lambda tmp_path, monkeypatch: not any(tmp_path.iterdir()))
 @deal.pre(lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT))
-@deal.pre(lambda _: assets.ROOT == ROOT)
-@deal.pre(lambda _: protected_history_intact())
-@deal.pre(lambda _: reference_inputs_intact())
+@deal.pre(_guard_pre_asset_root_matches)
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
 @deal.pre(lambda tmp_path, monkeypatch:
           ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "summary.json").is_file())
 @deal.pre(lambda tmp_path, monkeypatch:
           ROOT.joinpath("analyses", HOEFLIN, "simulation-data", "moments.csv").is_file())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "global")
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.ensure(lambda tmp_path, monkeypatch, result:
              tmp_path.joinpath("analyses", HOEFLIN, "simulation-data",
                                "results-discussion.tex").is_file())

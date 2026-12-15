@@ -9,12 +9,10 @@ import re
 
 import sys
 
+from collections.abc import Callable
+from typing import Final
 import deal
 
-# Argument-independent preconditions deliberately use Deal's short
-# signature (one unused _ parameter), or lambda: for zero-argument
-# callables. Their predicates are unchanged; input-dependent contracts
-# keep their explicit signatures for runtime and contract-aware typing.
 from scipy.stats import norm
 
 
@@ -31,6 +29,29 @@ RHO = 0.60
 Q = float(norm.isf(1e-6))
 COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)
 FIELDS = ("tests", "mean_z", "mean_score_sd16")
+
+
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_pre_root_absolute: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
+_guard_pre_root_exists: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
+_guard_pre_counts_begin_one: Final[Callable[[object], bool]] = lambda _: COUNTS[0] == 1
+_guard_pre_counts_end_thousand: Final[Callable[[object], bool]] = lambda _: COUNTS[-1] == 1000
+_guard_pre_eight_counts: Final[Callable[[object], bool]] = lambda _: len(COUNTS) == 8
+_guard_pre_counts_sorted: Final[Callable[[object], bool]] = lambda _: tuple(sorted(COUNTS)) == COUNTS
+_guard_pre_counts_unique: Final[Callable[[object], bool]] = lambda _: len(set(COUNTS)) == len(COUNTS)
+_guard_pre_counts_positive_integers: Final[Callable[[object], bool]] = lambda _: all(type(n) is int and n >= 1 for n in COUNTS)
+_guard_pre_rho_in_unit_interval: Final[Callable[[object], bool]] = lambda _: _finite(RHO) and 0 <= RHO <= 1
+_guard_pre_quantile_in_domain: Final[Callable[[object], bool]] = lambda _: _finite(Q) and 0 < Q <= 10
+_guard_pre_fields_exact: Final[Callable[[object], bool]] = lambda _: FIELDS == ("tests", "mean_z", "mean_score_sd16")
+_guard_pre_three_fields: Final[Callable[[object], bool]] = lambda _: len(FIELDS) == 3
+_guard_pre_fields_unique: Final[Callable[[object], bool]] = lambda _: len(set(FIELDS)) == len(FIELDS)
+_guard_pre_csv_suffix: Final[Callable[[object], bool]] = lambda _: CSV_PATH.suffix == ".csv"
 
 
 @deal.pre(lambda n, rho: isinstance(n, int) and not isinstance(n, bool)
@@ -229,22 +250,22 @@ def thresholds() -> list[tuple[str, float, float]]:
 
 @deal.pre(lambda actual, expected, label: _finite(actual) and _finite(expected)
           and isinstance(label, str))
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
 @deal.reason(ValueError, lambda actual, expected, label:
              not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-9))
 @deal.has()
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: COUNTS[0] == 1)
-@deal.pre(lambda _: COUNTS[-1] == 1000)
-@deal.pre(lambda _: len(COUNTS) == 8)
-@deal.pre(lambda _: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda _: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda _: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda _: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda _: _finite(Q) and 0 < Q <= 10)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_counts_begin_one)
+@deal.pre(_guard_pre_counts_end_thousand)
+@deal.pre(_guard_pre_eight_counts)
+@deal.pre(_guard_pre_counts_sorted)
+@deal.pre(_guard_pre_counts_unique)
+@deal.pre(_guard_pre_counts_positive_integers)
+@deal.pre(_guard_pre_rho_in_unit_interval)
+@deal.pre(_guard_pre_quantile_in_domain)
 def check_close(actual: float, expected: float, label: str) -> None:
     """Reject any reference number outside the fixed verification tolerance.
     
@@ -256,7 +277,7 @@ def check_close(actual: float, expected: float, label: str) -> None:
 
 
 @deal.pre(_valid_rows)
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write")
 @deal.raises(OSError, csv.Error)
 @deal.ensure(lambda rows, result: CSV_PATH.is_file())
@@ -283,11 +304,11 @@ def check_close(actual: float, expected: float, label: str) -> None:
               CSV_PATH.read_text(encoding="utf-8").splitlines()[1:]] ==
              [f"{score:.12f}" for _, _, score in rows])
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: FIELDS == ("tests", "mean_z", "mean_score_sd16"))
-@deal.pre(lambda _: len(FIELDS) == 3)
-@deal.pre(lambda _: len(set(FIELDS)) == len(FIELDS))
-@deal.pre(lambda _: CSV_PATH.suffix == ".csv")
-@deal.pre(lambda _: ROOT.is_absolute())
+@deal.pre(_guard_pre_fields_exact)
+@deal.pre(_guard_pre_three_fields)
+@deal.pre(_guard_pre_fields_unique)
+@deal.pre(_guard_pre_csv_suffix)
+@deal.pre(_guard_pre_root_absolute)
 def write_csv(rows: list[tuple[str, float, float]]) -> None:
     """Publish the fully validated Hoeflin threshold rows in canonical CSV order.
     
@@ -303,21 +324,21 @@ def write_csv(rows: list[tuple[str, float, float]]) -> None:
 
 
 @deal.pre(_valid_rows)
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("read")
 @deal.raises(OSError, ValueError, csv.Error)
 @deal.ensure(lambda rows, result: _valid_rows(rows))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: COUNTS[0] == 1)
-@deal.pre(lambda _: COUNTS[-1] == 1000)
-@deal.pre(lambda _: len(COUNTS) == 8)
-@deal.pre(lambda _: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda _: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda _: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda _: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda _: _finite(Q) and 0 < Q <= 10)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_counts_begin_one)
+@deal.pre(_guard_pre_counts_end_thousand)
+@deal.pre(_guard_pre_eight_counts)
+@deal.pre(_guard_pre_counts_sorted)
+@deal.pre(_guard_pre_counts_unique)
+@deal.pre(_guard_pre_counts_positive_integers)
+@deal.pre(_guard_pre_rho_in_unit_interval)
+@deal.pre(_guard_pre_quantile_in_domain)
 def verify_csv(rows: list[tuple[str, float, float]]) -> None:
     """Check that the published Hoeflin CSV reproduces the expected rows.
     
@@ -347,21 +368,21 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
 
 
 @deal.pre(_valid_rows)
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "stdout")
 @deal.raises(OSError, ValueError)
 @deal.ensure(lambda rows, result: _valid_rows(rows))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: COUNTS[0] == 1)
-@deal.pre(lambda _: COUNTS[-1] == 1000)
-@deal.pre(lambda _: len(COUNTS) == 8)
-@deal.pre(lambda _: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda _: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda _: all(type(n) is int and n >= 1 for n in COUNTS))
-@deal.pre(lambda _: _finite(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda _: _finite(Q) and 0 < Q <= 10)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_counts_begin_one)
+@deal.pre(_guard_pre_counts_end_thousand)
+@deal.pre(_guard_pre_eight_counts)
+@deal.pre(_guard_pre_counts_sorted)
+@deal.pre(_guard_pre_counts_unique)
+@deal.pre(_guard_pre_counts_positive_integers)
+@deal.pre(_guard_pre_rho_in_unit_interval)
+@deal.pre(_guard_pre_quantile_in_domain)
 def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
     """Cross-check the XeLaTeX report's displayed constants against computed results.
     
@@ -384,7 +405,7 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
             raise ValueError(f"XeLaTeX table row for n={n} does not match the calculation")
 
 
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
 @deal.ensure(lambda result: math.isclose(Q, 4.753424308822899, rel_tol=0, abs_tol=1e-9))
 @deal.pre(lambda: _finite(Q) and 0 < Q <= 10)
@@ -429,7 +450,7 @@ def verify_examples() -> None:
                 "three-test correlation sensitivity example")
 
 
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "stdout", "stderr", "syscall")
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
 @deal.pre(lambda: isinstance(sys.argv, list))

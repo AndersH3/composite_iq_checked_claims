@@ -5,12 +5,10 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
+from collections.abc import Callable
+from typing import Final
 import deal
 
-# Argument-independent preconditions deliberately use Deal's short
-# signature (one unused _ parameter), or lambda: for zero-argument
-# callables. Their predicates are unchanged; input-dependent contracts
-# keep their explicit signatures for runtime and contract-aware typing.
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +32,24 @@ _REFERENCE_HASHES = (
 )
 
 deal.enable(warn=False)
+
+
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_pre_root_absolute: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
+_guard_pre_root_exists: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
+_guard_pre_protected_inventory_present: Final[Callable[[object], bool]] = lambda _: bool(_PROTECTED_HASHES)
+_guard_pre_reference_inventory_present: Final[Callable[[object], bool]] = lambda _: bool(_REFERENCE_HASHES)
+_guard_pre_reporting_run_json_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting","run.json").is_file()
+_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file()
+_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file()
+_guard_pre_verification_check_contract_coverage_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file()
+_guard_pre_verification_check_static_lint_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file()
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
 
 
 @deal.pre(lambda: bool(_PROTECTED_HASHES) and all(
@@ -113,20 +129,20 @@ def reference_inputs_intact() -> bool:
 @deal.raises(OSError, ImportError, SyntaxError, ValueError)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: bool(_PROTECTED_HASHES))
-@deal.pre(lambda _: bool(_REFERENCE_HASHES))
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_protected_inventory_present)
+@deal.pre(_guard_pre_reference_inventory_present)
 @deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
 @deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES))
 @deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _PROTECTED_HASHES))
 @deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES))
 @deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _REFERENCE_HASHES))
-@deal.pre(lambda _: ROOT.joinpath("reporting","run.json").is_file())
-@deal.pre(lambda _: ROOT.joinpath("analyses","hoeflin-ferguson","data","thresholds.csv").is_file())
-@deal.pre(lambda _: ROOT.joinpath("analyses","towers-multiple-test-admissions","data","admission_probabilities.csv").is_file())
-@deal.pre(lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file())
+@deal.pre(_guard_pre_reporting_run_json_file)
+@deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
+@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
 def load_script(name: str, relative: str) -> ModuleType:
     """Load an analysis module from its canonical repository source path.
     
@@ -148,7 +164,7 @@ def load_script(name: str, relative: str) -> ModuleType:
 @deal.pre(lambda: protected_history_intact())
 @deal.ensure(lambda result: protected_history_intact())
 @deal.ensure(lambda result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("global", "stderr", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())

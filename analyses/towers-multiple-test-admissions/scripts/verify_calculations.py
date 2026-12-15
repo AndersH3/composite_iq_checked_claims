@@ -8,17 +8,13 @@ import csv
 import io
 import math
 from pathlib import Path
-from collections.abc import Mapping, Sequence
-from typing import TypeGuard, TypedDict
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final, TypeGuard, TypedDict
 
 import sys
 
 import deal
 
-# Argument-independent preconditions deliberately use Deal's short
-# signature (one unused _ parameter), or lambda: for zero-argument
-# callables. Their predicates are unchanged; input-dependent contracts
-# keep their explicit signatures for runtime and contract-aware typing.
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
@@ -91,6 +87,25 @@ class GridRow(TypedDict):
     grid_minus_published: float
 
 
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_pre_root_absolute: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
+_guard_pre_root_exists: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
+_guard_pre_four_cases: Final[Callable[[object], bool]] = lambda _: len(CASES) == 4
+_guard_pre_unique_case_names: Final[Callable[[object], bool]] = lambda _: len({row[0] for row in CASES}) == len(CASES)
+_guard_pre_valid_case_names: Final[Callable[[object], bool]] = lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES)
+_guard_pre_case_a_probabilities: Final[Callable[[object], bool]] = lambda _: all(0 < row[1] < 1 for row in CASES)
+_guard_pre_case_b_probabilities: Final[Callable[[object], bool]] = lambda _: all(0 < row[2] < 1 for row in CASES)
+_guard_pre_rho_in_quadrature_domain: Final[Callable[[object], bool]] = lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95
+_guard_pre_admission_fields_unique_eleven: Final[Callable[[object], bool]] = lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11
+_guard_pre_grid_fields_unique_eleven: Final[Callable[[object], bool]] = lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11
+
+
 @deal.pre(lambda p_a, p_b, joint: all(_finite(p) and 0 <= p <= 1 for p in (p_a, p_b, joint))
           and max(0, p_a + p_b - 1) <= joint <= min(p_a, p_b))
 @deal.post(lambda result: _finite(result) and -5e-15 <= result <= 1 + 5e-15)
@@ -144,22 +159,22 @@ def conditional_probability(joint: float, marginal: float) -> float:
 @deal.pre(lambda actual, expected, label, *, atol=5e-14, rtol=2e-12:
           _finite(actual) and _finite(expected) and isinstance(label, str)
           and _finite(atol) and atol >= 0 and _finite(rtol) and rtol >= 0)
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
 @deal.reason(ValueError, lambda actual, expected, label, *, atol=5e-14, rtol=2e-12:
              not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol))
 @deal.has("network")
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: len(CASES) == 4)
-@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
 def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
           rtol: float = 2e-12) -> None:
     """Check that a recomputed Towers reference agrees within declared tolerances.
@@ -180,16 +195,16 @@ def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: len(CASES) == 4)
-@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
 def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     """Integrate over X and independently check with Plackett's rho integral."""
     scale = math.sqrt(1 - rho * rho)
@@ -577,7 +592,7 @@ def basic_grid() -> list[GridRow]:
 
 @deal.pre(lambda path, fields, rows: isinstance(path, Path))
 @deal.pre(lambda path, fields, rows: _valid_fields_rows(rows, fields))
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "write")
 @deal.raises(OSError, csv.Error)
 # Retain the exact source schema and cell serialization in the
@@ -598,11 +613,11 @@ def basic_grid() -> list[GridRow]:
              all(len(record) == len(fields) for record in
                  csv.reader(io.StringIO(path.read_text(encoding="utf-8")))))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: len(CASES) == 4)
-@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
 def write_csv(
     path: Path, fields: tuple[str, ...], rows: Sequence[Mapping[str, object]]
 ) -> None:
@@ -620,20 +635,20 @@ def write_csv(
 
 @deal.pre(lambda path, fields, expected: isinstance(path, Path))
 @deal.pre(lambda path, fields, expected: _valid_fields_rows(expected, fields))
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 @deal.raises(OSError, ValueError, csv.Error)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: len(CASES) == 4)
-@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
 def verify_csv(
     path: Path, fields: tuple[str, ...], expected: Sequence[Mapping[str, object]]
 ) -> None:
@@ -669,20 +684,20 @@ def verify_csv(
 
 @deal.pre(lambda admissions, grid: _valid_admissions(admissions))
 @deal.pre(lambda admissions, grid: _valid_grid(grid))
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda _: ROOT.is_absolute())
-@deal.pre(lambda _: ROOT.is_dir())
-@deal.pre(lambda _: len(CASES) == 4)
-@deal.pre(lambda _: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda _: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda _: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda _: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
 def verify_known_results(
     admissions: Sequence[AdmissionRow], grid: Sequence[GridRow]
 ) -> None:
@@ -727,7 +742,7 @@ def verify_known_results(
     close(and_cutoff, 1.63698581434, "2%-overall AND cutoff", atol=1e-10)
 
 
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "stdout", "stderr", "syscall")
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
 @deal.pre(lambda: isinstance(sys.argv, list))

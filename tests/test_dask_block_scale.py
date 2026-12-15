@@ -14,7 +14,7 @@ from json import JSONDecodeError
 import csv
 from collections.abc import Callable
 from functools import partial
-from typing import cast
+from typing import Final, cast
 from unittest.mock import Mock, patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
@@ -31,11 +31,22 @@ from library.python import moments
 from library.python.numeric import valid_seed_values
 
 
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
+
+
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(lambda result: result is None)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "random", "import", "syscall", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
@@ -126,9 +137,9 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
-@deal.post(lambda result: result is None)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "import", "syscall", "random", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 # Check the independent seed, model and block-budget assumptions.
@@ -200,9 +211,9 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
-@deal.post(lambda result: result is None)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "import", "random", "global", "syscall")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
@@ -294,9 +305,9 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 @deal.pre(lambda capsys: protected_history_intact())
 @deal.pre(lambda capsys: reference_inputs_intact())
 @deal.pre(lambda capsys: capsys is not None)
-@deal.post(lambda result: result is None)
-@deal.post(lambda result: protected_history_intact())
-@deal.post(lambda result: reference_inputs_intact())
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "write", "stdout", "stderr", "time", "import", "syscall", "random", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, ImportError, RuntimeError, JSONDecodeError, NotImplementedError, csv.Error, subprocess.SubprocessError, CalledProcessError, TimeoutExpired, SystemExit)
 @deal.pre(lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000)

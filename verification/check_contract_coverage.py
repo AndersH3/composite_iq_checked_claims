@@ -266,6 +266,28 @@ def audit_file(path: Path) -> FileAudit:
     module_documented = bool(purpose and len(purpose.split()) >= 6)
     aliases = {alias.asname or "deal" for node in tree.body if isinstance(node, ast.Import)
                for alias in node.names if alias.name == "deal"}
+    # Resolve the maintained module-level Final lambda predicates into
+    # their original expressions before computing structural identity.
+    # Only preceding, explicitly immutable bindings and direct top-level
+    # decorators are in scope. Do not execute imports or guess nested
+    # bindings; arbitrary Python semantic equivalence is not decidable here.
+    named_predicates: dict[str, ast.Lambda] = {}
+    for statement in tree.body:
+        if (isinstance(statement, ast.AnnAssign)
+                and isinstance(statement.target, ast.Name)
+                and isinstance(statement.annotation, ast.Subscript)
+                and isinstance(statement.annotation.value, ast.Name)
+                and statement.annotation.value.id == "Final"
+                and isinstance(statement.value, ast.Lambda)):
+            named_predicates[statement.target.id] = statement.value
+        elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for decorator in statement.decorator_list:
+                if (isinstance(decorator, ast.Call)
+                        and is_contract(decorator, aliases)
+                        and decorator.args
+                        and isinstance(decorator.args[0], ast.Name)
+                        and decorator.args[0].id in named_predicates):
+                    decorator.args[0] = named_predicates[decorator.args[0].id]
     functions = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
     function_contracts = [audit_function(node, aliases) for node in functions]
     missing: list[CallableLocation] = [{"name": row["name"], "line": row["line"]} for row in function_contracts

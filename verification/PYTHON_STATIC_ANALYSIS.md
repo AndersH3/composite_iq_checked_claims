@@ -2014,6 +2014,61 @@ proof, report build or merge is claimed.
 References: https://typing.python.org/en/latest/spec/distributing.html
 and https://github.com/life4/deal/blob/master/deal/_runtime/_decorators.py.
 
+## R66 measured validation and R67 explicit reusable predicate typing
+
+Computer10 R29 identifies 43459fbdda4e7bf1da304e4bd4c57834d15752bc
+with empty source-status. Both full checks passed all 27 mandatory
+gates, 134 tests (24.52 and 25.10 s), Deal lint including DEL012
+negative control, ShellCheck, source ownership and eight report-template
+checks. Second run 413.07 s, peak RSS 880672 KiB, zero swaps, exit 0.
+Inventory 27 Python files, 156 named functions, 2491 contracts,
+minimum 15, no structural problems. Ordinary and corrected core
+Mypy zero errors in 24 files; upstream Deal core 52 in five files.
+
+Annotated BasedPyright 7983, raw 8327 (including 27 missing-type-stub
+diagnostics). Compared with R65 8300, reduction 317, target missed by
+683. The 2245 missing factory member annotations disappeared but
+unknown argument errors grew from 808 to 2798; unknown lambda errors
+fell from 4093 to 4031. Remaining distribution: 4031 unknown lambda,
+2798 unknown argument, 413 unknown variable, 359 Any, 323 unknown
+member, 59 other. The interface controls passed, including the
+unresolved lambda input control. No claim of a 2245-error net gain.
+
+R67 consolidates 832 repeated closed/None predicates into 109
+module-local explicitly typed Final callable bindings across nine
+runtime modules (650 precondition and 182 postcondition uses).
+The body of each original lambda is unchanged; input-independent
+short preconditions and normal-return frame checks accept object
+and None-result checks inspect object directly. No arbitrary
+argument-dependent validator receives an object annotation. This
+is source-level contextual typing, not a diagnostic-rule change.
+No extra named Python def, no new runtime library, no ignored
+diagnostic, no numerical algorithm change. Predicates are not
+evaluated during initialization. Reuse is module-local to preserve
+runtime global lookup and Deal's local AST resolution.
+
+The coverage checker resolves preceding, direct top-level Final
+lambda bindings to their original expressions for structural
+duplicate detection, and an existing test now checks two named
+aliases and an inline equivalent count as one obligation.
+The check is deliberately limited to this syntax and is not a
+semantic equivalence proof or general name-resolution engine.
+The existing static-lint regression now verifies a negative
+annotated named postcondition raises DEL012, and the short-signature
+runtime regression uses explicitly typed predicate variables.
+Expected 27 files, 156 named functions, 2491 decorators, minimum
+15, 134 tests and all 27 gates. The negative fixture and full
+coverage gate must pass before claiming no loss of lint coverage.
+
+The R29 scan identifies 652 unknown underscore lambda parameters
+(650 repository decorator sites and two runtime control lambdas);
+typically each is paired with an unknown validator-argument
+diagnostic. Target another measured net reduction of at least 1000
+from 7983, or at most 6983. The actual reduction may differ; named
+validator resolution, static lint and strict Mypy compatibility
+require validation on computer10. No production campaign, Rocq
+proof, PDF build or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
