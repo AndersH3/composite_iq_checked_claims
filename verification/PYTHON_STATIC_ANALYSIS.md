@@ -2303,6 +2303,67 @@ Expected runtime inventory remains 27 files, 156 functions, 2491
 contracts, minimum 15, 134 tests and 27 gates. No proof, publication,
 numerical campaign or main merge is claimed.
 
+## R71 measured validation and R72 remaining predicate migration
+
+Computer10 R34 identifies 857e00c050765fe4900b922000065444518c7207
+with empty source-status. The dry-run and application of the R71
+AST migration both verified 421 validators, 931 parameters, 44
+functions and eight modules. Diff: 2272 insertions, 489 deletions.
+ShellCheck and bash syntax passed. All source candidates compiled
+and inverse AST verification passed before writing. The local
+migration commit was subsequently pushed to the remote branch.
+
+Preliminary and full annotated BasedPyright agree at 1956 errors
+in 27 files, down 1856 from R70's 3812 (48.69%, target exceeded by
+856). Independent upstream scan 4030 (down 1435 from 5465).
+Annotated distribution: 595 unknown lambda, 466 unknown argument,
+375 Any, 189 unknown variable, 189 unnecessary isinstance, 117
+unknown member, ten private usage, six assignment-type, six
+argument-type and three unnecessary comparison. The rise in
+unnecessary isinstance findings reflects improved type visibility;
+do not remove runtime validation merely to silence those findings.
+Cumulative reduction since R64: 7469 (79.25%).
+
+Contract and lint preflight passed; ordinary Mypy clean for 24 core
+files and all three standalone entry points. Preflight tests 134
+passed in 27.72 s; full tests 134 passed in 27.65 s. All 27 mandatory
+analyzer gates passed (20 clean, seven expected findings).
+Ordinary and corrected Mypy clean; upstream Deal core 52 errors
+in five files. Source inventory 27 files, 156 functions, 2491
+contracts, minimum 15, no problems. ShellCheck, source ownership
+and eight book-template checks passed. Full wall time 419.63 s,
+peak RSS 896368 KiB, zero swaps, exit 0.
+
+R72 extends the proven R71 migration helper via --remaining mode
+rather than duplicating it. The default R71 workflow remains
+available. The new mode pins the validated R71 source commit and
+targets thirteen modules with remaining inline validators. It
+allows defaulted positional preconditions only when the lambda
+defaults exactly match the protected function defaults, and
+allows result-only postconditions on defaulted functions. It also
+types TypeGuard/TypeIs return values as bool while preserving
+the actual protected function annotation. It defers keyword-only
+and variadic signatures, generic types and defaulted ensures;
+a positional Callable cannot faithfully express their entire
+calling convention. No default argument, runtime predicate,
+protected function body, or decorator option is altered. The
+deliberate failing inline fixture is unchanged; both fixtures
+remain in the analyzer inventory. The existing complete source
+compile, inverse AST check, baseline checks and dry-run apply
+unchanged to the new mode.
+
+R72 preparation modifies the migration helper and this register,
+not the production Python sources. Actual eligibility counts and
+diagnostic reduction must be measured on computer10. The target
+is <=956 errors (1000 net reduction), but remaining signatures
+and secondary diagnostics may make that target unattainable
+with this batch alone. Do not suppress diagnostics, weaken
+contracts or erase runtime type checks to meet the target.
+If necessary follow with typed callback protocols, generic
+validators, dynamic fixture interfaces and Dask boundary
+corrections. No new numerical campaign, Rocq proof, PDF build
+or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

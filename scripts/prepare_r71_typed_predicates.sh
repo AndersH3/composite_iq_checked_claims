@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare the R71 typed-validator batch for Anders Hellström.
+# Prepare the R71 or R72 typed-validator batch for Anders Hellström.
 # AI-assisted one-time migration; AST spans and inverse structural checks
 # prevent the multiline extraction defect encountered in R68. No dependencies
 # beyond Python 3.13 and Git; dry-run by default, no commits or pushes.
@@ -20,9 +20,13 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--apply', action='store_true', help='write verified candidates')
-parser.add_argument('--base', default='538e0caf42bede77df2e7f7859036399d306f55d',
-                    help='exact source baseline (default: validated R70)')
+parser.add_argument('--remaining', action='store_true',
+                    help='R72: remaining eligible ordinary/defaulted predicates')
+parser.add_argument('--base', help='exact source baseline (default: validated R70 or R71)')
 options = parser.parse_args()
+if options.base is None:
+    options.base = ('857e00c050765fe4900b922000065444518c7207'
+                    if options.remaining else '538e0caf42bede77df2e7f7859036399d306f55d')
 root = Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'],
                                     text=True).strip())
 paths = (
@@ -35,6 +39,24 @@ paths = (
     'verification/check_static_lint.py',
     'verification/deal_lint_compat.py',
 )
+if options.remaining:
+    # Preserve the deliberately failing inline fixture as an independent
+    # control. Its source stays in the normal complete analyzer inventory.
+    paths = (
+        'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py',
+        'library/python/moments.py',
+        'library/python/numeric.py',
+        'library/python/statistics.py',
+        'reporting/assets.py',
+        'reporting/simulate.py',
+        'reporting/rebuild_proofs.py',
+        'tests/conftest.py',
+        'tests/test_numeric_contracts.py',
+        'tests/test_dask_block_scale.py',
+        'tests/test_sequential_arbitrary_n.py',
+        'tests/test_static_lint_contracts.py',
+        'tests/fixtures/nonzero_division_lint_probe.py',
+    )
 # Parse and compile the whole tracked Python inventory before transformation.
 tracked = set(subprocess.check_output(['git', 'ls-files', '-z', '--', '*.py'],
                                      cwd=root).decode().split('\0')) - {''}
@@ -73,20 +95,29 @@ for path in paths:
         if not isinstance(node, ast.FunctionDef) or node.returns is None or node.type_params:
             continue
         args = node.args
-        if args.posonlyargs or args.kwonlyargs or args.vararg or args.kwarg or args.defaults:
+        if (args.posonlyargs or args.vararg or args.kwarg or args.kwonlyargs
+                or (args.defaults and not options.remaining)):
             continue
         if any(arg.annotation is None for arg in args.args):
             continue
-        annotations = [arg.annotation for arg in args.args] + [node.returns]
-        # Deferred forward references, generic signatures and TypeGuard
-        # require separate review; never invent a broad replacement type.
+        # TypeGuard is a function-return narrowing annotation, not a
+        # runtime value type. Its actual result is bool. R72 can therefore
+        # type the validator's result parameter as bool without changing
+        # the protected function's TypeGuard annotation or its body.
+        guard_return = (isinstance(node.returns, ast.Subscript)
+                        and ast.unparse(node.returns.value) in {'TypeGuard', 'TypeIs'})
+        return_annotation = (ast.Name(id='bool', ctx=ast.Load())
+                             if options.remaining and guard_return else node.returns)
+        annotations = [arg.annotation for arg in args.args] + [return_annotation]
+        # Defer generic signatures and forward references. Keep the
+        # original R71 eligibility behavior when --remaining is absent.
         if any(isinstance(part, ast.Constant) and isinstance(part.value, str)
                or isinstance(part, ast.Name) and part.id in generic_names | {'TypeGuard', 'TypeIs'}
                for annotation in annotations for part in ast.walk(annotation)):
             continue
         argument_names = [arg.arg for arg in args.args]
         argument_types = [ast.unparse(arg.annotation) for arg in args.args]
-        return_type = ast.unparse(node.returns)
+        return_type = ast.unparse(return_annotation)
         declarations = []
         for index, decorator in enumerate(node.decorator_list, 1):
             if not isinstance(decorator, ast.Call) or not isinstance(decorator.func, ast.Attribute):
@@ -100,7 +131,8 @@ for path in paths:
             if not isinstance(predicate, ast.Lambda):
                 continue
             parameters = predicate.args
-            if parameters.posonlyargs or parameters.kwonlyargs or parameters.vararg or parameters.kwarg or parameters.defaults:
+            if (parameters.posonlyargs or parameters.kwonlyargs or parameters.vararg
+                    or parameters.kwarg or (parameters.defaults and not options.remaining)):
                 continue
             expected = (['result'] if kind == 'post' else argument_names
                         if kind == 'pre' else [*argument_names, 'result'])
@@ -108,7 +140,21 @@ for path in paths:
                      if kind == 'pre' else [*argument_types, return_type])
             if not expected or [arg.arg for arg in parameters.args] != expected:
                 continue
-            name = f'_check_{node.name.lstrip("_")}_{kind}_{index:02d}'
+            # A plain Callable annotation can describe a lambda with
+            # positional defaults when every positional argument is supplied.
+            # Preserve its actual defaults exactly; do not remove defaults
+            # or move a keyword-only result to a positional parameter.
+            # Only preconditions with matching function defaults and
+            # result-only postconditions are eligible on defaulted functions.
+            if options.remaining:
+                if kind == 'ensure' and args.defaults:
+                    continue
+                if kind == 'pre' and [ast.dump(x) for x in parameters.defaults] != [ast.dump(x) for x in args.defaults]:
+                    continue
+                if kind == 'post' and parameters.defaults:
+                    continue
+            prefix = '_r72_check_' if options.remaining else '_check_'
+            name = f'{prefix}{node.name.lstrip("_")}_{kind}_{index:02d}'
             if name in names or name in bindings:
                 raise SystemExit(f'Predicate name collision: {path}: {name}')
             start = offsets[predicate.lineno - 1] + predicate.col_offset
