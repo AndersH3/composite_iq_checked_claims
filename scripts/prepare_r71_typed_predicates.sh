@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare the R71 or R72 typed-validator batch for Anders Hellström.
+# Prepare the R71 or corrected R73 typed-validator batch for Anders Hellström.
 # AI-assisted one-time migration; AST spans and inverse structural checks
 # prevent the multiline extraction defect encountered in R68. No dependencies
 # beyond Python 3.13 and Git; dry-run by default, no commits or pushes.
@@ -21,7 +21,7 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--apply', action='store_true', help='write verified candidates')
 parser.add_argument('--remaining', action='store_true',
-                    help='R72: remaining eligible ordinary/defaulted predicates')
+                    help='R73: remaining eligible predicates, excluding defaulted lambdas')
 parser.add_argument('--base', help='exact source baseline (default: validated R70 or R71)')
 options = parser.parse_args()
 if options.base is None:
@@ -132,7 +132,7 @@ for path in paths:
                 continue
             parameters = predicate.args
             if (parameters.posonlyargs or parameters.kwonlyargs or parameters.vararg
-                    or parameters.kwarg or (parameters.defaults and not options.remaining)):
+                    or parameters.kwarg or parameters.defaults):
                 continue
             expected = (['result'] if kind == 'post' else argument_names
                         if kind == 'pre' else [*argument_names, 'result'])
@@ -140,19 +140,14 @@ for path in paths:
                      if kind == 'pre' else [*argument_types, return_type])
             if not expected or [arg.arg for arg in parameters.args] != expected:
                 continue
-            # A plain Callable annotation can describe a lambda with
-            # positional defaults when every positional argument is supplied.
-            # Preserve its actual defaults exactly; do not remove defaults
-            # or move a keyword-only result to a positional parameter.
-            # Only preconditions with matching function defaults and
-            # result-only postconditions are eligible on defaulted functions.
-            if options.remaining:
-                if kind == 'ensure' and args.defaults:
-                    continue
-                if kind == 'pre' and [ast.dump(x) for x in parameters.defaults] != [ast.dump(x) for x in args.defaults]:
-                    continue
-                if kind == 'post' and parameters.defaults:
-                    continue
+            # R35 established that the maintained Mypy rejects contextual
+            # Callable typing of lambdas with positional defaults. Keep
+            # their original inline form (filtered above). On a defaulted
+            # protected function migrate only result-only postconditions:
+            # their own signatures contain no defaulted input arguments.
+            # Do not remove defaults or flatten keyword-only result names.
+            if options.remaining and args.defaults and kind != 'post':
+                continue
             prefix = '_r72_check_' if options.remaining else '_check_'
             name = f'{prefix}{node.name.lstrip("_")}_{kind}_{index:02d}'
             if name in names or name in bindings:
@@ -164,6 +159,8 @@ for path in paths:
                 raise SystemExit(f'Invalid expression span: {path}: {name}')
             declarations.append(f'{name}: Final[Callable[[{", ".join(types)}], bool | str]] = (\n'
                                 f'    {expression}\n)\n\n')
+            if predicate.args.defaults or predicate.args.kw_defaults:
+                raise SystemExit(f'Unexpected defaulted migration: {path}: {name}')
             bindings[name] = predicate
             edits.append((start, end, name.encode()))
             parameter_count += len(expected)

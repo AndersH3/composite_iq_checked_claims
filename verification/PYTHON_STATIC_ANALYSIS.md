@@ -2364,6 +2364,61 @@ validators, dynamic fixture interfaces and Dask boundary
 corrections. No new numerical campaign, Rocq proof, PDF build
 or main merge is claimed.
 
+## R72 failed Mypy preflight and R73 conservative correction
+
+Computer10 R35 checked out 6e63a0458735c30e845c8b4bdd65262e8180a097.
+Both the dry-run and application verified 177 validators, 334
+parameters, 31 functions and thirteen modules. Diff: 1012 additions
+and 236 deletions. ShellCheck, bash syntax, candidate compilation,
+inverse AST verification and git diff --check passed. Preliminary
+annotated BasedPyright: 1356 errors across 27 files, down 600 from
+1956 (30.67%, target missed by 400 even provisionally). Distribution:
+375 Any, 237 unknown argument, 232 unknown lambda, 217 unnecessary
+isinstance, 167 unknown variable, 102 unknown member, ten private
+usage, six assignment-type, six argument-type, four unnecessary
+comparison. Structural audit passed (27 files, 156 functions,
+2491 contracts, minimum 15); Deal lint passed 26 positives and
+the expected DEL012 negative fixture.
+
+Ordinary Mypy then failed with 46 'Cannot infer type of lambda'
+errors in six core files. No standalone Mypy checks, pytest or
+full analyzer run followed. No migration commit was created or
+pushed. R71 (1956 findings) remains the validated baseline.
+The archived r72-migration.patch contains exactly 47 newly typed
+lambdas with positional defaults, involving 89 parameters: 15
+moments (37 parameters), 11 rebuild_proofs (11), 11 simulate (11),
+three numeric (six), three statistics (15), three assets (six),
+and one standalone Towers (three). The 46 core errors correspond
+to the core subset; the standalone lambda is a further potential
+failure not yet tested.
+
+R73 corrects the migration eligibility rather than changing Mypy,
+removing default arguments, or introducing casts. The helper now
+excludes every defaulted lambda and only moves result-only
+postconditions on defaulted protected functions. The original
+inline predicates and default values remain exactly as in R71.
+Ordinary nondefaulted TypeGuard predicates retain the bool return
+annotation mapping. The inverse-AST and compile checks, all
+original gates and the raw upstream scan are retained. Expected
+corrected batch: 130 validators and 245 parameters; verify these
+counts against the actual dry-run. No extra named Python function
+or runtime contract is introduced. Prefix remains _r72_check_
+to preserve the already reviewed naming scheme.
+
+The existing R35 working-tree patch must be saved and reversed
+only after confirming it exactly matches the archived patch;
+do not discard unrelated edits. Pull this preparation commit,
+run the corrected dry-run, then reapply from the unchanged R71
+Python baseline. Ordinary Mypy across core and all standalones
+must pass before committing the corrected candidate, followed
+by full verification. This is a corrective cycle: do not claim
+another 1000-error reduction against the invalid R35 baseline.
+The exact net improvement requires measurement. Callback
+protocols/defaulted ensures and generic validators need a
+separate cross-checker experiment. No diagnostic suppression,
+contract weakening, new simulation, Rocq proof, PDF build or
+main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
