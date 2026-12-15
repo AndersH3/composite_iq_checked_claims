@@ -546,11 +546,11 @@ def test_towers_reference_csvs(
                row["grid_joint"] / row["grid_marginal"] for row in grid)
     # Negative controls: the admissions validator must reject individually
     # corrupted correlations, feasible-mass bounds and derived probabilities.
-    assert towers._valid_admissions(admissions)
+    assert towers.valid_admissions(admissions)
     # Cardinality errors must reject the table without a zip exception.
-    assert not towers._valid_admissions([])
-    assert not towers._valid_admissions(admissions[:-1])
-    assert not towers._valid_admissions([*admissions, dict(admissions[-1])])
+    assert not towers.valid_admissions([])
+    assert not towers.valid_admissions(admissions[:-1])
+    assert not towers.valid_admissions([*admissions, dict(admissions[-1])])
     bad_value: object
     for field, bad_value in (
         ("rho", 0.6),
@@ -562,7 +562,7 @@ def test_towers_reference_csvs(
     ):
         invalid: list[dict[str, object]] = [dict(row) for row in admissions]
         invalid[0][field] = bad_value
-        assert not towers._valid_admissions(invalid), field
+        assert not towers.valid_admissions(invalid), field
     towers.verify_csv(towers.ROOT / "data/admission_probabilities.csv", towers.ADMISSION_FIELDS, admissions)
     towers.verify_csv(towers.ROOT / "data/followup_grid.csv", towers.GRID_FIELDS, grid)
     towers.verify_known_results(admissions, grid)
@@ -635,8 +635,8 @@ def test_legacy_finite_number_guards_reject_invalid_types(
     hoeflin: HoeflinNumbers, towers: TowersNumbers, value: object, expected: bool,
 ) -> None:
     """Both original model scripts must reject non-finite input categories."""
-    assert hoeflin._finite(value) is expected
-    assert towers._finite(value) is expected
+    assert hoeflin.finite_real(value) is expected
+    assert towers.finite_real(value) is expected
 
 
 # Typed predicates for test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input and result types mirror its signature.
@@ -679,8 +679,8 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     rows = hoeflin.thresholds()
     # The predicate accepts both supported outer containers and rejects
     # malformed external objects without evaluating unsafe postconditions.
-    assert hoeflin._valid_rows(rows)
-    assert hoeflin._valid_rows(tuple(rows))
+    assert hoeflin.valid_rows(rows)
+    assert hoeflin.valid_rows(tuple(rows))
     # Deliberately heterogeneous invalid inputs cross an object boundary.
     bad_rows: object
     for bad_rows in (
@@ -690,7 +690,7 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
         [(rows[0][0], rows[0][1], float("nan")), *rows[1:]],
         [(rows[0][0], rows[0][1], rows[0][2] + 1), *rows[1:]],
     ):
-        assert hoeflin._valid_rows(bad_rows) is False
+        assert hoeflin.valid_rows(bad_rows) is False
     hoeflin.write_csv(rows)
     with destination.open(newline="", encoding="utf-8") as stream:
         stored = list(csv.reader(stream))
@@ -727,33 +727,33 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
         {"case": "second", "rho": 0.5, "source notes": "has,comma"},
     ]
     # Both supported outer containers use the shared schema guard.
-    assert towers._valid_fields_rows(records, fields)
-    assert towers._valid_fields_rows(tuple(records), fields)
-    assert towers._valid_fields_rows([], fields)
+    assert towers.valid_fields_rows(records, fields)
+    assert towers.valid_fields_rows(tuple(records), fields)
+    assert towers.valid_fields_rows([], fields)
     # Deliberately heterogeneous invalid inputs cross an object boundary.
     bad_rows: object
     for bad_rows in (None, "invalid", [None], [{}],
                      [{"case": "first", "rho": True, "source notes": ""}],
                      [{"case": "first", "rho": float("inf"), "source notes": ""}]):
-        assert towers._valid_fields_rows(bad_rows, fields) is False
+        assert towers.valid_fields_rows(bad_rows, fields) is False
     bad_fields: object
     for bad_fields in (None, (), ("case", "case"), ("",), (1,)):
-        assert towers._valid_fields_rows(records, bad_fields) is False
+        assert towers.valid_fields_rows(records, bad_fields) is False
 
     # Model-specific numerical checks remain separate from generic CSV shape.
     admissions = towers.admission_rows()
     grid = towers.basic_grid()
-    assert towers._valid_admissions(tuple(admissions))
-    assert towers._valid_grid(tuple(grid))
+    assert towers.valid_admissions(tuple(admissions))
+    assert towers.valid_grid(tuple(grid))
     for bad_rows in (None, [], [None, *admissions[1:]],
                      [dict(admissions[0], joint="not numeric"), *admissions[1:]]):
-        assert towers._valid_admissions(bad_rows) is False
+        assert towers.valid_admissions(bad_rows) is False
     bad_grid: object
     for bad_grid in (None, [], [None, *grid[1:]],
                      [dict(grid[0], grid_joint="not numeric"), *grid[1:]],
                      [dict(grid[0], published_joint="not numeric"), *grid[1:]],
                      [dict(grid[0], published_rounded_denominator="not numeric"), *grid[1:]]):
-        assert towers._valid_grid(bad_grid) is False
+        assert towers.valid_grid(bad_grid) is False
     towers.write_csv(path, fields, records)
     with path.open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)

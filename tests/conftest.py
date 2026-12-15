@@ -33,8 +33,8 @@ class HoeflinNumbers(Protocol):
     verify_source_values: Callable[[list[tuple[str, float, float]]], None]
     verify_examples: Callable[[], None]
     write_csv: Callable[[list[tuple[str, float, float]]], None]
-    _finite: Callable[[object], bool]
-    _valid_rows: Callable[[object], bool]
+    finite_real: Callable[[object], bool]
+    valid_rows: Callable[[object], bool]
 
 
 @runtime_checkable
@@ -58,10 +58,10 @@ class TowersNumbers(Protocol):
     verify_csv: Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], None]
     verify_known_results: Callable[[Sequence[AdmissionRow], Sequence[GridRow]], None]
     write_csv: Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], None]
-    _finite: Callable[[object], bool]
-    _valid_admissions: Callable[[object], bool]
-    _valid_grid: Callable[[object], bool]
-    _valid_fields_rows: Callable[[object, object], bool]
+    finite_real: Callable[[object], bool]
+    valid_admissions: Callable[[object], bool]
+    valid_grid: Callable[[object], bool]
+    valid_fields_rows: Callable[[object, object], bool]
 
 
 @runtime_checkable
@@ -356,8 +356,8 @@ def hoeflin() -> HoeflinNumbers:
                 module.verify_source_values,
                 module.verify_examples,
                 module.write_csv,
-                module._finite,
-                module._valid_rows,
+                module.finite_real,
+                module.valid_rows,
             ))
             or not isinstance(module, ModuleType)):
         raise TypeError("The hoeflin fixture requires the maintained numerical interface")
@@ -420,10 +420,10 @@ def towers() -> TowersNumbers:
                 module.verify_csv,
                 module.verify_known_results,
                 module.write_csv,
-                module._finite,
-                module._valid_admissions,
-                module._valid_grid,
-                module._valid_fields_rows,
+                module.finite_real,
+                module.valid_admissions,
+                module.valid_grid,
+                module.valid_fields_rows,
             ))
             or not isinstance(module, ModuleType)):
         raise TypeError("The towers fixture requires the maintained numerical interface")

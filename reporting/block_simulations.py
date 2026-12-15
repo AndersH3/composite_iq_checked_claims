@@ -169,7 +169,7 @@ def hoeflin_block(seed: int, block_index: int, size: int,
     rng = np.random.default_rng(np.random.SeedSequence((seed, block_index, 1001)))
     latent = rng.standard_normal(size)
     residual = rng.standard_normal(size)
-    result = {}
+    result: dict[int, MomentSummary] = {}
     for count in COUNTS:
         variance = .6 + .4 / count
         mean_score = math.sqrt(.6) * latent + math.sqrt(.4 / count) * residual
@@ -371,7 +371,7 @@ def sequential_block(seed: int, block_index: int, size: int,
     future_noise = rng.standard_normal((size, 10))
     dr = 1 + (r - 1) * .6
     posterior = r * math.sqrt(.6) * (10.0 / 3.0) / dr + math.sqrt(.4 / dr) * latent
-    result = {}
+    result: dict[tuple[int, str], MomentSummary] = {}
     for k in (1, 2, 10, 0):
         if k:
             total = r + k
@@ -387,30 +387,78 @@ def sequential_block(seed: int, block_index: int, size: int,
     return result
 
 
-@deal.pre(lambda meta, parts, key: isinstance(meta, dict) and {"n_samples", "project", "theory_mean", "theory_variance"} <= meta.keys())
-@deal.pre(lambda meta, parts, key: isinstance(parts, list) and bool(parts))
-@deal.pre(lambda meta, parts, key: all(isinstance(block, dict) and key in block for block in parts))
-@deal.pre(lambda meta, parts, key: type(meta["n_samples"]) is int and meta["n_samples"] >= 2)
-@deal.pre(lambda meta, parts, key:
+# These validators do not index a mapping by the generic MomentKey.
+# Unused arguments accept object; used mappings preserve their known types.
+# The two key-dependent validators remain inline so no false key-type
+# relationship is introduced in the protected generic signature.
+_r78_finish_moment_pre_01: Final[Callable[[Mapping[str, object], object, object], bool | str]] = (
+    lambda meta, parts, key: isinstance(meta, dict) and {"n_samples", "project", "theory_mean", "theory_variance"} <= meta.keys()
+)
+
+_r78_finish_moment_pre_02: Final[Callable[[object, Sequence[Mapping[int, MomentSummary] | Mapping[tuple[int, str], MomentSummary]], object], bool | str]] = (
+    lambda meta, parts, key: isinstance(parts, list) and bool(parts)
+)
+
+_r78_finish_moment_pre_03: Final[Callable[[object, Sequence[Mapping[int, MomentSummary] | Mapping[tuple[int, str], MomentSummary]], int | tuple[int, str]], bool | str]] = (
+    lambda meta, parts, key: all(isinstance(block, dict) and key in block for block in parts)
+)
+
+_r78_finish_moment_pre_04: Final[Callable[[Mapping[str, object], object, object], bool | str]] = (
+    lambda meta, parts, key: type(meta["n_samples"]) is int and meta["n_samples"] >= 2
+)
+
+_r78_finish_moment_pre_05: Final[Callable[[Mapping[str, object], object, object], bool | str]] = (
+    lambda meta, parts, key:
           isinstance(meta["theory_variance"], (int, float))
           and not isinstance(meta["theory_variance"], bool)
-          and meta["theory_variance"] >= 0)
-@deal.pre(lambda meta, parts, key: sum(block[key]["n"] for block in parts) == meta["n_samples"])
-@deal.ensure(lambda meta, parts, key, result: isinstance(result, dict) and result["n_samples"] == meta["n_samples"])
-@deal.ensure(lambda meta, parts, key, result:
+          and meta["theory_variance"] >= 0
+)
+
+_r78_finish_moment_ensure_06: Final[Callable[[Mapping[str, object], object, object, dict[str, object]], bool | str]] = (
+    lambda meta, parts, key, result: isinstance(result, dict) and result["n_samples"] == meta["n_samples"]
+)
+
+_r78_finish_moment_ensure_07: Final[Callable[[object, object, object, dict[str, object]], bool | str]] = (
+    lambda meta, parts, key, result:
              all(isinstance(value, float) and value >= 0
-                 for value in (result["variance"], result["mse"])))
-@deal.ensure(lambda meta, parts, key, result:
+                 for value in (result["variance"], result["mse"]))
+)
+
+_r78_finish_moment_ensure_08: Final[Callable[[object, object, object, dict[str, object]], bool | str]] = (
+    lambda meta, parts, key, result:
              type(result["count2"]) is int and type(result["count3"]) is int
              and type(result["count_rare"]) is int
-             and result["count2"] >= result["count3"] >= result["count_rare"] >= 0)
-@deal.ensure(lambda meta, parts, key, result:
+             and result["count2"] >= result["count3"] >= result["count_rare"] >= 0
+)
+
+_r78_finish_moment_ensure_09: Final[Callable[[object, object, object, dict[str, object]], bool | str]] = (
+    lambda meta, parts, key, result:
              all(isinstance(value, float) and value >= 0
-                 for value in (result["mean_se"], result["mean_error_se"])))
-@deal.ensure(lambda meta, parts, key, result:
+                 for value in (result["mean_se"], result["mean_error_se"]))
+)
+
+_r78_finish_moment_ensure_10: Final[Callable[[object, object, object, dict[str, object]], bool | str]] = (
+    lambda meta, parts, key, result:
              all(isinstance(value, float) and math.isfinite(value)
-                 for value in (result["mean"], result["variance"])))
-@deal.ensure(lambda meta, parts, key, result: all(result[field] == meta[field] for field in ("replicate", "seed", "project")))
+                 for value in (result["mean"], result["variance"]))
+)
+
+_r78_finish_moment_ensure_11: Final[Callable[[Mapping[str, object], object, object, dict[str, object]], bool | str]] = (
+    lambda meta, parts, key, result: all(result[field] == meta[field] for field in ("replicate", "seed", "project"))
+)
+
+@deal.pre(_r78_finish_moment_pre_01)
+@deal.pre(_r78_finish_moment_pre_02)
+@deal.pre(_r78_finish_moment_pre_03)
+@deal.pre(_r78_finish_moment_pre_04)
+@deal.pre(_r78_finish_moment_pre_05)
+@deal.pre(lambda meta, parts, key: sum(block[key]["n"] for block in parts) == meta["n_samples"])
+@deal.ensure(_r78_finish_moment_ensure_06)
+@deal.ensure(_r78_finish_moment_ensure_07)
+@deal.ensure(_r78_finish_moment_ensure_08)
+@deal.ensure(_r78_finish_moment_ensure_09)
+@deal.ensure(_r78_finish_moment_ensure_10)
+@deal.ensure(_r78_finish_moment_ensure_11)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.has("network")
 @deal.ensure(lambda meta, parts, key, result:

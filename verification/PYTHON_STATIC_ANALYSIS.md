@@ -2666,6 +2666,53 @@ addresses only a subset of residual causes. Generic finish_moment,
 Dask interfaces, JSON and defensive checks remain open. No new
 numerical campaign, Rocq proof, PDF build or main merge is claimed.
 
+## R77 measured validation and R78 generic-independent predicates
+
+Computer10 R40 identifies 94ea5f24fe266608e06ce9151777ee58a63f76cd
+with empty source-status. Annotated preliminary and full BasedPyright
+agree at 961 findings (159 fewer than 1120, 14.20%; target missed
+by 841), raw upstream 3228 (130 fewer than 3358). Cumulative
+annotated reduction 8464 from 9425 (89.80%). The outstanding
+population is below 1000; the ultimate remaining target is zero.
+Distribution: 213 unnecessary isinstance, 169 Any, 166 unknown
+argument, 152 unknown variable, 119 unknown lambda, 100 unknown
+member, 25 private usage, six argument type, six assignment type,
+five unnecessary comparison. Any decreased by 111; private usage
+increased by 25 following typing of the numerical protocols.
+
+All 31 mandatory gates passed (24 clean, seven expected findings).
+Ordinary, upstream Deal and corrected Deal Mypy clean. Structural
+audit 27 files, 156 named functions, 2491 contracts, minimum 15,
+no problems. Deal lint 26 positive files and expected DEL012
+negative. Pytest 134 passed in 32.29 s preflight and 32.35 s full.
+ShellCheck, source ownership and eight report templates passed.
+Wall 429.65 s, peak RSS 905864 KiB, zero swaps, exit 0.
+
+R78 promotes the numerical verifier guards finite_real, valid_rows,
+valid_fields_rows, valid_admissions and valid_grid to public exports,
+with historical spellings retained as compatibility aliases. All
+identified fixture and test consumers use their public names.
+The numerical conditions and protected implementations are unchanged.
+
+Eleven generic-independent finish_moment predicates receive named
+typed lambda bindings. Unused arguments accept object; used metadata,
+result, and block-collection inputs retain their structural types.
+The two key-dependent indexing expressions remain inline because
+a union of invariant mapping key types would lose the correlation
+expressed by MomentKey. The protected generic signature and all
+contract bodies are unchanged. Add precise result dictionary
+annotations to the two block workers. Type the thirteen positive
+identity validators in the deliberate negative fixture without
+changing the failing function or its inline validators at all.
+These changes use individually matched complete expressions rather
+than an automated indentation-based extraction. All original
+contract declarations, ordering and negative diagnostic requirements
+remain mandatory. The candidate has not been executed with pinned
+analyzers. Full preflight and make check required; no measured
+R78 improvement, new simulation, proof, PDF build or main merge
+is claimed. Dask public interface typing, dynamic JSON values and
+defensive runtime validation remain important follow-up targets.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
