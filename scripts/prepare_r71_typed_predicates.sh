@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+# Prepare the R71 typed-validator batch for Anders Hellström.
+# AI-assisted one-time migration; AST spans and inverse structural checks
+# prevent the multiline extraction defect encountered in R68. No dependencies
+# beyond Python 3.13 and Git; dry-run by default, no commits or pushes.
+set -euo pipefail
+python=${PYTHON:-.venv/bin/python}
+exec "$python" - "$@" <<'PY'
+"""Plan and optionally apply a source-preserving, one-time contract migration.
+
+The maintained repository's runtime functions and contracts are not executed.
+Every original and proposed file is compiled, and an inverse AST comparison
+checks all executable nodes before the first write. No new Python functions
+are generated. The existing Deal, Mypy and runtime gates remain mandatory.
+"""
+import argparse
+import ast
+import subprocess
+from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--apply', action='store_true', help='write verified candidates')
+parser.add_argument('--base', default='538e0caf42bede77df2e7f7859036399d306f55d',
+                    help='exact source baseline (default: validated R70)')
+options = parser.parse_args()
+root = Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'],
+                                    text=True).strip())
+paths = (
+    'reporting/simulate.py',
+    'analyses/iq-test-differences/simulate.py',
+    'reporting/rebuild_proofs.py',
+    'reporting/provenance.py',
+    'tests/test_dask_simulations.py',
+    'verification/check_contract_coverage.py',
+    'verification/check_static_lint.py',
+    'verification/deal_lint_compat.py',
+)
+# Parse and compile the whole tracked Python inventory before transformation.
+tracked = set(subprocess.check_output(['git', 'ls-files', '-z', '--', '*.py'],
+                                     cwd=root).decode().split('\0')) - {''}
+if not set(paths) <= tracked:
+    raise SystemExit('Missing tracked migration targets')
+for path in sorted(tracked):
+    compile(root.joinpath(path).read_bytes(), path, 'exec')
+
+proposals = {}
+total_sites = total_parameters = total_functions = 0
+for path in paths:
+    original = root.joinpath(path).read_bytes()
+    if original != subprocess.check_output(['git', 'show', f'{options.base}:{path}'], cwd=root):
+        raise SystemExit(f'Refusing to modify source different from baseline: {path}')
+    source = original.decode('utf-8')
+    tree = ast.parse(source, filename=path)
+    # AST columns are UTF-8 byte offsets. Use bytes for every edit, not
+    # indentation or a guessed closing-parenthesis boundary.
+    offsets = [0]
+    for line in original.splitlines(keepends=True):
+        offsets.append(offsets[-1] + len(line))
+    names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+    names.update(node.name for node in ast.walk(tree)
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
+    names.update(alias.asname or alias.name for node in ast.walk(tree)
+                 if isinstance(node, (ast.Import, ast.ImportFrom)) for alias in node.names)
+    generic_names = {node.targets[0].id for node in tree.body
+                     if isinstance(node, ast.Assign) and len(node.targets) == 1
+                     and isinstance(node.targets[0], ast.Name) and isinstance(node.value, ast.Call)
+                     and ast.unparse(node.value.func).split('.')[-1] in
+                     {'TypeVar', 'ParamSpec', 'TypeVarTuple'}}
+    edits = []
+    bindings = {}
+    parameter_count = function_count = 0
+    for node in tree.body:
+        if not isinstance(node, ast.FunctionDef) or node.returns is None or node.type_params:
+            continue
+        args = node.args
+        if args.posonlyargs or args.kwonlyargs or args.vararg or args.kwarg or args.defaults:
+            continue
+        if any(arg.annotation is None for arg in args.args):
+            continue
+        annotations = [arg.annotation for arg in args.args] + [node.returns]
+        # Deferred forward references, generic signatures and TypeGuard
+        # require separate review; never invent a broad replacement type.
+        if any(isinstance(part, ast.Constant) and isinstance(part.value, str)
+               or isinstance(part, ast.Name) and part.id in generic_names | {'TypeGuard', 'TypeIs'}
+               for annotation in annotations for part in ast.walk(annotation)):
+            continue
+        argument_names = [arg.arg for arg in args.args]
+        argument_types = [ast.unparse(arg.annotation) for arg in args.args]
+        return_type = ast.unparse(node.returns)
+        declarations = []
+        for index, decorator in enumerate(node.decorator_list, 1):
+            if not isinstance(decorator, ast.Call) or not isinstance(decorator.func, ast.Attribute):
+                continue
+            if not isinstance(decorator.func.value, ast.Name) or decorator.func.value.id != 'deal':
+                continue
+            kind = decorator.func.attr
+            if kind not in {'pre', 'post', 'ensure'} or not decorator.args:
+                continue
+            predicate = decorator.args[0]
+            if not isinstance(predicate, ast.Lambda):
+                continue
+            parameters = predicate.args
+            if parameters.posonlyargs or parameters.kwonlyargs or parameters.vararg or parameters.kwarg or parameters.defaults:
+                continue
+            expected = (['result'] if kind == 'post' else argument_names
+                        if kind == 'pre' else [*argument_names, 'result'])
+            types = ([return_type] if kind == 'post' else argument_types
+                     if kind == 'pre' else [*argument_types, return_type])
+            if not expected or [arg.arg for arg in parameters.args] != expected:
+                continue
+            name = f'_check_{node.name.lstrip("_")}_{kind}_{index:02d}'
+            if name in names or name in bindings:
+                raise SystemExit(f'Predicate name collision: {path}: {name}')
+            start = offsets[predicate.lineno - 1] + predicate.col_offset
+            end = offsets[predicate.end_lineno - 1] + predicate.end_col_offset
+            expression = original[start:end].decode('utf-8')
+            if ast.dump(ast.parse('(' + expression + '\n)', mode='eval').body) != ast.dump(predicate):
+                raise SystemExit(f'Invalid expression span: {path}: {name}')
+            declarations.append(f'{name}: Final[Callable[[{", ".join(types)}], bool | str]] = (\n'
+                                f'    {expression}\n)\n\n')
+            bindings[name] = predicate
+            edits.append((start, end, name.encode()))
+            parameter_count += len(expected)
+        if declarations:
+            function_count += 1
+            start = offsets[node.decorator_list[0].lineno - 1]
+            header = (f'# Typed predicates for {node.name}; input and result types mirror its signature.\n'
+                      '# Preserve the complete original lambda and its runtime argument names.\n')
+            edits.append((start, start, (header + ''.join(declarations)).encode()))
+    if not bindings:
+        print(f'{path}: no eligible predicates')
+        continue
+    added_imports = []
+    for module, symbol in (('collections.abc', 'Callable'), ('typing', 'Final')):
+        if not any(isinstance(node, ast.ImportFrom) and node.module == module
+                   and any(alias.name == symbol and alias.asname is None for alias in node.names)
+                   for node in tree.body):
+            if symbol in names:
+                raise SystemExit(f'Import name collision: {path}: {symbol}')
+            added_imports.append(f'from {module} import {symbol}\n')
+    if added_imports:
+        first_import = next(node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))
+                            and not (isinstance(node, ast.ImportFrom) and node.module == '__future__'))
+        start = offsets[first_import.lineno - 1]
+        edits.append((start, start, ''.join(added_imports).encode()))
+    candidate = original
+    boundary = len(original)
+    for start, end, replacement in sorted(edits, reverse=True):
+        if not 0 <= start <= end <= boundary:
+            raise SystemExit(f'Overlapping source edits: {path}')
+        candidate = candidate[:start] + replacement + candidate[end:]
+        boundary = start
+    compile(candidate, path, 'exec')
+    inverse = ast.parse(candidate, filename=path)
+    inserted_imports = {ast.dump(ast.parse(line).body[0]) for line in added_imports}
+    restored = set()
+    retained = []
+    for node in inverse.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in bindings:
+            if ast.dump(node.value) != ast.dump(bindings[node.target.id]):
+                raise SystemExit(f'Changed validator expression: {path}: {node.target.id}')
+            continue
+        if ast.dump(node) in inserted_imports:
+            inserted_imports.remove(ast.dump(node))
+            continue
+        if isinstance(node, ast.FunctionDef):
+            for decorator in node.decorator_list:
+                if isinstance(decorator, ast.Call) and decorator.args and isinstance(decorator.args[0], ast.Name):
+                    name = decorator.args[0].id
+                    if name in bindings:
+                        if name in restored:
+                            raise SystemExit(f'Duplicate validator use: {path}: {name}')
+                        decorator.args[0] = bindings[name]
+                        restored.add(name)
+        retained.append(node)
+    inverse.body = retained
+    if inserted_imports or restored != set(bindings) or ast.dump(inverse) != ast.dump(tree):
+        raise SystemExit(f'Inverse AST comparison failed: {path}')
+    proposals[path] = candidate
+    total_sites += len(bindings)
+    total_parameters += parameter_count
+    total_functions += function_count
+    print(f'{path}: {len(bindings)} validators, {parameter_count} parameters, {function_count} functions; AST verified')
+if not proposals:
+    raise SystemExit('No eligible predicates; refusing empty migration')
+# Check again before writing: no partial migration on an AST validation failure.
+for path in proposals:
+    if root.joinpath(path).read_bytes() != subprocess.check_output(['git', 'show', f'{options.base}:{path}'], cwd=root):
+        raise SystemExit(f'Source changed during planning: {path}')
+print(f'Total: {total_sites} validators, {total_parameters} parameters, {total_functions} functions')
+if options.apply:
+    for path, candidate in proposals.items():
+        root.joinpath(path).write_bytes(candidate)
+    print('Applied AST-verified candidates. Run the complete verification gates before committing.')
+else:
+    print('Dry-run only; no files written. Use --apply to write the verified candidates.')
+PY

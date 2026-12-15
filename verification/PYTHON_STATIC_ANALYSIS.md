@@ -2234,6 +2234,75 @@ the inline variant detects the negative input, investigate the
 named resolution rather than relaxing the gate. No new numerical
 campaign, Rocq proof, PDF build or main merge is claimed.
 
+## R70 measured validation and R71 AST-driven migration preparation
+
+Computer10 R33 identifies 538e0caf42bede77df2e7f7859036399d306f55d
+with empty source-status. All 27 syntax checks and 11 targeted tests
+(15.11 s) passed, including all six corrected DEL011 inline/named
+call-site scenarios. Ordinary Mypy preflight passed 24 core files
+and three standalone scripts. Both full make check runs passed all
+27 gates, 134 regression tests (27.94 and 27.70 s), Deal lint with
+26 positives and DEL012 control, ShellCheck, source ownership and
+eight report templates. Inventory: 27 files, 156 named functions,
+2491 contracts, minimum 15, no structural problems. Ordinary and
+corrected Deal Mypy remain clean; upstream core retains 52 errors
+in five files. The archived second run took 418.11 s, peak RSS
+883080 KiB, zero swaps, exit 0; first run 418.35 s, peak RSS
+879164 KiB, zero swaps, exit 0.
+
+The fully validated annotated BasedPyright count is 3812 across
+27 files, down 2505 (39.66%) from R67's 6317; upstream scan 5465
+(down 2030 from 7495). R32's 3810 provisional count increased by
+two Any findings in the repaired test. Distribution: 1686 unknown
+lambda, 1134 unknown argument, 369 Any, 277 unknown variable, 227
+unknown member, 94 unnecessary isinstance, ten private usage, six
+assignment-type, six argument-type and three unnecessary comparison.
+R68-R70 recovery is complete. Cumulative annotated reduction since
+R64's 9425 is 5613 (59.55%). The next substantive target is <=2812.
+
+R71 prepares an explicitly AST-driven, one-time migration helper
+under scripts/prepare_r71_typed_predicates.sh. Its default is dry-run.
+It targets reporting/simulate.py (909 findings), the IQ standalone
+simulation (441), reporting/rebuild_proofs.py (190), provenance
+(124), test_dask_simulations (249), contract auditor (243),
+static-lint checker (170) and Deal lint compatibility (67). A
+preliminary textual inventory suggests up to roughly 1352 directly
+targeted lambda/argument findings before filtering and secondary
+diagnostics. This is not a measured reduction or a guaranteed count.
+
+The helper refuses changed target sources relative to the pinned
+validated baseline, compiles every tracked Python source without
+executing it, derives callable annotations from eligible ordinary
+function signatures, and extracts full lambda expressions with AST
+UTF-8 byte spans. It retains original decorator arguments/options
+and source order, skips defaulted, generic, keyword-only, variadic,
+positional-only and unresolved/forward-reference signatures, and
+does not alter runtime function bodies. Candidate files are compiled,
+and inverse AST comparison must recover the entire original AST,
+including decorator order, function bodies and validator expressions,
+before any file is written. No new runtime Python function, ignored
+diagnostic, or checker configuration change is introduced. The
+helper itself has no named Python function definitions. Its shell
+syntax and embedded Python were checked locally; synthetic Git
+fixtures passed dry-run, application, inverse-AST, multiline closure,
+UTF-8, original decorator keyword preservation, defaulted-function
+exclusion and refusal of a stale baseline. ShellCheck must be run
+on computer10 before executing the helper. The synthetic tests do
+not establish correctness against the real repository or pinned
+Deal/Dask libraries.
+
+The preparation commit does not yet transform the eight repository
+modules: the local execution environment cannot fetch the repository
+checkout directly, whereas computer10 has the maintained interpreter
+and full source. Run the helper there, inspect the diff, run syntax,
+contract, lint, Mypy and regression preflight, and commit the verified
+candidate locally before full validation. Publish only after the
+complete gates pass; retain the patch and archive if validation
+fails. Record the actual transformed site count and measured scans.
+Expected runtime inventory remains 27 files, 156 functions, 2491
+contracts, minimum 15, 134 tests and 27 gates. No proof, publication,
+numerical campaign or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
