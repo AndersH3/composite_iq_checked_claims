@@ -21,7 +21,9 @@ do
     grep -q "library.python.numeric import finite_real" "analyses/$project/scripts/"*.py || {
       echo "Missing shared numeric consumer: $project" >&2; exit 1;
     }
-    if grep -q "def _finite(" "analyses/$project/scripts/"*.py; then
+    # Reject duplicate implementations under either the old private or
+    # the new public spelling. Importing the shared function is allowed.
+    if grep -Eq '^[[:space:]]*def[[:space:]]+(_finite|finite_real)[[:space:]]*\(' "analyses/$project/scripts/"*.py; then
       echo "Duplicate finite-real helper in $project" >&2
       exit 1
     fi

@@ -2713,6 +2713,52 @@ R78 improvement, new simulation, proof, PDF build or main merge
 is claimed. Dask public interface typing, dynamic JSON values and
 defensive runtime validation remain important follow-up targets.
 
+## R78 partial validation and R79 canonical-name inventory correction
+
+Computer10 R41 checked out dc791b8849a4beb341a30ae501c14a29c879a4ae.
+The archived preflight scan analyzed 27 files and found 824 errors
+(no warnings or informational findings), down 137 from the fully
+validated R77 count of 961 (14.26%). Distribution: 214 unnecessary
+isinstance, 169 Any, 146 unknown variable, 135 unknown argument,
+100 unknown member, 43 unknown lambda, six assignment type, six
+argument type, five unnecessary comparison. All 25 private usage
+findings disappeared. Cumulative provisional reduction from 9425:
+8601 (91.26%). This is not a new validated baseline.
+
+Ordinary Mypy passed 24 core files and all three standalone
+entry points. Contract audit passed (27 files, 156 functions,
+2491 contracts, minimum 15, zero problems); Deal lint accepted
+26 positive files and the exact DEL012 negative control. Both
+preflight and full pytest failed only the explicit repository
+function inventory test, with 133 other tests passing (32.42
+and 31.90 s respectively). The old _valid_rows definition name
+was expected even though it was renamed to valid_rows in R78.
+The Towers inventory contained the same stale private spellings.
+ShellCheck, source ownership and eight book-template checks passed.
+Full execution stopped before the static analyzer suite, with
+exit 2, wall 58.75 s, peak RSS 435332 KiB and zero swaps.
+No full annotated or raw BasedPyright scan, upstream or corrected
+Deal Mypy, or 31-gate result exists for R41. The R77 validated
+baseline remains 961.
+
+R79 updates all four renamed definitions in the independent
+target inventory, retaining the exact same set of callable
+obligations and the minimum-15 requirement. All 22 corrected
+inventory entries were checked against current top-level source
+definitions in seven files. Review of twelve additional active
+consumer and verification files identified a stale spelling in
+check_library_layout.sh. Strengthen that duplicate finite-real
+implementation guard to recognize both _finite and finite_real
+definitions while allowing the canonical import. The historical
+aliases in the numerical scripts remain intact. No numerical
+source, predicate, test count, analyzer policy or coverage
+assertion is weakened. The corrective commit is source-reviewed,
+not a completed pinned-environment validation. Run the targeted
+coverage regression first, then the full suite with new R42
+evidence. This corrective cycle aims to validate approximately
+824 findings, not claim a new 1000-diagnostic reduction. No
+simulation, Rocq proof, PDF build or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

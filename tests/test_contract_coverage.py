@@ -230,13 +230,15 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker: 
     assert files
     # Preserve strengthened contracts in maintained Python numerical,
     # Dask and core validation interfaces; retired sources are excluded.
+    # List canonical definition names, not backwards-compatible aliases;
+    # public-interface renames must update this independent inventory.
     targeted = {
         "analyses/hoeflin-ferguson/scripts/verify_calculations.py":
-            {"variance_factor", "mean_threshold", "_positive_ratio", "_valid_rows",
+            {"variance_factor", "mean_threshold", "_positive_ratio", "valid_rows",
              "thresholds", "write_csv"},
         "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py":
             {"probability_union", "conditional_probability",
-             "_valid_fields_rows", "_valid_admissions", "_valid_grid",
+             "valid_fields_rows", "valid_admissions", "valid_grid",
              "admission_rows", "basic_grid", "write_csv"},
         "library/python/numeric.py": {"finite_real"},
         "verification/check_contract_coverage.py":
