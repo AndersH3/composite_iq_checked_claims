@@ -295,19 +295,42 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     assert named_report["returncode"] != 0
     assert any(row["code"] == "DEL012" for row in named_report["diagnostics"])
 
-    # Argument-dependent named validators must remain visible to Deal's
-    # call-site linter. The negative input is source only, never executed.
-    named_pre = tmp_path.joinpath("named_pre.py")
-    named_pre.write_text(
-        "from collections.abc import Callable\nfrom typing import Final\nimport deal\n"
-        "positive: Final[Callable[[float], bool]] = lambda value: value > 0\n"
-        "@deal.pre(positive)\ndef checked(value: float) -> float:\n    return value\n"
-        "checked(-1.0)\n",
-        encoding="utf-8",
-    )
-    named_pre_report = lint_checker.lint_paths(tmp_path, [named_pre])
-    assert named_pre_report["returncode"] != 0
-    assert any(row["code"] == "DEL011" for row in named_pre_report["diagnostics"])
+    # Deal's CheckPre is a FuncRule: it analyzes calls inside contracted
+    # function bodies, not arbitrary module-level expressions. Match the
+    # upstream test_check_pre pattern. Exercise inline and annotated
+    # named validators independently with the same literal arguments.
+    # These disposable minimal linter probes are inspected, never executed.
+    for style, validator in (
+        ("inline", "lambda value: value > 0"),
+        ("named", "positive"),
+    ):
+        for case, argument, expected_value in (
+            ("positive", "1.0", None),
+            ("negative", "-1.0", "-1.0"),
+            ("keyword_negative", "value=-1.0", "value=-1.0"),
+        ):
+            probe = tmp_path.joinpath(f"pre_{style}_{case}.py")
+            probe.write_text(
+                "from collections.abc import Callable\nfrom typing import Final\nimport deal\n"
+                "positive: Final[Callable[[float], bool]] = lambda value: value > 0\n"
+                f"@deal.pre({validator})\ndef checked(value: float) -> float:\n    return value\n"
+                "@deal.raises()\ndef caller() -> float:\n"
+                f"    return checked({argument})\n",
+                encoding="utf-8",
+            )
+            report = lint_checker.lint_paths(tmp_path, [probe])
+            assert report["stderr"] == "", (style, case, report)
+            if expected_value is None:
+                assert report["returncode"] == 0, (style, case, report)
+                assert report["diagnostics"] == [], (style, case, report)
+            else:
+                assert report["returncode"] == 1, (style, case, report)
+                assert len(report["diagnostics"]) == 1, (style, case, report)
+                finding = report["diagnostics"][0]
+                assert finding["code"] == "DEL011", (style, case, report)
+                assert finding["value"] == expected_value, (style, case, report)
+                assert finding["path"] == probe.name, (style, case, report)
+                assert finding["content"].strip() == f"return checked({argument})"
 
 
 @deal.pre(_guard_pre_protected_history)

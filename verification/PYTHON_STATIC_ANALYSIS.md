@@ -2177,6 +2177,63 @@ contracts, minimum 15, 134 tests, 27 mandatory gates. Actual
 Mypy, Deal lint and runtime results require computer10 validation.
 No new production campaign, proof, PDF build or main merge is claimed.
 
+## R69 measured partial validation and R70 precondition-control correction
+
+Computer10 R32 checked out 788e2e8787c76216dfaa06909cc2b6380efdb7f9.
+All 27 tracked Python sources passed the syntax preflight. Annotated
+BasedPyright reports 3810 errors in 27 files, down 2507 from R67's
+fully validated 6317 (39.69%). R31's invalid-source count of 3824
+is not an accepted baseline. R32 distribution: 1686 unknown lambda,
+1134 unknown argument, 367 Any, 277 unknown variable, 227 unknown
+member, 94 unnecessary isinstance, ten private usage, six
+assignment-type, six argument-type and three unnecessary comparison.
+No syntax or undefined-variable diagnostics remain.
+
+ShellCheck, source ownership, all eight report-template checks,
+structural contract audit (27 files, 156 functions, 2491 declarations,
+minimum 15, no problems), and Deal lint (26 positives, DEL012 negative)
+passed. Pytest: 133 passed, one failed in 25.88 s. Failure is the new
+named-precondition call-site probe in test_new_unsafe_implementation_
+is_reported_by_the_real_linter: Deal returned zero for a module-level
+call checked(-1.0). Timed make check: 48.74 s, peak RSS 377392 KiB,
+zero swaps, exit 2. The analyzer suite was not reached, so no current
+Mypy result or completed 27-gate result exists. R67 remains the last
+fully validated baseline.
+
+R70 corrects the negative-control design, not the linter's rules.
+Inspection of upstream Deal CheckPre shows it is a FuncRule and
+explicitly skips uncontracted callers. Its own test_check_pre uses
+a caller decorated with deal.raises(). The previous probe placed
+the forbidden call at module scope, outside the checked function
+bodies, so the zero result cannot establish whether named validators
+are recognized. Replace that probe with matched inline and annotated
+named precondition variants, each inside a contracted caller. Test
+one accepted positional call, one rejected positional call, and one
+rejected keyword call for each variant. Positive controls must
+return zero with no diagnostics; negative controls must return one
+with exactly one DEL011 diagnostic, the expected argument value,
+path and source expression, and empty stderr. All generated probes
+are temporary source-only minimal controls; never execute them.
+The existing named-post DEL012 and exception DEL021 controls remain.
+
+References for the control's scope and expected behavior:
+- https://github.com/life4/deal/blob/master/deal/linter/_rules.py
+- https://github.com/life4/deal/blob/master/deal/linter/_checker.py
+- https://github.com/life4/deal/blob/master/deal/linter/_extractors/pre.py
+- https://github.com/life4/deal/blob/master/tests/test_linter/test_rules.py
+
+No numerical functions, contract declarations, analyzer settings,
+or source inventory changed in R70. Test the corrected probe in
+isolation and perform ordinary and corrected Deal Mypy validation
+before accepting the large R68 refactor. This remains recovery from
+the unvalidated R68 batch, not a new reduction against 3810. Expected
+27 runtime files, 156 functions, 2491 contracts, minimum 15, 134
+tests, all 27 gates and at most 5317 annotated findings relative
+to R67 (ideally near 3810). If the named variant still fails while
+the inline variant detects the negative input, investigate the
+named resolution rather than relaxing the gate. No new numerical
+campaign, Rocq proof, PDF build or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
