@@ -416,10 +416,46 @@ def _moment_estimates(
     }
 
 
+# Typed predicates for moment_result; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_moment_result_post_04: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict)
+)
+
+_r72_check_moment_result_post_08: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result:
+           all(isinstance(value, float) and value >= 0 for value in
+               (result["variance"], result["mse"], result["mean_error_se"]))
+)
+
+_r72_check_moment_result_post_09: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result["rare_low"], float)
+           and isinstance(result["rate_rare"], float) and isinstance(result["rare_high"], float)
+           and 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1
+)
+
+_r72_check_moment_result_post_12: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result["rate2"], float) and 0 <= result["rate2"] <= 1
+)
+
+_r72_check_moment_result_post_13: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: isinstance(result["rate3"], float) and 0 <= result["rate3"] <= 1
+)
+
+_r72_check_moment_result_post_14: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: type(result["count2"]) is int and type(result["count3"]) is int
+           and type(result["count_rare"]) is int
+           and result["count2"] >= result["count3"] >= result["count_rare"]
+)
+
+_r72_check_moment_result_post_15: Final[Callable[[dict[str, object]], bool | str]] = (
+    lambda result: type(result["n_samples"]) is int and result["n_samples"] >= 2
+)
+
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(meta, dict))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): MOMENT_META <= meta.keys() and meta["project"] in (HOEFLIN, SEQUENTIAL))
 @deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(counts, (list, tuple)) and len(counts) == 3)
-@deal.post(lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict))
+@deal.post(_r72_check_moment_result_post_04)
 @deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: all(result[key] == value for key, value in meta.items()))
 @deal.ensure(
     lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result:
@@ -429,20 +465,14 @@ def _moment_estimates(
     )
 )
 @deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
-@deal.post(lambda result:
-           all(isinstance(value, float) and value >= 0 for value in
-               (result["variance"], result["mse"], result["mean_error_se"])))
-@deal.post(lambda result: isinstance(result["rare_low"], float)
-           and isinstance(result["rate_rare"], float) and isinstance(result["rare_high"], float)
-           and 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1)
+@deal.post(_r72_check_moment_result_post_08)
+@deal.post(_r72_check_moment_result_post_09)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has("network")
-@deal.post(lambda result: isinstance(result["rate2"], float) and 0 <= result["rate2"] <= 1)
-@deal.post(lambda result: isinstance(result["rate3"], float) and 0 <= result["rate3"] <= 1)
-@deal.post(lambda result: type(result["count2"]) is int and type(result["count3"]) is int
-           and type(result["count_rare"]) is int
-           and result["count2"] >= result["count3"] >= result["count_rare"])
-@deal.post(lambda result: type(result["n_samples"]) is int and result["n_samples"] >= 2)
+@deal.post(_r72_check_moment_result_post_12)
+@deal.post(_r72_check_moment_result_post_13)
+@deal.post(_r72_check_moment_result_post_14)
+@deal.post(_r72_check_moment_result_post_15)
 def moment_result(
     meta: Mapping[str, object], mean: object, variance: object,
     mse: object = 0.0, counts: Sequence[object] = (0, 0, 0),
@@ -946,6 +976,26 @@ _check_pool_moment_group_ensure_04: Final[Callable[[Mapping[str, object], list[M
              result["count_rare"] == sum(part["counts"][2] for part in group)
 )
 
+# Typed predicates for _pool_moment_group; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_pool_moment_group_ensure_09: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
+    lambda meta, group, result: result["mean"] ==
+    math.fsum(part["n"] * part["mean"] for part in group) / sum(part["n"] for part in group)
+)
+
+_r72_check_pool_moment_group_ensure_10: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
+    lambda meta, group, result: isinstance(result["mean"], float)
+    and result["variance"] == (
+        math.fsum(part["m2"] for part in group)
+        + math.fsum(part["n"] * (part["mean"] - result["mean"]) ** 2 for part in group)
+    ) / (sum(part["n"] for part in group) - 1)
+)
+
+_r72_check_pool_moment_group_ensure_11: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
+    lambda meta, group, result: result["mse"] ==
+    math.fsum(part["mse_sum"] for part in group) / sum(part["n"] for part in group)
+)
+
 @deal.pre(_check_pool_moment_group_pre_01)
 @deal.pre(_check_pool_moment_group_pre_02)
 @deal.pre(_check_pool_moment_group_pre_03)
@@ -955,19 +1005,13 @@ _check_pool_moment_group_ensure_04: Final[Callable[[Mapping[str, object], list[M
 @deal.post(_check_pool_moment_group_post_02)
 @deal.ensure(_check_pool_moment_group_ensure_01)
 @deal.ensure(
-    lambda meta, group, result: result["mean"] ==
-    math.fsum(part["n"] * part["mean"] for part in group) / sum(part["n"] for part in group)
+    _r72_check_pool_moment_group_ensure_09
 )
 @deal.ensure(
-    lambda meta, group, result: isinstance(result["mean"], float)
-    and result["variance"] == (
-        math.fsum(part["m2"] for part in group)
-        + math.fsum(part["n"] * (part["mean"] - result["mean"]) ** 2 for part in group)
-    ) / (sum(part["n"] for part in group) - 1)
+    _r72_check_pool_moment_group_ensure_10
 )
 @deal.ensure(
-    lambda meta, group, result: result["mse"] ==
-    math.fsum(part["mse_sum"] for part in group) / sum(part["n"] for part in group)
+    _r72_check_pool_moment_group_ensure_11
 )
 @deal.ensure(_check_pool_moment_group_ensure_02)
 @deal.ensure(_check_pool_moment_group_ensure_03)
@@ -1050,6 +1094,16 @@ _check_pool_rows_post_07: Final[Callable[[list[dict[str, object]]], bool | str]]
     lambda result: all(isinstance(row["seeds"], list) and len(set(row["seeds"])) == row["replicates"] for row in result)
 )
 
+# Typed predicates for pool_rows; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_pool_rows_post_08: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+    lambda result: all(
+        type(row["replicates"]) is int and row["replicates"] >= 1
+        and isinstance(row["seeds"], list) and row["replicates"] == len(row["seeds"])
+        for row in result
+    )
+)
+
 @deal.pre(_check_pool_rows_pre_01)
 @deal.pre(_check_pool_rows_pre_02)
 @deal.pre(_check_pool_rows_pre_03)
@@ -1058,11 +1112,7 @@ _check_pool_rows_post_07: Final[Callable[[list[dict[str, object]]], bool | str]]
 @deal.ensure(_check_pool_rows_ensure_01)
 @deal.ensure(_check_pool_rows_ensure_02)
 @deal.post(
-    lambda result: all(
-        type(row["replicates"]) is int and row["replicates"] >= 1
-        and isinstance(row["seeds"], list) and row["replicates"] == len(row["seeds"])
-        for row in result
-    )
+    _r72_check_pool_rows_post_08
 )
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
 @deal.has("network")

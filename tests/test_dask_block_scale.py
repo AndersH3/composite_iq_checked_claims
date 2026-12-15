@@ -302,22 +302,64 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
         block_simulations.finish_event(dict(meta, n_samples=11), good, 1, reference)
 
 
-@deal.pre(lambda capsys: protected_history_intact())
-@deal.pre(lambda capsys: reference_inputs_intact())
-@deal.pre(lambda capsys: capsys is not None)
+# Typed predicates for test_dry_run_reports_scaling_without_touching_published_results; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_01: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: protected_history_intact()
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_02: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: reference_inputs_intact()
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: capsys is not None
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_09: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_10: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_REPLICATES == 8
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_11: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_CHUNK == 500_000
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_12: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_TRIALS == 5_000_000
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_13: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: len(simulate.SEEDS) >= 8
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_14: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: len(set(simulate.SEEDS[:8])) == 8
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_15: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: len(simulate.PROJECTS) == 3
+)
+
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_01)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_02)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03)
 @deal.post(_guard_post_returns_none)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "write", "stdout", "stderr", "time", "import", "syscall", "random", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, ImportError, RuntimeError, JSONDecodeError, NotImplementedError, csv.Error, subprocess.SubprocessError, CalledProcessError, TimeoutExpired, SystemExit)
-@deal.pre(lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_09)
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda capsys: simulate.DEFAULT_REPLICATES == 8)
-@deal.pre(lambda capsys: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda capsys: simulate.DEFAULT_TRIALS == 5_000_000)
-@deal.pre(lambda capsys: len(simulate.SEEDS) >= 8)
-@deal.pre(lambda capsys: len(set(simulate.SEEDS[:8])) == 8)
-@deal.pre(lambda capsys: len(simulate.PROJECTS) == 3)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_10)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_11)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_12)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_13)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_14)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_15)
 def test_dry_run_reports_scaling_without_touching_published_results(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

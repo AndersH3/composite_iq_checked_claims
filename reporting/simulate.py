@@ -1334,15 +1334,29 @@ def finalize_run(
     return record
 
 
+# Typed predicates for main; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_main_post_03: Final[Callable[[int], bool | str]] = (
+    lambda result: result == 0
+)
+
+_r72_check_main_post_07: Final[Callable[[int], bool | str]] = (
+    lambda result: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS)
+)
+
+_r72_check_main_post_09: Final[Callable[[int], bool | str]] = (
+    lambda result: ROOT.is_dir()
+)
+
 @deal.pre(lambda argv=None: argv is None or isinstance(argv, list) and all(isinstance(arg, str) and "\x00" not in arg for arg in argv))
 @deal.pre(lambda argv=None: ROOT.is_dir())
-@deal.post(lambda result: result == 0)
+@deal.post(_r72_check_main_post_03)
 @deal.pre(lambda argv=None: argv is None or len(argv) <= 128)
 @deal.pre(lambda argv=None: argv is None or all(bool(arg) for arg in argv))
 @deal.pre(lambda argv=None: argv is None or all(len(arg) <= 4096 for arg in argv))
-@deal.post(lambda result: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS))
+@deal.post(_r72_check_main_post_07)
 @deal.ensure(lambda argv=None, *, result: argv is None or all("\\x00" not in arg for arg in argv))
-@deal.post(lambda result: ROOT.is_dir())
+@deal.post(_r72_check_main_post_09)
 @deal.pre(lambda argv=None: argv is None or not any(arg.isspace() for arg in argv))
 @deal.pre(lambda argv=None: argv is None or all(isinstance(arg, str) for arg in argv))
 # Dask may synthesize worker exceptions; @deal.raises would mask the cause

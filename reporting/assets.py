@@ -62,18 +62,40 @@ class AssetBuild(TypedDict):
 PROJECTS = frozenset({"hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means"})
 
 
+# Typed predicates for format_number; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_format_number_post_04: Final[Callable[[str], bool | str]] = (
+    lambda result: isinstance(result, str) and bool(result)
+)
+
+_r72_check_format_number_post_05: Final[Callable[[str], bool | str]] = (
+    lambda result: "\n" not in result and "&" not in result and "%" not in result
+)
+
+_r72_check_format_number_post_10: Final[Callable[[str], bool | str]] = (
+    lambda result: "\r" not in result
+)
+
+_r72_check_format_number_post_11: Final[Callable[[str], bool | str]] = (
+    lambda result: "\x00" not in result
+)
+
+_r72_check_format_number_post_12: Final[Callable[[str], bool | str]] = (
+    lambda result: result == "---" or (result.startswith("$") and result.endswith("$"))
+)
+
 @deal.pre(lambda value, digits=6: value is None or isinstance(value, (int, float)) and not isinstance(value, bool))
 @deal.pre(lambda value, digits=6: value is None or value == value and abs(value) < 1e300)
 @deal.pre(lambda value, digits=6: type(digits) is int and 0 <= digits <= 12)
-@deal.post(lambda result: isinstance(result, str) and bool(result))
-@deal.post(lambda result: "\n" not in result and "&" not in result and "%" not in result)
+@deal.post(_r72_check_format_number_post_04)
+@deal.post(_r72_check_format_number_post_05)
 @deal.ensure(lambda value, digits=6, *, result: value is not None or result == "---")
 @deal.ensure(lambda value, digits=6, *, result: value is None or result.startswith("$") and result.endswith("$"))
 @deal.raises()
 @deal.has("network")
-@deal.post(lambda result: "\r" not in result)
-@deal.post(lambda result: "\x00" not in result)
-@deal.post(lambda result: result == "---" or (result.startswith("$") and result.endswith("$")))
+@deal.post(_r72_check_format_number_post_10)
+@deal.post(_r72_check_format_number_post_11)
+@deal.post(_r72_check_format_number_post_12)
 @deal.ensure(lambda value, digits=6, *, result: value is None or not isinstance(value, int) or result == f"${value}$")
 @deal.ensure(lambda value, digits=6, *, result: value is None or value == 0 or result != "$0$")
 @deal.ensure(lambda value, digits=6, *, result: value is None or isinstance(value, int) or value == 0 or abs(value) < 0.001 or abs(value) >= 1e7 or "\\times10^{" not in result)

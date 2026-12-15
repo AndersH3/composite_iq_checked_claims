@@ -8,6 +8,8 @@ central so specialized scripts cannot silently diverge.
 """
 # A Dask worker's async communication thread shares this process; explicit
 # transport permission avoids Deal's process-wide socket monkeypatch.
+from collections.abc import Callable
+from typing import Final
 import math
 from collections.abc import Collection
 from typing import TypeGuard
@@ -15,40 +17,94 @@ from typing import TypeGuard
 import deal
 
 
-@deal.post(lambda result: isinstance(result, bool))
+# Typed predicates for finite_real; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_finite_real_post_01: Final[Callable[[bool], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_r72_check_finite_real_ensure_04: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result: not result or isinstance(value, (int, float)) and not isinstance(value, bool)
+)
+
+_r72_check_finite_real_ensure_05: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result: not result or
+             (isinstance(value, (int, float)) and -math.inf < value < math.inf)
+)
+
+_r72_check_finite_real_ensure_06: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result: not isinstance(value, bool) or result is False
+)
+
+_r72_check_finite_real_ensure_07: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result: isinstance(value, (int, float)) or result is False
+)
+
+_r72_check_finite_real_ensure_08: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not isinstance(value, float) or not math.isnan(value) or result is False
+)
+
+_r72_check_finite_real_ensure_09: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not isinstance(value, float) or value != math.inf or result is False
+)
+
+_r72_check_finite_real_ensure_10: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not isinstance(value, float) or value != -math.inf or result is False
+)
+
+_r72_check_finite_real_ensure_11: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not isinstance(value, float) or result is math.isfinite(value)
+)
+
+_r72_check_finite_real_ensure_12: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not (isinstance(value, int) and not isinstance(value, bool)
+                  and value.bit_length() <= 1023) or result is True
+)
+
+_r72_check_finite_real_ensure_13: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not (isinstance(value, int) and not isinstance(value, bool)
+                  and value.bit_length() >= 1026) or result is False
+)
+
+_r72_check_finite_real_ensure_14: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not isinstance(value, complex) or result is False
+)
+
+_r72_check_finite_real_ensure_15: Final[Callable[[object, bool], bool | str]] = (
+    lambda value, result:
+             not isinstance(value, (str, bytes, bytearray)) or result is False
+)
+
+@deal.post(_r72_check_finite_real_post_01)
 @deal.has()
 @deal.raises()
-@deal.ensure(lambda value, result: not result or isinstance(value, (int, float)) and not isinstance(value, bool))
+@deal.ensure(_r72_check_finite_real_ensure_04)
 # A successful result implies a numeric input; check this locally rather
 # than depending on another decorator to narrow an arbitrary object.
-@deal.ensure(lambda value, result: not result or
-             (isinstance(value, (int, float)) and -math.inf < value < math.inf))
+@deal.ensure(_r72_check_finite_real_ensure_05)
 # Explicitly guard each non-finite input category, including the Boolean
 # subclass of int, without strengthening finite numeric input preconditions.
-@deal.ensure(lambda value, result: not isinstance(value, bool) or result is False)
-@deal.ensure(lambda value, result: isinstance(value, (int, float)) or result is False)
-@deal.ensure(lambda value, result:
-             not isinstance(value, float) or not math.isnan(value) or result is False)
-@deal.ensure(lambda value, result:
-             not isinstance(value, float) or value != math.inf or result is False)
-@deal.ensure(lambda value, result:
-             not isinstance(value, float) or value != -math.inf or result is False)
+@deal.ensure(_r72_check_finite_real_ensure_06)
+@deal.ensure(_r72_check_finite_real_ensure_07)
+@deal.ensure(_r72_check_finite_real_ensure_08)
+@deal.ensure(_r72_check_finite_real_ensure_09)
+@deal.ensure(_r72_check_finite_real_ensure_10)
 # A finite float is accepted exactly; numeric integer boundaries are
 # independently specified so Python's float-conversion overflow cannot
 # silently turn a large integer into a valid report observation.
-@deal.ensure(lambda value, result:
-             not isinstance(value, float) or result is math.isfinite(value))
-@deal.ensure(lambda value, result:
-             not (isinstance(value, int) and not isinstance(value, bool)
-                  and value.bit_length() <= 1023) or result is True)
-@deal.ensure(lambda value, result:
-             not (isinstance(value, int) and not isinstance(value, bool)
-                  and value.bit_length() >= 1026) or result is False)
+@deal.ensure(_r72_check_finite_real_ensure_11)
+@deal.ensure(_r72_check_finite_real_ensure_12)
+@deal.ensure(_r72_check_finite_real_ensure_13)
 # Distinct unsupported input families must never be coerced into a real.
-@deal.ensure(lambda value, result:
-             not isinstance(value, complex) or result is False)
-@deal.ensure(lambda value, result:
-             not isinstance(value, (str, bytes, bytearray)) or result is False)
+@deal.ensure(_r72_check_finite_real_ensure_14)
+@deal.ensure(_r72_check_finite_real_ensure_15)
 def finite_real(value: object) -> TypeGuard[int | float]:
     """Recognize only finite Python real numbers within the numerical working range.
     
@@ -72,10 +128,16 @@ def finite_real(value: object) -> TypeGuard[int | float]:
 # crosses the worker's unsigned 32-bit input boundary. Keep the predicate
 # independent of Dask, so graph construction and worker validation can
 # share the same numeric rule without importing scheduler machinery.
+# Typed predicates for valid_seed_values; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_valid_seed_values_post_04: Final[Callable[[bool], bool | str]] = (
+    lambda result: type(result) is bool
+)
+
 @deal.pre(lambda seeds, offset=0: isinstance(seeds, Collection))
 @deal.pre(lambda seeds, offset=0: type(offset) is int)
 @deal.pre(lambda seeds, offset=0: 0 <= offset < 2**32)
-@deal.post(lambda result: type(result) is bool)
+@deal.post(_r72_check_valid_seed_values_post_04)
 @deal.raises()
 @deal.has()
 # Deal supplies result by keyword; the required keyword-only parameter

@@ -52,14 +52,24 @@ _guard_pre_verification_check_static_lint_py_file: Final[Callable[[object], bool
 _guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
 
 
+# Typed predicates for protected_history_intact; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_protected_history_intact_post_02: Final[Callable[[bool], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_r72_check_protected_history_intact_ensure_03: Final[Callable[[bool], bool | str]] = (
+    lambda result: not result or all(
+    path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    for path, digest in _PROTECTED_HASHES)
+)
+
 @deal.pre(lambda: bool(_PROTECTED_HASHES) and all(
     isinstance(path, Path) and path.is_absolute() and path.is_relative_to(ROOT)
     and isinstance(digest, str) and len(digest) == 64
     for path, digest in _PROTECTED_HASHES))
-@deal.post(lambda result: isinstance(result, bool))
-@deal.ensure(lambda result: not result or all(
-    path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-    for path, digest in _PROTECTED_HASHES))
+@deal.post(_r72_check_protected_history_intact_post_02)
+@deal.ensure(_r72_check_protected_history_intact_ensure_03)
 @deal.has("read")
 @deal.raises()
 # The compound precondition already checks this snapshot's nonemptiness,
@@ -85,14 +95,24 @@ def protected_history_intact() -> bool:
         return False
 
 
+# Typed predicates for reference_inputs_intact; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_reference_inputs_intact_post_02: Final[Callable[[bool], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_r72_check_reference_inputs_intact_ensure_03: Final[Callable[[bool], bool | str]] = (
+    lambda result: not result or all(
+    path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    for path, digest in _REFERENCE_HASHES)
+)
+
 @deal.pre(lambda: bool(_REFERENCE_HASHES) and all(
     isinstance(path, Path) and path.is_absolute() and path.is_relative_to(ROOT)
     and isinstance(digest, str) and len(digest) == 64
     for path, digest in _REFERENCE_HASHES))
-@deal.post(lambda result: isinstance(result, bool))
-@deal.ensure(lambda result: not result or all(
-    path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-    for path, digest in _REFERENCE_HASHES))
+@deal.post(_r72_check_reference_inputs_intact_post_02)
+@deal.ensure(_r72_check_reference_inputs_intact_ensure_03)
 @deal.has("read")
 @deal.raises()
 # The compound precondition already checks this snapshot's nonemptiness,
@@ -118,14 +138,28 @@ def reference_inputs_intact() -> bool:
         return False
 
 
-@deal.pre(lambda name, relative: isinstance(name, str) and name.isidentifier()
+# Typed predicates for load_script; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_load_script_pre_01: Final[Callable[[str, str], bool | str]] = (
+    lambda name, relative: isinstance(name, str) and name.isidentifier()
           and isinstance(relative, str) and (ROOT / relative).resolve().is_relative_to(ROOT)
-          and (ROOT / relative).is_file() and relative.endswith(".py"))
-@deal.ensure(lambda name, relative, result:
+          and (ROOT / relative).is_file() and relative.endswith(".py")
+)
+
+_r72_check_load_script_ensure_02: Final[Callable[[str, str, ModuleType], bool | str]] = (
+    lambda name, relative, result:
              isinstance(result, ModuleType) and result.__name__ == name
              and isinstance(result.__file__, str)
-             and Path(result.__file__).resolve() == (ROOT / relative).resolve())
-@deal.ensure(lambda name, relative, result: sys.modules.get(name) is result)
+             and Path(result.__file__).resolve() == (ROOT / relative).resolve()
+)
+
+_r72_check_load_script_ensure_03: Final[Callable[[str, str, ModuleType], bool | str]] = (
+    lambda name, relative, result: sys.modules.get(name) is result
+)
+
+@deal.pre(_r72_check_load_script_pre_01)
+@deal.ensure(_r72_check_load_script_ensure_02)
+@deal.ensure(_r72_check_load_script_ensure_03)
 @deal.raises(OSError, ImportError, SyntaxError, ValueError)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -160,10 +194,20 @@ def load_script(name: str, relative: str) -> ModuleType:
     return module
 
 
+# Typed predicates for contracts_enabled; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_contracts_enabled_ensure_03: Final[Callable[[None], bool | str]] = (
+    lambda result: protected_history_intact()
+)
+
+_r72_check_contracts_enabled_ensure_04: Final[Callable[[None], bool | str]] = (
+    lambda result: reference_inputs_intact()
+)
+
 @pytest.fixture(autouse=True)
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda result: protected_history_intact())
-@deal.ensure(lambda result: reference_inputs_intact())
+@deal.ensure(_r72_check_contracts_enabled_ensure_03)
+@deal.ensure(_r72_check_contracts_enabled_ensure_04)
 @deal.post(_guard_post_returns_none)
 @deal.has("global", "stderr", "read")
 # Independently guard source ownership, input integrity and required test infrastructure.
@@ -190,12 +234,26 @@ def contracts_enabled() -> None:
     deal.enable(warn=False)
 
 
+# Typed predicates for hoeflin; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_hoeflin_ensure_03: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: protected_history_intact()
+)
+
+_r72_check_hoeflin_ensure_04: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: reference_inputs_intact()
+)
+
+_r72_check_hoeflin_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: isinstance(result, ModuleType)
+           and callable(result.variance_factor) and callable(result.thresholds)
+)
+
 @pytest.fixture(scope="session")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda result: protected_history_intact())
-@deal.ensure(lambda result: reference_inputs_intact())
-@deal.ensure(lambda result: isinstance(result, ModuleType)
-           and callable(result.variance_factor) and callable(result.thresholds))
+@deal.ensure(_r72_check_hoeflin_ensure_03)
+@deal.ensure(_r72_check_hoeflin_ensure_04)
+@deal.ensure(_r72_check_hoeflin_ensure_05)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())
@@ -221,12 +279,26 @@ def hoeflin() -> ModuleType:
     return load_script("checked_hoeflin_numbers", "analyses/hoeflin-ferguson/scripts/verify_calculations.py")
 
 
+# Typed predicates for towers; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_towers_ensure_03: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: protected_history_intact()
+)
+
+_r72_check_towers_ensure_04: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: reference_inputs_intact()
+)
+
+_r72_check_towers_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: isinstance(result, ModuleType)
+           and callable(result.joint_tail) and callable(result.admission_rows)
+)
+
 @pytest.fixture(scope="session")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda result: protected_history_intact())
-@deal.ensure(lambda result: reference_inputs_intact())
-@deal.ensure(lambda result: isinstance(result, ModuleType)
-           and callable(result.joint_tail) and callable(result.admission_rows))
+@deal.ensure(_r72_check_towers_ensure_03)
+@deal.ensure(_r72_check_towers_ensure_04)
+@deal.ensure(_r72_check_towers_ensure_05)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())
@@ -252,12 +324,26 @@ def towers() -> ModuleType:
     return load_script("checked_towers_numbers", "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py")
 
 
+# Typed predicates for coverage_checker; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_coverage_checker_ensure_03: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: protected_history_intact()
+)
+
+_r72_check_coverage_checker_ensure_04: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: reference_inputs_intact()
+)
+
+_r72_check_coverage_checker_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: isinstance(result, ModuleType)
+             and callable(result.audit_file) and callable(result.python_files)
+)
+
 @pytest.fixture(scope="session")
 @deal.pre(lambda: protected_history_intact())
-@deal.ensure(lambda result: protected_history_intact())
-@deal.ensure(lambda result: reference_inputs_intact())
-@deal.ensure(lambda result: isinstance(result, ModuleType)
-             and callable(result.audit_file) and callable(result.python_files))
+@deal.ensure(_r72_check_coverage_checker_ensure_03)
+@deal.ensure(_r72_check_coverage_checker_ensure_04)
+@deal.ensure(_r72_check_coverage_checker_ensure_05)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())

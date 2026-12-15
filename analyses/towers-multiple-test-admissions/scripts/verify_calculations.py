@@ -296,9 +296,15 @@ def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
         raise ValueError(f"{label}: got {actual!r}, expected {expected!r}")
 
 
+# Typed predicates for joint_tail; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_joint_tail_post_02: Final[Callable[[float], bool | str]] = (
+    lambda result: _finite(result) and 0 <= result <= 1 + 5e-14
+)
+
 @deal.pre(lambda a, b, rho=RHO: _finite(a) and _finite(b) and _finite(rho)
           and -8 <= a <= 8 and -8 <= b <= 8 and -.95 <= rho <= .95)
-@deal.post(lambda result: _finite(result) and 0 <= result <= 1 + 5e-14)
+@deal.post(_r72_check_joint_tail_post_02)
 @deal.ensure(lambda a, b, rho=RHO, *, result:
              max(0, float(norm.sf(a)) + float(norm.sf(b)) - 1) - 5e-14 <= result
              <= min(float(norm.sf(a)), float(norm.sf(b))) + 5e-14)
@@ -357,45 +363,99 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     return float(value)
 
 
-@deal.post(lambda result: isinstance(result, bool))
+# Typed predicates for _valid_fields_rows; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_valid_fields_rows_post_01: Final[Callable[[bool], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_r72_check_valid_fields_rows_ensure_04: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple))
+              and all(isinstance(field, str) and field for field in fields)
+              and len(fields) == len(set(fields)))
+)
+
+_r72_check_valid_fields_rows_ensure_05: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and set(row) == set(fields) for row in rows))
+)
+
+_r72_check_valid_fields_rows_ensure_06: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or isinstance(fields, (list, tuple))
+)
+
+_r72_check_valid_fields_rows_ensure_07: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or bool(fields)
+)
+
+_r72_check_valid_fields_rows_ensure_08: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or isinstance(rows, (list, tuple))
+)
+
+_r72_check_valid_fields_rows_ensure_09: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and
+                      all(isinstance(value, str) or _finite(value) for value in row.values())
+                      for row in rows))
+)
+
+_r72_check_valid_fields_rows_ensure_10: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(value is not None for value in row.values()) for row in rows))
+)
+
+_r72_check_valid_fields_rows_ensure_11: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and len(row) == len(fields) for row in rows))
+)
+
+_r72_check_valid_fields_rows_ensure_12: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and all(field in row for field in fields) for row in rows))
+)
+
+_r72_check_valid_fields_rows_ensure_13: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and all(field in fields for field in row) for row in rows))
+)
+
+_r72_check_valid_fields_rows_ensure_14: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(type(key) is str for key in row) for row in rows))
+)
+
+_r72_check_valid_fields_rows_ensure_15: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(not isinstance(value, bool) for value in row.values()) for row in rows))
+)
+
+@deal.post(_r72_check_valid_fields_rows_post_01)
 @deal.has("network")
 @deal.raises()
 # The reusable boundary narrows rows only after checking the header, row
 # shape, exact string keys and finite scalar cell domain. Each postcondition
 # independently guards the objects it inspects.
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(fields, (list, tuple))
-              and all(isinstance(field, str) and field for field in fields)
-              and len(fields) == len(set(fields))))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and set(row) == set(fields) for row in rows)))
-@deal.ensure(lambda rows, fields, result: not result or isinstance(fields, (list, tuple)))
-@deal.ensure(lambda rows, fields, result: not result or bool(fields))
-@deal.ensure(lambda rows, fields, result: not result or isinstance(rows, (list, tuple)))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and
-                      all(isinstance(value, str) or _finite(value) for value in row.values())
-                      for row in rows)))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
-                 all(value is not None for value in row.values()) for row in rows)))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and len(row) == len(fields) for row in rows)))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and all(field in row for field in fields) for row in rows)))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and all(field in fields for field in row) for row in rows)))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
-                 all(type(key) is str for key in row) for row in rows)))
-@deal.ensure(lambda rows, fields, result: not result or
-             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
-                 all(not isinstance(value, bool) for value in row.values()) for row in rows)))
+@deal.ensure(_r72_check_valid_fields_rows_ensure_04)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_05)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_06)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_07)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_08)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_09)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_10)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_11)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_12)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_13)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_14)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_15)
 def _valid_fields_rows(
     rows: object, fields: object,
 ) -> TypeGuard[Sequence[Mapping[str, str | int | float]]]:

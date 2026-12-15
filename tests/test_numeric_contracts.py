@@ -198,7 +198,13 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     assert hoeflin.mean_threshold(1, rho, quantile) == pytest.approx(quantile, abs=2e-14)
 
 
-@deal.pre(lambda hoeflin: protected_history_intact())
+# Typed predicates for test_corrected_hundred_test_threshold_and_stored_table; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+    lambda hoeflin: protected_history_intact()
+)
+
+@deal.pre(_r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -456,7 +462,13 @@ def test_admission_reference_overlaps(
     assert result == pytest.approx(expected, abs=1e-14)
 
 
-@deal.pre(lambda towers: protected_history_intact())
+# Typed predicates for test_higher_correlation_increases_mixed_overlap; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+    lambda towers: protected_history_intact()
+)
+
+@deal.pre(_r72_check_test_higher_correlation_increases_mixed_overlap_pre_01)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -485,7 +497,13 @@ def test_higher_correlation_increases_mixed_overlap(
     assert all(left < right for left, right in pairwise(results))
 
 
-@deal.pre(lambda towers: protected_history_intact())
+# Typed predicates for test_towers_reference_csvs; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_towers_reference_csvs_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+    lambda towers: protected_history_intact()
+)
+
+@deal.pre(_r72_check_test_towers_reference_csvs_pre_01)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -615,11 +633,21 @@ def test_legacy_finite_number_guards_reject_invalid_types(
     assert towers._finite(value) is expected
 
 
+# Typed predicates for test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02: Final[Callable[[ModuleType, Path, pytest.MonkeyPatch, None], bool | str]] = (
+    lambda hoeflin, tmp_path, monkeypatch, result:
+             protected_history_intact()
+)
+
+_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03: Final[Callable[[ModuleType, Path, pytest.MonkeyPatch, None], bool | str]] = (
+    lambda hoeflin, tmp_path, monkeypatch, result:
+             reference_inputs_intact()
+)
+
 @deal.pre(_guard_pre_protected_history)
-@deal.ensure(lambda hoeflin, tmp_path, monkeypatch, result:
-             protected_history_intact())
-@deal.ensure(lambda hoeflin, tmp_path, monkeypatch, result:
-             reference_inputs_intact())
+@deal.ensure(_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02)
+@deal.ensure(_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03)
 @deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "global", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.

@@ -33,6 +33,48 @@ _guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: 
 _guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
 
 
+# Typed predicates for test_general_n_exact_values_and_gaussian_schur_complement; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_02: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(n) is int and n >= 1
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_03: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(k) is int and k >= 1
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_04: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(a) is F
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_05: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(c) is F
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_06: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: -F(1, n + k - 1) <= c <= 1
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_07: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: isinstance(expected, tuple) and len(expected) == 4
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_08: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: all(type(value) is F for value in expected)
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_09: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_10: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: expected[3] <= expected[2]
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_ensure_13: Final[Callable[[int, int, F, F, tuple[F, F, F, F], None], bool | str]] = (
+    lambda n, k, a, c, expected, result: result is None
+)
+
 @pytest.mark.parametrize(
     "n,k,a,c,expected",
     [
@@ -46,18 +88,18 @@ _guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: r
         (1, 1, F(7, 3), F(-1), (F(-7, 3), F(0), F(0), F(0))),
     ],
 )
-@deal.pre(lambda n, k, a, c, expected: type(n) is int and n >= 1)
-@deal.pre(lambda n, k, a, c, expected: type(k) is int and k >= 1)
-@deal.pre(lambda n, k, a, c, expected: type(a) is F)
-@deal.pre(lambda n, k, a, c, expected: type(c) is F)
-@deal.pre(lambda n, k, a, c, expected: -F(1, n + k - 1) <= c <= 1)
-@deal.pre(lambda n, k, a, c, expected: isinstance(expected, tuple) and len(expected) == 4)
-@deal.pre(lambda n, k, a, c, expected: all(type(value) is F for value in expected))
-@deal.pre(lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0)
-@deal.pre(lambda n, k, a, c, expected: expected[3] <= expected[2])
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_02)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_03)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_04)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_05)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_06)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_07)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_08)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_09)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_10)
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.ensure(lambda n, k, a, c, expected, result: result is None)
+@deal.ensure(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_ensure_13)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.raises(AssertionError, LinAlgError)

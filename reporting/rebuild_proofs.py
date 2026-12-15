@@ -443,14 +443,24 @@ def record_revision(
     return record
 
 
+# Typed predicates for main; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_main_post_06: Final[Callable[[int], bool | str]] = (
+    lambda result: result != 0 or RECORD.is_file()
+)
+
+_r72_check_main_post_07: Final[Callable[[int], bool | str]] = (
+    lambda result: result == 0
+)
+
 @deal.pre(lambda argv=None: argv is None or isinstance(argv, list) and all(isinstance(arg, str) and "\x00" not in arg for arg in argv))
 @deal.pre(lambda argv=None: ROOT.is_dir())
 @deal.pre(lambda argv=None: CAMPAIGN.is_file())
 @deal.pre(lambda argv=None: bool(DOCUMENTS) and len(DOCUMENTS) == 8)
 @deal.pre(lambda argv=None: RECORD.suffix == ".json")
 # This output-side file obligation does not depend on the optional argv.
-@deal.post(lambda result: result != 0 or RECORD.is_file())
-@deal.post(lambda result: result == 0)
+@deal.post(_r72_check_main_post_06)
+@deal.post(_r72_check_main_post_07)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError, StopIteration, IndexError, OverflowError, csv.Error, subprocess.SubprocessError, CalledProcessError, TimeoutExpired, RuntimeError, SystemExit)
 @deal.has("network", "read", "write", "syscall", "import", "stdout", "stderr")
 @deal.pre(lambda argv=None: all(isinstance(document, tuple) and len(document) == 2 for document in DOCUMENTS))

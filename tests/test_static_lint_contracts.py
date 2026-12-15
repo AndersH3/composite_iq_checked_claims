@@ -42,14 +42,20 @@ _guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protec
 _guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
 
 
+# Typed predicates for lint_checker; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_lint_checker_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: isinstance(result, ModuleType)
+             and callable(result.lint_paths) and callable(result.accepted)
+)
+
 @pytest.fixture(scope="module")
 @deal.pre(lambda: protected_history_intact())
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 # Dynamic imports are checked on actual runtime returns, as in conftest.
 # Deal 4.24.6 incorrectly infers None from load_script in a static post check.
-@deal.ensure(lambda result: isinstance(result, ModuleType)
-             and callable(result.lint_paths) and callable(result.accepted))
+@deal.ensure(_r72_check_lint_checker_ensure_05)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
@@ -79,12 +85,18 @@ def lint_checker() -> ModuleType:
     return module
 
 
+# Typed predicates for division_probe; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_division_probe_ensure_05: Final[Callable[[ModuleType], bool | str]] = (
+    lambda result: isinstance(result, ModuleType) and callable(result.safe_half)
+)
+
 @pytest.fixture(scope="module")
 @deal.pre(lambda: protected_history_intact())
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 # Use the same runtime module-interface obligation as the lint fixture.
-@deal.ensure(lambda result: isinstance(result, ModuleType) and callable(result.safe_half))
+@deal.ensure(_r72_check_division_probe_ensure_05)
 @deal.has("read", "write", "import", "global")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(lambda: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
@@ -114,11 +126,21 @@ def division_probe() -> ModuleType:
     return module
 
 
+# Typed predicates for control_reports; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_control_reports_pre_02: Final[Callable[[ModuleType], bool | str]] = (
+    lambda lint_checker: protected_history_intact()
+)
+
+_r72_check_control_reports_post_05: Final[Callable[[tuple[LintReport, LintReport]], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(result) == 2
+)
+
 @pytest.fixture(scope="module")
-@deal.pre(lambda lint_checker: protected_history_intact())
+@deal.pre(_r72_check_control_reports_pre_02)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
-@deal.post(lambda result: isinstance(result, tuple) and len(result) == 2)
+@deal.post(_r72_check_control_reports_post_05)
 @deal.has("read", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
@@ -367,7 +389,13 @@ def test_missing_negative_control_cannot_pass(
         lint_checker.main()
 
 
-@deal.pre(lambda division_probe: protected_history_intact())
+# Typed predicates for test_division_control_checks_its_domain_without_changing_arithmetic; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_pre_01: Final[Callable[[ModuleType], bool | str]] = (
+    lambda division_probe: protected_history_intact()
+)
+
+@deal.pre(_r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_pre_01)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
