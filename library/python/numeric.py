@@ -8,6 +8,7 @@ central so specialized scripts cannot silently diverge.
 """
 # A Dask worker's async communication thread shares this process; explicit
 # transport permission avoids Deal's process-wide socket monkeypatch.
+from typing import TypedDict
 from collections.abc import Callable
 from typing import Final
 import math
@@ -134,9 +135,89 @@ _r72_check_valid_seed_values_post_04: Final[Callable[[bool], bool | str]] = (
     lambda result: type(result) is bool
 )
 
-@deal.pre(lambda seeds, offset=0: isinstance(seeds, Collection))
-@deal.pre(lambda seeds, offset=0: type(offset) is int)
-@deal.pre(lambda seeds, offset=0: 0 <= offset < 2**32)
+# Typed predicates for valid_seed_values; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_valid_seed_values_pre(TypedDict):
+    """Exact bound pre argument record for valid_seed_values."""
+    seeds: Collection[object]
+    offset: int
+
+
+_r75_check_valid_seed_values_pre_01: Final[Callable[[_R75Bound_valid_seed_values_pre], bool | str]] = (
+    lambda _: (isinstance(_['seeds'], Collection)
+)
+)
+
+_r75_check_valid_seed_values_pre_02: Final[Callable[[_R75Bound_valid_seed_values_pre], bool | str]] = (
+    lambda _: (type(_['offset']) is int
+)
+)
+
+_r75_check_valid_seed_values_pre_03: Final[Callable[[_R75Bound_valid_seed_values_pre], bool | str]] = (
+    lambda _: (0 <= _['offset'] < 2**32
+)
+)
+
+class _R75Bound_valid_seed_values_ensure(TypedDict):
+    """Exact bound ensure argument record for valid_seed_values."""
+    seeds: Collection[object]
+    offset: int
+    result: bool
+
+
+_r75_check_valid_seed_values_ensure_07: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (len(_['seeds']) != 0 or _['result'] is True
+)
+)
+
+_r75_check_valid_seed_values_ensure_08: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (len(_['seeds']) == 0 or not all(type(seed) is int and 0 <= seed < 2**32 - _['offset']
+                                  for seed in _['seeds']) or _['result'] is True
+)
+)
+
+_r75_check_valid_seed_values_ensure_09: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (not any(type(seed) is bool for seed in _['seeds']) or _['result'] is False
+)
+)
+
+_r75_check_valid_seed_values_ensure_10: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (not any(isinstance(seed, float) for seed in _['seeds']) or _['result'] is False
+)
+)
+
+_r75_check_valid_seed_values_ensure_11: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (not any(isinstance(seed, int) and type(seed) not in (int, bool)
+                     for seed in _['seeds']) or _['result'] is False
+)
+)
+
+_r75_check_valid_seed_values_ensure_12: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (not any(isinstance(seed, (str, bytes, bytearray))
+                     for seed in _['seeds']) or _['result'] is False
+)
+)
+
+_r75_check_valid_seed_values_ensure_13: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (not any(not isinstance(seed, (int, float, str, bytes, bytearray))
+                     for seed in _['seeds']) or _['result'] is False
+)
+)
+
+_r75_check_valid_seed_values_ensure_14: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (not any(type(seed) is int and seed < 0 for seed in _['seeds']) or _['result'] is False
+)
+)
+
+_r75_check_valid_seed_values_ensure_15: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
+    lambda _: (not any(type(seed) is int and seed >= 2**32 - _['offset']
+                     for seed in _['seeds']) or _['result'] is False
+)
+)
+
+@deal.pre(_r75_check_valid_seed_values_pre_01)
+@deal.pre(_r75_check_valid_seed_values_pre_02)
+@deal.pre(_r75_check_valid_seed_values_pre_03)
 @deal.post(_r72_check_valid_seed_values_post_04)
 @deal.raises()
 @deal.has()
@@ -144,28 +225,15 @@ _r72_check_valid_seed_values_post_04: Final[Callable[[bool], bool | str]] = (
 # retains omitted, positional and keyword offset call styles.
 # Acceptance and rejection domains are checked independently; empty
 # collections are vacuously valid here (replicate count is a graph rule).
-@deal.ensure(lambda seeds, offset=0, *, result: len(seeds) != 0 or result is True)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             len(seeds) == 0 or not all(type(seed) is int and 0 <= seed < 2**32 - offset
-                                  for seed in seeds) or result is True)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             not any(type(seed) is bool for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             not any(isinstance(seed, float) for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             not any(isinstance(seed, int) and type(seed) not in (int, bool)
-                     for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             not any(isinstance(seed, (str, bytes, bytearray))
-                     for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             not any(not isinstance(seed, (int, float, str, bytes, bytearray))
-                     for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             not any(type(seed) is int and seed < 0 for seed in seeds) or result is False)
-@deal.ensure(lambda seeds, offset=0, *, result:
-             not any(type(seed) is int and seed >= 2**32 - offset
-                     for seed in seeds) or result is False)
+@deal.ensure(_r75_check_valid_seed_values_ensure_07)
+@deal.ensure(_r75_check_valid_seed_values_ensure_08)
+@deal.ensure(_r75_check_valid_seed_values_ensure_09)
+@deal.ensure(_r75_check_valid_seed_values_ensure_10)
+@deal.ensure(_r75_check_valid_seed_values_ensure_11)
+@deal.ensure(_r75_check_valid_seed_values_ensure_12)
+@deal.ensure(_r75_check_valid_seed_values_ensure_13)
+@deal.ensure(_r75_check_valid_seed_values_ensure_14)
+@deal.ensure(_r75_check_valid_seed_values_ensure_15)
 def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     """Check whether all base and shifted seeds fit the worker's uint32 domain.
 

@@ -453,7 +453,19 @@ _r72_check_main_post_07: Final[Callable[[int], bool | str]] = (
     lambda result: result == 0
 )
 
-@deal.pre(lambda argv=None: argv is None or isinstance(argv, list) and all(isinstance(arg, str) and "\x00" not in arg for arg in argv))
+# Typed predicates for main; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_main_pre(TypedDict):
+    """Exact bound pre argument record for main."""
+    argv: list[str] | None
+
+
+_r75_check_main_pre_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+    lambda _: (_['argv'] is None or isinstance(_['argv'], list) and all(isinstance(arg, str) and "\x00" not in arg for arg in _['argv'])
+)
+)
+
+@deal.pre(_r75_check_main_pre_01)
 @deal.pre(lambda argv=None: ROOT.is_dir())
 @deal.pre(lambda argv=None: CAMPAIGN.is_file())
 @deal.pre(lambda argv=None: bool(DOCUMENTS) and len(DOCUMENTS) == 8)

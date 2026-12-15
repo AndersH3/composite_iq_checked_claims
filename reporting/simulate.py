@@ -1348,17 +1348,65 @@ _r72_check_main_post_09: Final[Callable[[int], bool | str]] = (
     lambda result: ROOT.is_dir()
 )
 
-@deal.pre(lambda argv=None: argv is None or isinstance(argv, list) and all(isinstance(arg, str) and "\x00" not in arg for arg in argv))
+# Typed predicates for main; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_main_pre(TypedDict):
+    """Exact bound pre argument record for main."""
+    argv: list[str] | None
+
+
+_r75_check_main_pre_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+    lambda _: (_['argv'] is None or isinstance(_['argv'], list) and all(isinstance(arg, str) and "\x00" not in arg for arg in _['argv'])
+)
+)
+
+_r75_check_main_pre_04: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+    lambda _: (_['argv'] is None or len(_['argv']) <= 128
+)
+)
+
+_r75_check_main_pre_05: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+    lambda _: (_['argv'] is None or all(bool(arg) for arg in _['argv'])
+)
+)
+
+_r75_check_main_pre_06: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+    lambda _: (_['argv'] is None or all(len(arg) <= 4096 for arg in _['argv'])
+)
+)
+
+class _R75Bound_main_ensure(TypedDict):
+    """Exact bound ensure argument record for main."""
+    argv: list[str] | None
+    result: int
+
+
+_r75_check_main_ensure_08: Final[Callable[[_R75Bound_main_ensure], bool | str]] = (
+    lambda _: (_['argv'] is None or all("\\x00" not in arg for arg in _['argv'])
+)
+)
+
+_r75_check_main_pre_10: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+    lambda _: (_['argv'] is None or not any(arg.isspace() for arg in _['argv'])
+)
+)
+
+_r75_check_main_pre_11: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+    lambda _: (_['argv'] is None or all(isinstance(arg, str) for arg in _['argv'])
+)
+)
+
+@deal.pre(_r75_check_main_pre_01)
 @deal.pre(lambda argv=None: ROOT.is_dir())
 @deal.post(_r72_check_main_post_03)
-@deal.pre(lambda argv=None: argv is None or len(argv) <= 128)
-@deal.pre(lambda argv=None: argv is None or all(bool(arg) for arg in argv))
-@deal.pre(lambda argv=None: argv is None or all(len(arg) <= 4096 for arg in argv))
+@deal.pre(_r75_check_main_pre_04)
+@deal.pre(_r75_check_main_pre_05)
+@deal.pre(_r75_check_main_pre_06)
 @deal.post(_r72_check_main_post_07)
-@deal.ensure(lambda argv=None, *, result: argv is None or all("\\x00" not in arg for arg in argv))
+@deal.ensure(_r75_check_main_ensure_08)
 @deal.post(_r72_check_main_post_09)
-@deal.pre(lambda argv=None: argv is None or not any(arg.isspace() for arg in argv))
-@deal.pre(lambda argv=None: argv is None or all(isinstance(arg, str) for arg in argv))
+@deal.pre(_r75_check_main_pre_10)
+@deal.pre(_r75_check_main_pre_11)
 # Dask may synthesize worker exceptions; @deal.raises would mask the cause
 # with RaisesContractError. Keep explicit domain and result contracts.
 # Do not apply @deal.has to the *outer* Dask scheduler entrypoint: its

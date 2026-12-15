@@ -266,9 +266,24 @@ def conditional_probability(joint: float, marginal: float) -> float:
     return joint / marginal
 
 
-@deal.pre(lambda actual, expected, label, *, atol=5e-14, rtol=2e-12:
-          _finite(actual) and _finite(expected) and isinstance(label, str)
-          and _finite(atol) and atol >= 0 and _finite(rtol) and rtol >= 0)
+# Typed predicates for close; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_close_pre(TypedDict):
+    """Exact bound pre argument record for close."""
+    actual: float
+    expected: float
+    label: str
+    atol: float
+    rtol: float
+
+
+_r75_check_close_pre_01: Final[Callable[[_R75Bound_close_pre], bool | str]] = (
+    lambda _: (_finite(_['actual']) and _finite(_['expected']) and isinstance(_['label'], str)
+          and _finite(_['atol']) and _['atol'] >= 0 and _finite(_['rtol']) and _['rtol'] >= 0
+)
+)
+
+@deal.pre(_r75_check_close_pre_01)
 @deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
 @deal.reason(ValueError, lambda actual, expected, label, *, atol=5e-14, rtol=2e-12:
@@ -302,12 +317,38 @@ _r72_check_joint_tail_post_02: Final[Callable[[float], bool | str]] = (
     lambda result: _finite(result) and 0 <= result <= 1 + 5e-14
 )
 
-@deal.pre(lambda a, b, rho=RHO: _finite(a) and _finite(b) and _finite(rho)
-          and -8 <= a <= 8 and -8 <= b <= 8 and -.95 <= rho <= .95)
+# Typed predicates for joint_tail; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_joint_tail_pre(TypedDict):
+    """Exact bound pre argument record for joint_tail."""
+    a: float
+    b: float
+    rho: float
+
+
+_r75_check_joint_tail_pre_01: Final[Callable[[_R75Bound_joint_tail_pre], bool | str]] = (
+    lambda _: (_finite(_['a']) and _finite(_['b']) and _finite(_['rho'])
+          and -8 <= _['a'] <= 8 and -8 <= _['b'] <= 8 and -.95 <= _['rho'] <= .95
+)
+)
+
+class _R75Bound_joint_tail_ensure(TypedDict):
+    """Exact bound ensure argument record for joint_tail."""
+    a: float
+    b: float
+    rho: float
+    result: float
+
+
+_r75_check_joint_tail_ensure_03: Final[Callable[[_R75Bound_joint_tail_ensure], bool | str]] = (
+    lambda _: (max(0, float(norm.sf(_['a'])) + float(norm.sf(_['b'])) - 1) - 5e-14 <= _['result']
+             <= min(float(norm.sf(_['a'])), float(norm.sf(_['b']))) + 5e-14
+)
+)
+
+@deal.pre(_r75_check_joint_tail_pre_01)
 @deal.post(_r72_check_joint_tail_post_02)
-@deal.ensure(lambda a, b, rho=RHO, *, result:
-             max(0, float(norm.sf(a)) + float(norm.sf(b)) - 1) - 5e-14 <= result
-             <= min(float(norm.sf(a)), float(norm.sf(b))) + 5e-14)
+@deal.ensure(_r75_check_joint_tail_ensure_03)
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.

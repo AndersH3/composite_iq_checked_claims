@@ -452,19 +452,69 @@ _r72_check_moment_result_post_15: Final[Callable[[dict[str, object]], bool | str
     lambda result: type(result["n_samples"]) is int and result["n_samples"] >= 2
 )
 
-@deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(meta, dict))
-@deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): MOMENT_META <= meta.keys() and meta["project"] in (HOEFLIN, SEQUENTIAL))
-@deal.pre(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0): isinstance(counts, (list, tuple)) and len(counts) == 3)
-@deal.post(_r72_check_moment_result_post_04)
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: all(result[key] == value for key, value in meta.items()))
-@deal.ensure(
-    lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result:
-    all(
-        isinstance(value, numbers.Real) and result[key] == float(value)
-        for key, value in (("mean", mean), ("variance", variance), ("mse", mse))
+# Typed predicates for moment_result; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_moment_result_pre(TypedDict):
+    """Exact bound pre argument record for moment_result."""
+    meta: Mapping[str, object]
+    mean: object
+    variance: object
+    mse: object
+    counts: Sequence[object]
+
+
+_r75_check_moment_result_pre_01: Final[Callable[[_R75Bound_moment_result_pre], bool | str]] = (
+    lambda _: (isinstance(_['meta'], dict)
+)
+)
+
+_r75_check_moment_result_pre_02: Final[Callable[[_R75Bound_moment_result_pre], bool | str]] = (
+    lambda _: (MOMENT_META <= _['meta'].keys() and _['meta']["project"] in (HOEFLIN, SEQUENTIAL)
+)
+)
+
+_r75_check_moment_result_pre_03: Final[Callable[[_R75Bound_moment_result_pre], bool | str]] = (
+    lambda _: (isinstance(_['counts'], (list, tuple)) and len(_['counts']) == 3
+)
+)
+
+class _R75Bound_moment_result_ensure(TypedDict):
+    """Exact bound ensure argument record for moment_result."""
+    meta: Mapping[str, object]
+    mean: object
+    variance: object
+    mse: object
+    counts: Sequence[object]
+    result: dict[str, object]
+
+
+_r75_check_moment_result_ensure_05: Final[Callable[[_R75Bound_moment_result_ensure], bool | str]] = (
+    lambda _: (all(_['result'][key] == value for key, value in _['meta'].items())
+)
+)
+
+_r75_check_moment_result_ensure_06: Final[Callable[[_R75Bound_moment_result_ensure], bool | str]] = (
+    lambda _: (all(
+        isinstance(value, numbers.Real) and _['result'][key] == float(value)
+        for key, value in (("mean", _['mean']), ("variance", _['variance']), ("mse", _['mse']))
     )
 )
-@deal.ensure(lambda meta, mean, variance, mse=0.0, counts=(0, 0, 0), *, result: (result["count2"], result["count3"], result["count_rare"]) == tuple(counts))
+)
+
+_r75_check_moment_result_ensure_07: Final[Callable[[_R75Bound_moment_result_ensure], bool | str]] = (
+    lambda _: ((_['result']["count2"], _['result']["count3"], _['result']["count_rare"]) == tuple(_['counts'])
+)
+)
+
+@deal.pre(_r75_check_moment_result_pre_01)
+@deal.pre(_r75_check_moment_result_pre_02)
+@deal.pre(_r75_check_moment_result_pre_03)
+@deal.post(_r72_check_moment_result_post_04)
+@deal.ensure(_r75_check_moment_result_ensure_05)
+@deal.ensure(
+    _r75_check_moment_result_ensure_06
+)
+@deal.ensure(_r75_check_moment_result_ensure_07)
 @deal.post(_r72_check_moment_result_post_08)
 @deal.post(_r72_check_moment_result_post_09)
 @deal.raises(ValueError, TypeError, OverflowError)

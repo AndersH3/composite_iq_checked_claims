@@ -84,21 +84,76 @@ _r72_check_format_number_post_12: Final[Callable[[str], bool | str]] = (
     lambda result: result == "---" or (result.startswith("$") and result.endswith("$"))
 )
 
-@deal.pre(lambda value, digits=6: value is None or isinstance(value, (int, float)) and not isinstance(value, bool))
-@deal.pre(lambda value, digits=6: value is None or value == value and abs(value) < 1e300)
-@deal.pre(lambda value, digits=6: type(digits) is int and 0 <= digits <= 12)
+# Typed predicates for format_number; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_format_number_pre(TypedDict):
+    """Exact bound pre argument record for format_number."""
+    value: int | float | None
+    digits: int
+
+
+_r75_check_format_number_pre_01: Final[Callable[[_R75Bound_format_number_pre], bool | str]] = (
+    lambda _: (_['value'] is None or isinstance(_['value'], (int, float)) and not isinstance(_['value'], bool)
+)
+)
+
+_r75_check_format_number_pre_02: Final[Callable[[_R75Bound_format_number_pre], bool | str]] = (
+    lambda _: (_['value'] is None or _['value'] == _['value'] and abs(_['value']) < 1e300
+)
+)
+
+_r75_check_format_number_pre_03: Final[Callable[[_R75Bound_format_number_pre], bool | str]] = (
+    lambda _: (type(_['digits']) is int and 0 <= _['digits'] <= 12
+)
+)
+
+class _R75Bound_format_number_ensure(TypedDict):
+    """Exact bound ensure argument record for format_number."""
+    value: int | float | None
+    digits: int
+    result: str
+
+
+_r75_check_format_number_ensure_06: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
+    lambda _: (_['value'] is not None or _['result'] == "---"
+)
+)
+
+_r75_check_format_number_ensure_07: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
+    lambda _: (_['value'] is None or _['result'].startswith("$") and _['result'].endswith("$")
+)
+)
+
+_r75_check_format_number_ensure_13: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
+    lambda _: (_['value'] is None or not isinstance(_['value'], int) or _['result'] == f"${_['value']}$"
+)
+)
+
+_r75_check_format_number_ensure_14: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
+    lambda _: (_['value'] is None or _['value'] == 0 or _['result'] != "$0$"
+)
+)
+
+_r75_check_format_number_ensure_15: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
+    lambda _: (_['value'] is None or isinstance(_['value'], int) or _['value'] == 0 or abs(_['value']) < 0.001 or abs(_['value']) >= 1e7 or "\\times10^{" not in _['result']
+)
+)
+
+@deal.pre(_r75_check_format_number_pre_01)
+@deal.pre(_r75_check_format_number_pre_02)
+@deal.pre(_r75_check_format_number_pre_03)
 @deal.post(_r72_check_format_number_post_04)
 @deal.post(_r72_check_format_number_post_05)
-@deal.ensure(lambda value, digits=6, *, result: value is not None or result == "---")
-@deal.ensure(lambda value, digits=6, *, result: value is None or result.startswith("$") and result.endswith("$"))
+@deal.ensure(_r75_check_format_number_ensure_06)
+@deal.ensure(_r75_check_format_number_ensure_07)
 @deal.raises()
 @deal.has("network")
 @deal.post(_r72_check_format_number_post_10)
 @deal.post(_r72_check_format_number_post_11)
 @deal.post(_r72_check_format_number_post_12)
-@deal.ensure(lambda value, digits=6, *, result: value is None or not isinstance(value, int) or result == f"${value}$")
-@deal.ensure(lambda value, digits=6, *, result: value is None or value == 0 or result != "$0$")
-@deal.ensure(lambda value, digits=6, *, result: value is None or isinstance(value, int) or value == 0 or abs(value) < 0.001 or abs(value) >= 1e7 or "\\times10^{" not in result)
+@deal.ensure(_r75_check_format_number_ensure_13)
+@deal.ensure(_r75_check_format_number_ensure_14)
+@deal.ensure(_r75_check_format_number_ensure_15)
 def format_number(value: int | float | None, digits: int = 6) -> str:
     """Render a finite scalar, with explicit missing values and TeX-safe powers.
 
