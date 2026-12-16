@@ -188,11 +188,15 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     execute: Callable[[da.Array, da.Array], tuple[object, ...]] = partial(
         compute, scheduler="single-threaded"
     )
-    # Preserve the independent Dask reductions and sample variance
-    # convention; these two bound methods are unannotated upstream.
-    reduce_mean: Callable[[], da.Array] = combined.mean
-    reduce_variance: Callable[[], da.Array] = partial(combined.var, ddof=1)
-    expected_mean, expected_variance = execute(reduce_mean(), reduce_variance())
+    # The inferred reduction results reference a different internal
+    # Array class. Check the actual public lazy arrays, independently
+    # retaining the sample variance and one shared compute call.
+    reduce_mean: Callable[[], object] = combined.mean
+    reduce_variance: Callable[[], object] = partial(combined.var, ddof=1)
+    mean_array, variance_array = reduce_mean(), reduce_variance()
+    assert isinstance(mean_array, da.Array)
+    assert isinstance(variance_array, da.Array)
+    expected_mean, expected_variance = execute(mean_array, variance_array)
     assert isinstance(expected_mean, (float, np.floating))
     assert isinstance(expected_variance, (float, np.floating))
     assert pooled["n_samples"] == 5
@@ -1384,7 +1388,40 @@ def test_hoeflin_retained_rare_count_range(
     byte-for-byte with the checked-in versions.
     """
     retained = ROOT.joinpath("analyses", HOEFLIN, "simulation-data")
-    data = json.loads(retained.joinpath("summary.json").read_text(encoding="utf-8"))
+    # Check the decoded input schema before supplying it to the actual
+    # writer. Preserve every original field, including optional metadata.
+    raw: object = json.loads(retained.joinpath("summary.json").read_text(encoding="utf-8"))
+    assert isinstance(raw, dict)
+    record: dict[object, object] = raw
+    assert all(isinstance(key, str) for key in record)
+    for field in ("pooled", "replicates"):
+        group = record[field]
+        assert isinstance(group, list)
+        elements: list[object] = group
+        for element in elements:
+            assert isinstance(element, dict)
+            row_mapping: dict[object, object] = element
+            assert all(isinstance(key, str) for key in row_mapping)
+    configuration = record["config"]
+    assert isinstance(configuration, dict)
+    config_mapping: dict[object, object] = configuration
+    assert all(isinstance(key, str) for key in config_mapping)
+    if "sources" in record:
+        sources = record["sources"]
+        assert isinstance(sources, list)
+        entries: list[object] = sources
+        for entry in entries:
+            assert isinstance(entry, dict)
+            source_mapping: dict[object, object] = entry
+            assert all(isinstance(key, str) and isinstance(value, str)
+                       for key, value in source_mapping.items())
+    if "diagnostics_passed" in record:
+        assert isinstance(record["diagnostics_passed"], bool)
+    if "diagnostic_tail" in record:
+        assert isinstance(record["diagnostic_tail"], (int, float))
+    # The preceding checks cover the outer AssetData schema and its
+    # nested mapping keys. Writer contracts still validate numeric cells.
+    data = cast(assets.AssetData, record)
     with retained.joinpath("moments.csv").open(
         encoding="utf-8", newline=""
     ) as stream:

@@ -23,7 +23,7 @@ import deal
 _REPOSITORY = Path(__file__).resolve().parents[1]
 if str(_REPOSITORY) not in sys.path:
     sys.path.insert(0, str(_REPOSITORY))
-from verification.check_contract_coverage import ROOT, python_files
+from verification.check_contract_coverage import AuditArguments, ROOT, python_files
 
 NEGATIVE_CONTROL = "tests/fixtures/contract_negative_control.py"
 
@@ -155,7 +155,14 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
                                  check=True, timeout=120)
         code, stdout, stderr = process.returncode, process.stdout, process.stderr
     except CalledProcessError as error:
-        code, stdout, stderr = error.returncode, error.stdout, error.stderr
+        code = error.returncode
+        # text=True requests strings, but the exception's public attributes
+        # are dynamically typed. Reject an unexpected capture explicitly.
+        captured_stdout: object = error.stdout
+        captured_stderr: object = error.stderr
+        if not isinstance(captured_stdout, str) or not isinstance(captured_stderr, str):
+            raise ValueError("Deal lint returned non-text subprocess output")
+        stdout, stderr = captured_stdout, captured_stderr
     # Keep the already lint-accepted standard-library decoder interface.
     # The installed Deal static analyzer cannot validate json.loads here,
     # whereas this form has the same fail-closed JSON error behavior.
@@ -310,7 +317,8 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    args = parser.parse_args()
+    args = AuditArguments()
+    parser.parse_args(namespace=args)
     root = args.root.resolve()
     files = python_files(root)
     # Keep Path.joinpath: the installed linter misclassifies Path / str

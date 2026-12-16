@@ -1542,22 +1542,25 @@ def main(argv: list[str] | None = None) -> int:
             # Narrow the three unannotated external constructors to the
             # actual synchronous call signatures used by this CLI. Binding
             # options does not start workers or enter any context.
+            # LocalCluster's documented dashboard_address accepts None
+            # to disable the dashboard, despite the pinned inferred str
+            # signature. Preserve None rather than substitute a port.
+            cluster_constructor: Callable[..., LocalCluster] = LocalCluster
             open_cluster: Callable[[], LocalCluster] = partial(
-                LocalCluster, n_workers=args.workers, threads_per_worker=1,
+                cluster_constructor, n_workers=args.workers, threads_per_worker=1,
                 processes=True, memory_limit=args.memory_limit,
                 dashboard_address=args.dashboard_address,
             )
             open_client: Callable[[LocalCluster], Client] = Client
-            open_diagnostic: Callable[[], AbstractContextManager[object]] = partial(
-                performance_report, filename=args.performance_report
-            )
             # Keep the same lifetime nesting and wait for the terminal
             # result before closing diagnostics, client and cluster.
             with open_cluster() as cluster:
                 with open_client(cluster) as client:
-                    diagnostic_context = (
-                        open_diagnostic() if args.performance_report else nullcontext()
-                    )
+                    diagnostic_context: AbstractContextManager[object]
+                    if args.performance_report:
+                        diagnostic_context = performance_report(filename=args.performance_report)
+                    else:
+                        diagnostic_context = nullcontext()
                     with diagnostic_context:
                         # Client.compute also supports collections and
                         # asynchronous clients. This synchronous call has

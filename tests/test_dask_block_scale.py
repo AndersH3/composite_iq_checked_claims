@@ -15,7 +15,7 @@ import csv
 from collections.abc import Callable
 from functools import partial
 from typing import Final, cast
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
@@ -373,12 +373,18 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     """
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
                           "--replicates", "8", "--workers", "4"]) == 0
-    report = json.loads(capsys.readouterr().out)
+    raw_report: object = json.loads(capsys.readouterr().out)
+    assert isinstance(raw_report, dict)
+    report: dict[object, object] = raw_report
     assert report["samples_per_case"] == 40_000_000
     assert report["blocks_per_replicate"] == 10
-    assert report["graph_tasks"] < 5_000
-    assert report["config"]["engine"] == "blocks"
-    assert report["config"]["scheduler"] == "processes"
+    graph_tasks = report["graph_tasks"]
+    assert type(graph_tasks) is int and graph_tasks < 5_000
+    raw_config = report["config"]
+    assert isinstance(raw_config, dict)
+    config: dict[object, object] = raw_config
+    assert config["engine"] == "blocks"
+    assert config["scheduler"] == "processes"
 
     # Both explicit diagnostics options require the same optional import
     # before graph construction. Keep the manifest byte-for-byte unchanged.
@@ -403,9 +409,14 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                               "--trials", "12000", "--chunk", "3000",
                               "--replicates", "2", "--workers", "2"]) == 0
         missing.assert_not_called()
-        plan = json.loads(capsys.readouterr().out)
+        raw_plan: object = json.loads(capsys.readouterr().out)
+        assert isinstance(raw_plan, dict)
+        plan: dict[object, object] = raw_plan
         assert plan["samples_per_case"] == 24000
-        assert plan["config"]["scheduler"] == "distributed"
+        raw_plan_config = plan["config"]
+        assert isinstance(raw_plan_config, dict)
+        plan_config: dict[object, object] = raw_plan_config
+        assert plan_config["scheduler"] == "distributed"
     assert manifest.read_bytes() == original_manifest
 
     # Use the actual public Future class as the mock specification.
@@ -417,38 +428,50 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         "--scheduler", "distributed", "--trials", "12",
         "--chunk", "6", "--replicates", "1", "--workers", "1",
     ]
-    with patch("dask.distributed.LocalCluster") as cluster_factory, patch(
-        "dask.distributed.Client"
-    ) as client_factory:
-        client = client_factory.return_value.__enter__.return_value
-        client.compute.return_value = []
+    # Keep direct references to every observed operation rather than
+    # recovering dynamically created Any attributes from nested mocks.
+    # The separate exit mocks still test the actual context lifetimes.
+    compute_call = Mock(return_value=[])
+    result_call = Mock(return_value=["not a manifest"])
+    future = Mock(spec=Future, result=result_call)
+    cluster = Mock()
+    client = Mock(compute=compute_call)
+    cluster_enter = Mock(return_value=cluster)
+    client_enter = Mock(return_value=client)
+    cluster_exit = Mock(return_value=False)
+    client_exit = Mock(return_value=False)
+    cluster_context = MagicMock(__enter__=cluster_enter, __exit__=cluster_exit)
+    client_context = MagicMock(__enter__=client_enter, __exit__=client_exit)
+    with patch("dask.distributed.LocalCluster", new=Mock(return_value=cluster_context)), patch(
+        "dask.distributed.Client", new=Mock(return_value=client_context)
+    ):
         with pytest.raises(RuntimeError, match="single distributed Future"):
             simulate.main(arguments)
-        client.compute.assert_called_once()
+        compute_call.assert_called_once()
 
         # A correctly shaped Future can still resolve to invalid data.
         # Keep that check independent of the scheduler-handle check.
-        client.compute.reset_mock()
-        future = Mock(spec=Future)
-        client.compute.return_value = future
-        future.result.return_value = ["not a manifest"]
+        compute_call.reset_mock()
+        compute_call.return_value = future
         with pytest.raises(RuntimeError, match="completed report manifest"):
             simulate.main(arguments)
-        future.result.assert_called_once_with()
-        client.compute.assert_called_once()
+        result_call.assert_called_once_with()
+        compute_call.assert_called_once()
 
         # Verify success propagates exactly the returned manifest and
         # still waits for the single Future before leaving the contexts.
-        future.result.reset_mock()
-        client.compute.reset_mock()
+        result_call.reset_mock()
+        compute_call.reset_mock()
         returned_manifest = {"test_only": True}
-        future.result.return_value = returned_manifest
+        result_call.return_value = returned_manifest
         assert simulate.main(arguments) == 0
-        future.result.assert_called_once_with()
-        client.compute.assert_called_once()
-        output = json.loads(capsys.readouterr().out)
+        result_call.assert_called_once_with()
+        compute_call.assert_called_once()
+        raw_output: object = json.loads(capsys.readouterr().out)
+        assert isinstance(raw_output, dict)
+        output: dict[object, object] = raw_output
         assert output["report_manifest"] == returned_manifest
         assert output["samples_per_case"] == 12
-        assert cluster_factory.return_value.__exit__.call_count == 3
-        assert client_factory.return_value.__exit__.call_count == 3
+        assert cluster_enter.call_count == client_enter.call_count == 3
+        assert cluster_exit.call_count == client_exit.call_count == 3
     assert manifest.read_bytes() == original_manifest

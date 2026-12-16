@@ -185,7 +185,12 @@ def retained_data() -> RetainedData:
     function checks that the source manifest describes a Dask experiment;
     it does not assert unchanged bytes from an earlier removed campaign.
     """
-    run = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+    # The retained file is decoded data, not a typed manifest until
+    # checked. Only its schema discriminator is consumed here.
+    raw_run: object = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+    if not isinstance(raw_run, dict):
+        raise ValueError("Expected a JSON object for the simulation manifest")
+    run: dict[object, object] = raw_run
     if run["schema"] != "dask-simulation-reports-v1":
         raise ValueError("Expected the Python/Dask simulation source manifest")
     paths: list[Path] = []

@@ -2819,6 +2819,62 @@ ufunc inference, JSON, runtime validation and generic predicate
 diagnostics remain. No new simulation, Rocq proof, report build
 or main merge is claimed.
 
+## R80 measured validation and R81 decoded evidence boundaries
+
+Computer10 R43 identifies c509a67b0de232fbb6f556b52dd4e17d0166f3e5
+with empty source-status. Preliminary and full annotated BasedPyright
+agree at 733 findings, down 91 from 824 (11.04%); independent
+upstream 3024, also down 91 from 3115. Cumulative reduction
+8692 from 9425 (92.22%). Distribution: 214 unnecessary isinstance,
+142 unknown variable, 130 unknown argument, 101 Any, 94 unknown
+member, 43 unknown lambda, five unnecessary comparison, two
+argument type and two assignment type. No private usage findings.
+Eight of the twelve explicit Dask errors were eliminated; the four
+remaining are two optional scheduler arguments and two reduction
+return-class assignments. The zero-diagnostic target is not met.
+
+All 31 mandatory gates passed (24 clean, seven expected findings).
+Ordinary and both Deal Mypy variants clean; 27 files, 156 named
+functions, 2491 contracts, minimum 15, no structural problems.
+26 positive lint files and exact DEL012 negative. ShellCheck,
+source ownership and eight book templates passed. Targeted Dask
+38 tests passed twice (5.80 and 5.78 s); full 134 passed in
+32.49 s. Full wall 433.63 s, RSS 904400 KiB, zero swaps, exit 0.
+Independent IQ smoke: seed 20261126, ten scenarios, 20000
+observations per scenario, two replicates, 2500-row blocks,
+two workers, all diagnostics passed. Wall 1.38 s, RSS 127748
+KiB, exit 0. Smoke files are outside the tracked data directory.
+
+R81 addresses the four explicit Dask errors with the public
+LocalCluster callable boundary (preserve documented None dashboard
+disable), conditional performance_report creation with an actual
+string, and runtime public Array checks for both test reductions.
+Preserve the original scheduler context nesting, exact chunks,
+ddof=1 and shared compute. No private backend or suppressed rule.
+
+Decode plan, result and retained asset JSON as objects, then check
+container/key/field types before consumption. Keep the original
+asset record and all its fields; the test's schema cast follows
+explicit checks of all AssetData fields and optional values.
+The production writer retains its independent numeric checks.
+The retained document manifest needs only its schema discriminator.
+Use separate named standard-library mock objects for compute,
+Future.result, context entry and exit; preserve both invalid
+returns and exact call assertions, additionally checking both
+context entries. No real distributed cluster is launched by that
+test. Share the typed root argument namespace between the two
+audit CLIs. Check actual text captures on failed lint subprocesses
+rather than propagating Any. Preserve the fail-closed diagnostics
+and all existing contracts.
+
+No new named functions, contract changes, numerical campaign or
+proof claim. The candidate is source-reviewed, not executed in
+the pinned environment. Early Mypy, contracts, lint, Dask and
+static-lint tests plus the full 31-gate suite are required.
+Remaining defensive checks, unknown Dask/NumPy and SciPy results,
+generic validators and dynamic numerical module exports still
+need substantive remediation. No main merge or PDF rebuild.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

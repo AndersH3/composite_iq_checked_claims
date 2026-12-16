@@ -26,6 +26,12 @@ MINIMUM_FILE_CONTRACTS = 15
 TARGET_CONTRACTS = MINIMUM_CONTRACTS
 
 
+class AuditArguments(argparse.Namespace):
+    """Canonical repository root option shared by both audit CLIs."""
+
+    root: Path
+
+
 class FunctionAudit(TypedDict):
     """Structural coverage evidence for one named callable in a parsed AST.
 
@@ -599,7 +605,8 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    args = parser.parse_args()
+    args = AuditArguments()
+    parser.parse_args(namespace=args)
     rows = [audit_file(path) for path in python_files(args.root)]
     # Import-only package entry points and compatibility facades contain
     # no subprograms and therefore have no Deal obligations to decorate.
