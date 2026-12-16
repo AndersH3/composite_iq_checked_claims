@@ -45,6 +45,13 @@ RECORD = ROOT.joinpath("reporting", "build-records", "revision.json")
 CAMPAIGN = ROOT.joinpath("reporting", "run.json")
 
 
+class _RebuildArguments(argparse.Namespace):
+    """Options populated by the document-only CLI's argument parser."""
+
+    workers: int
+    simulations_only: bool
+
+
 class RetainedData(TypedDict):
     """Evidence of a checked numerical-input inventory for document rebuilds.
 
@@ -500,7 +507,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--simulations-only", action="store_true",
                         help="Build the four simulation books; leave analytical PDFs untouched")
-    args = parser.parse_args(argv)
+    args = _RebuildArguments()
+    parser.parse_args(argv, namespace=args)
     # Select simulation books by their canonical declared style, not filenames.
     documents = tuple((project, stem) for project, stem, style in BOOK_ROWS
                       if not args.simulations_only or style == "simulation_style")

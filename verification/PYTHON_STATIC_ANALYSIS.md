@@ -2759,6 +2759,66 @@ evidence. This corrective cycle aims to validate approximately
 824 findings, not claim a new 1000-diagnostic reduction. No
 simulation, Rocq proof, PDF build or main merge is claimed.
 
+## R79 measured validation and R80 Dask/CLI boundaries
+
+Computer10 R42 identifies 149191ee1dc1cd5852f0e39e86af378003ca52ab
+with empty source-status. The corrected inventory regression passed
+in 0.59 s; full make check exit 0. All 31 mandatory analyzer
+gates passed (24 clean, seven expected findings); ordinary,
+unmodified upstream Deal and corrected Deal Mypy clean. 134 tests
+passed in 32.48 s. Contract audit: 27 files, 156 named functions,
+2491 contracts, minimum 15, no structural problems. Deal lint
+26 positives and exact DEL012 negative; ShellCheck, source
+ownership and eight book templates passed. Wall 438.53 s,
+peak RSS 899004 KiB, zero swaps.
+
+Annotated BasedPyright 824; raw upstream 3115, down 137 and
+113 respectively from R77 (961 and 3228). The R41 preliminary
+count is now independently confirmed in the full R42 run.
+Distribution: 214 unnecessary isinstance, 169 Any, 146 unknown
+variable, 135 unknown argument, 100 unknown member, 43 unknown
+lambda, six assignment type, six argument type, five unnecessary
+comparison. Zero private usage. Cumulative annotated reduction
+8601 from 9425 (91.26%). The 1000-per-cycle target was missed in
+the combined R78/R79 batch; remaining absolute target is zero.
+
+R80 targets all twelve explicit Dask assignment/argument errors,
+plus argparse Any propagation. The archived errors identify
+legacy-versus-expression Generator and Array return classes and
+incorrectly inferred str-only chunks parameters. Use the public
+default_rng factory, treating the external result as object
+until a runtime-checkable operation interface and callability
+check succeed. Call the documented standard_normal operation
+with the same seed, draw order, sizes and chunks. Check actual
+results against the public da.Array class before further lazy
+operations. No private backend imports, disabling expression
+mode, casts, ignores, or eager compute introduced. The runtime
+protocol establishes operation presence only; it cannot prove
+the library's signature. The test uses the documented integer
+chunks parameter at the external callable boundary and checks
+the actual Array class and exact chunk layout. Add missing
+operation and invalid-result controls to the existing two
+parameterized real graph regressions. Preserve the actual
+fixed-seed numerical and laziness checks.
+
+All three CLI parsers populate typed argparse.Namespace subclasses
+with their original conversion, choices and defaults. No new named
+functions or Deal clauses. IQ campaign row records receive the
+existing JSON schema, explicit Python float projections, a typed
+task list and the same four settings; the output directory remains
+excluded. Numerical sampling and pooling formulas remain unchanged.
+The changes are candidate source edits, not a measured reduction:
+the pinned Dask runtime and analyzers are unavailable in the
+editing environment. Run targeted graph/CLI regressions and
+all gates on computer10. In particular verify that the selected
+public Array alias matches the actual generator implementation,
+that no new Mypy or Deal-lint finding arises, and that the IQ
+standalone smoke run retains the same schema and numerical output.
+Do not overwrite tracked simulation evidence. Further Dask
+ufunc inference, JSON, runtime validation and generic predicate
+diagnostics remain. No new simulation, Rocq proof, report build
+or main merge is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

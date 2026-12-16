@@ -13,6 +13,7 @@ from fractions import Fraction
 from collections.abc import Callable
 from functools import partial
 from typing import Final, TypedDict, cast
+from unittest.mock import Mock, patch
 
 from dask.base import compute
 from dask.delayed import delayed
@@ -178,10 +179,12 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     pooled = statistics.pool_rows(HOEFLIN, [first, second])[0]
     # [-2,-1,0] and [3,7] have the moments supplied above. Dask's reduction
     # supplies an independent combined-array calculation with ddof=1.
-    # Bind the existing chunk and scheduler options at the untyped Dask
-    # boundary. Check the two resolved numerical scalars independently.
-    from_array: Callable[[list[float]], da.Array] = partial(da.from_array, chunks=2)
-    combined = from_array([-2.0, -1.0, 0.0, 3.0, 7.0])
+    # Use the documented integer chunk size even though the pinned Dask
+    # signature infers chunks as str. Check the actual lazy array class.
+    from_array: Callable[..., object] = da.from_array
+    combined = from_array([-2.0, -1.0, 0.0, 3.0, 7.0], chunks=2)
+    assert isinstance(combined, da.Array)
+    assert combined.chunks == ((2, 2, 1),)
     execute: Callable[[da.Array, da.Array], tuple[object, ...]] = partial(
         compute, scheduler="single-threaded"
     )
@@ -827,6 +830,18 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     from reporting import simulate
     from dask.delayed import Delayed
     builder = simulate.graph_hoeflin if project == HOEFLIN else simulate.graph_sequential
+    # Independently reject a missing operation or an eager/non-array
+    # return before real graph construction proceeds. These controls use
+    # the actual production graph builder, not a mock of its validation.
+    with patch.object(simulate, "_NEW_GENERATOR", return_value=object()):
+        with pytest.raises(TypeError, match="must expose standard_normal"):
+            builder(small_config)
+    invalid_draw = Mock(return_value=object())
+    with patch.object(simulate, "_NEW_GENERATOR",
+                      return_value=Mock(standard_normal=invalid_draw)):
+        with pytest.raises(TypeError, match="must return public Array"):
+            builder(small_config)
+    assert invalid_draw.call_count == (2 if project == HOEFLIN else 3)
     first_graph = builder(small_config)
     assert first_graph and all(isinstance(row, Delayed) for row in first_graph)
     # Resolve each graph once with the same scheduler and result order.

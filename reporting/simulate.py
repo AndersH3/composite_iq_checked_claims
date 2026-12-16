@@ -30,12 +30,11 @@ from subprocess import CalledProcessError, TimeoutExpired
 import sys
 import math
 import time
-from typing import Literal, TypedDict
+from typing import Literal, Protocol, TypedDict, runtime_checkable
 
 from dask.base import compute
 from dask.highlevelgraph import HighLevelGraph
 import dask.array as da
-from dask.array.random import Generator
 from dask.delayed import Delayed, delayed
 from dask.multiprocessing import RemoteException
 import deal
@@ -59,15 +58,48 @@ DEFAULT_TRIALS = 5_000_000
 DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
 
-# Narrow interfaces to the pinned Dask array API. These aliases delegate
-# directly to Dask, preserving RNG state, lazy array creation and chunking.
-# The scalar conversion always represents one delayed real-valued quantity.
-# See https://docs.dask.org/en/stable/generated/dask.array.from_delayed.html
-# and https://docs.dask.org/en/stable/array-random.html.
-_NEW_GENERATOR: Callable[[int], Generator] = da.random.default_rng
+# Keep the public Dask factory, regardless of the selected implementation.
+# The pinned release has two distinct Generator and Array classes in its
+# implementation. Its inferred legacy chunks type also excludes supported
+# integer and tuple chunk sizes. Do not bind the public factory to a legacy
+# class or import the private expression backend to satisfy a type checker.
+_NEW_GENERATOR: Callable[[int], object] = da.random.default_rng
 _SCALAR_ARRAY: Callable[[Delayed], da.Array] = partial(
     da.from_delayed, shape=(), dtype=float
 )
+
+
+@runtime_checkable
+class _NormalGenerator(Protocol):
+    """Public standard-normal operation at the external Dask boundary.
+
+    The dynamic call accepts the documented size and chunks arguments.
+    Structural runtime checking establishes only the presence of the
+    operation. Each caller checks callability and the actual returned
+    public Array class before using an array. No array is computed here.
+    """
+
+    standard_normal: Callable[..., object]
+
+
+class _SimulationArguments(argparse.Namespace):
+    """Fields populated by the maintained simulation CLI parser.
+
+    The parser owns conversion, defaults, choices and help text; the
+    existing checks below continue to enforce the numerical domain.
+    """
+
+    trials: int
+    chunk: int
+    replicates: int
+    workers: int
+    engine: str
+    scheduler: str
+    memory_limit: str
+    dashboard_address: str | None
+    performance_report: str | None
+    plan: bool
+    pdf: bool
 
 
 class GraphConfig(TypedDict):
@@ -324,12 +356,14 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     rare_threshold = _SCALAR_ARRAY(delayed(stats.norm.isf)(1e-6))
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = _NEW_GENERATOR(seed)
-        # Bind the unchanged chunk size without wrapping the RNG method.
-        normal: Callable[[int], da.Array] = partial(
-            generator.standard_normal, chunks=chunk
-        )
-        latent = normal(n)
-        residual = normal(n)
+        if not isinstance(generator, _NormalGenerator) or not callable(generator.standard_normal):
+            raise TypeError("Dask generator must expose standard_normal")
+        # Retain both stateful draws, their order and the exact chunk size.
+        # Validate the lazy result class without executing any graph.
+        latent = generator.standard_normal(n, chunks=chunk)
+        residual = generator.standard_normal(n, chunks=chunk)
+        if not isinstance(latent, da.Array) or not isinstance(residual, da.Array):
+            raise TypeError("Dask standard_normal must return public Array objects")
         for count in COUNTS:
             variance = .6 + da.divide(0.4, count)
             mean_score = da.sqrt(.6) * latent + da.sqrt(da.divide(0.4, count)) * residual
@@ -424,11 +458,13 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     cases = select(reference, "cases")
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = _NEW_GENERATOR(seed + 1000)
-        normal: Callable[[int], da.Array] = partial(
-            generator.standard_normal, chunks=chunk
-        )
-        x = normal(n)
-        y = .7 * x + da.sqrt(1 - .7 ** 2) * normal(n)
+        if not isinstance(generator, _NormalGenerator) or not callable(generator.standard_normal):
+            raise TypeError("Dask generator must expose standard_normal")
+        x = generator.standard_normal(n, chunks=chunk)
+        independent = generator.standard_normal(n, chunks=chunk)
+        if not isinstance(x, da.Array) or not isinstance(independent, da.Array):
+            raise TypeError("Dask standard_normal must return public Array objects")
+        y = .7 * x + da.sqrt(1 - .7 ** 2) * independent
         for index in range(5):
             case = select(cases, index)
             # Scalar thresholds remain lazy graph dependencies of every event
@@ -537,19 +573,17 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
             generator = _NEW_GENERATOR(seed + 2000 + 100 * r)
-            normal: Callable[[int], da.Array] = partial(
-                generator.standard_normal, chunks=chunk
-            )
-            normal_population: Callable[[tuple[int, int]], da.Array] = partial(
-                generator.standard_normal, chunks=(chunk, r + 10)
-            )
-            normal_future: Callable[[tuple[int, int]], da.Array] = partial(
-                generator.standard_normal, chunks=(chunk, 10)
-            )
-            # Preserve the order of calls to the same stateful generator.
-            latent = normal(n)
-            population_noise = normal_population((n, r + 10))
-            future_noise = normal_future((n, 10))
+            if not isinstance(generator, _NormalGenerator) or not callable(generator.standard_normal):
+                raise TypeError("Dask generator must expose standard_normal")
+            # Preserve all three draws from the same stateful generator,
+            # including their order, sizes and two-dimensional chunk shapes.
+            latent = generator.standard_normal(n, chunks=chunk)
+            population_noise = generator.standard_normal((n, r + 10), chunks=(chunk, r + 10))
+            future_noise = generator.standard_normal((n, 10), chunks=(chunk, 10))
+            if (not isinstance(latent, da.Array)
+                    or not isinstance(population_noise, da.Array)
+                    or not isinstance(future_noise, da.Array)):
+                raise TypeError("Dask standard_normal must return public Array objects")
             dr = 1 + (r - 1) * .6
             posterior_mean, posterior_sd = da.divide(r * 0.6 ** 0.5 * da.divide(10, 3), dr), (da.divide(0.4, dr)) ** .5
             posterior = posterior_mean + posterior_sd * latent
@@ -1447,7 +1481,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--plan", action="store_true",
                         help="Build and inspect the lazy task graph without drawing samples or writing files")
     parser.add_argument("--pdf", action="store_true", help="Build and render all three XeLaTeX reports after analysis")
-    args = parser.parse_args(argv)
+    args = _SimulationArguments()
+    parser.parse_args(argv, namespace=args)
     if not 2 <= args.trials <= 100_000_000 or not 1 <= args.chunk <= 2_000_000:
         parser.error("trials must be 2..100000000 and chunk must be 1..2000000")
     if not 1 <= args.workers <= 32:

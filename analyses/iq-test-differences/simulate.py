@@ -5,7 +5,8 @@ scores. NumPy supplies sampling and reduction, SciPy supplies analytic reference
 values, Dask schedules bounded blocks, and Deal checks callable boundaries.
 No participant data enter this module. The CLI records run-specific provenance.
 """
-from typing import Final
+from typing import Final, TypedDict
+import argparse
 import math
 from collections.abc import Callable
 from functools import partial
@@ -15,7 +16,7 @@ from pathlib import Path
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
 
 from dask.base import compute
-from dask.delayed import delayed
+from dask.delayed import Delayed, delayed
 import deal
 import numpy as np
 from scipy.integrate import quad
@@ -29,6 +30,30 @@ MODES = ("Gaussian", "Shared mixture", "Smooth mixture", "Block", "Conditional")
 # Floating-point tolerances here are for summation, not statistical uncertainty.
 MOMENT_RTOL = 1e-10
 MOMENT_ATOL = 1e-7
+
+
+class _IQArguments(argparse.Namespace):
+    """Options populated by the bounded IQ-gap campaign parser."""
+
+    rows_per_replicate: int
+    replicates: int
+    block: int
+    workers: int
+    output_dir: Path
+
+
+class _IQScenarioRow(TypedDict):
+    """Existing JSON result fields for one synthetic IQ-gap scenario."""
+
+    label: str
+    k: int
+    rho: float
+    mode: str
+    means: list[float]
+    analytic: list[float]
+    mcse: list[float]
+    passed: bool
+    replicate_means: list[list[float]]
 
 
 # Typed predicates for simulate_block; input and result types mirror its signature.
@@ -372,7 +397,6 @@ def analytic_means(k: int, rho: float, mu: float, sigma: float, mode: str) -> Fl
 if __name__ == "__main__":
     # Eight separately seeded replicates of five million rows per scenario.
     # Explicit worker count and bounded blocks limit memory and scheduler overhead.
-    import argparse
     import platform
     import time
     from importlib.metadata import version
@@ -385,7 +409,8 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", type=Path,
                         default=Path(__file__).resolve().parent / "simulation-data",
                         help="Separate smoke evidence from production datasets")
-    args = parser.parse_args()
+    args = _IQArguments()
+    parser.parse_args(namespace=args)
     if not (2 <= args.block <= 1_000_000 and args.rows_per_replicate >= args.block
             and args.rows_per_replicate % args.block == 0
             and args.replicates >= 2 and args.workers >= 1):
@@ -407,10 +432,10 @@ if __name__ == "__main__":
     blocks = args.rows_per_replicate // args.block
     streams = np.random.SeedSequence(seed).spawn(len(scenarios) * args.replicates * blocks)
     total = args.replicates * args.rows_per_replicate
-    rows = []
+    rows: list[_IQScenarioRow] = []
     started = time.perf_counter()
     for index, (label, k, rho, mode) in enumerate(scenarios):
-        tasks = [
+        tasks: list[Delayed] = [
             delayed(simulate_block, pure=False)(
                 int(streams[(index * args.replicates + rep) * blocks + j].generate_state(1, dtype=np.uint64)[0]),
                 args.block, k, rho, 100.0, 15.0, mode)
@@ -456,12 +481,26 @@ if __name__ == "__main__":
                        for row in aggregate])
         exact = analytic_means(k, rho, 100.0, 15.0, mode)
         passed = bool(np.all(np.abs(means - exact) <= 6 * se + 1e-8))
-        rows.append(dict(label=label, k=k, rho=rho, mode=mode, means=means.tolist(),
-                         analytic=exact.tolist(), mcse=se.tolist(), passed=passed,
-                         replicate_means=[[row["mean"] for row in replicate] for replicate in per_rep]))
+        # JSON stores ordinary Python floats for the three estimands.
+        # Preserve their order and the full replicate-means evidence.
+        rows.append({
+            "label": label, "k": k, "rho": rho, "mode": mode,
+            "means": [float(value) for value in means],
+            "analytic": [float(value) for value in exact],
+            "mcse": [float(value) for value in se],
+            "passed": passed,
+            "replicate_means": [[row["mean"] for row in replicate] for replicate in per_rep],
+        })
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    metadata = dict(seed=seed, rows_per_scenario=total, settings={key: value for key, value in vars(args).items() if key != "output_dir"},
+    # Keep the same four parser settings and omit the output directory.
+    settings = {
+        "rows_per_replicate": args.rows_per_replicate,
+        "replicates": args.replicates,
+        "block": args.block,
+        "workers": args.workers,
+    }
+    metadata = dict(seed=seed, rows_per_scenario=total, settings=settings,
                     elapsed_seconds=time.perf_counter() - started,
                     source_sha256=digest(Path(__file__)),
                     bit_generator="PCG64", scheduler="threads",
