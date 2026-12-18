@@ -2875,6 +2875,68 @@ Remaining defensive checks, unknown Dask/NumPy and SciPy results,
 generic validators and dynamic numerical module exports still
 need substantive remediation. No main merge or PDF rebuild.
 
+## R81 measured failed validation and R82 corrective candidate
+
+Computer10 R44 checked commit 70c2c1b1f3248f8172806c213132d491ec591fd6
+with an empty source-status file. Annotated BasedPyright preflight
+and full scans both measured 698 findings; raw upstream measured
+2989, down 35 from 3024. Annotated decrease 35 from 733 (4.77%),
+and 8727 from 9425 (92.59%). Distribution: 214 unnecessary
+isinstance, 156 unknown variable, 130 unknown argument, 94 unknown
+member, 55 Any, 43 unknown lambda, five unnecessary comparison
+and one argument type (LocalCluster dashboard_address). The
+annotated and upstream scans use the same 27 source files.
+
+The mandatory gate failed: 21 clean, seven expected findings and
+three unexpected findings (28 of 31). The ordinary, upstream
+Deal and corrected Deal core Mypy gates each report the same
+no-untyped-call error at reporting/simulate.py:1561:46, for
+performance_report. The three standalone analyses pass in all
+three Mypy variants. Targeted 66 tests passed in 26.39 s; full
+134 tests passed in 31.76 s. Contract audit remains 27 files,
+156 named functions, 2491 contracts, minimum 15, no problems.
+Static Deal lint passed 26 positive files and exact DEL012
+negative. ShellCheck, ownership and eight templates passed.
+Full make check exited 2; wall 428.32 s, peak RSS 894100 KiB,
+zero swaps. R44 is measured but not a validated baseline;
+R43 remains the last fully successful run.
+
+R82 repairs the one strict Mypy call regression by binding the
+nonempty string filename to the public performance_report
+factory with the previously validated partial-call pattern and
+invoking a typed zero-argument callable. Test the diagnostics
+choice, exact filename, dashboard disabled/address values and
+nested context entry/exit order with mocked scheduler objects;
+the actual Dask graph is still built by the existing regression.
+No production simulation or HTML report is emitted by the test.
+
+Eighteen independent result-class checks now accept object at
+their predicate boundary; the protected function signatures,
+predicate bodies, parameter binding, decorator order and runtime
+tests are unchanged. These predicates verify the actual return
+value, not whether its annotation already promises the type.
+No argument-dependent numerical contract is widened and no
+runtime type predicate is deleted. No new functions, casts,
+ignores, analyzer exclusions or contract-count changes.
+The LocalCluster documented optional dashboard argument still
+has a pinned-inference diagnostic; do not replace None with a
+dashboard address simply to satisfy the type checker.
+
+Local Python 3.13.5 parsed and compiled all 27 sources. An
+AST comparison retained all 156 named functions, all 2491
+decorators, every lambda body and signature, and the minimum
+of 15. An isolated execution of the exact extracted scheduler
+block with standard-library mocks passed four paths: disabled
+diagnostics, enabled diagnostics, invalid Future and invalid
+manifest. These checks are not a pinned Deal, Dask or Mypy run.
+
+This is a corrective candidate, not measured green evidence.
+Run the full pinned validation on computer10 with fresh R45
+logs. Remaining absolute reduction target is zero; the previous
+1000-per-cycle target is infeasible with only 698 findings.
+No main merge, Rocq proof, report rebuild, or numerical evidence
+regeneration is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

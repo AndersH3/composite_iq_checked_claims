@@ -298,7 +298,8 @@ _check_sequential_block_pre_04: Final[Callable[[int, int, int, int], bool | str]
     lambda seed, block_index, size, r: type(r) is int and r in (1, 2, 3)
 )
 
-_check_sequential_block_post_01: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_sequential_block_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
 )
 

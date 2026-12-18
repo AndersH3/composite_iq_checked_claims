@@ -296,7 +296,8 @@ def _positive_ratio(numerator: float, denominator: float) -> float:
 # Typed predicates for valid_rows: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_valid_rows_post_01: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_valid_rows_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
@@ -426,7 +427,8 @@ def valid_rows(rows: object) -> bool:
 # Typed predicates for thresholds: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_thresholds_post_01: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_thresholds_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, list)
 )
 

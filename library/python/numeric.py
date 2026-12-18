@@ -20,7 +20,8 @@ import deal
 
 # Typed predicates for finite_real; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_finite_real_post_01: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_r72_check_finite_real_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 

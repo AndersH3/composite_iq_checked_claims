@@ -64,7 +64,8 @@ PROJECTS = frozenset({"hoeflin-ferguson", "towers-multiple-test-admissions", "se
 
 # Typed predicates for format_number; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_format_number_post_04: Final[Callable[[str], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_r72_check_format_number_post_04: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, str) and bool(result)
 )
 
@@ -359,7 +360,8 @@ _check_public_scalar_rows_pre_03: Final[Callable[[Sequence[Mapping[str, object]]
     lambda rows: all(isinstance(key, str) for row in rows for key in row)
 )
 
-_check_public_scalar_rows_post_01: Final[Callable[[list[dict[str, ScalarCell]]], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_public_scalar_rows_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, list)
 )
 
@@ -490,7 +492,8 @@ _check_numeric_fields_pre_09: Final[Callable[[Mapping[str, object], tuple[str, .
     lambda row, keys: all(finite_real(row[key]) for key in keys)
 )
 
-_check_numeric_fields_post_01: Final[Callable[[dict[str, int | float]], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_numeric_fields_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
 )
 

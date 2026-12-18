@@ -385,7 +385,8 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
 
 # Typed predicates for valid_fields_rows; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_valid_fields_rows_post_01: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_r72_check_valid_fields_rows_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
@@ -508,7 +509,8 @@ def valid_fields_rows(
 # Typed predicates for valid_admissions: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_valid_admissions_post_01: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_valid_admissions_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
@@ -653,7 +655,8 @@ def valid_admissions(rows: object) -> bool:
 # Typed predicates for valid_grid: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_valid_grid_post_01: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_valid_grid_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 

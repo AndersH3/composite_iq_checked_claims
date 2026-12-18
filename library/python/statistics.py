@@ -1038,7 +1038,8 @@ _check_pool_moment_group_pre_05: Final[Callable[[Mapping[str, object], list[Mome
     lambda meta, group: meta["n_samples"] == sum(part["n"] for part in group)
 )
 
-_check_pool_moment_group_post_01: Final[Callable[[dict[str, object]], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_pool_moment_group_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
 )
 
@@ -1146,7 +1147,8 @@ _check_pool_rows_pre_03: Final[Callable[[str, Sequence[Mapping[str, object]]], b
     lambda project, rows: all(row.get("project") == project for row in rows)
 )
 
-_check_pool_rows_post_01: Final[Callable[[list[dict[str, object]]], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_pool_rows_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, list)
 )
 

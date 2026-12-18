@@ -89,7 +89,8 @@ _check_is_contract_pre_02: Final[Callable[[ast.expr, set[str]], bool | str]] = (
     lambda node, aliases: isinstance(aliases, set)
 )
 
-_check_is_contract_post_03: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_is_contract_post_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 

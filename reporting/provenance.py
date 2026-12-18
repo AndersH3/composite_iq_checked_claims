@@ -66,7 +66,8 @@ _check_digest_pre_08: Final[Callable[[Path], bool | str]] = (
     lambda path: path.resolve().is_file()
 )
 
-_check_digest_post_11: Final[Callable[[str], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_digest_post_11: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, str)
 )
 

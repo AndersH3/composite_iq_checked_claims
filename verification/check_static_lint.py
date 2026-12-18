@@ -181,7 +181,8 @@ _check_accepted_pre_02: Final[Callable[[LintReport, LintReport], bool | str]] = 
     lambda positive, negative: isinstance(negative, dict) and all((key in record for record in (positive, negative) for key in ('returncode', 'stdout', 'stderr', 'diagnostics')))
 )
 
-_check_accepted_post_03: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_accepted_post_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 

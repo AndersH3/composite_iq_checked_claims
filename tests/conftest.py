@@ -121,7 +121,8 @@ _guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: resul
 
 # Typed predicates for protected_history_intact; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_protected_history_intact_post_02: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_r72_check_protected_history_intact_post_02: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
@@ -164,7 +165,8 @@ def protected_history_intact() -> bool:
 
 # Typed predicates for reference_inputs_intact; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_reference_inputs_intact_post_02: Final[Callable[[bool], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_r72_check_reference_inputs_intact_post_02: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 

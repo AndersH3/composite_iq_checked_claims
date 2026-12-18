@@ -62,7 +62,8 @@ _check_compile_fixed_locations_pre_11: Final[Callable[[Contract], bool | str]] =
     lambda contract: bool(contract.module.body)
 )
 
-_check_compile_fixed_locations_post_12: Final[Callable[[CodeType], bool | str]] = (
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_compile_fixed_locations_post_12: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, CodeType)
 )
 

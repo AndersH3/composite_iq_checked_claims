@@ -442,8 +442,10 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     client_exit = Mock(return_value=False)
     cluster_context = MagicMock(__enter__=cluster_enter, __exit__=cluster_exit)
     client_context = MagicMock(__enter__=client_enter, __exit__=client_exit)
-    with patch("dask.distributed.LocalCluster", new=Mock(return_value=cluster_context)), patch(
-        "dask.distributed.Client", new=Mock(return_value=client_context)
+    cluster_constructor = Mock(return_value=cluster_context)
+    client_constructor = Mock(return_value=client_context)
+    with patch("dask.distributed.LocalCluster", new=cluster_constructor), patch(
+        "dask.distributed.Client", new=client_constructor
     ):
         with pytest.raises(RuntimeError, match="single distributed Future"):
             simulate.main(arguments)
@@ -474,4 +476,45 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         assert output["samples_per_case"] == 12
         assert cluster_enter.call_count == client_enter.call_count == 3
         assert cluster_exit.call_count == client_exit.call_count == 3
+        cluster_constructor.assert_called_with(
+            n_workers=1, threads_per_worker=1, processes=True,
+            memory_limit="2GiB", dashboard_address=None,
+        )
+
+        # Exercise the optional diagnostic factory without launching workers
+        # or writing an actual HTML report. It must receive the supplied
+        # filename and surround the computation inside both outer contexts.
+        diagnostic_enter = Mock(return_value=None)
+        diagnostic_exit = Mock(return_value=False)
+        diagnostic_context = MagicMock(
+            __enter__=diagnostic_enter, __exit__=diagnostic_exit
+        )
+        diagnostic_constructor = Mock(return_value=diagnostic_context)
+        lifecycle = Mock()
+        lifecycle.attach_mock(cluster_enter, "enter_cluster")
+        lifecycle.attach_mock(client_enter, "enter_client")
+        lifecycle.attach_mock(diagnostic_constructor, "open_diagnostic")
+        lifecycle.attach_mock(diagnostic_enter, "enter_diagnostic")
+        lifecycle.attach_mock(compute_call, "compute")
+        lifecycle.attach_mock(result_call, "result")
+        lifecycle.attach_mock(diagnostic_exit, "exit_diagnostic")
+        lifecycle.attach_mock(client_exit, "exit_client")
+        lifecycle.attach_mock(cluster_exit, "exit_cluster")
+        with patch.object(simulate, "import_module", return_value=Mock()), patch(
+            "dask.distributed.performance_report", new=diagnostic_constructor
+        ):
+            assert simulate.main(arguments + [
+                "--dashboard-address", "localhost:8787",
+                "--performance-report", "unused.html",
+            ]) == 0
+        diagnostic_constructor.assert_called_once_with(filename="unused.html")
+        cluster_constructor.assert_called_with(
+            n_workers=1, threads_per_worker=1, processes=True,
+            memory_limit="2GiB", dashboard_address="localhost:8787",
+        )
+        assert [entry[0] for entry in lifecycle.mock_calls] == [
+            "enter_cluster", "enter_client", "open_diagnostic",
+            "enter_diagnostic", "compute", "result", "exit_diagnostic",
+            "exit_client", "exit_cluster",
+        ]
     assert manifest.read_bytes() == original_manifest

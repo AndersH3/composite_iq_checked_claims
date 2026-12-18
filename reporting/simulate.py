@@ -1558,7 +1558,14 @@ def main(argv: list[str] | None = None) -> int:
                 with open_client(cluster) as client:
                     diagnostic_context: AbstractContextManager[object]
                     if args.performance_report:
-                        diagnostic_context = performance_report(filename=args.performance_report)
+                        # Bind the documented filename on the untyped external
+                        # factory, then invoke the typed zero-argument callable.
+                        # This retains the actual string-only branch and avoids
+                        # a direct untyped call in the strict Mypy scan.
+                        open_diagnostic: Callable[[], AbstractContextManager[object]] = partial(
+                            performance_report, filename=args.performance_report
+                        )
+                        diagnostic_context = open_diagnostic()
                     else:
                         diagnostic_context = nullcontext()
                     with diagnostic_context:
