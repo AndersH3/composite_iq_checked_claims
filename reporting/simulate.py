@@ -30,7 +30,7 @@ from subprocess import CalledProcessError, TimeoutExpired
 import sys
 import math
 import time
-from typing import Literal, Protocol, TypedDict, runtime_checkable
+from typing import Literal, NamedTuple, Protocol, TypedDict, runtime_checkable
 
 from dask.base import compute
 from dask.highlevelgraph import HighLevelGraph
@@ -59,6 +59,82 @@ SEEDS = _SEED_CATALOG.seeds
 DEFAULT_TRIALS = 5_000_000
 DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
+
+
+class HoeflinModelCoefficients(NamedTuple):
+    """Immutable scalar coefficients for one fixed Gaussian battery size.
+
+    The residual multiplier is used by the Array engine; both engines
+    publish the same theoretical variance scale and posterior MSE.
+    """
+
+    battery_size: int
+    variance: float
+    residual_weight: float
+    sd: float
+    mse: float
+
+
+class SequentialCaseCoefficients(NamedTuple):
+    """The report's Gaussian mean and variances for one future-count case.
+
+    A zero future count denotes the limiting law rather than an empty
+    finite battery. Both graph engines consume the same theory metadata.
+    """
+
+    k: int
+    mean: float
+    population_variance: float
+    conditional_variance: float
+
+
+class SequentialInitialCoefficients(NamedTuple):
+    """Fixed posterior factor coefficients and ordered future-count cases."""
+
+    r: int
+    posterior_mean: float
+    posterior_sd: float
+    cases: tuple[SequentialCaseCoefficients, ...]
+
+
+# These scalar quantities depend only on the fixed report model, never
+# on a replicate, trial count, generated sample, or scheduler. Calculate
+# them once in immutable, ordered tuples rather than repeating scalar
+# division within every graph builder. Keep the original binary64
+# expression order; the only denominators are positive COUNTS or
+# positive initial/total battery sizes and their model variances.
+HOEFLIN_MODEL_COEFFICIENTS: Final[tuple[HoeflinModelCoefficients, ...]] = tuple(
+    HoeflinModelCoefficients(
+        count, variance, math.sqrt(.4 / count), math.sqrt(variance),
+        1 - .6 / variance,
+    )
+    for count in COUNTS
+    for variance in (.6 + .4 / count,)
+)
+
+# An observed IQ of 150 is 50/15 standardized units above the mean.
+# Preserve the prior 10/3 binary64 value in both posterior and theory.
+STANDARDIZED_INITIAL_SCORE: Final = 10.0 / 3.0
+SEQUENTIAL_MODEL_COEFFICIENTS: Final[tuple[SequentialInitialCoefficients, ...]] = tuple(
+    SequentialInitialCoefficients(
+        r, r * math.sqrt(.6) * STANDARDIZED_INITIAL_SCORE / dr,
+        math.sqrt(.4 / dr),
+        tuple(
+            SequentialCaseCoefficients(
+                k,
+                r * dn * STANDARDIZED_INITIAL_SCORE / (total * dr)
+                if k else r * .6 * STANDARDIZED_INITIAL_SCORE / dr,
+                dn / total if k else .6,
+                k * .4 * dn / (total * total * dr) if k else .24 / dr,
+            )
+            for k in (1, 2, 10, 0)
+            for total in (r + k,)
+            for dn in (1 + (total - 1) * .6,)
+        ),
+    )
+    for r in (1, 2, 3)
+    for dr in (1 + (r - 1) * .6,)
+)
 
 # Keep the public Dask factory, regardless of the selected implementation.
 # The pinned release has two distinct Generator and Array classes in its
@@ -487,20 +563,19 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
         residual = generator.standard_normal(n, chunks=chunk)
         if not isinstance(latent, da.Array) or not isinstance(residual, da.Array):
             raise TypeError("Dask standard_normal must return public Array objects")
-        for count in COUNTS:
-            # The battery size is one of the fixed positive COUNTS. These
-            # coefficients are ordinary binary64 scalars, not Dask arrays.
-            # Keep the vector divisions as lazy Dask elementwise operations.
-            variance = .6 + .4 / count
-            mean_score = math.sqrt(.6) * latent + math.sqrt(.4 / count) * residual
-            raw_composite: object = cast(object, da.divide(mean_score, math.sqrt(variance)))
-            raw_estimate: object = cast(object, da.divide(math.sqrt(.6) * mean_score, variance))
+        for battery in HOEFLIN_MODEL_COEFFICIENTS:
+            count = battery.battery_size
+            # Only the scalar coefficients were precomputed. The vector
+            # divisions remain lazy Dask elementwise operations.
+            mean_score = math.sqrt(.6) * latent + battery.residual_weight * residual
+            raw_composite: object = cast(object, da.divide(mean_score, battery.sd))
+            raw_estimate: object = cast(object, da.divide(math.sqrt(.6) * mean_score, battery.variance))
             if not isinstance(raw_composite, da.Array) or not isinstance(raw_estimate, da.Array):
                 raise TypeError("Dask vector division must return public Array objects")
             composite, estimate = raw_composite, raw_estimate
             meta = {"project": PROJECTS[0], "replicate": replicate, "seed": seed, "n_samples": n,
                     "n": count, "theory_mean": 0.0, "theory_variance": 1.0,
-                    "theory_sd": math.sqrt(variance), "theory_mse": 1 - .6 / variance}
+                    "theory_sd": battery.sd, "theory_mse": battery.mse}
             counts = ((composite > 2).sum(), (composite > 3).sum(), (composite > rare_threshold).sum())
             raw_row: object = cast(object, delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
             if not isinstance(raw_row, Delayed):
@@ -722,7 +797,8 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
     rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
     for replicate, seed in enumerate(config["seeds"], 1):
-        for r in (1, 2, 3):
+        for initial in SEQUENTIAL_MODEL_COEFFICIENTS:
+            r = initial.r
             generator = _NEW_GENERATOR(seed + 2000 + 100 * r)
             if not isinstance(generator, _NormalGenerator) or not callable(generator.standard_normal):
                 raise TypeError("Dask generator must expose standard_normal")
@@ -735,28 +811,25 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
                     or not isinstance(population_noise, da.Array)
                     or not isinstance(future_noise, da.Array)):
                 raise TypeError("Dask standard_normal must return public Array objects")
-            dr = 1 + (r - 1) * .6
-            # dr >= 1 because r is a positive initial-score count. Preserve
-            # the original multiplication and division order for binary64.
-            posterior_mean = r * math.sqrt(.6) * (10 / 3) / dr
-            posterior_sd = math.sqrt(.4 / dr)
-            posterior = posterior_mean + posterior_sd * latent
-            for k in (1, 2, 10, 0):
+            # The ordered case records include the posterior factor and
+            # theoretical moments, independent of these random arrays.
+            posterior = initial.posterior_mean + initial.posterior_sd * latent
+            for case in initial.cases:
+                k = case.k
                 total = r + k
                 if k:
                     raw_population: object = cast(object, math.sqrt(.6) * latent + math.sqrt(.4) * population_noise[:, :total].mean(axis=1))
-                    raw_conditional: object = cast(object, da.divide(r * (10 / 3) + k * math.sqrt(.6) * posterior + math.sqrt(.4) * future_noise[:, :k].sum(axis=1), total))
-                    dn = 1 + (total - 1) * .6
-                    theory_mean = r * dn * (10 / 3) / (total * dr)
-                    popvar, condvar = dn / total, k * .4 * dn / (total * total * dr)
+                    raw_conditional: object = cast(object, da.divide(r * STANDARDIZED_INITIAL_SCORE + k * math.sqrt(.6) * posterior + math.sqrt(.4) * future_noise[:, :k].sum(axis=1), total))
                 else:
                     raw_population = cast(object, math.sqrt(.6) * latent)
                     raw_conditional = cast(object, math.sqrt(.6) * posterior)
-                    theory_mean, popvar, condvar = r * .6 * (10 / 3) / dr, .6, .24 / dr
                 if not isinstance(raw_population, da.Array) or not isinstance(raw_conditional, da.Array):
                     raise TypeError("Dask sequential scores must be public Array objects")
                 population, conditional = raw_population, raw_conditional
-                for mode, values, mean, variance in (("population", population, 0.0, popvar), ("conditional", conditional, theory_mean, condvar)):
+                for mode, values, mean, variance in (
+                    ("population", population, 0.0, case.population_variance),
+                    ("conditional", conditional, case.mean, case.conditional_variance),
+                ):
                     meta = {"project": PROJECTS[2], "replicate": replicate, "seed": seed + 2000 + 100 * r,
                             "n_samples": n, "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
@@ -935,12 +1008,12 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
         if not all(isinstance(item, Delayed) for item in raw_blocks):
             raise TypeError("Dask block graph must contain Delayed nodes")
         blocks = cast(list[Delayed], raw_blocks)
-        for count in COUNTS:
-            variance = .6 + .4 / count
+        for battery in HOEFLIN_MODEL_COEFFICIENTS:
+            count = battery.battery_size
             meta = {"project": PROJECTS[0], "replicate": replicate, "seed": seed,
                     "n_samples": config["trials"], "n": count, "theory_mean": 0.0,
-                    "theory_variance": 1.0, "theory_sd": math.sqrt(variance),
-                    "theory_mse": 1.0 - .6 / variance}
+                    "theory_variance": 1.0, "theory_sd": battery.sd,
+                    "theory_mse": battery.mse}
             raw_row: object = cast(object, delayed(finish_moment)(meta, blocks, count))
             if not isinstance(raw_row, Delayed):
                 raise TypeError("Dask summary must be a Delayed node")
@@ -1123,7 +1196,8 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     for replicate, seed in enumerate(config["seeds"], 1):
-        for r in (1, 2, 3):
+        for initial in SEQUENTIAL_MODEL_COEFFICIENTS:
+            r = initial.r
             block_seed = seed + 2000 + 100 * r
             raw_blocks: list[object] = [
                 delayed(sequential_block)(block_seed, index, size, r)
@@ -1132,19 +1206,12 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
             if not all(isinstance(item, Delayed) for item in raw_blocks):
                 raise TypeError("Dask block graph must contain Delayed nodes")
             blocks = cast(list[Delayed], raw_blocks)
-            dr = 1 + (r - 1) * .6
-            for k in (1, 2, 10, 0):
-                if k:
-                    total = r + k
-                    dn = 1 + (total - 1) * .6
-                    theory_mean = r * dn * (10.0 / 3.0) / (total * dr)
-                    popvar = dn / total
-                    condvar = k * .4 * dn / (total * total * dr)
-                else:
-                    theory_mean = r * .6 * (10.0 / 3.0) / dr
-                    popvar, condvar = .6, .24 / dr
-                for mode, mean, variance in (("population", 0.0, popvar),
-                                             ("conditional", theory_mean, condvar)):
+            for case in initial.cases:
+                k = case.k
+                for mode, mean, variance in (
+                    ("population", 0.0, case.population_variance),
+                    ("conditional", case.mean, case.conditional_variance),
+                ):
                     meta = {"project": PROJECTS[2], "replicate": replicate,
                             "seed": block_seed, "n_samples": config["trials"],
                             "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),

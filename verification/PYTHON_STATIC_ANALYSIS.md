@@ -3315,6 +3315,66 @@ Run full R50 on computer10; require at most 79 annotated errors
 and all mandatory gates green before accepting a new baseline.
 No retained campaign outputs, report or Rocq files were regenerated.
 
+## R87 failed R50 lint; R88 immutable report-model coefficients
+
+Computer10 R50 checked e40b9ca9245141cdcf86f98913384f95940dbc40.
+The independent Deal lint stopped before the extended analyzers and
+runtime tests: 26 positive files were scanned, positive return code
+14, 14 DEL021 (raises contract error) diagnostics for ZeroDivisionError,
+make check exit 2. The exact deliberate DEL012 negative fixture still
+passed its expected-finding control; no isolated failures were
+reported. Thirteen findings are in reporting/simulate.py (three in
+graph_hoeflin and ten in graph_sequential), and one in
+analyses/iq-test-differences/simulate.py (simulate_block). The
+2.3 KiB R50 diagnostic archive contains no BasedPyright, Mypy or test
+results. R50 is not a completed validation; do not infer a count
+from the R87 touched-line estimate. The last green baseline is
+R49 (158 annotated errors, 2489 raw upstream); R51 must still
+reach <=79 annotated errors and pass all mandatory gates.
+
+R88 computes the invariant scalar terms once as ordered immutable
+NamedTuple records at module initialization. Both graph engines
+consume the same eight fixed positive Hoeflin battery sizes and
+the same three sequential initial counts, each with four ordered
+future-count cases (including the limit). Shared theoretical
+coefficients eliminate duplicated graph-stage arithmetic; Array
+engine posterior/residual weights still use the original operation
+order and binary64 values. Actual vector divisions, generator
+draws, task submission, block worker methods and result checks
+remain as in R87. The IQ block's fixed square root of 8/9 is a
+named scalar model coefficient; the vector division by three
+remains NumPy's operation. All denominators in these tables are
+fixed positive report-model constants. There is no exception
+suppression or new ZeroDivisionError permission in the affected
+functions. Reusing these immutable values is a model refactor,
+not a lint-rule or exception-contract change.
+
+The large-default-graph regression independently reconstructs all
+eight battery coefficients, three posterior factors and twelve
+case tuples with exact equality, preserving every existing
+graph-scale assertion. No tracked Python file, named function,
+contract, negative fixture, dependency pin or analyzer configuration
+was added, removed or weakened. Root catalog SHA-256 remains
+1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3;
+eight default roots and capacity for 100 are unchanged.
+
+Local Python 3.13 compilation and source-only contract coverage
+audit: 27 files, 158 named functions, 2521 distinct contracts,
+minimum 15, no findings; all existing function signatures and
+decorator ASTs are identical. Structural comparison removed all
+14 reported division expressions from the three affected functions
+without editing raises contracts or disabling Deal lint. An eager
+NumPy substitute for the three historical Array builders matched
+74 rows exactly, and a block-task recording surrogate matched
+64 Hoeflin/sequential task payloads and metadata exactly. The IQ
+cross-group block reproduced all three 20,000-value estimand arrays
+exactly on the same root. These tests establish local numerical
+and structural equivalence only, not pinned Deal lint, true Dask
+task execution, or a measured static-analyzer reduction. The
+pinned environment remains on computer10; run the full R51
+validation there before accepting a new green baseline. No
+publication data, Rocq proof files or random seed inputs were changed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

@@ -11,6 +11,7 @@ AI disclosure: OpenAI assisted the performance refactor and test construction.
 
 import hashlib
 import json
+import math
 import runpy
 from json import JSONDecodeError
 import csv
@@ -180,6 +181,40 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
     assert len(graphs[2]) == 24 * 8
     assert tasks < 5_000, tasks
     assert tasks < 31_254  # Former recorded 4x1M/50k Dask Array run.
+
+    # Independently reconstruct the scalar coefficients for every ordered
+    # report case. Exact equality protects both graph engines' metadata
+    # against rounding or accidental changes to the shared model tables.
+    batteries = simulate.HOEFLIN_MODEL_COEFFICIENTS
+    assert tuple(battery.battery_size for battery in batteries) == block_simulations.COUNTS
+    for battery in batteries:
+        residual_variance = .4 / battery.battery_size
+        variance = .6 + residual_variance
+        assert battery.variance == variance
+        assert battery.residual_weight == math.sqrt(residual_variance)
+        assert battery.sd == math.sqrt(variance)
+        assert battery.mse == 1 - .6 / variance
+    initials = simulate.SEQUENTIAL_MODEL_COEFFICIENTS
+    assert tuple(initial.r for initial in initials) == (1, 2, 3)
+    assert simulate.STANDARDIZED_INITIAL_SCORE == 10.0 / 3.0
+    for initial in initials:
+        r = initial.r
+        dr = 1 + (r - 1) * .6
+        assert initial.posterior_mean == r * math.sqrt(.6) * (10.0 / 3.0) / dr
+        assert initial.posterior_sd == math.sqrt(.4 / dr)
+        assert tuple(case.k for case in initial.cases) == (1, 2, 10, 0)
+        for case in initial.cases:
+            k = case.k
+            if k:
+                total = r + k
+                dn = 1 + (total - 1) * .6
+                assert case.mean == r * dn * (10.0 / 3.0) / (total * dr)
+                assert case.population_variance == dn / total
+                assert case.conditional_variance == k * .4 * dn / (total * total * dr)
+            else:
+                assert case.mean == r * .6 * (10.0 / 3.0) / dr
+                assert case.population_variance == .6
+                assert case.conditional_variance == .24 / dr
 
     # Verify the ordered catalog and its hash independently from the
     # graph. Preserve the original eight-replicate default workload.

@@ -32,6 +32,11 @@ MODES = ("Gaussian", "Shared mixture", "Smooth mixture", "Block", "Conditional")
 MOMENT_RTOL = 1e-10
 MOMENT_ATOL = 1e-7
 
+# One fixed coefficient of the cross-group normal construction: the
+# independent component has variance 1 - (1/3)^2 = 8/9. Compute its
+# binary64 square root once, outside every simulation block.
+BLOCK_RESIDUAL_WEIGHT: Final = math.sqrt(8.0 / 9.0)
+
 
 class _IQArguments(argparse.Namespace):
     """Options populated by the bounded IQ-gap campaign parser."""
@@ -217,9 +222,9 @@ def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
     z = rng.standard_normal((n, k))
     if mode == "Block":
         # Four within-group pairs have correlation one; six have correlation 1/3.
-        # Both denominators are fixed positive integers. Use NumPy's division
-        # ufunc directly rather than declare an impossible zero-divisor exception.
-        raw_second: object = cast(object, np.divide(z[:, 0], 3) + math.sqrt(8 / 9) * z[:, 1])
+        # The first component uses NumPy's vector division by the fixed
+        # positive integer 3; the independent weight is a model constant.
+        raw_second: object = cast(object, np.divide(z[:, 0], 3) + BLOCK_RESIDUAL_WEIGHT * z[:, 1])
         if not isinstance(raw_second, np.ndarray) or raw_second.dtype != np.dtype(np.float64):
             raise TypeError("Block cross-group scores must be a binary64 array")
         # The runtime dtype check establishes the array's scalar type.
