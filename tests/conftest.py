@@ -7,13 +7,20 @@ import sys
 from types import ModuleType
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Final, Protocol, runtime_checkable
+from typing import Final, Protocol, cast, runtime_checkable
 import deal
 
 import pytest
 
 from verification.check_contract_coverage import FileAudit
 from library.python.statistics import AdmissionRow, GridRow
+
+
+# Pytest's documented scalar comparator returns an opaque comparison
+# object. Keep that exact implementation and all caller-supplied rel/abs
+# keywords; no test infers fields or a numerical type for the result.
+# The callable is already known; this binding widens its return to object.
+scalar_approx: Final[Callable[..., object]] = cast(Callable[..., object], pytest.approx)
 
 
 @runtime_checkable
@@ -132,9 +139,11 @@ _r72_check_protected_history_intact_ensure_03: Final[Callable[[bool], bool | str
     for path, digest in _PROTECTED_HASHES)
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 @deal.pre(lambda: bool(_PROTECTED_HASHES) and all(
-    isinstance(path, Path) and path.is_absolute() and path.is_relative_to(ROOT)
-    and isinstance(digest, str) and len(digest) == 64
+    isinstance(cast(object, path), Path) and path.is_absolute() and path.is_relative_to(ROOT)
+    and isinstance(cast(object, digest), str) and len(digest) == 64
     for path, digest in _PROTECTED_HASHES))
 @deal.post(_r72_check_protected_history_intact_post_02)
 @deal.ensure(_r72_check_protected_history_intact_ensure_03)
@@ -177,8 +186,8 @@ _r72_check_reference_inputs_intact_ensure_03: Final[Callable[[bool], bool | str]
 )
 
 @deal.pre(lambda: bool(_REFERENCE_HASHES) and all(
-    isinstance(path, Path) and path.is_absolute() and path.is_relative_to(ROOT)
-    and isinstance(digest, str) and len(digest) == 64
+    isinstance(cast(object, path), Path) and path.is_absolute() and path.is_relative_to(ROOT)
+    and isinstance(cast(object, digest), str) and len(digest) == 64
     for path, digest in _REFERENCE_HASHES))
 @deal.post(_r72_check_reference_inputs_intact_post_02)
 @deal.ensure(_r72_check_reference_inputs_intact_ensure_03)

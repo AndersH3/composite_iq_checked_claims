@@ -8,7 +8,7 @@ Requesting researcher: Anders Hellström. AI-assisted implementation.
 """
 
 from collections.abc import Callable
-from typing import Final
+from typing import Final, cast
 import ast
 from types import CodeType
 
@@ -23,28 +23,30 @@ _check_compile_fixed_locations_pre_01: Final[Callable[[object], bool | str]] = (
     lambda contract: isinstance(contract, Contract)
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_compile_fixed_locations_pre_02: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.category, Category)
+    lambda contract: isinstance(cast(object, contract.category), Category)
 )
 
 _check_compile_fixed_locations_pre_03: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.args, tuple)
+    lambda contract: isinstance(cast(object, contract.args), tuple)
 )
 
 _check_compile_fixed_locations_pre_04: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.kwargs, tuple)
+    lambda contract: isinstance(cast(object, contract.kwargs), tuple)
 )
 
 _check_compile_fixed_locations_pre_05: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.context, dict)
+    lambda contract: isinstance(cast(object, contract.context), dict)
 )
 
 _check_compile_fixed_locations_pre_06: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.func_args, ast.arguments)
+    lambda contract: isinstance(cast(object, contract.func_args), ast.arguments)
 )
 
 _check_compile_fixed_locations_pre_07: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.line, int)
+    lambda contract: isinstance(cast(object, contract.line), int)
 )
 
 _check_compile_fixed_locations_pre_08: Final[Callable[[Contract], bool | str]] = (
@@ -52,11 +54,11 @@ _check_compile_fixed_locations_pre_08: Final[Callable[[Contract], bool | str]] =
 )
 
 _check_compile_fixed_locations_pre_09: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.module, ast.Module)
+    lambda contract: isinstance(cast(object, contract.module), ast.Module)
 )
 
 _check_compile_fixed_locations_pre_10: Final[Callable[[Contract], bool | str]] = (
-    lambda contract: isinstance(contract.module.body, list)
+    lambda contract: isinstance(cast(object, contract.module.body), list)
 )
 
 _check_compile_fixed_locations_pre_11: Final[Callable[[Contract], bool | str]] = (
@@ -127,18 +129,22 @@ def compile_fixed_locations(contract: Contract) -> CodeType:
     """
     module = ast.fix_missing_locations(contract.module)
     for node in ast.walk(module):
-        start_line = getattr(node, "lineno", None)
-        end_line = getattr(node, "end_lineno", None)
+        start_line = cast(object, getattr(node, "lineno", None))
+        end_line = cast(object, getattr(node, "end_lineno", None))
         if start_line is None or end_line is None:
             continue
+        if not isinstance(start_line, int) or not isinstance(end_line, int):
+            raise TypeError("AST line locations must be integers")
         if end_line < start_line:
             # AST declares location attributes only on some subclasses.
             # The preceding getattr checks establish the attribute exists.
             setattr(node, "end_lineno", start_line)
             end_line = start_line
-        start_col = getattr(node, "col_offset", None)
-        end_col = getattr(node, "end_col_offset", None)
-        if (start_line == end_line and start_col is not None
-                and end_col is not None and end_col < start_col):
-            setattr(node, "end_col_offset", start_col)
+        start_col = cast(object, getattr(node, "col_offset", None))
+        end_col = cast(object, getattr(node, "end_col_offset", None))
+        if start_line == end_line and start_col is not None and end_col is not None:
+            if not isinstance(start_col, int) or not isinstance(end_col, int):
+                raise TypeError("AST column locations must be integers")
+            if end_col < start_col:
+                setattr(node, "end_col_offset", start_col)
     return compile(module, filename="<ast>", mode="exec")

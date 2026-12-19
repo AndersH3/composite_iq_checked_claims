@@ -299,8 +299,10 @@ _check_analytic_means_pre_13: Final[Callable[[int, float, float, float, str], bo
     lambda k, rho, mu, sigma, mode: mode in ("Gaussian", "Conditional") or k == 5
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_analytic_means_post_14: Final[Callable[[FloatArray], bool | str]] = (
-    lambda result: isinstance(result, np.ndarray) and result.shape == (3,)
+    lambda result: isinstance(cast(object, result), np.ndarray) and result.shape == (3,)
 )
 
 _check_analytic_means_post_15: Final[Callable[[FloatArray], bool | str]] = (

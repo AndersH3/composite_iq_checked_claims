@@ -93,8 +93,10 @@ class _R75Bound_format_number_pre(TypedDict):
     digits: int
 
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _r75_check_format_number_pre_01: Final[Callable[[_R75Bound_format_number_pre], bool | str]] = (
-    lambda _: (_['value'] is None or isinstance(_['value'], (int, float)) and not isinstance(_['value'], bool)
+    lambda _: (_['value'] is None or isinstance(cast(object, _['value']), (int, float)) and not isinstance(_['value'], bool)
 )
 )
 
@@ -186,7 +188,7 @@ _check_write_csv_pre_02: Final[Callable[[Path, Sequence[Mapping[str, object]]], 
 )
 
 _check_write_csv_pre_03: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: all(isinstance(key, str) and key for row in rows for key in row)
+    lambda path, rows: all(isinstance(cast(object, key), str) and key for row in rows for key in row)
 )
 
 _check_write_csv_pre_04: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
@@ -264,7 +266,7 @@ _check_write_table_pre_02: Final[Callable[[Path, object, list[list[str]], str], 
 )
 
 _check_write_table_pre_03: Final[Callable[[Path, list[str], object, str], bool | str]] = (
-    lambda path, headers, rows, title: isinstance(rows, list) and bool(cast(Sequence[object], rows)) and all(isinstance(row, list) and len(row) == len(headers) for row in cast(Sequence[object], rows))
+    lambda path, headers, rows, title: isinstance(rows, list) and bool(cast(Sequence[object], rows)) and all(isinstance(row, list) and len(cast(Sequence[object], row)) == len(headers) for row in cast(Sequence[object], rows))
 )
 
 _check_write_table_pre_04: Final[Callable[[Path, list[str], Sequence[Sequence[object]], str], bool | str]] = (
@@ -357,7 +359,7 @@ _check_public_scalar_rows_pre_02: Final[Callable[[Sequence[Mapping[str, object]]
 )
 
 _check_public_scalar_rows_pre_03: Final[Callable[[Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda rows: all(isinstance(key, str) for row in rows for key in row)
+    lambda rows: all(isinstance(cast(object, key), str) for row in rows for key in row)
 )
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
@@ -538,7 +540,7 @@ def numeric_fields(
     The caller supplies distinct, nonempty public column names in display order.
     """
     if not keys or len(set(keys)) != len(keys) or any(
-        not isinstance(key, str) or not key or key.startswith("_") for key in keys
+        not isinstance(cast(object, key), str) or not key or key.startswith("_") for key in keys
     ):
         raise ValueError("Numeric report columns must be distinct public names")
     selected: dict[str, int | float] = {}
@@ -638,7 +640,7 @@ def count_fields(
     layer is responsible for partition and count-conservation invariants.
     """
     if not keys or len(set(keys)) != len(keys) or any(
-        not isinstance(key, str) or not key or key.startswith("_") for key in keys
+        not isinstance(cast(object, key), str) or not key or key.startswith("_") for key in keys
     ):
         raise ValueError("Count report columns must be distinct public names")
     selected: dict[str, int] = {}
@@ -701,7 +703,7 @@ _check_write_hoeflin_tables_pre_09: Final[Callable[[Path, list[ScalarRow], list[
 
 _check_write_hoeflin_tables_pre_10: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config:
-          isinstance(config["seeds"], (list, tuple)) and bool(config["seeds"])
+          isinstance(config["seeds"], (list, tuple)) and bool(cast(Sequence[object], config["seeds"]))
 )
 
 _check_write_hoeflin_tables_post_01: Final[Callable[[None], bool | str]] = (
@@ -1039,7 +1041,7 @@ _check_write_sequential_tables_pre_09: Final[Callable[[Path, list[ScalarRow], li
 
 _check_write_sequential_tables_pre_10: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config:
-          isinstance(config["seeds"], (list, tuple)) and bool(config["seeds"])
+          isinstance(config["seeds"], (list, tuple)) and bool(cast(Sequence[object], config["seeds"]))
 )
 
 _check_write_sequential_tables_post_01: Final[Callable[[None], bool | str]] = (
@@ -1180,7 +1182,7 @@ _check_write_assets_pre_04: Final[Callable[[str, AssetData], bool | str]] = (
 )
 
 _check_write_assets_post_01: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result).keys() == {"project", "directory", "files", "n_rows", "n_replicates"}
+    lambda result: isinstance(result, dict) and set(cast(Mapping[object, object], result).keys()) == {"project", "directory", "files", "n_rows", "n_replicates"}
 )
 
 _check_write_assets_ensure_01: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (

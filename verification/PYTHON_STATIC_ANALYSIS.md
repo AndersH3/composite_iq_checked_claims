@@ -3161,6 +3161,75 @@ No analyzer rules, dependency pins, Python source inventory, negative
 control, report source, PDF, or retained campaign result was changed.
 The additional 100-root dry-run test does not draw observations.
 
+## R85 measured R48 validation; R86 manifest and runtime-boundary batch
+
+Computer10 R48 identifies b995458e82327ebf039090c873f2f0ec911d63b8.
+The new random.org plans both passed: eight roots, 40,000,000 samples
+per case, 3303 lazy tasks; 100 roots, 500,000,000 samples per case,
+41207 lazy tasks. Both recorded the supplied catalog SHA-256
+1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3.
+Neither plan generated observations or rewrote retained campaign
+assets. The pinned full tests passed 134/134 (34.26 s in make check;
+the separately retained test log reports 34.69 s). ShellCheck, source
+ownership, templates, positive Deal lint and its exact DEL012 negative,
+and all 158 functions / 2521 distinct-counted contracts at minimum 15
+passed.
+
+Annotated BasedPyright reported 296 errors, zero warnings/information
+over 27 files (9.027 s), compared with 293 in R47 and 680 in the last
+fully green R45; the provisional reduction from R45 is 384 errors,
+56.47%. Independent raw upstream was 2625. The three mandatory Mypy
+core gates failed on exactly one error at reporting/simulate.py:1509:
+a list concatenation inferred list[InputDigest | dict[str,str]] rather
+than list[InputDigest]. Full make check exit 2, elapsed 431.08 s,
+RSS 910760 KiB, zero swaps. The last green baseline remains R45.
+
+R86 creates the source_digests: list[InputDigest] with contextual
+record typing before appending the seed-source record. The actual
+manifest ordering, keys, values and hashes are preserved. In the same
+batch, distinguish runtime class-inspection inputs from their declared
+static types. Widen the inspected values to object or the direct
+predicate's argument to object; retain the literal isinstance and
+all subsequent original expressions. The widening is not a claim that
+an unknown value has a narrower class. The pinned Deal 4.24.6 definition
+extractor does not retain nested AnnAssign bindings in synthetic
+contracts: do not introduce nested named aliases that would make these
+checks unevaluable. Preserve direct casts to object and the same actual
+runtime tests. Materialize the existing dictionary key sets for exact
+schema comparison. Bind the two block finalization predicates to their
+actual typed arguments without changing their expressions. The
+intentional inline negative fixture remains byte-identical.
+
+Use one opaque pytest scalar comparison factory for numerical tests,
+preserving pytest.approx itself, its installed implementation, all
+arguments and tolerances, and comparison directions. At existing JSON,
+Dask and subprocess boundaries widen dynamic results to object before
+the already-present schema checks. Retain the original input-rejection
+cases, including deliberately malformed lists/dictionaries. Explicitly
+check synthetic AST location attributes are integers before comparing
+or repairing them; valid AST correction uses the same conditions and
+bytecode. No external library stub changes, suppressed analyzer rules,
+weakened tests, source inventory changes, or result regeneration.
+
+The local source-only audit preserves 27 Python sources, 158 named
+functions, 2521 contracts, minimum 15 and no findings. All 27 compile
+with Python 3.13.5. AST comparison of all existing signatures and
+2563 decorator slots, resolving named predicates and identity type
+widenings, retains the Deal conditions; the non-Deal parametrization
+only constructs the same empty lists/dicts with explicit element
+types. The extracted finalizer gave identical manifests and rejected
+a changed seed-file hash in both implementations; six isolated AST
+repair cases gave identical code and corrected locations. These
+checks do not replace pinned Deal/Mypy/pytest execution.
+
+The batch intersects 157 of the 296 archived diagnostic locations
+by changed source line (53.04%). This is a scope
+estimate, not a measured error reduction. Aim for a new count <=148
+against the R48 provisional count, and require <=340 against the last
+fully green R45 baseline. Run full R49 before accepting any new green
+baseline. If a gate fails, record it rather than count an incomplete
+run as success.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

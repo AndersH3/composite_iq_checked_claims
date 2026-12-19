@@ -27,6 +27,7 @@ import deal
 import numpy as np
 import pytest
 
+from conftest import scalar_approx
 from conftest import protected_history_intact, reference_inputs_intact
 from reporting import block_simulations, simulate
 from library.python import moments
@@ -71,8 +72,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     merged = block_simulations.merge_moments(partials)
     combined = np.concatenate((left, right))
     assert merged["n"] == len(combined)
-    assert merged["mean"] == pytest.approx(float(combined.mean()), abs=1e-10)
-    assert merged["m2"] / (merged["n"] - 1) == pytest.approx(
+    assert merged["mean"] == scalar_approx(float(combined.mean()), abs=1e-10)
+    assert merged["m2"] / (merged["n"] - 1) == scalar_approx(
         float(combined.var(ddof=1)), abs=1e-10,
     )
     # Check the second strategy against the independent raw-sample oracle,
@@ -85,8 +86,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     for method in ("chan", "two_pass"):
         summary = moments.merge_moments(parts, method=method)
         assert summary["n"] == len(combined)
-        assert summary["mean"] == pytest.approx(float(combined.mean()), rel=0, abs=1e-9)
-        assert summary["m2"] / (summary["n"] - 1) == pytest.approx(
+        assert summary["mean"] == scalar_approx(float(combined.mean()), rel=0, abs=1e-9)
+        assert summary["m2"] / (summary["n"] - 1) == scalar_approx(
             float(combined.var(ddof=1)), rel=1e-9, abs=1e-9
         )
         assert summary["mse_sum"] == float(np.sum(np.square(combined - 1_000_000)))
@@ -158,7 +159,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
         "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES]),
         "workers": 4, "engine": "blocks", "scheduler": "processes",
     }
-    raw_reference: object = delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    raw_reference: object = cast(object, delayed(simulate.reference_data)("towers-multiple-test-admissions"))
     assert isinstance(raw_reference, Delayed)
     ref = raw_reference
     graphs = [simulate.graph_hoeflin_blocks(config),
@@ -194,7 +195,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
     for malformed in (
         b"", b"\xff", raw_catalog.replace(b"random.org", b"unknown", 1),
         raw_catalog.replace(first, second, 1), raw_catalog.replace(first, b"-1", 1),
-        raw_catalog.replace(first, str(2**32 - 2300).encode("ascii"), 1), raw_catalog.replace(first, b"nan", 1),
+        raw_catalog.replace(first, str((1 << 32) - 2300).encode("ascii"), 1), raw_catalog.replace(first, b"nan", 1),
         raw_catalog + b" 1", raw_catalog.replace(first, b"", 1),
     ):
         with pytest.raises(ValueError):
@@ -261,7 +262,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     config: simulate.GraphConfig = {
         "trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]],
     }
-    raw_reference: object = delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    raw_reference: object = cast(object, delayed(simulate.reference_data)("towers-multiple-test-admissions"))
     assert isinstance(raw_reference, Delayed)
     ref = raw_reference
     groups = [simulate.graph_hoeflin_blocks(config),
@@ -307,10 +308,10 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
         assert type(c2) is int and type(c3) is int and type(rare_count) is int
         assert c2 >= c3 >= rare_count
     example = next(row for row in sq if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
-    assert example["theory_mean_iq"] == pytest.approx(1675 / 12)
+    assert example["theory_mean_iq"] == scalar_approx(1675 / 12)
     theory_sd = example["theory_sd_iq"]
     assert isinstance(theory_sd, float)
-    assert theory_sd ** 2 == pytest.approx(475 / 16)
+    assert theory_sd ** 2 == scalar_approx(475 / 16)
 
     # A valid final partition is insufficient when an individual worker
     # emits a negative cell or an empty block. Exercise actual worker
@@ -323,8 +324,8 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     ]
     finished = block_simulations.finish_event(meta, good, 1, reference)
     assert tuple(finished[name] for name in ("neither", "a_only", "b_only", "both")) == (7, 1, 1, 1)
-    assert finished["joint"] == pytest.approx(0.1)
-    assert finished["union"] == pytest.approx(0.3)
+    assert finished["joint"] == scalar_approx(0.1)
+    assert finished["union"] == scalar_approx(0.3)
     # Both corruptions retain the same aggregate cells and nominal size.
     negative: list[dict[int, block_simulations.EventCounts]] = [
         {1: (4, -1, 0, 0)}, {1: (3, 2, 1, 1)},
@@ -349,7 +350,7 @@ _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_0
     lambda capsys: reference_inputs_intact()
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03: Final[Callable[[object], bool | str]] = (
     lambda capsys: capsys is not None
 )
 
@@ -410,7 +411,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     """
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
                           "--workers", "4"]) == 0
-    raw_report: object = json.loads(capsys.readouterr().out)
+    raw_report: object = cast(object, json.loads(capsys.readouterr().out))
     assert isinstance(raw_report, dict)
     report = cast(dict[object, object], raw_report)
     assert report["samples_per_case"] == 40_000_000
@@ -434,7 +435,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     # lazy graph exercises the expanded CLI limit without sampling.
     assert simulate.main(["--plan", "--trials", "2", "--chunk", "2",
                           "--replicates", "100"]) == 0
-    raw_full_plan: object = json.loads(capsys.readouterr().out)
+    raw_full_plan: object = cast(object, json.loads(capsys.readouterr().out))
     assert isinstance(raw_full_plan, dict)
     full_plan = cast(dict[object, object], raw_full_plan)
     assert full_plan["samples_per_case"] == 200
@@ -503,7 +504,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                               "--trials", "12000", "--chunk", "3000",
                               "--replicates", "2", "--workers", "2"]) == 0
         missing.assert_not_called()
-        raw_plan: object = json.loads(capsys.readouterr().out)
+        raw_plan: object = cast(object, json.loads(capsys.readouterr().out))
         assert isinstance(raw_plan, dict)
         plan = cast(dict[object, object], raw_plan)
         assert plan["samples_per_case"] == 24000
@@ -563,7 +564,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         assert simulate.main(arguments) == 0
         result_call.assert_called_once_with()
         compute_call.assert_called_once()
-        raw_output: object = json.loads(capsys.readouterr().out)
+        raw_output: object = cast(object, json.loads(capsys.readouterr().out))
         assert isinstance(raw_output, dict)
         output = cast(dict[object, object], raw_output)
         assert output["report_manifest"] == returned_manifest

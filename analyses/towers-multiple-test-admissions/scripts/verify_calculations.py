@@ -65,7 +65,9 @@ _guard_pre_root_absolute: Final[Callable[[object], bool]] = lambda _: ROOT.is_ab
 _guard_pre_root_exists: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
 _guard_pre_four_cases: Final[Callable[[object], bool]] = lambda _: len(CASES) == 4
 _guard_pre_unique_case_names: Final[Callable[[object], bool]] = lambda _: len({row[0] for row in CASES}) == len(CASES)
-_guard_pre_valid_case_names: Final[Callable[[object], bool]] = lambda _: all(isinstance(row[0], str) and bool(row[0]) for row in CASES)
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
+_guard_pre_valid_case_names: Final[Callable[[object], bool]] = lambda _: all(isinstance(cast(object, row[0]), str) and bool(row[0]) for row in CASES)
 _guard_pre_case_a_probabilities: Final[Callable[[object], bool]] = lambda _: all(0 < row[1] < 1 for row in CASES)
 _guard_pre_case_b_probabilities: Final[Callable[[object], bool]] = lambda _: all(0 < row[2] < 1 for row in CASES)
 _guard_pre_rho_in_quadrature_domain: Final[Callable[[object], bool]] = lambda _: finite_real(RHO) and -0.95 <= RHO <= 0.95
@@ -190,11 +192,11 @@ _check_conditional_probability_ensure_05: Final[Callable[[float, float, float], 
     lambda joint, marginal, result: marginal != 1 or result == joint
 )
 
-_check_conditional_probability_pre_03: Final[Callable[[float, float], bool | str]] = (
+_check_conditional_probability_pre_03: Final[Callable[[object, float], bool | str]] = (
     lambda joint, marginal: isinstance(joint, (int, float))
 )
 
-_check_conditional_probability_pre_04: Final[Callable[[float, float], bool | str]] = (
+_check_conditional_probability_pre_04: Final[Callable[[float, object], bool | str]] = (
     lambda joint, marginal: isinstance(marginal, (int, float))
 )
 
@@ -245,7 +247,7 @@ class _R75Bound_close_pre(TypedDict):
 
 
 _r75_check_close_pre_01: Final[Callable[[_R75Bound_close_pre], bool | str]] = (
-    lambda _: (finite_real(_['actual']) and finite_real(_['expected']) and isinstance(_['label'], str)
+    lambda _: (finite_real(_['actual']) and finite_real(_['expected']) and isinstance(cast(object, _['label']), str)
           and finite_real(_['atol']) and _['atol'] >= 0 and finite_real(_['rtol']) and _['rtol'] >= 0
 )
 )
@@ -319,7 +321,7 @@ _r75_check_joint_tail_ensure_03: Final[Callable[[_R75Bound_joint_tail_ensure], b
 _r77_density_pre_01: Final[Callable[[float], bool]] = lambda r: finite_real(r)
 _r77_density_pre_02: Final[Callable[[float], bool]] = lambda r: -0.95 <= r <= 0.95
 _r77_density_post_03: Final[Callable[[float], bool]] = lambda result: finite_real(result) and result >= 0
-_r77_density_pre_04: Final[Callable[[float], bool]] = lambda r: isinstance(r, (int, float))
+_r77_density_pre_04: Final[Callable[[object], bool]] = lambda r: isinstance(r, (int, float))
 _r77_density_pre_05: Final[Callable[[float], bool]] = lambda r: not isinstance(r, bool)
 _r77_density_pre_06: Final[Callable[[float], bool]] = lambda r: r >= -0.95
 _r77_density_pre_07: Final[Callable[[float], bool]] = lambda r: r <= 0.95
@@ -636,7 +638,7 @@ def valid_admissions(rows: object) -> bool:
     Reject inconsistent conditional admissions or nonfinite numerical evidence.
     """
     if not isinstance(rows, (list, tuple)) or not valid_fields_rows(
-        rows, ADMISSION_FIELDS
+        cast(Sequence[object], rows), ADMISSION_FIELDS
     ) or len(rows) != len(CASES):
         return False
     for candidate, (label, p_a, p_b) in zip(rows, CASES, strict=True):
@@ -765,7 +767,7 @@ def valid_grid(rows: object) -> bool:
     Keep this approximate quadrature distinct from the analytic Gaussian result.
     """
     if not isinstance(rows, (list, tuple)) or not valid_fields_rows(
-        rows, GRID_FIELDS
+        cast(Sequence[object], rows), GRID_FIELDS
     ) or len(rows) != 3:
         return False
     # Narrow each external cell before comparing its probability range.
@@ -843,7 +845,7 @@ _check_admission_rows_post_10: Final[Callable[[list[AdmissionRow]], bool | str]]
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 @deal.pre(lambda: finite_real(RHO) and -.95 <= RHO <= .95)
-@deal.pre(lambda: bool(CASES) and len({row[0] for row in CASES}) == len(CASES) and all(isinstance(label, str) and label and finite_real(p_a) and finite_real(p_b) and 0 < p_a < 1 and 0 < p_b < 1 for label, p_a, p_b in CASES))
+@deal.pre(lambda: bool(CASES) and len({row[0] for row in CASES}) == len(CASES) and all(isinstance(cast(object, label), str) and label and finite_real(p_a) and finite_real(p_b) and 0 < p_a < 1 and 0 < p_b < 1 for label, p_a, p_b in CASES))
 # Each modeled row must retain its source-case identity and raw
 # probabilities; the derived union must obey inclusion-exclusion
 # exactly as calculated rather than trusting a rounded CSV fixture.
@@ -947,7 +949,7 @@ _check_basic_grid_post_10: Final[Callable[[list[GridRow]], bool | str]] = (
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 @deal.pre(lambda: finite_real(RHO) and -.95 <= RHO <= .95)
-@deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == len(GRID_FIELDS) and all(isinstance(field, str) and field for field in GRID_FIELDS))
+@deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == len(GRID_FIELDS) and all(isinstance(cast(object, field), str) and field for field in GRID_FIELDS))
 # Preserve the exact three BASIC cutoffs and the algebraic dependence
 # of each published comparison and conditional ratio on its recorded
 # unrounded joint/marginal values. The existing valid_grid
@@ -1214,14 +1216,14 @@ def verify_known_results(
 @deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "stdout", "stderr", "syscall")
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
-@deal.pre(lambda: isinstance(sys.argv, list))
-@deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
+@deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: len(CASES) == 4)
 @deal.pre(lambda: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda: all(isinstance(cast(object, row[0]), str) and bool(row[0]) for row in CASES))
 @deal.pre(lambda: all(0 < row[1] < 1 for row in CASES))
 @deal.pre(lambda: all(0 < row[2] < 1 for row in CASES))
 @deal.pre(lambda: finite_real(RHO) and -0.95 <= RHO <= 0.95)

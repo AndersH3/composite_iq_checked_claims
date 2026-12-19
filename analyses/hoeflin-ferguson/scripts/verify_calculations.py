@@ -63,7 +63,7 @@ _guard_pre_csv_suffix: Final[Callable[[object], bool]] = lambda _: CSV_PATH.suff
 # Typed predicates for variance_factor: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_variance_factor_pre_01: Final[Callable[[int, float], bool | str]] = (
+_check_variance_factor_pre_01: Final[Callable[[object, float], bool | str]] = (
     lambda n, rho: isinstance(n, int) and not isinstance(n, bool)
           and 1 <= n <= 1_000_000 and finite_real(rho) and 0 <= rho <= 1
 )
@@ -143,7 +143,7 @@ def variance_factor(n: int, rho: float) -> float:
 # Typed predicates for mean_threshold: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_mean_threshold_pre_01: Final[Callable[[int, float, float], bool | str]] = (
+_check_mean_threshold_pre_01: Final[Callable[[object, float, float], bool | str]] = (
     lambda n, rho, quantile: isinstance(n, int) and not isinstance(n, bool)
           and 1 <= n <= 1_000_000 and finite_real(rho) and 0 <= rho <= 1
           and finite_real(quantile) and 0 <= quantile <= 10
@@ -362,7 +362,7 @@ _check_valid_rows_ensure_07: Final[Callable[[object, bool], bool | str]] = (
 
 _check_valid_rows_ensure_08: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and bool(rows)
+             (isinstance(rows, (list, tuple)) and bool(cast(Sequence[object], rows))
               and isinstance(row := cast(Sequence[object], rows)[0], (tuple, list))
               and len(cast(Sequence[object], row)) == 3
               and cast(Sequence[object], row)[0] == str(COUNTS[0]))
@@ -370,7 +370,7 @@ _check_valid_rows_ensure_08: Final[Callable[[object, bool], bool | str]] = (
 
 _check_valid_rows_ensure_09: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and bool(rows)
+             (isinstance(rows, (list, tuple)) and bool(cast(Sequence[object], rows))
               and isinstance(row := cast(Sequence[object], rows)[-1], (tuple, list))
               and len(cast(Sequence[object], row)) == 3
               and cast(Sequence[object], row)[0] == "infinity")
@@ -460,8 +460,10 @@ _check_thresholds_post_02: Final[Callable[[list[tuple[str, float, float]]], bool
     lambda result: not result or len(result) == len(COUNTS) + 1
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_thresholds_post_03: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: all(isinstance(row, tuple) and len(row) == 3
+    lambda result: all(isinstance(cast(object, row), tuple) and len(row) == 3
                               for row in result)
 )
 
@@ -806,8 +808,8 @@ def verify_examples() -> None:
 @deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "stdout", "stderr", "syscall")
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
-@deal.pre(lambda: isinstance(sys.argv, list))
-@deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
+@deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())

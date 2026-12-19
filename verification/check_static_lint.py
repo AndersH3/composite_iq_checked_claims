@@ -159,8 +159,8 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
         code = error.returncode
         # text=True requests strings, but the exception's public attributes
         # are dynamically typed. Reject an unexpected capture explicitly.
-        captured_stdout: object = error.stdout
-        captured_stderr: object = error.stderr
+        captured_stdout: object = cast(object, error.stdout)
+        captured_stderr: object = cast(object, error.stderr)
         if not isinstance(captured_stdout, str) or not isinstance(captured_stderr, str):
             raise ValueError("Deal lint returned non-text subprocess output")
         stdout, stderr = captured_stdout, captured_stderr
@@ -179,8 +179,10 @@ _check_accepted_pre_01: Final[Callable[[object, LintReport], bool | str]] = (
     lambda positive, negative: isinstance(positive, dict)
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_accepted_pre_02: Final[Callable[[LintReport, LintReport], bool | str]] = (
-    lambda positive, negative: isinstance(negative, dict) and all((key in record for record in (positive, negative) for key in ('returncode', 'stdout', 'stderr', 'diagnostics')))
+    lambda positive, negative: isinstance(cast(object, negative), dict) and all((key in record for record in (positive, negative) for key in ('returncode', 'stdout', 'stderr', 'diagnostics')))
 )
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
@@ -286,7 +288,7 @@ def accepted(positive: LintReport, negative: LintReport) -> bool:
     if not (positive["returncode"] == 0 and positive["stdout"] == ""
             and positive["stderr"] == "" and positive["diagnostics"] == []
             and negative["returncode"] == 1 and negative["stderr"] == ""
-            and isinstance(expected, list) and len(expected) == 1
+            and isinstance(cast(object, expected), list) and len(expected) == 1
             and isinstance(expected[0], dict)):
         return False
     # The concrete dictionary check above justifies only an arbitrary
@@ -304,15 +306,15 @@ def accepted(positive: LintReport, negative: LintReport) -> bool:
 
 @deal.raises(SystemExit, OSError, ValueError, JSONDecodeError, subprocess.SubprocessError, TimeoutExpired)
 @deal.has("read", "syscall", "stdout", "stderr")
-@deal.pre(lambda: isinstance(sys.argv, list))
-@deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
+@deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
 @deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: isinstance(NEGATIVE_CONTROL, str))
+@deal.pre(lambda: isinstance(cast(object, NEGATIVE_CONTROL), str))
 @deal.pre(lambda: NEGATIVE_CONTROL.endswith(".py"))
 @deal.pre(lambda: NEGATIVE_CONTROL.startswith("tests/fixtures/"))
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: bool(sys.argv))
-@deal.pre(lambda: all(isinstance(argument, str) and "\x00" not in argument for argument in sys.argv))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) and "\x00" not in argument for argument in sys.argv))
 @deal.pre(lambda: callable(python_files))
 @deal.pre(lambda: callable(lint_paths))
 @deal.pre(lambda: callable(accepted))

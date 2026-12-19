@@ -195,9 +195,11 @@ _check_audit_function_pre_03: Final[Callable[[ast.FunctionDef | ast.AsyncFunctio
           isinstance(aliases, set) and all(isinstance(a, str) for a in cast(Collection[object], aliases))
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_audit_function_pre_04: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]] = (
     lambda node, aliases:
-          all(isinstance(d, ast.expr) for d in node.decorator_list)
+          all(isinstance(cast(object, d), ast.expr) for d in node.decorator_list)
 )
 
 _check_audit_function_post_05: Final[Callable[[FunctionAudit], bool | str]] = (
@@ -361,8 +363,8 @@ _check_audit_file_pre_02: Final[Callable[[Path], bool | str]] = (
 )
 
 _check_audit_file_post_03: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result["function_count"] >= 0 and isinstance(result["missing"], list)
-           and isinstance(result["imports_deal"], bool) and result["contract_count"] >= 0
+    lambda result: result["function_count"] >= 0 and isinstance(cast(object, result["missing"]), list)
+           and isinstance(cast(object, result["imports_deal"]), bool) and result["contract_count"] >= 0
 )
 
 _check_audit_file_post_06: Final[Callable[[FileAudit], bool | str]] = (
@@ -501,7 +503,7 @@ _check_python_files_pre_02: Final[Callable[[Path], bool | str]] = (
 )
 
 _check_python_files_post_03: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: isinstance(result, list) and len(result) > 0
+    lambda result: isinstance(cast(object, result), list) and len(result) > 0
            and len(result) == len(set(result)) and all(p.suffix == ".py" for p in result)
 )
 
@@ -591,18 +593,18 @@ def python_files(root: Path) -> list[Path]:
 
 @deal.raises(SystemExit, OSError, ValueError, SyntaxError, TypeError, subprocess.SubprocessError)
 @deal.has("read", "stdout", "stderr", "syscall", "import")
-@deal.pre(lambda: isinstance(sys.argv, list))
-@deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
+@deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
 @deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: isinstance(MINIMUM_CONTRACTS, int) and MINIMUM_CONTRACTS >= 15)
-@deal.pre(lambda: isinstance(MINIMUM_FILE_CONTRACTS, int) and MINIMUM_FILE_CONTRACTS >= MINIMUM_CONTRACTS)
-@deal.pre(lambda: isinstance(TARGET_CONTRACTS, int) and TARGET_CONTRACTS >= MINIMUM_CONTRACTS)
+@deal.pre(lambda: isinstance(cast(object, MINIMUM_CONTRACTS), int) and MINIMUM_CONTRACTS >= 15)
+@deal.pre(lambda: isinstance(cast(object, MINIMUM_FILE_CONTRACTS), int) and MINIMUM_FILE_CONTRACTS >= MINIMUM_CONTRACTS)
+@deal.pre(lambda: isinstance(cast(object, TARGET_CONTRACTS), int) and TARGET_CONTRACTS >= MINIMUM_CONTRACTS)
 @deal.pre(lambda: {"pre", "post", "ensure", "raises", "has"} <= CONTRACTS)
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.joinpath("verification", "check_contract_coverage.py").is_file())
 @deal.pre(lambda: ROOT.joinpath("tests").is_dir())
 @deal.pre(lambda: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda: bool(sys.argv) and isinstance(sys.argv[0], str))
+@deal.pre(lambda: bool(sys.argv) and isinstance(cast(object, sys.argv[0]), str))
 @deal.pre(lambda: CONTRACTS <= {"pre", "post", "ensure", "raises", "reason", "has", "pure", "safe", "inv", "example", "chain"})
 def main() -> None:
     """Run the fail-closed repository-wide Deal contract compliance audit.

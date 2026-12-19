@@ -76,6 +76,8 @@ _r72_check_lint_checker_ensure_05: Final[Callable[[object], bool | str]] = (
              and isinstance(result, ModuleType)
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 @pytest.fixture(scope="module")
 @deal.pre(lambda: protected_history_intact())
 @deal.post(_guard_post_protected_history)
@@ -110,7 +112,7 @@ def lint_checker() -> LintChecker:
     # Signatures come from the maintained canonical source, not this check.
     if (not isinstance(module, LintChecker)
             or not callable(module.lint_paths) or not callable(module.accepted)
-            or not callable(module.main) or not isinstance(module.NEGATIVE_CONTROL, str)
+            or not callable(module.main) or not isinstance(cast(object, module.NEGATIVE_CONTROL), str)
             or not isinstance(module, ModuleType)):
         raise TypeError("The static-lint fixture requires the maintained checker interface")
     return module
@@ -273,9 +275,9 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
 @pytest.mark.parametrize(
     "field,value",
     [
-        ("returncode", 0), ("diagnostics", []),
+        ("returncode", 0), ("diagnostics", list[object]()),
         ("diagnostics", [None]), ("diagnostics", ["invalid"]),
-        ("diagnostics", [{}]), ("diagnostics", [[], {}]),
+        ("diagnostics", [dict[str, object]()]), ("diagnostics", [list[object](), dict[str, object]()]),
         ("stderr", "linter crashed"),
     ],
 )
@@ -318,7 +320,7 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
         negative["returncode"] = value
     elif field == "diagnostics":
         assert isinstance(value, list)
-        elements: list[object] = value
+        elements = cast(list[object], value)
         negative["diagnostics"] = elements
     elif field == "stderr":
         assert isinstance(value, str)

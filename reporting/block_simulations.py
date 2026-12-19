@@ -326,8 +326,10 @@ _check_sequential_block_post_04: Final[Callable[[dict[tuple[int, str], MomentSum
     lambda result: all(math.isfinite(row["mean"]) for row in result.values())
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_sequential_block_post_05: Final[Callable[[dict[tuple[int, str], MomentSummary]], bool | str]] = (
-    lambda result: all(isinstance(row["counts"], tuple) and all(type(count) is int for count in row["counts"])
+    lambda result: all(isinstance(cast(object, row["counts"]), tuple) and all(type(count) is int for count in row["counts"])
                       for row in result.values())
 )
 
@@ -448,12 +450,22 @@ _r78_finish_moment_ensure_11: Final[Callable[[Mapping[str, object], object, obje
     lambda meta, parts, key, result: all(result[field] == meta[field] for field in ("replicate", "seed", "project"))
 )
 
+# Explicit argument types match the worker's resolved mapping schema.
+_r86_finish_moment_pre_count: Final[Callable[[Mapping[str, object], Sequence[Mapping[MomentKey, MomentSummary]], MomentKey], bool]] = (
+    lambda meta, parts, key: sum(block[key]["n"] for block in parts) == meta["n_samples"]
+)
+_r86_finish_moment_ensure_rare: Final[Callable[[Mapping[str, object], Sequence[Mapping[MomentKey, MomentSummary]], MomentKey, dict[str, object]], bool]] = (
+    lambda meta, parts, key, result:
+    result["count_rare"] == sum(block[key]["counts"][2] for block in parts)
+)
+
+
 @deal.pre(_r78_finish_moment_pre_01)
 @deal.pre(_r78_finish_moment_pre_02)
 @deal.pre(_r78_finish_moment_pre_03)
 @deal.pre(_r78_finish_moment_pre_04)
 @deal.pre(_r78_finish_moment_pre_05)
-@deal.pre(lambda meta, parts, key: sum(block[key]["n"] for block in parts) == meta["n_samples"])
+@deal.pre(_r86_finish_moment_pre_count)
 @deal.ensure(_r78_finish_moment_ensure_06)
 @deal.ensure(_r78_finish_moment_ensure_07)
 @deal.ensure(_r78_finish_moment_ensure_08)
@@ -462,8 +474,7 @@ _r78_finish_moment_ensure_11: Final[Callable[[Mapping[str, object], object, obje
 @deal.ensure(_r78_finish_moment_ensure_11)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.has("network")
-@deal.ensure(lambda meta, parts, key, result:
-             result["count_rare"] == sum(block[key]["counts"][2] for block in parts))
+@deal.ensure(_r86_finish_moment_ensure_rare)
 def finish_moment(
     meta: Mapping[str, object], parts: Sequence[Mapping[MomentKey, MomentSummary]],
     key: MomentKey,

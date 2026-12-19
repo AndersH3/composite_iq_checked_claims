@@ -276,7 +276,7 @@ _check_reference_data_pre_01: Final[Callable[[str], bool | str]] = (
 )
 
 _check_reference_data_post_02: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and {"project", "sources", "cases"} == cast(Mapping[object, object], result).keys()
+    lambda result: isinstance(result, dict) and set(cast(Mapping[object, object], result).keys()) == {"project", "sources", "cases"}
 )
 
 _check_reference_data_post_03: Final[Callable[[Mapping[str, object]], bool | str]] = (
@@ -299,8 +299,10 @@ _check_reference_data_post_07: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: all(len(row["sha256"]) == 64 for row in result["sources"])
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_reference_data_post_08: Final[Callable[[ReferenceData], bool | str]] = (
-    lambda result: all(isinstance(row["path"], str) and not row["path"].startswith("/") for row in result["sources"])
+    lambda result: all(isinstance(cast(object, row["path"]), str) and not row["path"].startswith("/") for row in result["sources"])
 )
 
 _check_reference_data_post_09: Final[Callable[[ReferenceData], bool | str]] = (
@@ -742,7 +744,7 @@ _check_block_sizes_pre_03: Final[Callable[[int, int], bool | str]] = (
 )
 
 _check_block_sizes_post_04: Final[Callable[[list[int]], bool | str]] = (
-    lambda result: isinstance(result, list) and bool(result)
+    lambda result: isinstance(cast(object, result), list) and bool(result)
 )
 
 _check_block_sizes_post_05: Final[Callable[[list[int]], bool | str]] = (
@@ -1232,7 +1234,7 @@ _check_analyze_and_write_pre_08: Final[Callable[[str, list[dict[str, object]], R
 )
 
 _check_analyze_and_write_pre_09: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
-    lambda project, rows, reference, config: all(isinstance(row, dict) and row["project"] == project for row in rows)
+    lambda project, rows, reference, config: all(isinstance(cast(object, row), dict) and row["project"] == project for row in rows)
 )
 
 _check_analyze_and_write_pre_10: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
@@ -1319,7 +1321,7 @@ _check_build_report_pre_01: Final[Callable[[object], bool | str]] = (
 )
 
 _check_build_report_post_02: Final[Callable[[SimulationPDF], bool | str]] = (
-    lambda result: isinstance(result, dict) and result["pdf_pages"] > 0
+    lambda result: isinstance(cast(object, result), dict) and result["pdf_pages"] > 0
 )
 
 _check_build_report_post_03: Final[Callable[[SimulationPDF], bool | str]] = (
@@ -1500,13 +1502,21 @@ def finalize_run(
         if "pdf" in result:
             # TypedDict union membership alone need not narrow the value.
             # Reject an invalid resolved PDF path rather than coerce it.
-            pdf_path = result.get("pdf")
+            pdf_path = cast(Mapping[str, object], result).get("pdf")
             if not isinstance(pdf_path, str):
                 raise TypeError("Resolved PDF path must be a string")
             output_paths.append(ROOT.joinpath(pdf_path))
+    # Contextualize the digest records individually before appending the
+    # already typed seed entry. A mixed dict/TypedDict list expression
+    # loses the InputDigest schema in strict Mypy.
+    source_digests: list[InputDigest] = [
+        {"path": str(path.relative_to(ROOT)), "sha256": digest(path)}
+        for path in sorted(set(source_paths))
+    ]
+    source_digests.append(seed_source)
     record: SimulationRun = {"schema": "dask-simulation-reports-v1", "config": config, "graph_tasks": task_count,
               "results": results, "matplotlib_used": False,
-              "sources": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(source_paths))] + [seed_source],
+              "sources": source_digests,
               "outputs": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(output_paths))]}
     dump(ROOT.joinpath("reporting", "run.json"), record)
     return record
@@ -1534,7 +1544,7 @@ class _R75Bound_main_pre(TypedDict):
 
 
 _r75_check_main_pre_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
-    lambda _: (_['argv'] is None or isinstance(_['argv'], list) and all(isinstance(arg, str) and "\x00" not in arg for arg in _['argv'])
+    lambda _: (_['argv'] is None or isinstance(cast(object, _['argv']), list) and all(isinstance(cast(object, arg), str) and "\x00" not in arg for arg in _['argv'])
 )
 )
 
@@ -1570,13 +1580,13 @@ _r75_check_main_pre_10: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
 )
 
 _r75_check_main_pre_11: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
-    lambda _: (_['argv'] is None or all(isinstance(arg, str) for arg in _['argv'])
+    lambda _: (_['argv'] is None or all(isinstance(cast(object, arg), str) for arg in _['argv'])
 )
 )
 
 # Closed CLI frame checks remain independent of the supplied argument list.
 _r77_main_frame_01: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
-_r77_main_frame_02: Final[Callable[[object], bool]] = lambda _: isinstance(PROJECTS, tuple) and len(PROJECTS) == 3
+_r77_main_frame_02: Final[Callable[[object], bool]] = lambda _: isinstance(cast(object, PROJECTS), tuple) and len(PROJECTS) == 3
 _r77_main_frame_03: Final[Callable[[object], bool]] = lambda _: len(set(PROJECTS)) == len(PROJECTS)
 _r77_main_frame_04: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
 _r77_main_frame_05: Final[Callable[[object], bool]] = lambda _: all(ROOT.joinpath("analyses", project).is_dir() for project in PROJECTS)
@@ -1691,7 +1701,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.plan:
         print(json.dumps(execution_plan(config, task_count), indent=2))
         return 0
-    raw_terminal: object = delayed(finalize_run)(terminals, config, task_count)
+    raw_terminal: object = cast(object, delayed(finalize_run)(terminals, config, task_count))
     if not isinstance(raw_terminal, Delayed):
         raise TypeError("Dask finalizer must be a Delayed node")
     terminal = raw_terminal
@@ -1741,12 +1751,12 @@ def main(argv: list[str] | None = None) -> int:
                         # exactly one Delayed input and must return one Future.
                         # Validate the dynamic boundary before dereferencing;
                         # never interpret a list or coroutine as a manifest.
-                        future: object = client.compute(terminal)
+                        future: object = cast(object, client.compute(terminal))
                         if not isinstance(future, Future):
                             raise RuntimeError(
                                 "Dask did not return a single distributed Future"
                             )
-                        record = future.result()
+                        record = cast(object, future.result())
         else:
             # Bind local execution options without wrapping or rebuilding
             # the graph. A one-input compute returns one result in a tuple;

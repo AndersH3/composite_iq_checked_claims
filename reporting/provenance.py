@@ -11,7 +11,7 @@ Author/requester: Anders Hellström. AI-assisted development.
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
 from collections.abc import Callable
-from typing import Final
+from typing import Final, cast
 import hashlib
 import json
 from collections.abc import Mapping
@@ -48,7 +48,7 @@ _check_digest_pre_03: Final[Callable[[Path], bool | str]] = (
 )
 
 _check_digest_pre_04: Final[Callable[[Path], bool | str]] = (
-    lambda path: path.stat().st_size < 2 ** 31
+    lambda path: path.stat().st_size < (1 << 31)
 )
 
 _check_digest_pre_05: Final[Callable[[Path], bool | str]] = (
@@ -132,8 +132,10 @@ _check_dump_pre_04: Final[Callable[[Path, Mapping[str, object]], bool | str]] = 
     lambda path, value: isinstance(value, dict)
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_dump_pre_05: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
-    lambda path, value: all(isinstance(key, str) and key for key in value)
+    lambda path, value: all(isinstance(cast(object, key), str) and key for key in value)
 )
 
 _check_dump_post_06: Final[Callable[[None], bool | str]] = (
@@ -149,7 +151,7 @@ _check_dump_ensure_08: Final[Callable[[Path, Mapping[str, object], None], bool |
 )
 
 _check_dump_ensure_09: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: json.loads(path.read_text(encoding="utf-8")) == value
+    lambda path, value, result: cast(object, json.loads(path.read_text(encoding="utf-8"))) == value
 )
 
 _check_dump_ensure_12: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (

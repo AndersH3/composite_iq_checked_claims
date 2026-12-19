@@ -88,8 +88,10 @@ _r75_check_partial_moment_pre_04: Final[Callable[[_R75Bound_partial_moment_pre],
 )
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _r75_check_partial_moment_pre_05: Final[Callable[[_R75Bound_partial_moment_pre], bool | str]] = (
-    lambda _: (_['mse'] is None or isinstance(_['mse'], np.ndarray) and _['mse'].shape == _['values'].shape
+    lambda _: (_['mse'] is None or isinstance(cast(object, _['mse']), np.ndarray) and _['mse'].shape == _['values'].shape
 )
 )
 
@@ -204,12 +206,12 @@ _r75_check_merge_moments_pre_01: Final[Callable[[_R75Bound_merge_moments_pre], b
 )
 
 _r75_check_merge_moments_pre_02: Final[Callable[[Mapping[str, object]], bool | str]] = (
-    lambda _: (isinstance(_['parts'], list) and bool(_['parts'])
+    lambda _: (isinstance(_['parts'], list) and bool(cast(Sequence[object], _['parts']))
 )
 )
 
 _r75_check_merge_moments_pre_03: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (all(isinstance(item, dict) and {"n", "mean", "m2", "mse_sum", "counts"} <= item.keys() for item in _['parts'])
+    lambda _: (all(isinstance(cast(object, item), dict) and {"n", "mean", "m2", "mse_sum", "counts"} <= item.keys() for item in _['parts'])
 )
 )
 

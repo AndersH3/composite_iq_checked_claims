@@ -123,8 +123,10 @@ _check_retained_data_post_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict) and cast(Mapping[object, object], result)["verified"] is True
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_retained_data_post_04: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: isinstance(result["inputs"], list) and len(result["inputs"]) >= 20
+    lambda result: isinstance(cast(object, result["inputs"]), list) and len(result["inputs"]) >= 20
 )
 
 _check_retained_data_post_05: Final[Callable[[RetainedData], bool | str]] = (
@@ -187,7 +189,7 @@ def retained_data() -> RetainedData:
     """
     # The retained file is decoded data, not a typed manifest until
     # checked. Only its schema discriminator is consumed here.
-    raw_run: object = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
+    raw_run: object = cast(object, json.loads(CAMPAIGN.read_text(encoding="utf-8")))
     if not isinstance(raw_run, dict):
         raise ValueError("Expected a JSON object for the simulation manifest")
     run = cast(dict[object, object], raw_run)
@@ -473,7 +475,7 @@ class _R75Bound_main_pre(TypedDict):
 
 
 _r75_check_main_pre_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
-    lambda _: (_['argv'] is None or isinstance(_['argv'], list) and all(isinstance(arg, str) and "\x00" not in arg for arg in _['argv'])
+    lambda _: (_['argv'] is None or isinstance(cast(object, _['argv']), list) and all(isinstance(cast(object, arg), str) and "\x00" not in arg for arg in _['argv'])
 )
 )
 
@@ -482,11 +484,11 @@ _r77_main_frame_01: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
 _r77_main_frame_02: Final[Callable[[object], bool]] = lambda _: CAMPAIGN.is_file()
 _r77_main_frame_03: Final[Callable[[object], bool]] = lambda _: bool(DOCUMENTS) and len(DOCUMENTS) == 8
 _r77_main_frame_04: Final[Callable[[object], bool]] = lambda _: RECORD.suffix == ".json"
-_r77_main_frame_05: Final[Callable[[object], bool]] = lambda _: all(isinstance(document, tuple) and len(document) == 2 for document in DOCUMENTS)
+_r77_main_frame_05: Final[Callable[[object], bool]] = lambda _: all(isinstance(cast(object, document), tuple) and len(document) == 2 for document in DOCUMENTS)
 _r77_main_frame_06: Final[Callable[[object], bool]] = lambda _: all(ROOT.joinpath("analyses", project).is_dir() for project, _ in DOCUMENTS)
 _r77_main_frame_07: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting", "provenance.py").is_file()
-_r77_main_frame_08: Final[Callable[[object], bool]] = lambda _: isinstance(REQUIRED_PACKAGES, tuple) and len(REQUIRED_PACKAGES) >= 18
-_r77_main_frame_09: Final[Callable[[object], bool]] = lambda _: all(isinstance(package, str) and bool(package) for package in REQUIRED_PACKAGES)
+_r77_main_frame_08: Final[Callable[[object], bool]] = lambda _: isinstance(cast(object, REQUIRED_PACKAGES), tuple) and len(REQUIRED_PACKAGES) >= 18
+_r77_main_frame_09: Final[Callable[[object], bool]] = lambda _: all(isinstance(cast(object, package), str) and bool(package) for package in REQUIRED_PACKAGES)
 _r77_main_frame_10: Final[Callable[[object], bool]] = lambda _: all(" " not in package for package in REQUIRED_PACKAGES)
 
 
@@ -517,7 +519,7 @@ def main(argv: list[str] | None = None) -> int:
     # Select simulation books by their canonical declared style, not filenames.
     documents = tuple((project, stem) for project, stem, style in BOOK_ROWS
                       if not args.simulations_only or style == "simulation_style")
-    raw_retained: object = delayed(retained_data)()
+    raw_retained: object = cast(object, delayed(retained_data)())
     if not isinstance(raw_retained, Delayed):
         raise TypeError("Dask retained-data task must be Delayed")
     retained = raw_retained
@@ -528,7 +530,7 @@ def main(argv: list[str] | None = None) -> int:
         raise TypeError("Dask document graph must contain Delayed nodes")
     builds = cast(list[Delayed], raw_builds)
     graph_tasks = len(HighLevelGraph.merge(*(item.dask for item in builds))) + 1
-    raw_terminal: object = delayed(record_revision)(builds, retained, graph_tasks)
+    raw_terminal: object = cast(object, delayed(record_revision)(builds, retained, graph_tasks))
     if not isinstance(raw_terminal, Delayed):
         raise TypeError("Dask revision task must be Delayed")
     terminal = raw_terminal

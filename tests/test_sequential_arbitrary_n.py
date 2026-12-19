@@ -17,6 +17,7 @@ import numpy as np
 from numpy.linalg import LinAlgError
 import pytest
 
+from conftest import scalar_approx
 from conftest import protected_history_intact, reference_inputs_intact
 from library.python.sequential import admissible_equicorrelation, equal_initial_scores
 
@@ -139,8 +140,8 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         numerical_conditional_variance = float(
             weights @ covariance @ weights - cross_covariance @ regression
         )
-        assert numerical_mean == pytest.approx(float(observed["inclusive_mean"]), abs=2e-12)
-        assert numerical_conditional_variance == pytest.approx(
+        assert numerical_mean == scalar_approx(float(observed["inclusive_mean"]), abs=2e-12)
+        assert numerical_conditional_variance == scalar_approx(
             float(observed["conditional_variance"]), abs=2e-12,
         )
     else:

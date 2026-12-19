@@ -1,4 +1,5 @@
 """Check domain rejection and independent mathematical properties."""
+from conftest import scalar_approx
 from conftest import (
     ROOT, HoeflinNumbers, TowersNumbers, protected_history_intact, reference_inputs_intact,
 )
@@ -9,7 +10,7 @@ from pathlib import Path
 from types import ModuleType
 
 from collections.abc import Callable
-from typing import Final
+from typing import Final, cast
 import deal
 
 from hypothesis import given, settings, strategies as st
@@ -75,8 +76,10 @@ def test_variance_rejects_invalid_domain(
     """
     # Deliberately cross the static int domain with a fractional count.
     # This one dynamic call tests runtime rejection, not a valid typed call.
+    candidate: object = cast(object, hoeflin.variance_factor)
+    assert callable(candidate)
     with pytest.raises(deal.PreContractError):
-        hoeflin.variance_factor(n, rho)
+        candidate(n, rho)
 
 
 @pytest.mark.parametrize("quantile", [-1.0, 10.1, math.nan, math.inf, True])
@@ -137,8 +140,8 @@ def test_variance_between_independent_and_identical_limits(
     factor = hoeflin.variance_factor(n, rho)
     assert 1/n - 2e-15 <= factor <= 1 + 2e-15
     assert rho - 2e-15 <= factor
-    assert hoeflin.variance_factor(n, 0.0) == pytest.approx(1/n, abs=2e-15)
-    assert hoeflin.variance_factor(n, 1.0) == pytest.approx(1.0, abs=2e-15)
+    assert hoeflin.variance_factor(n, 0.0) == scalar_approx(1/n, abs=2e-15)
+    assert hoeflin.variance_factor(n, 1.0) == scalar_approx(1.0, abs=2e-15)
 
 
 @PROPERTY
@@ -198,8 +201,8 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     Intertest correlation is irrelevant when the battery contains one score.
     Its mean threshold must therefore equal the requested standard-normal quantile.
     """
-    assert hoeflin.variance_factor(1, rho) == pytest.approx(1.0, abs=2e-15)
-    assert hoeflin.mean_threshold(1, rho, quantile) == pytest.approx(quantile, abs=2e-14)
+    assert hoeflin.variance_factor(1, rho) == scalar_approx(1.0, abs=2e-15)
+    assert hoeflin.mean_threshold(1, rho, quantile) == scalar_approx(quantile, abs=2e-14)
 
 
 # Typed predicates for test_corrected_hundred_test_threshold_and_stored_table; input and result types mirror its signature.
@@ -233,7 +236,7 @@ def test_corrected_hundred_test_threshold_and_stored_table(
     Reject stale data rows, mistaken independent-sample scaling, or roundoff drift.
     """
     z = hoeflin.mean_threshold(100, .6, float(norm.isf(1e-6)))
-    assert z == pytest.approx(3.69423953831691, abs=2e-13)
+    assert z == scalar_approx(3.69423953831691, abs=2e-13)
     assert not math.isclose(z, 3.71, abs_tol=.001)
     rows = hoeflin.thresholds()
     hoeflin.verify_csv(rows)
@@ -398,7 +401,7 @@ def test_independent_gaussian_tail_factorizes(
     The SciPy survival functions serve as an independent closed-form comparison.
     This catches a sign or quadrant error in bivariate integration.
     """
-    assert towers.joint_tail(a, b, 0.0) == pytest.approx(norm.sf(a)*norm.sf(b), abs=1e-14)
+    assert towers.joint_tail(a, b, 0.0) == scalar_approx(norm.sf(a)*norm.sf(b), abs=1e-14)
 
 
 @PROPERTY
@@ -430,7 +433,7 @@ def test_joint_tail_is_symmetric_and_bounded(
     The joint mass remains between zero and the smaller marginal survival mass.
     """
     result = towers.joint_tail(a, b, rho)
-    assert result == pytest.approx(towers.joint_tail(b, a, rho), abs=1e-14)
+    assert result == scalar_approx(towers.joint_tail(b, a, rho), abs=1e-14)
     assert 0 <= result <= min(norm.sf(a), norm.sf(b)) + 1e-14
 
 
@@ -463,7 +466,7 @@ def test_admission_reference_overlaps(
     Evaluate the maintained positive-correlation bivariate probability accurately.
     """
     result = towers.joint_tail(float(norm.isf(p_a)), float(norm.isf(p_b)), .7)
-    assert result == pytest.approx(expected, abs=1e-14)
+    assert result == scalar_approx(expected, abs=1e-14)
 
 
 # Typed predicates for test_higher_correlation_increases_mixed_overlap; input and result types mirror its signature.
@@ -606,7 +609,7 @@ def test_deal_generated_contract_cases(
                            settings=settings(max_examples=25, database=None, deadline=None)))
     assert cases
     for case in cases:
-        result: object = case()
+        result: object = cast(object, case())
         assert isinstance(result, (int, float)) and not isinstance(result, bool)
         assert math.isfinite(result) and 0 <= result <= 1
 
@@ -733,7 +736,7 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     assert towers.valid_fields_rows([], fields)
     # Deliberately heterogeneous invalid inputs cross an object boundary.
     invalid_rows: tuple[object, ...] = (
-        None, "invalid", [None], [{}],
+        None, "invalid", [None], [dict[str, object]()],
         [{"case": "first", "rho": True, "source notes": ""}],
         [{"case": "first", "rho": float("inf"), "source notes": ""}],
     )

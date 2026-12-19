@@ -24,6 +24,7 @@ import numpy as np
 import pytest
 from scipy.stats import binomtest
 
+from conftest import scalar_approx
 from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
 from library.python.statistics import event_estimates, moment_estimates, sample_identifiers
@@ -202,10 +203,10 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     assert isinstance(expected_mean, (float, np.floating))
     assert isinstance(expected_variance, (float, np.floating))
     assert pooled["n_samples"] == 5
-    assert pooled["mean"] == pytest.approx(float(expected_mean))
-    assert pooled["variance"] == pytest.approx(float(expected_variance))
-    assert pooled["variance"] != pytest.approx((1.0 + 8.0) / 2)
-    assert pooled["mse"] == pytest.approx((3 * 0.2 + 2 * 0.7) / 5)
+    assert pooled["mean"] == scalar_approx(float(expected_mean))
+    assert pooled["variance"] == scalar_approx(float(expected_variance))
+    assert pooled["variance"] != scalar_approx((1.0 + 8.0) / 2)
+    assert pooled["mse"] == scalar_approx((3 * 0.2 + 2 * 0.7) / 5)
     assert [first, second] == untouched
     # Seed ordering is independent of the supplied replicate order.
     reversed_pool = statistics.pool_rows(HOEFLIN, [second, first])[0]
@@ -380,10 +381,10 @@ def test_conditional_intervals_use_observed_marginal_denominators(
                 statistics.event_result(damaged, (600, 100, 200, 100))
     assert row["marginal_a"] == 200 and row["marginal_b"] == 300
     assert row["union_count"] == 400
-    assert row["joint"] == pytest.approx(0.1)
-    assert row["union"] == pytest.approx(0.4)
-    assert row["conditional_b_given_a"] == pytest.approx(0.5)
-    assert row["conditional_a_given_b"] == pytest.approx(1 / 3)
+    assert row["joint"] == scalar_approx(0.1)
+    assert row["union"] == scalar_approx(0.4)
+    assert row["conditional_b_given_a"] == scalar_approx(0.5)
+    assert row["conditional_a_given_b"] == scalar_approx(1 / 3)
     reference = delayed(binomtest)(100, 200).proportion_ci(confidence_level=0.95, method="wilson")
     execute = cast(Callable[[object], object], partial(
         compute, scheduler="single-threaded"
@@ -399,14 +400,14 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     interval_low, interval_high = endpoints
     assert isinstance(interval_low, (float, np.floating))
     assert isinstance(interval_high, (float, np.floating))
-    assert row["conditional_b_given_a_low"] == pytest.approx(interval_low)
-    assert row["conditional_b_given_a_high"] == pytest.approx(interval_high)
+    assert row["conditional_b_given_a_low"] == scalar_approx(interval_low)
+    assert row["conditional_b_given_a_high"] == scalar_approx(interval_high)
     low, high = row["conditional_b_given_a_low"], row["conditional_b_given_a_high"]
     assert isinstance(low, float) and isinstance(high, float)
     assert low < 0.5 < high
     reverse = binomtest(100, 300).proportion_ci(method="wilson")
-    assert row["conditional_a_given_b_low"] == pytest.approx(reverse.low)
-    assert row["conditional_a_given_b_high"] == pytest.approx(reverse.high)
+    assert row["conditional_a_given_b_low"] == scalar_approx(reverse.low)
+    assert row["conditional_a_given_b_high"] == scalar_approx(reverse.high)
 
     # Zero and full successes with a nonempty conditioning denominator
     # must differ from an undefined conditional with no selected trials.
@@ -462,8 +463,10 @@ _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_
     lambda event_meta: reference_inputs_intact()
 )
 
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
 _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda event_meta: isinstance(event_meta, dict)
+    lambda event_meta: isinstance(cast(object, event_meta), dict)
           and type(event_meta["n_samples"]) is int and event_meta["n_samples"] >= 2
 )
 
@@ -772,7 +775,7 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
         observed = list(csv.DictReader(stream))
     assert len(observed) == 2
     assert int(observed[1]["count"]) == 3
-    assert float(observed[1]["rate"]) == pytest.approx(0.125)
+    assert float(observed[1]["rate"]) == scalar_approx(0.125)
     assert rows == untouched
     with pytest.raises((ValueError, deal.PreContractError)):
         assets.write_csv(tmp_path.joinpath("bad.csv"), [{"count": 1}, {"rate": 0.1}])
@@ -920,19 +923,19 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         assert (pooled, replicas, small_config) == before
     if project == SEQUENTIAL:
         specific = next(row for row in first if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
-        assert specific["theory_mean_iq"] == pytest.approx(1675 / 12)
+        assert specific["theory_mean_iq"] == scalar_approx(1675 / 12)
         theory_sd = specific["theory_sd_iq"]
         assert isinstance(theory_sd, float)
-        assert theory_sd ** 2 == pytest.approx(475 / 16)
+        assert theory_sd ** 2 == scalar_approx(475 / 16)
         # Check the observed IQ scale using independent numerical operands.
         for row in first:
             mean, variance, se = row["mean"], row["variance"], row["mean_se"]
             sd, low_sd, high_sd = row["sd_iq"], row["sd_low_iq"], row["sd_high_iq"]
             assert isinstance(mean, float) and isinstance(variance, float) and isinstance(se, float)
             assert isinstance(sd, float) and isinstance(low_sd, float) and isinstance(high_sd, float)
-            assert row["mean_iq"] == pytest.approx(100 + 15 * mean)
-            assert sd ** 2 == pytest.approx(225 * variance)
-            assert row["mean_se_iq"] == pytest.approx(15 * se)
+            assert row["mean_iq"] == scalar_approx(100 + 15 * mean)
+            assert sd ** 2 == scalar_approx(225 * variance)
+            assert row["mean_se_iq"] == scalar_approx(15 * se)
             assert low_sd <= sd <= high_sd
         assert all(isinstance(row["mode"], str) for row in first)
         populations = [row for row in first
@@ -1088,7 +1091,7 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     No published simulation files are written.
     """
     from reporting import simulate
-    raw_reference: object = delayed(simulate.reference_data)(TOWERS)
+    raw_reference: object = cast(object, delayed(simulate.reference_data)(TOWERS))
     assert isinstance(raw_reference, Delayed)
     reference = raw_reference
     graph = simulate.graph_towers(small_config, reference)
@@ -1166,7 +1169,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         assert isinstance(low, float) and isinstance(joint, float) and isinstance(high, float)
         assert low <= joint <= high
     calibrated = next(row for row in rows if row["case_index"] == 5)
-    assert calibrated["theory_union"] == pytest.approx(0.02, abs=1e-12)
+    assert calibrated["theory_union"] == scalar_approx(0.02, abs=1e-12)
     # Fixture records are fully resolved before applying the real pool.
     pooled = assets.public_scalar_rows(statistics.pool_rows(TOWERS, rows))
     replicas = assets.public_scalar_rows(rows)
@@ -1175,7 +1178,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     selected, rare, minimum, maximum = assets.write_towers_tables(
         tmp_path, pooled, replicas
     )
-    assert selected["theory_union"] == pytest.approx(0.02, abs=1e-12)
+    assert selected["theory_union"] == scalar_approx(0.02, abs=1e-12)
     assert rare["label"] == "Rare"
     # Narrow count cells by independent runtime inspection in this oracle.
     rare_counts: list[int] = []
@@ -1412,7 +1415,7 @@ def test_hoeflin_retained_rare_count_range(
     retained = ROOT.joinpath("analyses", HOEFLIN, "simulation-data")
     # Check the decoded input schema before supplying it to the actual
     # writer. Preserve every original field, including optional metadata.
-    raw: object = json.loads(retained.joinpath("summary.json").read_text(encoding="utf-8"))
+    raw: object = cast(object, json.loads(retained.joinpath("summary.json").read_text(encoding="utf-8")))
     assert isinstance(raw, dict)
     record = cast(dict[object, object], raw)
     assert all(isinstance(key, str) for key in record)
