@@ -6,6 +6,7 @@ Both functions are annotated with explicit contracts and return no
 probability-model or numerical-validity guarantees.
 Author/requester: Anders Hellström. AI-assisted development.
 """
+
 # Dask distributed workers share their process with an asynchronous socket
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
@@ -59,8 +60,8 @@ _check_digest_pre_06: Final[Callable[[Path], bool | str]] = (
     lambda path: path.exists()
 )
 
-_check_digest_pre_07: Final[Callable[[Path], bool | str]] = (
-    lambda path: bool(path.name)
+_check_digest_pre_07: Final[Callable[[Path], bool | str]] = lambda path: bool(
+    path.name,
 )
 
 _check_digest_pre_08: Final[Callable[[Path], bool | str]] = (
@@ -84,9 +85,10 @@ _check_digest_post_14: Final[Callable[[str], bool | str]] = (
     lambda result: result == result.lower()
 )
 
-_check_digest_post_15: Final[Callable[[str], bool | str]] = (
-    lambda result: all(character in '0123456789abcdef' for character in result)
+_check_digest_post_15: Final[Callable[[str], bool | str]] = lambda result: all(
+    character in '0123456789abcdef' for character in result
 )
+
 
 @deal.pre(_check_digest_pre_01)
 @deal.pre(_check_digest_pre_02)
@@ -116,59 +118,76 @@ def digest(path: Path) -> str:
 # Typed predicates for dump; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_dump_pre_01: Final[Callable[[object, Mapping[str, object]], bool | str]] = (
-    lambda path, value: isinstance(path, Path)
-)
+_check_dump_pre_01: Final[
+    Callable[[object, Mapping[str, object]], bool | str]
+] = lambda path, value: isinstance(path, Path)
 
-_check_dump_pre_02: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
-    lambda path, value: path.suffix == '.json'
-)
+_check_dump_pre_02: Final[
+    Callable[[Path, Mapping[str, object]], bool | str]
+] = (lambda path, value: path.suffix == '.json')
 
-_check_dump_pre_03: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
-    lambda path, value: path.parent.is_dir()
-)
+_check_dump_pre_03: Final[
+    Callable[[Path, Mapping[str, object]], bool | str]
+] = lambda path, value: path.parent.is_dir()
 
-_check_dump_pre_04: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
-    lambda path, value: isinstance(value, dict)
-)
+_check_dump_pre_04: Final[
+    Callable[[Path, Mapping[str, object]], bool | str]
+] = lambda path, value: isinstance(value, dict)
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_dump_pre_05: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
-    lambda path, value: all(isinstance(cast(object, key), str) and key for key in value)
+_check_dump_pre_05: Final[
+    Callable[[Path, Mapping[str, object]], bool | str]
+] = lambda path, value: all(
+    isinstance(cast(object, key), str) and key for key in value
 )
 
 _check_dump_post_06: Final[Callable[[None], bool | str]] = (
     lambda result: result is None
 )
 
-_check_dump_ensure_07: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.is_file() and path.stat().st_size > 2
+_check_dump_ensure_07: Final[
+    Callable[[Path, Mapping[str, object], None], bool | str]
+] = (lambda path, value, result: path.is_file() and path.stat().st_size > 2)
+
+_check_dump_ensure_08: Final[
+    Callable[[Path, Mapping[str, object], None], bool | str]
+] = lambda path, value, result: path.read_text(encoding='utf-8').endswith('\n')
+
+_check_dump_ensure_09: Final[
+    Callable[[Path, Mapping[str, object], None], bool | str]
+] = (
+    lambda path, value, result: cast(
+        object, json.loads(path.read_text(encoding='utf-8')),
+    )
+    == value
 )
 
-_check_dump_ensure_08: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_text(encoding='utf-8').endswith('\n')
+_check_dump_ensure_12: Final[
+    Callable[[Path, Mapping[str, object], None], bool | str]
+] = (
+    lambda path, value, result: path.read_text(encoding='utf-8')
+    == json.dumps(value, indent=2, allow_nan=False) + '\n'
 )
 
-_check_dump_ensure_09: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: cast(object, json.loads(path.read_text(encoding='utf-8'))) == value
+_check_dump_ensure_13: Final[
+    Callable[[Path, Mapping[str, object], None], bool | str]
+] = lambda path, value, result: path.read_bytes().startswith(b'{')
+
+_check_dump_ensure_14: Final[
+    Callable[[Path, Mapping[str, object], None], bool | str]
+] = lambda path, value, result: path.stat().st_size == len(
+    path.read_text(encoding='utf-8').encode('utf-8'),
 )
 
-_check_dump_ensure_12: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_text(encoding='utf-8') == json.dumps(value, indent=2, allow_nan=False) + '\n'
+_check_dump_ensure_15: Final[
+    Callable[[Path, Mapping[str, object], None], bool | str]
+] = (
+    lambda path, value, result: path.read_text(encoding='utf-8')
+    .lstrip()
+    .startswith('{')
 )
 
-_check_dump_ensure_13: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_bytes().startswith(b'{')
-)
-
-_check_dump_ensure_14: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.stat().st_size == len(path.read_text(encoding='utf-8').encode('utf-8'))
-)
-
-_check_dump_ensure_15: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_text(encoding='utf-8').lstrip().startswith('{')
-)
 
 @deal.pre(_check_dump_pre_01)
 @deal.pre(_check_dump_pre_02)
@@ -192,4 +211,6 @@ def dump(path: Path, value: Mapping[str, object]) -> None:
     The runtime Deal precondition still requires a dictionary, and the
     standard JSON encoder checks serializability and finite numbers.
     """
-    path.write_text(json.dumps(value, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+    path.write_text(
+        json.dumps(value, indent=2, allow_nan=False) + '\n', encoding='utf-8',
+    )

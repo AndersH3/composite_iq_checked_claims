@@ -15,7 +15,19 @@ import sys
 import deal
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACTS = {'pre', 'post', 'ensure', 'raises', 'reason', 'has', 'pure', 'safe', 'inv', 'example', 'chain'}
+CONTRACTS = {
+    'pre',
+    'post',
+    'ensure',
+    'raises',
+    'reason',
+    'has',
+    'pure',
+    'safe',
+    'inv',
+    'example',
+    'chain',
+}
 MINIMUM_CONTRACTS = 15
 # The independent executable-file floor applies to all tracked Python
 # modules containing a named function, including tests and lint fixtures.
@@ -96,55 +108,81 @@ _check_is_contract_post_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
-_check_is_contract_ensure_06: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result:
-             not isinstance(node, ast.Name) or result is False
+_check_is_contract_ensure_06: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not isinstance(node, ast.Name)
+    or result is False
 )
 
-_check_is_contract_ensure_07: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result:
-             not isinstance(node, ast.Constant) or result is False
+_check_is_contract_ensure_07: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not isinstance(node, ast.Constant)
+    or result is False
 )
 
-_check_is_contract_ensure_08: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result:
-             not isinstance(node, ast.Call) or
-             isinstance(node.func, ast.Attribute) or result is False
+_check_is_contract_ensure_08: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not isinstance(node, ast.Call)
+    or isinstance(node.func, ast.Attribute)
+    or result is False
 )
 
-_check_is_contract_ensure_09: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result:
-             not isinstance(node, ast.Attribute) or
-             isinstance(node.value, ast.Name) or result is False
+_check_is_contract_ensure_09: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not isinstance(node, ast.Attribute)
+    or isinstance(node.value, ast.Name)
+    or result is False
 )
 
-_check_is_contract_ensure_10: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result:
-             not (isinstance(node, ast.Attribute) and
-                  isinstance(node.value, ast.Name) and
-                  node.value.id in aliases and node.attr in CONTRACTS)
-             or result is True
+_check_is_contract_ensure_10: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id in aliases
+        and node.attr in CONTRACTS
+    )
+    or result is True
 )
 
-_check_is_contract_ensure_11: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result: not isinstance(node, ast.Subscript) or not result
+_check_is_contract_ensure_11: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not isinstance(node, ast.Subscript)
+    or not result
 )
 
-_check_is_contract_ensure_12: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
+_check_is_contract_ensure_12: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
     lambda node, aliases, result: not isinstance(node, ast.BinOp) or not result
 )
 
-_check_is_contract_ensure_13: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result: not isinstance(node, ast.Compare) or not result
+_check_is_contract_ensure_13: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not isinstance(node, ast.Compare)
+    or not result
 )
 
-_check_is_contract_ensure_14: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
-    lambda node, aliases, result: not isinstance(node, ast.Lambda) or not result
+_check_is_contract_ensure_14: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
+    lambda node, aliases, result: not isinstance(node, ast.Lambda)
+    or not result
 )
 
-_check_is_contract_ensure_15: Final[Callable[[ast.expr, set[str], bool], bool | str]] = (
+_check_is_contract_ensure_15: Final[
+    Callable[[ast.expr, set[str], bool], bool | str]
+] = (
     lambda node, aliases, result: not isinstance(node, ast.Dict) or not result
 )
+
 
 @deal.pre(_check_is_contract_pre_01)
 @deal.pre(_check_is_contract_pre_02)
@@ -172,8 +210,12 @@ def is_contract(node: ast.expr, aliases: set[str]) -> bool:
     String literals, nested attributes, and comments cannot masquerade as contracts.
     """
     expression = node.func if isinstance(node, ast.Call) else node
-    return (isinstance(expression, ast.Attribute) and isinstance(expression.value, ast.Name)
-            and expression.value.id in aliases and expression.attr in CONTRACTS)
+    return (
+        isinstance(expression, ast.Attribute)
+        and isinstance(expression.value, ast.Name)
+        and expression.value.id in aliases
+        and expression.attr in CONTRACTS
+    )
 
 
 # Audit a single parsed callable before aggregating file-level totals.
@@ -181,75 +223,104 @@ def is_contract(node: ast.expr, aliases: set[str]) -> bool:
 # Typed predicates for audit_function; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_audit_function_pre_01: Final[Callable[[object, set[str]], bool | str]] = (
-    lambda node, aliases:
-          isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+_check_audit_function_pre_01: Final[
+    Callable[[object, set[str]], bool | str]
+] = lambda node, aliases: isinstance(
+    node, (ast.FunctionDef, ast.AsyncFunctionDef),
 )
 
-_check_audit_function_pre_02: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]] = (
-    lambda node, aliases: node.lineno > 0
-)
+_check_audit_function_pre_02: Final[
+    Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]
+] = (lambda node, aliases: node.lineno > 0)
 
-_check_audit_function_pre_03: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, object], bool | str]] = (
-    lambda node, aliases:
-          isinstance(aliases, set) and all(isinstance(a, str) for a in cast(Collection[object], aliases))
+_check_audit_function_pre_03: Final[
+    Callable[[ast.FunctionDef | ast.AsyncFunctionDef, object], bool | str]
+] = lambda node, aliases: isinstance(aliases, set) and all(
+    isinstance(a, str) for a in cast(Collection[object], aliases)
 )
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_audit_function_pre_04: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]] = (
-    lambda node, aliases:
-          all(isinstance(cast(object, d), ast.expr) for d in node.decorator_list)
+_check_audit_function_pre_04: Final[
+    Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]
+] = lambda node, aliases: all(
+    isinstance(cast(object, d), ast.expr) for d in node.decorator_list
 )
 
-_check_audit_function_post_05: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result: set(result) == {
-    'name', 'line', 'documented', 'contract_count',
-    'distinct_contract_count', 'duplicate_contract_count',
+_check_audit_function_post_05: Final[
+    Callable[[FunctionAudit], bool | str]
+] = lambda result: set(result) == {
+    'name',
+    'line',
+    'documented',
+    'contract_count',
+    'distinct_contract_count',
+    'duplicate_contract_count',
 }
-)
 
-_check_audit_function_ensure_06: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit], bool | str]] = (
+_check_audit_function_ensure_06: Final[
+    Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
+        bool | str,
+    ]
+] = (
     lambda node, aliases, result: result['name'] == node.name
 )
 
-_check_audit_function_ensure_07: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit], bool | str]] = (
+_check_audit_function_ensure_07: Final[
+    Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
+        bool | str,
+    ]
+] = (
     lambda node, aliases, result: result['line'] == node.lineno
 )
 
-_check_audit_function_ensure_08: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit], bool | str]] = (
-    lambda node, aliases, result:
-             result['documented'] ==
-             (len((ast.get_docstring(node) or '').split()) >= 6)
+_check_audit_function_ensure_08: Final[
+    Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
+        bool | str,
+    ]
+] = lambda node, aliases, result: result['documented'] == (
+    len((ast.get_docstring(node) or '').split()) >= 6
 )
 
-_check_audit_function_ensure_09: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit], bool | str]] = (
-    lambda node, aliases, result:
-             result['contract_count'] ==
-             sum(is_contract(d, aliases) for d in node.decorator_list)
+_check_audit_function_ensure_09: Final[
+    Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
+        bool | str,
+    ]
+] = lambda node, aliases, result: result['contract_count'] == sum(
+    is_contract(d, aliases) for d in node.decorator_list
 )
 
 _check_audit_function_post_10: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result:
-           0 <= result['distinct_contract_count'] <= result['contract_count']
+    lambda result: 0
+    <= result['distinct_contract_count']
+    <= result['contract_count']
 )
 
 _check_audit_function_post_11: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result:
-           result['contract_count'] == 0 or result['distinct_contract_count'] > 0
+    lambda result: result['contract_count'] == 0
+    or result['distinct_contract_count'] > 0
 )
 
 _check_audit_function_post_12: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result:
-           result['duplicate_contract_count'] ==
-           result['contract_count'] - result['distinct_contract_count']
+    lambda result: result['duplicate_contract_count']
+    == result['contract_count'] - result['distinct_contract_count']
 )
 
 _check_audit_function_post_13: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result: all(type(result[key]) is int for key in (
-    'contract_count', 'distinct_contract_count', 'duplicate_contract_count',
-))
+    lambda result: all(
+        type(result[key]) is int
+        for key in (
+            'contract_count',
+            'distinct_contract_count',
+            'duplicate_contract_count',
+        )
+    )
 )
+
 
 @deal.pre(_check_audit_function_pre_01)
 @deal.pre(_check_audit_function_pre_02)
@@ -267,7 +338,7 @@ _check_audit_function_post_13: Final[Callable[[FunctionAudit], bool | str]] = (
 @deal.raises(ValueError, TypeError)
 @deal.has('import')
 def audit_function(
-    node: ast.FunctionDef | ast.AsyncFunctionDef, aliases: set[str]
+    node: ast.FunctionDef | ast.AsyncFunctionDef, aliases: set[str],
 ) -> FunctionAudit:
     """Audit one parsed callable without reading or executing its source.
 
@@ -279,10 +350,17 @@ def audit_function(
     the minimum-coverage metric. This is not a semantic equivalence proof.
     """
     decorators = [d for d in node.decorator_list if is_contract(d, aliases)]
-    identities: list[tuple[str, tuple[tuple[str, str], ...] | None,
-                           tuple[tuple[str | None, str], ...] | None]] = []
+    identities: list[
+        tuple[
+            str,
+            tuple[tuple[str, str], ...] | None,
+            tuple[tuple[str | None, str], ...] | None,
+        ]
+    ] = []
     for decorator in decorators:
-        expression = decorator.func if isinstance(decorator, ast.Call) else decorator
+        expression = (
+            decorator.func if isinstance(decorator, ast.Call) else decorator
+        )
         # The recognizer guarantees a direct Deal attribute. Make this
         # invariant explicit for static typing and fail closed if it changes.
         if not isinstance(expression, ast.Attribute):
@@ -299,42 +377,81 @@ def audit_function(
                 # Keep used parameters and defaults unchanged.
                 if isinstance(argument, ast.Lambda):
                     formals = {
-                        parameter.arg for parameter in (
-                            argument.args.posonlyargs + argument.args.args
+                        parameter.arg
+                        for parameter in (
+                            argument.args.posonlyargs
+                            + argument.args.args
                             + argument.args.kwonlyargs
                         )
                     }
-                    for parameter in (argument.args.vararg, argument.args.kwarg):
+                    for parameter in (
+                        argument.args.vararg,
+                        argument.args.kwarg,
+                    ):
                         if parameter is not None:
                             formals.add(parameter.arg)
                     referenced = {
-                        name.id for name in ast.walk(argument.body)
+                        name.id
+                        for name in ast.walk(argument.body)
                         if isinstance(name, ast.Name)
                     }
-                    if (not formals.intersection(referenced)
-                            and not argument.args.defaults
-                            and not any(default is not None for default in argument.args.kw_defaults)):
-                        normalized_arguments.append((
-                            'closed-lambda', ast.dump(argument.body, include_attributes=False)
-                        ))
+                    if (
+                        not formals.intersection(referenced)
+                        and not argument.args.defaults
+                        and not any(
+                            default is not None
+                            for default in argument.args.kw_defaults
+                        )
+                    ):
+                        normalized_arguments.append(
+                            (
+                                'closed-lambda',
+                                ast.dump(
+                                    argument.body, include_attributes=False,
+                                ),
+                            ),
+                        )
                     else:
-                        normalized_arguments.append((
-                            'lambda', ast.dump(argument, include_attributes=False)
-                        ))
+                        normalized_arguments.append(
+                            (
+                                'lambda',
+                                ast.dump(argument, include_attributes=False),
+                            ),
+                        )
                 else:
-                    normalized_arguments.append((
-                        'expression', ast.dump(argument, include_attributes=False)
-                    ))
+                    normalized_arguments.append(
+                        (
+                            'expression',
+                            ast.dump(argument, include_attributes=False),
+                        ),
+                    )
         # A diagnostic message does not create a new checked proposition.
         # Preserve exception behavior and all other keyword arguments, but
         # do not let different message text inflate a predicate's identity.
-        identity = (expression.attr,
-                    tuple(normalized_arguments) if isinstance(decorator, ast.Call) else None,
-                    tuple((keyword.arg, ast.dump(keyword.value, include_attributes=False))
-                          for keyword in decorator.keywords
-                          if not (expression.attr in {'pre', 'post', 'ensure', 'inv', 'reason'}
-                                  and keyword.arg == 'message'))
-                    if isinstance(decorator, ast.Call) else None)
+        identity = (
+            expression.attr,
+            (
+                tuple(normalized_arguments)
+                if isinstance(decorator, ast.Call)
+                else None
+            ),
+            (
+                tuple(
+                    (
+                        keyword.arg,
+                        ast.dump(keyword.value, include_attributes=False),
+                    )
+                    for keyword in decorator.keywords
+                    if not (
+                        expression.attr
+                        in {'pre', 'post', 'ensure', 'inv', 'reason'}
+                        and keyword.arg == 'message'
+                    )
+                )
+                if isinstance(decorator, ast.Call)
+                else None
+            ),
+        )
         identities.append(identity)
     # Every nested or top-level function needs its own description.
     # The AST excludes decorator-looking text inside strings/comments.
@@ -363,17 +480,20 @@ _check_audit_file_pre_02: Final[Callable[[Path], bool | str]] = (
 )
 
 _check_audit_file_post_03: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result['function_count'] >= 0 and isinstance(cast(object, result['missing']), list)
-           and isinstance(cast(object, result['imports_deal']), bool) and result['contract_count'] >= 0
+    lambda result: result['function_count'] >= 0
+    and isinstance(cast(object, result['missing']), list)
+    and isinstance(cast(object, result['imports_deal']), bool)
+    and result['contract_count'] >= 0
 )
 
 _check_audit_file_post_06: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result['function_count'] == len(result['function_contracts'])
+    lambda result: result['function_count']
+    == len(result['function_contracts'])
 )
 
 _check_audit_file_post_07: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result['contract_count'] ==
-           sum(row['contract_count'] for row in result['function_contracts'])
+    lambda result: result['contract_count']
+    == sum(row['contract_count'] for row in result['function_contracts'])
 )
 
 _check_audit_file_post_08: Final[Callable[[FileAudit], bool | str]] = (
@@ -388,17 +508,17 @@ _check_audit_file_post_10: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: len(result['duplicated']) <= result['function_count']
 )
 
-_check_audit_file_post_11: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result:
-           result['file_distinct_contract_count'] ==
-           sum(row['distinct_contract_count'] for row in result['function_contracts'])
+_check_audit_file_post_11: Final[
+    Callable[[FileAudit], bool | str]
+] = lambda result: result['file_distinct_contract_count'] == sum(
+    row['distinct_contract_count'] for row in result['function_contracts']
 )
 
-_check_audit_file_post_12: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result:
-           result['insufficient_file'] ==
-           (result['function_count'] > 0 and
-            result['file_distinct_contract_count'] < MINIMUM_FILE_CONTRACTS)
+_check_audit_file_post_12: Final[
+    Callable[[FileAudit], bool | str]
+] = lambda result: result['insufficient_file'] == (
+    result['function_count'] > 0
+    and result['file_distinct_contract_count'] < MINIMUM_FILE_CONTRACTS
 )
 
 _check_audit_file_post_13: Final[Callable[[FileAudit], bool | str]] = (
@@ -406,12 +526,19 @@ _check_audit_file_post_13: Final[Callable[[FileAudit], bool | str]] = (
 )
 
 _check_audit_file_post_14: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: all(row['contract_count'] >= row['distinct_contract_count'] >= 0 for row in result['function_contracts'])
+    lambda result: all(
+        row['contract_count'] >= row['distinct_contract_count'] >= 0
+        for row in result['function_contracts']
+    )
 )
 
-_check_audit_file_post_15: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: len(result['insufficient']) == sum(row['distinct_contract_count'] < MINIMUM_CONTRACTS for row in result['function_contracts'])
+_check_audit_file_post_15: Final[
+    Callable[[FileAudit], bool | str]
+] = lambda result: len(result['insufficient']) == sum(
+    row['distinct_contract_count'] < MINIMUM_CONTRACTS
+    for row in result['function_contracts']
 )
+
 
 @deal.pre(_check_audit_file_pre_01)
 @deal.pre(_check_audit_file_pre_02)
@@ -442,8 +569,13 @@ def audit_file(path: Path) -> FileAudit:
     # This includes package facades and test files with no named functions.
     purpose = ast.get_docstring(tree)
     module_documented = bool(purpose and len(purpose.split()) >= 6)
-    aliases = {alias.asname or 'deal' for node in tree.body if isinstance(node, ast.Import)
-               for alias in node.names if alias.name == 'deal'}
+    aliases = {
+        alias.asname or 'deal'
+        for node in tree.body
+        if isinstance(node, ast.Import)
+        for alias in node.names
+        if alias.name == 'deal'
+    }
     # Resolve the maintained module-level Final lambda predicates into
     # their original expressions before computing structural identity.
     # Only preceding, explicitly immutable bindings and direct top-level
@@ -451,44 +583,73 @@ def audit_file(path: Path) -> FileAudit:
     # bindings; arbitrary Python semantic equivalence is not decidable here.
     named_predicates: dict[str, ast.Lambda] = {}
     for statement in tree.body:
-        if (isinstance(statement, ast.AnnAssign)
-                and isinstance(statement.target, ast.Name)
-                and isinstance(statement.annotation, ast.Subscript)
-                and isinstance(statement.annotation.value, ast.Name)
-                and statement.annotation.value.id == 'Final'
-                and isinstance(statement.value, ast.Lambda)):
+        if (
+            isinstance(statement, ast.AnnAssign)
+            and isinstance(statement.target, ast.Name)
+            and isinstance(statement.annotation, ast.Subscript)
+            and isinstance(statement.annotation.value, ast.Name)
+            and statement.annotation.value.id == 'Final'
+            and isinstance(statement.value, ast.Lambda)
+        ):
             named_predicates[statement.target.id] = statement.value
         elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for decorator in statement.decorator_list:
-                if (isinstance(decorator, ast.Call)
-                        and is_contract(decorator, aliases)
-                        and decorator.args
-                        and isinstance(decorator.args[0], ast.Name)
-                        and decorator.args[0].id in named_predicates):
+                if (
+                    isinstance(decorator, ast.Call)
+                    and is_contract(decorator, aliases)
+                    and decorator.args
+                    and isinstance(decorator.args[0], ast.Name)
+                    and decorator.args[0].id in named_predicates
+                ):
                     decorator.args[0] = named_predicates[decorator.args[0].id]
-    functions = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    functions = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
     function_contracts = [audit_function(node, aliases) for node in functions]
-    missing: list[CallableLocation] = [{'name': row['name'], 'line': row['line']} for row in function_contracts
-               if row['contract_count'] == 0]
-    insufficient = [row for row in function_contracts if row['distinct_contract_count'] < MINIMUM_CONTRACTS]
-    duplicated = [row for row in function_contracts if row['duplicate_contract_count']]
-    undocumented: list[CallableLocation] = [{'name': row['name'], 'line': row['line']}
-                    for row in function_contracts if not row['documented']]
+    missing: list[CallableLocation] = [
+        {'name': row['name'], 'line': row['line']}
+        for row in function_contracts
+        if row['contract_count'] == 0
+    ]
+    insufficient = [
+        row
+        for row in function_contracts
+        if row['distinct_contract_count'] < MINIMUM_CONTRACTS
+    ]
+    duplicated = [
+        row for row in function_contracts if row['duplicate_contract_count']
+    ]
+    undocumented: list[CallableLocation] = [
+        {'name': row['name'], 'line': row['line']}
+        for row in function_contracts
+        if not row['documented']
+    ]
     count = sum(row['contract_count'] for row in function_contracts)
-    distinct = sum(row['distinct_contract_count'] for row in function_contracts)
+    distinct = sum(
+        row['distinct_contract_count'] for row in function_contracts
+    )
     # Count only distinct AST contract expressions *within each function*.
     # Identical-looking contracts on different callable boundaries are
     # different checks, whereas repeating one decorator is not progress.
     file_below_floor = bool(functions) and distinct < MINIMUM_FILE_CONTRACTS
-    return {'path': str(path), 'function_count': len(functions), 'missing': missing,
-            'module_documented': module_documented, 'undocumented': undocumented,
-            'imports_deal': bool(aliases), 'contract_count': count,
-            'file_distinct_contract_count': distinct,
-            'minimum_contracts': MINIMUM_CONTRACTS,
-            'minimum_file_contracts': MINIMUM_FILE_CONTRACTS,
-            'insufficient_file': file_below_floor,
-            'function_contracts': function_contracts,
-            'insufficient': insufficient, 'duplicated': duplicated}
+    return {
+        'path': str(path),
+        'function_count': len(functions),
+        'missing': missing,
+        'module_documented': module_documented,
+        'undocumented': undocumented,
+        'imports_deal': bool(aliases),
+        'contract_count': count,
+        'file_distinct_contract_count': distinct,
+        'minimum_contracts': MINIMUM_CONTRACTS,
+        'minimum_file_contracts': MINIMUM_FILE_CONTRACTS,
+        'insufficient_file': file_below_floor,
+        'function_contracts': function_contracts,
+        'insufficient': insufficient,
+        'duplicated': duplicated,
+    }
 
 
 # Typed predicates for python_files; input and result types mirror its signature.
@@ -503,18 +664,19 @@ _check_python_files_pre_02: Final[Callable[[Path], bool | str]] = (
 )
 
 _check_python_files_post_03: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: isinstance(cast(object, result), list) and len(result) > 0
-           and len(result) == len(set(result)) and all(p.suffix == '.py' for p in result)
+    lambda result: isinstance(cast(object, result), list)
+    and len(result) > 0
+    and len(result) == len(set(result))
+    and all(p.suffix == '.py' for p in result)
 )
 
 _check_python_files_post_06: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: result == sorted(result)
 )
 
-_check_python_files_ensure_07: Final[Callable[[Path, list[Path]], bool | str]] = (
-    lambda root, result: all(path.is_relative_to(root)
-                                     for path in result)
-)
+_check_python_files_ensure_07: Final[
+    Callable[[Path, list[Path]], bool | str]
+] = lambda root, result: all(path.is_relative_to(root) for path in result)
 
 _check_python_files_post_08: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(path.is_file() for path in result)
@@ -524,10 +686,10 @@ _check_python_files_post_09: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(not path.is_symlink() for path in result)
 )
 
-_check_python_files_ensure_10: Final[Callable[[Path, list[Path]], bool | str]] = (
-    lambda root, result:
-             all('..' not in path.relative_to(root).parts
-                 for path in result)
+_check_python_files_ensure_10: Final[
+    Callable[[Path, list[Path]], bool | str]
+] = lambda root, result: all(
+    '..' not in path.relative_to(root).parts for path in result
 )
 
 _check_python_files_pre_11: Final[Callable[[Path], bool | str]] = (
@@ -538,8 +700,10 @@ _check_python_files_post_12: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(path.is_absolute() for path in result)
 )
 
-_check_python_files_ensure_13: Final[Callable[[Path, list[Path]], bool | str]] = (
-    lambda root, result: all(path.resolve().is_relative_to(root.resolve()) for path in result)
+_check_python_files_ensure_13: Final[
+    Callable[[Path, list[Path]], bool | str]
+] = lambda root, result: all(
+    path.resolve().is_relative_to(root.resolve()) for path in result
 )
 
 _check_python_files_post_14: Final[Callable[[list[Path]], bool | str]] = (
@@ -549,6 +713,7 @@ _check_python_files_post_14: Final[Callable[[list[Path]], bool | str]] = (
 _check_python_files_post_15: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(path.resolve().is_file() for path in result)
 )
+
 
 @deal.pre(_check_python_files_pre_01)
 @deal.pre(_check_python_files_pre_02)
@@ -575,14 +740,41 @@ def python_files(root: Path) -> list[Path]:
     Reject empty inventories, path escapes, symlinks, and duplicate entries.
     """
     try:
-        output = subprocess.check_output(['git', '-C', str(root), 'ls-files', '--cached', '--others',
-                                          '--exclude-standard', '--', '*.py'], stderr=subprocess.PIPE,
-                                         text=True, timeout=15)
+        output = subprocess.check_output(
+            [
+                'git',
+                '-C',
+                str(root),
+                'ls-files',
+                '--cached',
+                '--others',
+                '--exclude-standard',
+                '--',
+                '*.py',
+            ],
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=15,
+        )
     except CalledProcessError:
         # Support this computer10 workspace, which was authored through the
         # GitHub connector rather than a local checkout. CI uses Git's inventory.
-        ignored = {'.git', '.venv', '.venv-deal', 'venv', '__pycache__', 'obj', 'obj-proof', 'proof_obj', 'bin'}
-        paths = [p for p in root.rglob('*.py') if not ignored.intersection(p.relative_to(root).parts)]
+        ignored = {
+            '.git',
+            '.venv',
+            '.venv-deal',
+            'venv',
+            '__pycache__',
+            'obj',
+            'obj-proof',
+            'proof_obj',
+            'bin',
+        }
+        paths = [
+            p
+            for p in root.rglob('*.py')
+            if not ignored.intersection(p.relative_to(root).parts)
+        ]
     else:
         paths = [root.joinpath(relative) for relative in output.splitlines()]
     paths = sorted(set(paths))
@@ -591,21 +783,62 @@ def python_files(root: Path) -> list[Path]:
     return paths
 
 
-@deal.raises(SystemExit, OSError, ValueError, SyntaxError, TypeError, subprocess.SubprocessError)
+@deal.raises(
+    SystemExit,
+    OSError,
+    ValueError,
+    SyntaxError,
+    TypeError,
+    subprocess.SubprocessError,
+)
 @deal.has('read', 'stdout', 'stderr', 'syscall', 'import')
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
-@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
+@deal.pre(
+    lambda: all(
+        isinstance(cast(object, argument), str) for argument in sys.argv
+    ),
+)
 @deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: isinstance(cast(object, MINIMUM_CONTRACTS), int) and MINIMUM_CONTRACTS >= 15)
-@deal.pre(lambda: isinstance(cast(object, MINIMUM_FILE_CONTRACTS), int) and MINIMUM_FILE_CONTRACTS >= MINIMUM_CONTRACTS)
-@deal.pre(lambda: isinstance(cast(object, TARGET_CONTRACTS), int) and TARGET_CONTRACTS >= MINIMUM_CONTRACTS)
+@deal.pre(
+    lambda: isinstance(cast(object, MINIMUM_CONTRACTS), int)
+    and MINIMUM_CONTRACTS >= 15,
+)
+@deal.pre(
+    lambda: isinstance(cast(object, MINIMUM_FILE_CONTRACTS), int)
+    and MINIMUM_FILE_CONTRACTS >= MINIMUM_CONTRACTS,
+)
+@deal.pre(
+    lambda: isinstance(cast(object, TARGET_CONTRACTS), int)
+    and TARGET_CONTRACTS >= MINIMUM_CONTRACTS,
+)
 @deal.pre(lambda: {'pre', 'post', 'ensure', 'raises', 'has'} <= CONTRACTS)
 @deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.joinpath('verification', 'check_contract_coverage.py').is_file())
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+)
 @deal.pre(lambda: ROOT.joinpath('tests').is_dir())
 @deal.pre(lambda: ROOT.joinpath('AGENTS.md').is_file())
-@deal.pre(lambda: bool(sys.argv) and isinstance(cast(object, sys.argv[0]), str))
-@deal.pre(lambda: CONTRACTS <= {'pre', 'post', 'ensure', 'raises', 'reason', 'has', 'pure', 'safe', 'inv', 'example', 'chain'})
+@deal.pre(
+    lambda: bool(sys.argv) and isinstance(cast(object, sys.argv[0]), str),
+)
+@deal.pre(
+    lambda: CONTRACTS
+    <= {
+        'pre',
+        'post',
+        'ensure',
+        'raises',
+        'reason',
+        'has',
+        'pure',
+        'safe',
+        'inv',
+        'example',
+        'chain',
+    },
+)
 def main() -> None:
     """Run the fail-closed repository-wide Deal contract compliance audit.
     
@@ -622,26 +855,48 @@ def main() -> None:
     # A file with even one named function must still import Deal and
     # meet the full >=15 per-function contract floor; the negative fixture
     # tests this non-vacuous requirement.
-    problems = [r for r in rows if r['insufficient'] or r['insufficient_file']
-                or r['duplicated'] or r['undocumented'] or not r['module_documented']
-                or (r['function_count'] > 0
-                    and (not r['imports_deal'] or r['contract_count'] == 0))]
-    report = {'python_files': len(rows), 'named_functions': sum(r['function_count'] for r in rows),
-              'deal_contracts': sum(r['contract_count'] for r in rows), 'problems': problems,
-              'minimum_contracts': MINIMUM_CONTRACTS,
-              'minimum_file_contracts': MINIMUM_FILE_CONTRACTS,
-              'files_below_minimum': sum(r['insufficient_file'] for r in rows),
-              'files_without_purpose': sum(not r['module_documented'] for r in rows),
-              'undocumented_functions': sum(len(r['undocumented']) for r in rows),
-              'minimum_observed': min(row['distinct_contract_count'] for r in rows for row in r['function_contracts']),
-              'complete': not problems}
-    contract_counts = [function['distinct_contract_count'] for row in rows
-                       for function in row['function_contracts']]
+    problems = [
+        r
+        for r in rows
+        if r['insufficient']
+        or r['insufficient_file']
+        or r['duplicated']
+        or r['undocumented']
+        or not r['module_documented']
+        or (
+            r['function_count'] > 0
+            and (not r['imports_deal'] or r['contract_count'] == 0)
+        )
+    ]
+    report = {
+        'python_files': len(rows),
+        'named_functions': sum(r['function_count'] for r in rows),
+        'deal_contracts': sum(r['contract_count'] for r in rows),
+        'problems': problems,
+        'minimum_contracts': MINIMUM_CONTRACTS,
+        'minimum_file_contracts': MINIMUM_FILE_CONTRACTS,
+        'files_below_minimum': sum(r['insufficient_file'] for r in rows),
+        'files_without_purpose': sum(not r['module_documented'] for r in rows),
+        'undocumented_functions': sum(len(r['undocumented']) for r in rows),
+        'minimum_observed': min(
+            row['distinct_contract_count']
+            for r in rows
+            for row in r['function_contracts']
+        ),
+        'complete': not problems,
+    }
+    contract_counts = [
+        function['distinct_contract_count']
+        for row in rows
+        for function in row['function_contracts']
+    ]
     report['target_contracts'] = TARGET_CONTRACTS
-    report['functions_at_target'] = sum(count >= TARGET_CONTRACTS
-                                        for count in contract_counts)
-    report['functions_below_target'] = sum(count < TARGET_CONTRACTS
-                                           for count in contract_counts)
+    report['functions_at_target'] = sum(
+        count >= TARGET_CONTRACTS for count in contract_counts
+    )
+    report['functions_below_target'] = sum(
+        count < TARGET_CONTRACTS for count in contract_counts
+    )
     print(json.dumps(report, indent=2))
     raise SystemExit(1 if problems else 0)
 

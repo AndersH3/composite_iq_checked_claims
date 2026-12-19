@@ -3725,6 +3725,67 @@ content, seed values, or source inventory were changed. The seed
 catalog SHA-256 remains
 `1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
 
+## R93 measured R56 green baseline; R94 verified layout and comma cleanup
+
+R56 (clean source revision `d770688606ed2e0b465924d8498f04bbd7bd39c8`,
+computer10) confirmed exactly 3610 Flake8 diagnostic records, down
+4858 from R55's 8468 (57.37%). Q000 is zero. Every mandatory positive
+and negative gate passed, with the exact three annotated BasedPyright
+negative-fixture errors, no warnings or information diagnostics,
+and zero non-fixture errors in the unchanged 27-file inventory
+(9.268 seconds). The raw upstream scan still reported 2335 errors
+(9.309 seconds). Both 134-test runs passed (34.86 and 34.15 seconds).
+The full make check exited zero after 432.15 seconds, maximum RSS
+870248 KiB, zero swaps. R56 supersedes R55 as the fully successful
+baseline. Other advisory analyzers are independent and overlapping;
+do not sum their records or describe them as correctness failures.
+
+R94 targets readable wrapping and continuation indentation rather
+than relaxing the 79-column check. In a disposable workspace, use
+the actual Black 25.1.0 source implementation (39 Git-blob-verified
+source and grammar files; 16 similarly verified dependency files)
+with line length 79, Python 3.13 target, and string normalization
+disabled. This is an offline formatting tool, not a new project
+dependency or a change to the repository's lint configuration.
+Retain the pinned existing checker conventions when they differ:
+restore all 58 changed docstring literal texts byte-for-byte,
+correct the slice-spacing conflict with E203, and insert 847 missing
+trailing commas at the real flake8-commas checker locations.
+The latter includes commas exposed by wrapping, not 847 additional
+baseline findings. Each change preserves the entire Python 3.13 AST
+including type comments; compare every file against its R56 original
+and reject changes to the AST or the ordered comment-token texts.
+Both control fixtures are byte-identical. All 27 files compile.
+
+Locally run the real pinned checker components on all 27 files:
+pycodestyle 2.14.0 with the existing Flake8 default ignores,
+flake8-quotes 3.4.0, flake8-commas 4.0.0, mccabe 0.7.0 at the
+existing complexity threshold of ten, and Pyflakes 3.4.0. Their
+combined code histogram reproduces the complete R56 archived
+3610 findings exactly. The revised candidate has 615 findings,
+a reduction of 2995/3610 (82.96%), with no new diagnostic category or
+increase in any category. E501 falls from 2724 to 526. Q000,
+C812, C813 and C815 are zero, as are Pyflakes findings. The remaining
+counts are E501 526, W293 62, C901 10, E402 9, E131 6, E302 2.
+The W293 records were preserved where retaining exact docstring or
+fixture text takes priority, and the six E131 and two E302 records
+are in the unchanged positive lint probe. Do not claim a measured
+full Flake8 executable run; these are measured component results
+using the same inventory and settings.
+
+The actual Deal/Vaa contract audit again establishes 27 files, 158
+named functions, 2521 distinct contracts, minimum 15 per applicable
+function, with no audit violations. The R57 full validation target
+is at most 1805 Flake8 findings, preferably the locally reproduced
+615, and exactly the three unchanged annotated negative-fixture
+findings with all mandatory gates and all tests passing. Runtime
+Dask and pinned Mypy/BasedPyright validation remain to be repeated
+on computer10; AST equivalence is not a replacement for these
+checks. No numerical formula, contract predicate, seed, report
+artifact, analyzer rule, dependency pin, or inventory was changed.
+The random.org catalog hash remains
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

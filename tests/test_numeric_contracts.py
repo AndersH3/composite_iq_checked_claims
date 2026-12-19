@@ -1,7 +1,12 @@
 """Check domain rejection and independent mathematical properties."""
+
 from conftest import scalar_approx
 from conftest import (
-    ROOT, HoeflinNumbers, TowersNumbers, protected_history_intact, reference_inputs_intact,
+    ROOT,
+    HoeflinNumbers,
+    TowersNumbers,
+    protected_history_intact,
+    reference_inputs_intact,
 )
 import math
 import csv
@@ -18,7 +23,9 @@ import pytest
 from scipy.stats import norm
 
 PROPERTY = settings(max_examples=40, derandomize=True, deadline=None)
-UNIT = st.floats(min_value=0, max_value=1, allow_nan=False, allow_infinity=False)
+UNIT = st.floats(
+    min_value=0, max_value=1, allow_nan=False, allow_infinity=False,
+)
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -27,47 +34,122 @@ UNIT = st.floats(min_value=0, max_value=1, allow_nan=False, allow_infinity=False
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protected_history_intact()
-_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
-_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
-_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
-_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','hoeflin-ferguson','scripts','verify_calculations.py').is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','towers-multiple-test-admissions','scripts','verify_calculations.py').is_file()
-_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','followup_grid.csv').is_file()
-_guard_pre_library_python_numeric_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('library','python','numeric.py').is_file()
-_guard_pre_tests_conftest_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('tests','conftest.py').is_file()
-_guard_pre_requirements_dev_txt_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
-_guard_pre_property_example_budget: Final[Callable[[object], bool]] = lambda _: PROPERTY.max_examples == 40
-_guard_pre_property_deterministic: Final[Callable[[object], bool]] = lambda _: PROPERTY.derandomize is True
-_guard_pre_analyses_hoeflin_ferguson_readme_md_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','hoeflin-ferguson','README.md').is_file()
-_guard_pre_analyses_hoeflin_ferguson_composite_iq_analysis_tex_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','hoeflin-ferguson','composite_iq_analysis.tex').is_file()
-_guard_pre_analyses_hoeflin_ferguson_data_directory: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','hoeflin-ferguson','data').is_dir()
+_guard_pre_protected_history: Final[Callable[[object], bool]] = (
+    lambda _: protected_history_intact()
+)
+_guard_post_protected_history: Final[Callable[[object], bool]] = (
+    lambda result: protected_history_intact()
+)
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = (
+    lambda result: reference_inputs_intact()
+)
+_guard_post_returns_none: Final[Callable[[object], bool]] = (
+    lambda result: result is None
+)
+_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file: (
+    Final[Callable[[object], bool]]
+) = lambda _: ROOT.joinpath(
+    'analyses', 'hoeflin-ferguson', 'scripts', 'verify_calculations.py',
+).is_file()
+_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses',
+    'towers-multiple-test-admissions',
+    'scripts',
+    'verify_calculations.py',
+).is_file()
+_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+).is_file()
+_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses',
+    'towers-multiple-test-admissions',
+    'data',
+    'admission_probabilities.csv',
+).is_file()
+_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses', 'towers-multiple-test-admissions', 'data', 'followup_grid.csv',
+).is_file()
+_guard_pre_library_python_numeric_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('library', 'python', 'numeric.py').is_file()
+)
+_guard_pre_tests_conftest_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
+)
+_guard_pre_requirements_dev_txt_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
+)
+_guard_pre_property_example_budget: Final[Callable[[object], bool]] = (
+    lambda _: PROPERTY.max_examples == 40
+)
+_guard_pre_property_deterministic: Final[Callable[[object], bool]] = (
+    lambda _: PROPERTY.derandomize is True
+)
+_guard_pre_analyses_hoeflin_ferguson_readme_md_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses', 'hoeflin-ferguson', 'README.md',
+).is_file()
+_guard_pre_analyses_hoeflin_ferguson_composite_iq_analysis_tex_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses', 'hoeflin-ferguson', 'composite_iq_analysis.tex',
+).is_file()
+_guard_pre_analyses_hoeflin_ferguson_data_directory: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath('analyses', 'hoeflin-ferguson', 'data').is_dir()
 
 
-@pytest.mark.parametrize('n,rho', [
-    (0, .6), (-1, .6), (1_000_001, .6), (True, .6), (1.5, .6),
-    (3, -.1), (3, 1.1), (3, math.nan), (3, math.inf), (3, True),
-])
+@pytest.mark.parametrize(
+    'n,rho',
+    [
+        (0, 0.6),
+        (-1, 0.6),
+        (1_000_001, 0.6),
+        (True, 0.6),
+        (1.5, 0.6),
+        (3, -0.1),
+        (3, 1.1),
+        (3, math.nan),
+        (3, math.inf),
+        (3, True),
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_variance_rejects_invalid_domain(
-    hoeflin: ModuleType, n: int | float, rho: float,
+    hoeflin: ModuleType,
+    n: int | float,
+    rho: float,
 ) -> None:
     """Reject sample-size and correlation values outside the Gaussian variance domain.
     
@@ -89,18 +171,27 @@ def test_variance_rejects_invalid_domain(
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_threshold_rejects_invalid_quantile(
-    hoeflin: HoeflinNumbers, quantile: float,
+    hoeflin: HoeflinNumbers,
+    quantile: float,
 ) -> None:
     """Reject invalid quantiles before computing the Hoeflin component threshold.
     
@@ -108,7 +199,7 @@ def test_threshold_rejects_invalid_quantile(
     Assert a genuine Deal precondition failure rather than a late math exception.
     """
     with pytest.raises(deal.PreContractError):
-        hoeflin.mean_threshold(3, .6, quantile)
+        hoeflin.mean_threshold(3, 0.6, quantile)
 
 
 @PROPERTY
@@ -119,18 +210,28 @@ def test_threshold_rejects_invalid_quantile(
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_variance_between_independent_and_identical_limits(
-    hoeflin: HoeflinNumbers, n: int, rho: float,
+    hoeflin: HoeflinNumbers,
+    n: int,
+    rho: float,
 ) -> None:
     """Bound composite variance between independent and completely shared limits.
     
@@ -138,9 +239,9 @@ def test_variance_between_independent_and_identical_limits(
     Check the exact interpolation law over the parametrized sample counts.
     """
     factor = hoeflin.variance_factor(n, rho)
-    assert 1/n - 2e-15 <= factor <= 1 + 2e-15
+    assert 1 / n - 2e-15 <= factor <= 1 + 2e-15
     assert rho - 2e-15 <= factor
-    assert hoeflin.variance_factor(n, 0.0) == scalar_approx(1/n, abs=2e-15)
+    assert hoeflin.variance_factor(n, 0.0) == scalar_approx(1 / n, abs=2e-15)
     assert hoeflin.variance_factor(n, 1.0) == scalar_approx(1.0, abs=2e-15)
 
 
@@ -152,18 +253,29 @@ def test_variance_between_independent_and_identical_limits(
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_more_tests_reduce_required_mean_at_fixed_correlation(
-    hoeflin: HoeflinNumbers, n: int, extra: int, rho: float,
+    hoeflin: HoeflinNumbers,
+    n: int,
+    extra: int,
+    rho: float,
 ) -> None:
     """Check monotonic improvement as an equal-weight battery gains more tests.
     
@@ -176,25 +288,37 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
 
 
 @PROPERTY
-@given(rho=UNIT, quantile=st.floats(0, 10, allow_nan=False, allow_infinity=False))
+@given(
+    rho=UNIT, quantile=st.floats(0, 10, allow_nan=False, allow_infinity=False),
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_one_test_is_unaffected_by_intertest_correlation(
-    hoeflin: HoeflinNumbers, rho: float, quantile: float,
+    hoeflin: HoeflinNumbers,
+    rho: float,
+    quantile: float,
 ) -> None:
     """Verify that a single standardized result has unit variance.
     
@@ -202,26 +326,39 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     Its mean threshold must therefore equal the requested standard-normal quantile.
     """
     assert hoeflin.variance_factor(1, rho) == scalar_approx(1.0, abs=2e-15)
-    assert hoeflin.mean_threshold(1, rho, quantile) == scalar_approx(quantile, abs=2e-14)
+    assert hoeflin.mean_threshold(1, rho, quantile) == scalar_approx(
+        quantile, abs=2e-14,
+    )
 
 
 # Typed predicates for test_corrected_hundred_test_threshold_and_stored_table; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: Final[Callable[[HoeflinNumbers], bool | str]] = (
-    lambda hoeflin: protected_history_intact()
-)
+_r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: (
+    Final[Callable[[HoeflinNumbers], bool | str]]
+) = (lambda hoeflin: protected_history_intact())
 
-@deal.pre(_r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01)
+
+@deal.pre(
+    _r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
@@ -235,37 +372,55 @@ def test_corrected_hundred_test_threshold_and_stored_table(
     Independently calculate the extreme Gaussian tail and IQ-scale transformation.
     Reject stale data rows, mistaken independent-sample scaling, or roundoff drift.
     """
-    z = hoeflin.mean_threshold(100, .6, float(norm.isf(1e-6)))
+    z = hoeflin.mean_threshold(100, 0.6, float(norm.isf(1e-6)))
     assert z == scalar_approx(3.69423953831691, abs=2e-13)
-    assert not math.isclose(z, 3.71, abs_tol=.001)
+    assert not math.isclose(z, 3.71, abs_tol=0.001)
     rows = hoeflin.thresholds()
     hoeflin.verify_csv(rows)
     hoeflin.verify_source_values(rows)
     hoeflin.verify_examples()
 
 
-@pytest.mark.parametrize('p_a,p_b,joint', [
-    (.2, .3, -.1), (.2, .3, .4), (.8, .8, .5), (math.nan, .2, 0),
-    (.2, math.inf, 0), (True, .2, 0),
-])
+@pytest.mark.parametrize(
+    'p_a,p_b,joint',
+    [
+        (0.2, 0.3, -0.1),
+        (0.2, 0.3, 0.4),
+        (0.8, 0.8, 0.5),
+        (math.nan, 0.2, 0),
+        (0.2, math.inf, 0),
+        (True, 0.2, 0),
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_union_rejects_impossible_probabilities(
-    towers: TowersNumbers, p_a: float, p_b: float, joint: float,
+    towers: TowersNumbers,
+    p_a: float,
+    p_b: float,
+    joint: float,
 ) -> None:
     """Reject impossible marginals and intersections for two selection events.
     
@@ -276,27 +431,45 @@ def test_union_rejects_impossible_probabilities(
         towers.probability_union(p_a, p_b, joint)
 
 
-@pytest.mark.parametrize('joint,marginal', [
-    (0, 0), (.3, .2), (-.1, .2), (math.nan, .2), (.1, math.inf), (False, .2),
-])
+@pytest.mark.parametrize(
+    'joint,marginal',
+    [
+        (0, 0),
+        (0.3, 0.2),
+        (-0.1, 0.2),
+        (math.nan, 0.2),
+        (0.1, math.inf),
+        (False, 0.2),
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_conditional_rejects_invalid_domain(
-    towers: TowersNumbers, joint: float, marginal: float,
+    towers: TowersNumbers,
+    joint: float,
+    marginal: float,
 ) -> None:
     """Reject undefined or impossible conditional admission probabilities.
     
@@ -315,18 +488,28 @@ def test_conditional_rejects_invalid_domain(
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_union_matches_independent_finite_set_counting(
-    towers: TowersNumbers, a: set[int], b: set[int],
+    towers: TowersNumbers,
+    a: set[int],
+    b: set[int],
 ) -> None:
     """Verify inclusion-exclusion using explicit finite-set cardinalities.
     
@@ -334,36 +517,54 @@ def test_union_matches_independent_finite_set_counting(
     Compare the numerical probability formula against combinatorial counting.
     """
     # Dyadic probabilities avoid ambiguity at floating Frechet boundaries.
-    value = towers.probability_union(len(a)/16, len(b)/16, len(a & b)/16)
-    assert value == len(a | b)/16
+    value = towers.probability_union(len(a) / 16, len(b) / 16, len(a & b) / 16)
+    assert value == len(a | b) / 16
     if a:
-        assert towers.conditional_probability(len(a & b)/16, len(a)/16) == (
-            len(a & b)/len(a)
-        )
+        assert towers.conditional_probability(
+            len(a & b) / 16, len(a) / 16,
+        ) == (len(a & b) / len(a))
 
 
-@pytest.mark.parametrize('a,b,rho', [
-    (math.nan, 1, .7), (1, math.inf, .7), (9, 1, .7),
-    (1, 1, 1.0), (1, 1, -.951), (True, 1, .7),
-])
+@pytest.mark.parametrize(
+    'a,b,rho',
+    [
+        (math.nan, 1, 0.7),
+        (1, math.inf, 0.7),
+        (9, 1, 0.7),
+        (1, 1, 1.0),
+        (1, 1, -0.951),
+        (True, 1, 0.7),
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_joint_tail_rejects_invalid_domain(
-    towers: TowersNumbers, a: float, b: float, rho: float,
+    towers: TowersNumbers,
+    a: float,
+    b: float,
+    rho: float,
 ) -> None:
     """Reject nonfinite cutoffs and inadmissible Gaussian correlations.
     
@@ -375,57 +576,84 @@ def test_joint_tail_rejects_invalid_domain(
 
 
 @PROPERTY
-@given(a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
-       b=st.floats(0, 4, allow_nan=False, allow_infinity=False))
+@given(
+    a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
+    b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_independent_gaussian_tail_factorizes(
-    towers: TowersNumbers, a: float, b: float,
+    towers: TowersNumbers,
+    a: float,
+    b: float,
 ) -> None:
     """Verify that zero correlation yields a product of two Gaussian upper tails.
     
     The SciPy survival functions serve as an independent closed-form comparison.
     This catches a sign or quadrant error in bivariate integration.
     """
-    assert towers.joint_tail(a, b, 0.0) == scalar_approx(norm.sf(a)*norm.sf(b), abs=1e-14)
+    assert towers.joint_tail(a, b, 0.0) == scalar_approx(
+        norm.sf(a) * norm.sf(b), abs=1e-14,
+    )
 
 
 @PROPERTY
-@given(a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
-       b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
-       rho=st.floats(-.5, .8, allow_nan=False, allow_infinity=False))
+@given(
+    a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
+    b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
+    rho=st.floats(-0.5, 0.8, allow_nan=False, allow_infinity=False),
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_joint_tail_is_symmetric_and_bounded(
-    towers: TowersNumbers, a: float, b: float, rho: float,
+    towers: TowersNumbers,
+    a: float,
+    b: float,
+    rho: float,
 ) -> None:
     """Check exchangeability and Fréchet bounds for Gaussian joint exceedance.
     
@@ -437,43 +665,58 @@ def test_joint_tail_is_symmetric_and_bounded(
     assert 0 <= result <= min(norm.sf(a), norm.sf(b)) + 1e-14
 
 
-@pytest.mark.parametrize('p_a,p_b,expected', [
-    (.02, .02, .006276274020528095),
-    (.02, .001, .0006585888039150674),
-])
+@pytest.mark.parametrize(
+    'p_a,p_b,expected',
+    [
+        (0.02, 0.02, 0.006276274020528095),
+        (0.02, 0.001, 0.0006585888039150674),
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_admission_reference_overlaps(
-    towers: TowersNumbers, p_a: float, p_b: float, expected: float,
+    towers: TowersNumbers,
+    p_a: float,
+    p_b: float,
+    expected: float,
 ) -> None:
     """Compare selected Towers admission overlaps to independent numeric anchors.
     
     Translate each marginal probability into its normal survival cutoff.
     Evaluate the maintained positive-correlation bivariate probability accurately.
     """
-    result = towers.joint_tail(float(norm.isf(p_a)), float(norm.isf(p_b)), .7)
+    result = towers.joint_tail(float(norm.isf(p_a)), float(norm.isf(p_b)), 0.7)
     assert result == scalar_approx(expected, abs=1e-14)
 
 
 # Typed predicates for test_higher_correlation_increases_mixed_overlap; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[Callable[[TowersNumbers], bool | str]] = (
-    lambda towers: protected_history_intact()
-)
+_r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[
+    Callable[[TowersNumbers], bool | str]
+] = lambda towers: protected_history_intact()
+
 
 @deal.pre(_r72_check_test_higher_correlation_increases_mixed_overlap_pre_01)
 @deal.post(_guard_post_protected_history)
@@ -481,11 +724,19 @@ _r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[Callabl
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
@@ -499,16 +750,17 @@ def test_higher_correlation_increases_mixed_overlap(
     Hold both selection thresholds fixed while increasing the correlation.
     Guard against a reversed Plackett derivative or integration orientation.
     """
-    a, b = float(norm.isf(.02)), float(norm.isf(.001))
-    results = [towers.joint_tail(a, b, r) for r in (.3, .5, .7, .9)]
+    a, b = float(norm.isf(0.02)), float(norm.isf(0.001))
+    results = [towers.joint_tail(a, b, r) for r in (0.3, 0.5, 0.7, 0.9)]
     assert all(left < right for left, right in pairwise(results))
 
 
 # Typed predicates for test_towers_reference_csvs; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_towers_reference_csvs_pre_01: Final[Callable[[TowersNumbers], bool | str]] = (
-    lambda towers: protected_history_intact()
-)
+_r72_check_test_towers_reference_csvs_pre_01: Final[
+    Callable[[TowersNumbers], bool | str]
+] = lambda towers: protected_history_intact()
+
 
 @deal.pre(_r72_check_test_towers_reference_csvs_pre_01)
 @deal.post(_guard_post_protected_history)
@@ -516,11 +768,19 @@ _r72_check_test_towers_reference_csvs_pre_01: Final[Callable[[TowersNumbers], bo
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
@@ -538,15 +798,23 @@ def test_towers_reference_csvs(
     # Independent table-level provenance and arithmetic laws: these
     # guards fail even if a stale CSV happens to contain plausible totals.
     assert [row['case'] for row in admissions] == [
-        label for label, _, _ in towers.CASES]
+        label for label, _, _ in towers.CASES
+    ]
     assert all(row['rho'] == towers.RHO for row in admissions)
-    assert all(row['union'] == row['p_a'] + row['p_b'] - row['joint']
-               for row in admissions)
+    assert all(
+        row['union'] == row['p_a'] + row['p_b'] - row['joint']
+        for row in admissions
+    )
     assert [row['cutoff_iq'] for row in grid] == [133, 150, 164]
-    assert all(row['grid_minus_published'] ==
-               row['grid_joint'] - row['published_joint'] for row in grid)
-    assert all(row['grid_conditional'] ==
-               row['grid_joint'] / row['grid_marginal'] for row in grid)
+    assert all(
+        row['grid_minus_published']
+        == row['grid_joint'] - row['published_joint']
+        for row in grid
+    )
+    assert all(
+        row['grid_conditional'] == row['grid_joint'] / row['grid_marginal']
+        for row in grid
+    )
     # Negative controls: the admissions validator must reject individually
     # corrupted correlations, feasible-mass bounds and derived probabilities.
     assert towers.valid_admissions(admissions)
@@ -559,15 +827,27 @@ def test_towers_reference_csvs(
         ('rho', 0.6),
         ('joint', admissions[0]['p_a'] + 0.001),
         ('union', admissions[0]['union'] + 0.001),
-        ('conditional_b_given_a', admissions[0]['conditional_b_given_a'] + 0.1),
-        ('conditional_a_given_b', admissions[0]['conditional_a_given_b'] + 0.1),
+        (
+            'conditional_b_given_a',
+            admissions[0]['conditional_b_given_a'] + 0.1,
+        ),
+        (
+            'conditional_a_given_b',
+            admissions[0]['conditional_a_given_b'] + 0.1,
+        ),
         ('joint', 'not-a-number'),
     ):
         invalid: list[dict[str, object]] = [dict(row) for row in admissions]
         invalid[0][field] = bad_value
         assert not towers.valid_admissions(invalid), field
-    towers.verify_csv(towers.ROOT / 'data/admission_probabilities.csv', towers.ADMISSION_FIELDS, admissions)
-    towers.verify_csv(towers.ROOT / 'data/followup_grid.csv', towers.GRID_FIELDS, grid)
+    towers.verify_csv(
+        towers.ROOT / 'data/admission_probabilities.csv',
+        towers.ADMISSION_FIELDS,
+        admissions,
+    )
+    towers.verify_csv(
+        towers.ROOT / 'data/followup_grid.csv', towers.GRID_FIELDS, grid,
+    )
     towers.verify_known_results(admissions, grid)
 
     # The explicit reason validator must allow the documented ValueError
@@ -584,7 +864,9 @@ def test_towers_reference_csvs(
         bad_grid[0]['grid_joint'] - bad_grid[0]['published_joint']
     )
     assert towers.valid_grid(bad_grid)
-    with pytest.raises(ValueError, match='near-reproduction of published BASIC result'):
+    with pytest.raises(
+        ValueError, match='near-reproduction of published BASIC result',
+    ):
         towers.verify_known_results(admissions, bad_grid)
 
 
@@ -593,20 +875,32 @@ def test_towers_reference_csvs(
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
-@deal.has('stdout', 'stderr', 'read', 'write', 'import', 'global', 'random', 'time')
+@deal.has(
+    'stdout', 'stderr', 'read', 'write', 'import', 'global', 'random', 'time',
+)
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_deal_generated_contract_cases(
-    hoeflin: HoeflinNumbers, towers: TowersNumbers, kernel: str,
+    hoeflin: HoeflinNumbers,
+    towers: TowersNumbers,
+    kernel: str,
 ) -> None:
     """Exercise Deal-generated inputs on both maintained report validators.
     
@@ -621,39 +915,76 @@ def test_deal_generated_contract_cases(
         kwargs = {'n': st.integers(1, 1_000_000), 'rho': UNIT}
     else:
         function = towers.conditional_probability
-        kwargs = {'joint': UNIT, 'marginal': st.floats(1e-5, 1, allow_nan=False, allow_infinity=False)}
-    cases = list(deal.cases(function, count=25, kwargs=kwargs, seed=20261031,
-                           settings=settings(max_examples=25, database=None, deadline=None)))
+        kwargs = {
+            'joint': UNIT,
+            'marginal': st.floats(
+                1e-5, 1, allow_nan=False, allow_infinity=False,
+            ),
+        }
+    cases = list(
+        deal.cases(
+            function,
+            count=25,
+            kwargs=kwargs,
+            seed=20261031,
+            settings=settings(max_examples=25, database=None, deadline=None),
+        ),
+    )
     assert cases
     for case in cases:
         result: object = cast(object, case())
-        assert isinstance(result, (int, float)) and not isinstance(result, bool)
+        assert isinstance(result, (int, float)) and not isinstance(
+            result, bool,
+        )
         assert math.isfinite(result) and 0 <= result <= 1
 
-@pytest.mark.parametrize('value,expected', [
-    (None, False), ('0.5', False), (False, False), (True, False),
-    (complex(1, 2), False), (math.nan, False), (math.inf, False),
-    (-math.inf, False), (0, True), (-11, True), (0.25, True),
-    (10 ** 500, False),
-])
+
+@pytest.mark.parametrize(
+    'value,expected',
+    [
+        (None, False),
+        ('0.5', False),
+        (False, False),
+        (True, False),
+        (complex(1, 2), False),
+        (math.nan, False),
+        (math.inf, False),
+        (-math.inf, False),
+        (0, True),
+        (-11, True),
+        (0.25, True),
+        (10**500, False),
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_legacy_finite_number_guards_reject_invalid_types(
-    hoeflin: HoeflinNumbers, towers: TowersNumbers, value: object, expected: bool,
+    hoeflin: HoeflinNumbers,
+    towers: TowersNumbers,
+    value: object,
+    expected: bool,
 ) -> None:
     """Both original model scripts must reject non-finite input categories."""
     assert hoeflin.finite_real(value) is expected
@@ -662,27 +993,38 @@ def test_legacy_finite_number_guards_reject_invalid_types(
 
 # Typed predicates for test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02: Final[Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]] = (
-    lambda hoeflin, tmp_path, monkeypatch, result:
-             protected_history_intact()
-)
+_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02: Final[
+    Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]
+] = lambda hoeflin, tmp_path, monkeypatch, result: protected_history_intact()
 
-_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03: Final[Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]] = (
-    lambda hoeflin, tmp_path, monkeypatch, result:
-             reference_inputs_intact()
-)
+_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03: Final[
+    Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]
+] = lambda hoeflin, tmp_path, monkeypatch, result: reference_inputs_intact()
+
 
 @deal.pre(_guard_pre_protected_history)
-@deal.ensure(_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02)
-@deal.ensure(_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03)
+@deal.ensure(
+    _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02,
+)
+@deal.ensure(
+    _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03,
+)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'global', 'import')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
@@ -692,7 +1034,9 @@ _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_composite_iq_analysis_tex_file)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_directory)
 def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
-    hoeflin: HoeflinNumbers, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    hoeflin: HoeflinNumbers,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Write only into a temporary path and independently parse every field."""
     destination = tmp_path / 'thresholds.csv'
@@ -704,7 +1048,11 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     assert hoeflin.valid_rows(tuple(rows))
     # Deliberately heterogeneous invalid inputs cross an object boundary.
     invalid_rows: tuple[object, ...] = (
-        None, 1, 'invalid', {}, [],
+        None,
+        1,
+        'invalid',
+        {},
+        [],
         [None, *rows[1:]],
         [(rows[0][0], 'not numeric', rows[0][2]), *rows[1:]],
         [(rows[0][0], rows[0][1], float('nan')), *rows[1:]],
@@ -716,8 +1064,9 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     with destination.open(newline='', encoding='utf-8') as stream:
         stored = list(csv.reader(stream))
     assert stored[0] == list(hoeflin.FIELDS)
-    assert stored[1:] == [[name, f'{z:.12f}', f'{score:.12f}']
-                          for name, z, score in rows]
+    assert stored[1:] == [
+        [name, f'{z:.12f}', f'{score:.12f}'] for name, z, score in rows
+    ]
     assert len(stored) == len(rows) + 1
 
 
@@ -727,18 +1076,27 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(_guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file)
+@deal.pre(
+    _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+)
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
 @deal.pre(_guard_pre_requirements_dev_txt_file)
 @deal.pre(_guard_pre_property_example_budget)
 @deal.pre(_guard_pre_property_deterministic)
 def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
-    towers: TowersNumbers, tmp_path: Path,
+    towers: TowersNumbers,
+    tmp_path: Path,
 ) -> None:
     """Exercise csv.DictWriter with a real embedded delimiter/newline."""
     path = tmp_path / 'quoted-original-model.csv'
@@ -753,7 +1111,10 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     assert towers.valid_fields_rows([], fields)
     # Deliberately heterogeneous invalid inputs cross an object boundary.
     invalid_rows: tuple[object, ...] = (
-        None, 'invalid', [None], [dict[str, object]()],
+        None,
+        'invalid',
+        [None],
+        [dict[str, object]()],
         [{'case': 'first', 'rho': True, 'source notes': ''}],
         [{'case': 'first', 'rho': float('inf'), 'source notes': ''}],
     )
@@ -768,20 +1129,30 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     grid = towers.basic_grid()
     assert towers.valid_admissions(tuple(admissions))
     assert towers.valid_grid(tuple(grid))
-    for bad_rows in (None, [], [None, *admissions[1:]],
-                     [dict(admissions[0], joint='not numeric'), *admissions[1:]]):
+    for bad_rows in (
+        None,
+        [],
+        [None, *admissions[1:]],
+        [dict(admissions[0], joint='not numeric'), *admissions[1:]],
+    ):
         assert towers.valid_admissions(bad_rows) is False
     bad_grid: object
-    for bad_grid in (None, [], [None, *grid[1:]],
-                     [dict(grid[0], grid_joint='not numeric'), *grid[1:]],
-                     [dict(grid[0], published_joint='not numeric'), *grid[1:]],
-                     [dict(grid[0], published_rounded_denominator='not numeric'), *grid[1:]]):
+    for bad_grid in (
+        None,
+        [],
+        [None, *grid[1:]],
+        [dict(grid[0], grid_joint='not numeric'), *grid[1:]],
+        [dict(grid[0], published_joint='not numeric'), *grid[1:]],
+        [
+            dict(grid[0], published_rounded_denominator='not numeric'),
+            *grid[1:],
+        ],
+    ):
         assert towers.valid_grid(bad_grid) is False
     towers.write_csv(path, fields, records)
     with path.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
         assert reader.fieldnames == list(fields)
         assert list(reader) == [
-            {column: str(row[column]) for column in fields}
-            for row in records
+            {column: str(row[column]) for column in fields} for row in records
         ]

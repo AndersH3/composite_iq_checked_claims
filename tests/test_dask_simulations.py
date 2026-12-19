@@ -5,6 +5,7 @@ incorrect averaging or conditional-rate bookkeeping cannot pass by symmetry.
 All files written by these tests are disposable scratch artifacts.  Published
 reports and historical scientific evidence remain protected by explicit frames.
 """
+
 import copy
 import csv
 import json
@@ -29,13 +30,19 @@ from scipy.stats import binomtest
 from conftest import scalar_approx
 from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
-from library.python.statistics import event_estimates, moment_estimates, sample_identifiers
+from library.python.statistics import (
+    event_estimates,
+    moment_estimates,
+    sample_identifiers,
+)
 from reporting.simulate import GraphConfig
 
 # Keep Dask's public compute function; its inferred variadic interface
 # is incomplete in the pinned release. Resolve the real results only at
 # the checked tuple/schema boundary, never by asserting their contents.
-compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
+compute: Final[Callable[..., object]] = cast(
+    Callable[..., object], dask_base.compute,
+)
 
 # Access the canonical module rather than its identically named package
 # attribute: dask.delayed is both a submodule and the public curry object.
@@ -43,11 +50,13 @@ compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.co
 # Keep the exact factory identity and arguments; the Python call checks
 # the returned wrapper's callability and each graph checks its actual
 # resulting task. No result schema or concrete task type is asserted here.
-_raw_delayed_factory: object = cast(object, getattr(import_module('dask.delayed'), 'delayed'))
+_raw_delayed_factory: object = cast(
+    object, getattr(import_module('dask.delayed'), 'delayed'),
+)
 if not callable(_raw_delayed_factory):
     raise TypeError('Dask delayed factory must be callable')
 delayed: Final[Callable[..., Callable[..., object]]] = cast(
-    Callable[..., Callable[..., object]], _raw_delayed_factory
+    Callable[..., Callable[..., object]], _raw_delayed_factory,
 )
 
 
@@ -74,31 +83,61 @@ class GraphConfigOverride(TypedDict, total=False):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
-_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
-_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
-_guard_pre_three_distinct_projects: Final[Callable[[object], bool]] = lambda _: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3
-_guard_pre_reporting_block_simulations_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('reporting','block_simulations.py').is_file()
-_guard_pre_reporting_simulate_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('reporting','simulate.py').is_file()
-_guard_pre_reporting_assets_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('reporting','assets.py').is_file()
-_guard_pre_statistics_moment_result_callable: Final[Callable[[object], bool]] = lambda _: callable(statistics.moment_result)
-_guard_pre_statistics_event_result_callable: Final[Callable[[object], bool]] = lambda _: callable(statistics.event_result)
-_guard_pre_statistics_pool_rows_callable: Final[Callable[[object], bool]] = lambda _: callable(statistics.pool_rows)
-_guard_pre_assets_write_assets_callable: Final[Callable[[object], bool]] = lambda _: callable(assets.write_assets)
-_guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protected_history_intact()
-_guard_pre_reference_inputs: Final[Callable[[object], bool]] = lambda _: reference_inputs_intact()
-_guard_pre_asset_root_matches: Final[Callable[[object], bool]] = lambda _: assets.ROOT == ROOT
+_guard_post_protected_history: Final[Callable[[object], bool]] = (
+    lambda result: protected_history_intact()
+)
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = (
+    lambda result: reference_inputs_intact()
+)
+_guard_post_returns_none: Final[Callable[[object], bool]] = (
+    lambda result: result is None
+)
+_guard_pre_three_distinct_projects: Final[Callable[[object], bool]] = (
+    lambda _: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3
+)
+_guard_pre_reporting_block_simulations_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath('reporting', 'block_simulations.py').is_file()
+_guard_pre_reporting_simulate_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('reporting', 'simulate.py').is_file()
+)
+_guard_pre_reporting_assets_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('reporting', 'assets.py').is_file()
+)
+_guard_pre_statistics_moment_result_callable: Final[
+    Callable[[object], bool]
+] = lambda _: callable(statistics.moment_result)
+_guard_pre_statistics_event_result_callable: Final[
+    Callable[[object], bool]
+] = lambda _: callable(statistics.event_result)
+_guard_pre_statistics_pool_rows_callable: Final[Callable[[object], bool]] = (
+    lambda _: callable(statistics.pool_rows)
+)
+_guard_pre_assets_write_assets_callable: Final[Callable[[object], bool]] = (
+    lambda _: callable(assets.write_assets)
+)
+_guard_pre_protected_history: Final[Callable[[object], bool]] = (
+    lambda _: protected_history_intact()
+)
+_guard_pre_reference_inputs: Final[Callable[[object], bool]] = (
+    lambda _: reference_inputs_intact()
+)
+_guard_pre_asset_root_matches: Final[Callable[[object], bool]] = (
+    lambda _: assets.ROOT == ROOT
+)
 
 
 # Typed predicates for moment_meta; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_moment_meta_post_04: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result)['project'] == HOEFLIN
+    lambda result: isinstance(result, dict)
+    and cast(Mapping[object, object], result)['project'] == HOEFLIN
 )
 
-_check_moment_meta_post_05: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda result: result['n_samples'] == 3 and result['n'] == 2
-)
+_check_moment_meta_post_05: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = (lambda result: result['n_samples'] == 3 and result['n'] == 2)
+
 
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
@@ -109,30 +148,43 @@ _check_moment_meta_post_05: Final[Callable[[dict[str, str | int | float]], bool 
 @deal.post(_guard_post_reference_inputs)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda: ROOT.joinpath('reporting','block_simulations.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('reporting','simulate.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('reporting','assets.py').is_file())
+@deal.pre(lambda: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'block_simulations.py').is_file())
+@deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
+@deal.pre(lambda: ROOT.joinpath('reporting', 'assets.py').is_file())
 @deal.pre(lambda: callable(statistics.moment_result))
 @deal.pre(lambda: callable(statistics.event_result))
 @deal.pre(lambda: callable(statistics.pool_rows))
 @deal.pre(lambda: callable(assets.write_assets))
 def moment_meta() -> dict[str, str | int | float]:
     """Supply standardized-composite metadata independently of the simulator."""
-    return {'project': HOEFLIN, 'n_samples': 3, 'replicate': 0, 'seed': 11,
-            'n': 2, 'theory_mean': 0.0, 'theory_variance': 1.0,
-            'theory_sd': 0.8 ** 0.5, 'theory_mse': 0.25}
+    return {
+        'project': HOEFLIN,
+        'n_samples': 3,
+        'replicate': 0,
+        'seed': 11,
+        'n': 2,
+        'theory_mean': 0.0,
+        'theory_variance': 1.0,
+        'theory_sd': 0.8**0.5,
+        'theory_mse': 0.25,
+    }
 
 
 # Typed predicates for event_meta; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_event_meta_post_04: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result)['project'] == TOWERS
+    lambda result: isinstance(result, dict)
+    and cast(Mapping[object, object], result)['project'] == TOWERS
 )
 
-_check_event_meta_post_05: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda result: result['n_samples'] == 1000 and result['p_a'] != result['p_b']
+_check_event_meta_post_05: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = (
+    lambda result: result['n_samples'] == 1000
+    and result['p_a'] != result['p_b']
 )
+
 
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
@@ -143,39 +195,58 @@ _check_event_meta_post_05: Final[Callable[[dict[str, str | int | float]], bool |
 @deal.post(_guard_post_reference_inputs)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda: ROOT.joinpath('reporting','block_simulations.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('reporting','simulate.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('reporting','assets.py').is_file())
+@deal.pre(lambda: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'block_simulations.py').is_file())
+@deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
+@deal.pre(lambda: ROOT.joinpath('reporting', 'assets.py').is_file())
 @deal.pre(lambda: callable(statistics.moment_result))
 @deal.pre(lambda: callable(statistics.event_result))
 @deal.pre(lambda: callable(statistics.pool_rows))
 @deal.pre(lambda: callable(assets.write_assets))
 def event_meta() -> dict[str, str | int | float]:
     """Use unequal marginal probabilities to reveal denominator substitutions."""
-    return {'project': TOWERS, 'n_samples': 1000, 'replicate': 0, 'seed': 13,
-            'case_index': 0, 'label': 'synthetic_asymmetric',
-            'p_a': 0.2, 'p_b': 0.3, 'theory_joint': 0.1,
-            'cutoff_a': 0.0, 'cutoff_b': 0.0}
+    return {
+        'project': TOWERS,
+        'n_samples': 1000,
+        'replicate': 0,
+        'seed': 13,
+        'case_index': 0,
+        'label': 'synthetic_asymmetric',
+        'p_a': 0.2,
+        'p_b': 0.3,
+        'theory_joint': 0.1,
+        'cutoff_a': 0.0,
+        'cutoff_b': 0.0,
+    }
 
 
 # Typed predicates for test_moment_pool_matches_combined_sample_not_average_of_variances; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda moment_meta: protected_history_intact()
+_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = lambda moment_meta: protected_history_intact()
+
+_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = lambda moment_meta: reference_inputs_intact()
+
+_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03: Final[
+    Callable[[object], bool | str]
+] = (
+    lambda moment_meta: isinstance(moment_meta, dict)
+    and cast(Mapping[object, object], moment_meta)['n_samples'] == 3
 )
 
-_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda moment_meta: reference_inputs_intact()
-)
 
-_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03: Final[Callable[[object], bool | str]] = (
-    lambda moment_meta: isinstance(moment_meta, dict) and cast(Mapping[object, object], moment_meta)['n_samples'] == 3
+@deal.pre(
+    _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01,
 )
-
-@deal.pre(_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01)
-@deal.pre(_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02)
-@deal.pre(_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03)
+@deal.pre(
+    _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02,
+)
+@deal.pre(
+    _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -206,14 +277,17 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     combined = from_array([-2.0, -1.0, 0.0, 3.0, 7.0], chunks=2)
     assert isinstance(combined, da.Array)
     assert cast(object, combined.chunks) == ((2, 2, 1),)
-    execute = cast(Callable[[da.Array, da.Array], object], partial(
-        compute, scheduler='single-threaded'
-    ))
+    execute = cast(
+        Callable[[da.Array, da.Array], object],
+        partial(compute, scheduler='single-threaded'),
+    )
     # The inferred reduction results reference a different internal
     # Array class. Check the actual public lazy arrays, independently
     # retaining the sample variance and one shared compute call.
     reduce_mean = cast(Callable[[], object], combined.mean)
-    reduce_variance = cast(Callable[[da.Array], object], methodcaller('var', ddof=1))
+    reduce_variance = cast(
+        Callable[[da.Array], object], methodcaller('var', ddof=1),
+    )
     mean_array, variance_array = reduce_mean(), reduce_variance(combined)
     assert isinstance(mean_array, da.Array)
     assert isinstance(variance_array, da.Array)
@@ -233,11 +307,15 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     assert reversed_pool['seeds'] == pooled['seeds'] == [11, 17]
     # Legacy flat records retain the same sufficient statistics and theory
     # when their original metadata must be reconstructed from public keys.
-    legacy = [{name: value for name, value in row.items() if name != '_meta'}
-              for row in (first, second)]
+    legacy = [
+        {name: value for name, value in row.items() if name != '_meta'}
+        for row in (first, second)
+    ]
     assert statistics.pool_rows(HOEFLIN, legacy)[0] == pooled
     # Mixed NumPy integer cells normalize to the identical canonical pool.
-    integral = dict(first, count2=np.uint64(0), count3=np.int64(0), count_rare=np.int64(0))
+    integral = dict(
+        first, count2=np.uint64(0), count3=np.int64(0), count_rare=np.int64(0),
+    )
     assert statistics.pool_rows(HOEFLIN, [integral, second])[0] == pooled
 
     # A single two-observation replicate is the smallest legal pool.
@@ -251,17 +329,33 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
 
 # Typed predicates for test_pool_rejects_duplicate_or_incompatible_replicates; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[Callable[[dict[str, str | int | float], str], bool | str]] = (
-    lambda moment_meta, damage: damage in {
-    'duplicate', 'duplicate_seed', 'boolean_replicate', 'negative_seed',
-    'theory', 'project', 'zero_size', 'one_size',
+_check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[
+    Callable[[dict[str, str | int | float], str], bool | str]
+] = lambda moment_meta, damage: damage in {
+    'duplicate',
+    'duplicate_seed',
+    'boolean_replicate',
+    'negative_seed',
+    'theory',
+    'project',
+    'zero_size',
+    'one_size',
 }
-)
 
-@pytest.mark.parametrize('damage', [
-    'duplicate', 'duplicate_seed', 'boolean_replicate', 'negative_seed',
-    'theory', 'project', 'zero_size', 'one_size',
-])
+
+@pytest.mark.parametrize(
+    'damage',
+    [
+        'duplicate',
+        'duplicate_seed',
+        'boolean_replicate',
+        'negative_seed',
+        'theory',
+        'project',
+        'zero_size',
+        'one_size',
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(_check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04)
@@ -279,7 +373,8 @@ _check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[Call
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_pool_rejects_duplicate_or_incompatible_replicates(
-    moment_meta: dict[str, str | int | float], damage: str,
+    moment_meta: dict[str, str | int | float],
+    damage: str,
 ) -> None:
     """One stream cannot be counted twice, and incompatible targets cannot pool."""
     first = statistics.moment_result(moment_meta, 0.0, 1.0)
@@ -296,19 +391,23 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
     elif damage == 'project':
         second.update(replicate=1, seed=17, project=SEQUENTIAL)
     elif damage in ('zero_size', 'one_size'):
-        second.update(replicate=1, seed=17,
-                      n_samples=0 if damage == 'zero_size' else 1)
+        second.update(
+            replicate=1, seed=17, n_samples=0 if damage == 'zero_size' else 1,
+        )
     with pytest.raises((ValueError, deal.PreContractError)):
         statistics.pool_rows(HOEFLIN, [first, second])
 
 
 # Typed predicates for test_invalid_moments_are_rejected; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_invalid_moments_are_rejected_pre_04: Final[Callable[[dict[str, str | int | float], str, float], bool | str]] = (
-    lambda moment_meta, field, value: field in {'mean', 'variance', 'mse'}
-)
+_check_test_invalid_moments_are_rejected_pre_04: Final[
+    Callable[[dict[str, str | int | float], str, float], bool | str]
+] = lambda moment_meta, field, value: field in {'mean', 'variance', 'mse'}
 
-@pytest.mark.parametrize('field,value', [('mean', float('nan')), ('variance', -0.1), ('mse', -0.1)])
+
+@pytest.mark.parametrize(
+    'field,value', [('mean', float('nan')), ('variance', -0.1), ('mse', -0.1)],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(_check_test_invalid_moments_are_rejected_pre_04)
@@ -326,32 +425,49 @@ _check_test_invalid_moments_are_rejected_pre_04: Final[Callable[[dict[str, str |
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_invalid_moments_are_rejected(
-    moment_meta: dict[str, str | int | float], field: str, value: float,
+    moment_meta: dict[str, str | int | float],
+    field: str,
+    value: float,
 ) -> None:
     """Nonfinite observations and negative variances/MSEs are not report data."""
     arguments = {'mean': 0.0, 'variance': 1.0, 'mse': 0.1}
     arguments[field] = value
     with pytest.raises((ValueError, deal.PreContractError)):
-        statistics.moment_result(moment_meta, arguments['mean'], arguments['variance'], arguments['mse'])
+        statistics.moment_result(
+            moment_meta,
+            arguments['mean'],
+            arguments['variance'],
+            arguments['mse'],
+        )
 
 
 # Typed predicates for test_conditional_intervals_use_observed_marginal_denominators; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_conditional_intervals_use_observed_marginal_denominators_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda event_meta: protected_history_intact()
+_check_test_conditional_intervals_use_observed_marginal_denominators_pre_01: (
+    Final[Callable[[dict[str, str | int | float]], bool | str]]
+) = (lambda event_meta: protected_history_intact())
+
+_check_test_conditional_intervals_use_observed_marginal_denominators_pre_02: (
+    Final[Callable[[dict[str, str | int | float]], bool | str]]
+) = (lambda event_meta: reference_inputs_intact())
+
+_check_test_conditional_intervals_use_observed_marginal_denominators_pre_03: (
+    Final[Callable[[object], bool | str]]
+) = (
+    lambda event_meta: isinstance(event_meta, dict)
+    and cast(Mapping[object, object], event_meta)['n_samples'] == 1000
 )
 
-_check_test_conditional_intervals_use_observed_marginal_denominators_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda event_meta: reference_inputs_intact()
-)
 
-_check_test_conditional_intervals_use_observed_marginal_denominators_pre_03: Final[Callable[[object], bool | str]] = (
-    lambda event_meta: isinstance(event_meta, dict) and cast(Mapping[object, object], event_meta)['n_samples'] == 1000
+@deal.pre(
+    _check_test_conditional_intervals_use_observed_marginal_denominators_pre_01,
 )
-
-@deal.pre(_check_test_conditional_intervals_use_observed_marginal_denominators_pre_01)
-@deal.pre(_check_test_conditional_intervals_use_observed_marginal_denominators_pre_02)
-@deal.pre(_check_test_conditional_intervals_use_observed_marginal_denominators_pre_03)
+@deal.pre(
+    _check_test_conditional_intervals_use_observed_marginal_denominators_pre_02,
+)
+@deal.pre(
+    _check_test_conditional_intervals_use_observed_marginal_denominators_pre_03,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -378,7 +494,9 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     assert '_meta' not in estimates
     # Unknown JSON-compatible case annotations must survive the public
     # wrapper without becoming part of its numerical kernel.
-    extended: dict[str, object] = dict(event_meta, annotation={'source': 'synthetic'})
+    extended: dict[str, object] = dict(
+        event_meta, annotation={'source': 'synthetic'},
+    )
     before = copy.deepcopy(extended)
     annotated = statistics.event_result(extended, (600, 100, 200, 100))
     assert annotated['annotation'] == extended['annotation']
@@ -387,7 +505,9 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     for key, value in estimates.items():
         assert annotated[key] == value
     with pytest.raises((ValueError, deal.PreContractError)):
-        statistics.event_result(dict(event_meta, project=HOEFLIN), (600, 100, 200, 100))
+        statistics.event_result(
+            dict(event_meta, project=HOEFLIN), (600, 100, 200, 100),
+        )
     missing: dict[str, object] = dict(event_meta)
     del missing['label']
     with pytest.raises((ValueError, deal.PreContractError)):
@@ -409,17 +529,19 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     # reference DAG. Check the lazy receiver and returned task explicitly.
     binomial: object = delayed(binomtest)(100, 200)
     assert isinstance(binomial, Delayed)
-    interval_task = cast(Callable[[Delayed], object], methodcaller(
-        'proportion_ci', confidence_level=0.95, method='wilson'
-    ))
+    interval_task = cast(
+        Callable[[Delayed], object],
+        methodcaller('proportion_ci', confidence_level=0.95, method='wilson'),
+    )
     reference = interval_task(binomial)
     assert isinstance(reference, Delayed)
-    execute = cast(Callable[[object], object], partial(
-        compute, scheduler='single-threaded'
-    ))
+    execute = cast(
+        Callable[[object], object],
+        partial(compute, scheduler='single-threaded'),
+    )
     raw_interval = execute(reference)
     assert isinstance(raw_interval, tuple)
-    interval, = cast(tuple[object, ...], raw_interval)
+    (interval,) = cast(tuple[object, ...], raw_interval)
     # SciPy returns a two-field ConfidenceInterval named tuple. Check the
     # resolved endpoints rather than trusting an untyped attribute access.
     assert isinstance(interval, tuple)
@@ -430,7 +552,10 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     assert isinstance(interval_high, (float, np.floating))
     assert row['conditional_b_given_a_low'] == scalar_approx(interval_low)
     assert row['conditional_b_given_a_high'] == scalar_approx(interval_high)
-    low, high = row['conditional_b_given_a_low'], row['conditional_b_given_a_high']
+    low, high = (
+        row['conditional_b_given_a_low'],
+        row['conditional_b_given_a_high'],
+    )
     assert isinstance(low, float) and isinstance(high, float)
     assert low < 0.5 < high
     reverse = binomtest(100, 300).proportion_ci(method='wilson')
@@ -445,18 +570,34 @@ def test_conditional_intervals_use_observed_marginal_denominators(
         assert no_overlap[direction] == no_overlap[direction + '_low'] == 0
         upper = no_overlap[direction + '_high']
         assert isinstance(upper, float) and upper > 0
-        assert full_selection[direction] == full_selection[direction + '_high'] == 1
+        assert (
+            full_selection[direction]
+            == full_selection[direction + '_high']
+            == 1
+        )
         lower = full_selection[direction + '_low']
         assert isinstance(lower, float) and lower < 1
 
 
 # Typed predicates for test_event_partition_corruption_is_rejected; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_event_partition_corruption_is_rejected_pre_04: Final[Callable[[dict[str, str | int | float], object], bool | str]] = (
-    lambda event_meta, counts: isinstance(counts, tuple) and len(cast(Sequence[object], counts)) == 4
+_check_test_event_partition_corruption_is_rejected_pre_04: Final[
+    Callable[[dict[str, str | int | float], object], bool | str]
+] = (
+    lambda event_meta, counts: isinstance(counts, tuple)
+    and len(cast(Sequence[object], counts)) == 4
 )
 
-@pytest.mark.parametrize('counts', [(600, 100, 200, 99), (600, 100, 200, 101), (600, -1, 301, 100), (600, 100, 200, True)])
+
+@pytest.mark.parametrize(
+    'counts',
+    [
+        (600, 100, 200, 99),
+        (600, 100, 200, 101),
+        (600, -1, 301, 100),
+        (600, 100, 200, True),
+    ],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(_check_test_event_partition_corruption_is_rejected_pre_04)
@@ -474,7 +615,8 @@ _check_test_event_partition_corruption_is_rejected_pre_04: Final[Callable[[dict[
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_event_partition_corruption_is_rejected(
-    event_meta: dict[str, str | int | float], counts: tuple[int, int, int, int],
+    event_meta: dict[str, str | int | float],
+    counts: tuple[int, int, int, int],
 ) -> None:
     """Cells must be integer nonnegative counts partitioning the sample exactly."""
     with pytest.raises((ValueError, deal.PreContractError)):
@@ -483,24 +625,34 @@ def test_event_partition_corruption_is_rejected(
 
 # Typed predicates for test_zero_events_retain_upper_uncertainty_and_undefined_conditionals; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda event_meta: protected_history_intact()
-)
+_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = lambda event_meta: protected_history_intact()
 
-_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda event_meta: reference_inputs_intact()
-)
+_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = lambda event_meta: reference_inputs_intact()
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
+_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = (
     lambda event_meta: isinstance(cast(object, event_meta), dict)
-          and type(event_meta['n_samples']) is int and event_meta['n_samples'] >= 2
+    and type(event_meta['n_samples']) is int
+    and event_meta['n_samples'] >= 2
 )
 
-@deal.pre(_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01)
-@deal.pre(_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02)
-@deal.pre(_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03)
+
+@deal.pre(
+    _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01,
+)
+@deal.pre(
+    _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02,
+)
+@deal.pre(
+    _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -521,16 +673,20 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
     row = statistics.event_result(event_meta, (1000, 0, 0, 0))
     # NumPy integer reductions must conserve exactly the same event cells
     # as Python integers, including an unsigned count.
-    assert statistics.event_result(
-        event_meta, (np.uint64(1000), np.int64(0), np.int64(0), np.int64(0))
-    ) == row
+    assert (
+        statistics.event_result(
+            event_meta,
+            (np.uint64(1000), np.int64(0), np.int64(0), np.int64(0)),
+        )
+        == row
+    )
     # At the binary64 integer-precision boundary, mixed NumPy signed and
     # unsigned scalars can conceal one excess observation in a rounded sum.
     # This invalid partition must fail before any SciPy interval evaluation.
     huge_meta = dict(event_meta, n_samples=2**53)
     with pytest.raises(ValueError, match='integer partition'):
         statistics.event_result(
-            huge_meta, (np.uint64(2**53), np.int64(1), 0, 0)
+            huge_meta, (np.uint64(2**53), np.int64(1), 0, 0),
         )
     # An event replicate relabeled with a distinct ID still uses the same
     # seed; reject before pooling its counts a second time.
@@ -552,21 +708,31 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
 
 # Typed predicates for test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda moment_meta: protected_history_intact()
+_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = lambda moment_meta: protected_history_intact()
+
+_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02: Final[
+    Callable[[dict[str, str | int | float]], bool | str]
+] = lambda moment_meta: reference_inputs_intact()
+
+_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03: Final[
+    Callable[[object], bool | str]
+] = (
+    lambda moment_meta: isinstance(moment_meta, dict)
+    and cast(Mapping[object, object], moment_meta)['n_samples'] == 3
 )
 
-_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02: Final[Callable[[dict[str, str | int | float]], bool | str]] = (
-    lambda moment_meta: reference_inputs_intact()
-)
 
-_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03: Final[Callable[[object], bool | str]] = (
-    lambda moment_meta: isinstance(moment_meta, dict) and cast(Mapping[object, object], moment_meta)['n_samples'] == 3
+@deal.pre(
+    _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01,
 )
-
-@deal.pre(_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01)
-@deal.pre(_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02)
-@deal.pre(_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03)
+@deal.pre(
+    _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02,
+)
+@deal.pre(
+    _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -586,7 +752,9 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     """A more extreme threshold cannot have more exceedances than a lower one."""
     # Exact integer bounds must not accept Boolean or overflowing unsigned
     # counts, while ordinary NumPy integral reductions remain admissible.
-    expected = statistics.moment_result(moment_meta, 0.0, 1.0, counts=(2, 1, 0))
+    expected = statistics.moment_result(
+        moment_meta, 0.0, 1.0, counts=(2, 1, 0),
+    )
     estimates = moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
     assert len(estimates) == 21
     scale = moment_meta['theory_sd']
@@ -597,10 +765,14 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         else:
             assert expected[key] == value
     # Preserve the historical defaults and arbitrary JSON-compatible metadata.
-    annotated_meta: dict[str, object] = dict(moment_meta, annotation={'source': 'synthetic'})
+    annotated_meta: dict[str, object] = dict(
+        moment_meta, annotation={'source': 'synthetic'},
+    )
     before = copy.deepcopy(annotated_meta)
     annotated = statistics.moment_result(annotated_meta, 0.0, 1.0)
-    assert annotated == statistics.moment_result(annotated_meta, 0.0, 1.0, 0.0, (0, 0, 0))
+    assert annotated == statistics.moment_result(
+        annotated_meta, 0.0, 1.0, 0.0, (0, 0, 0),
+    )
     assert annotated['_meta'] == before
     assert annotated['annotation'] == before['annotation']
     assert annotated_meta == before
@@ -628,18 +800,30 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         with pytest.raises(ValueError, match='bounded real'):
             moment_estimates(3, outside, 1.0, 0.0, (0, 0, 0), moment_meta)
         endpoint = Fraction(sign * 10**12)
-        at_bound = moment_estimates(3, endpoint, 1.0, 0.0, (0, 0, 0), moment_meta)
+        at_bound = moment_estimates(
+            3, endpoint, 1.0, 0.0, (0, 0, 0), moment_meta,
+        )
         assert at_bound['mean'] == sign * 1e12
     # Boolean and text-valued estimates are not mathematical observations.
     for invalid in (True, '0.0', None, float('inf')):
         with pytest.raises(ValueError):
             moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
-    assert statistics.moment_result(
-        moment_meta, 0.0, 1.0,
-        counts=(np.int64(2), np.uint64(1), np.int64(0)),
-    ) == expected
-    for counts in ((1, 2, 0), (2, 1, 2), (4, 0, 0),
-                   (True, 0, 0), (cast(object, np.uint64(np.iinfo(np.uint64).max)), 0, 0)):
+    assert (
+        statistics.moment_result(
+            moment_meta,
+            0.0,
+            1.0,
+            counts=(np.int64(2), np.uint64(1), np.int64(0)),
+        )
+        == expected
+    )
+    for counts in (
+        (1, 2, 0),
+        (2, 1, 2),
+        (4, 0, 0),
+        (True, 0, 0),
+        (cast(object, np.uint64(np.iinfo(np.uint64).max)), 0, 0),
+    ):
         with pytest.raises((ValueError, deal.PreContractError)):
             statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
     with pytest.raises((ValueError, deal.PreContractError)):
@@ -647,16 +831,21 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     # The statistical boundary accepts NumPy Integral inputs, unlike the
     # serialized report count boundary, and preserves large IDs exactly.
     metadata: dict[str, object] = dict(
-        moment_meta, n_samples=np.uint64(3),
-        replicate=np.int64(2), seed=np.uint64(2**53 + 1),
+        moment_meta,
+        n_samples=np.uint64(3),
+        replicate=np.int64(2),
+        seed=np.uint64(2**53 + 1),
     )
     exact = sample_identifiers(metadata)
     assert exact == (3, 2, 2**53 + 1)
     assert all(type(value) is int for value in exact)
     for field, invalid in (
-        ('n_samples', True), ('n_samples', 1.0),
-        ('replicate', False), ('replicate', -1),
-        ('seed', '11'), ('seed', -1),
+        ('n_samples', True),
+        ('n_samples', 1.0),
+        ('replicate', False),
+        ('replicate', -1),
+        ('seed', '11'),
+        ('seed', -1),
     ):
         damaged = dict(metadata)
         damaged[field] = invalid
@@ -673,25 +862,33 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
             sample_identifiers(missing)
 
 
-
 # Typed predicates for test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02: Final[Callable[[float], bool | str]] = (
-    lambda value: protected_history_intact()
+_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02: (
+    Final[Callable[[float], bool | str]]
+) = (lambda value: protected_history_intact())
+
+_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03: (
+    Final[Callable[[float], bool | str]]
+) = (lambda value: reference_inputs_intact())
+
+_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04: (
+    Final[Callable[[float], bool | str]]
+) = lambda value: isinstance(
+    value, float,
 )
 
-_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03: Final[Callable[[float], bool | str]] = (
-    lambda value: reference_inputs_intact()
-)
-
-_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04: Final[Callable[[float], bool | str]] = (
-    lambda value: isinstance(value, float)
-)
 
 @pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
-@deal.pre(_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02)
-@deal.pre(_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03)
-@deal.pre(_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04)
+@deal.pre(
+    _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02,
+)
+@deal.pre(
+    _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03,
+)
+@deal.pre(
+    _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -705,7 +902,9 @@ _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04: Fin
 @deal.pre(_guard_pre_statistics_event_result_callable)
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
-def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value: float) -> None:
+def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
+    value: float,
+) -> None:
     """Formatting must fail rather than conceal NaN or infinity in a table."""
     with pytest.raises((ValueError, deal.PreContractError)):
         assets.format_number(value)
@@ -713,14 +912,20 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(value: float) 
 
 # Typed predicates for test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04: Final[Callable[[object, int | None | tuple[str, ...]], bool | str]] = (
-    lambda tmp_path, invalid_key: isinstance(tmp_path, Path) and tmp_path.is_dir()
+_check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04: Final[
+    Callable[[object, int | None | tuple[str, ...]], bool | str]
+] = (
+    lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
+    and tmp_path.is_dir()
 )
+
 
 @pytest.mark.parametrize('invalid_key', [1, None, ('column',)])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04)
+@deal.pre(
+    _check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -735,7 +940,8 @@ _check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_p
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
-    tmp_path: Path, invalid_key: int | None | tuple[str, ...],
+    tmp_path: Path,
+    invalid_key: int | None | tuple[str, ...],
 ) -> None:
     """Preserve scalar CSV records and reject invalid keys or differing schemas."""
     destination = tmp_path.joinpath('numeric.csv')
@@ -744,8 +950,15 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     # The CSV projection must not mutate full JSON records or drop zero,
     # False, None, or the empty string merely because they are falsey.
     source = [
-        {'count': 0, '_meta': {'seed': 42}, 'rate': 0.0,
-         'flag': False, 'missing': None, 'label': '', 'nested': [1, 2]},
+        {
+            'count': 0,
+            '_meta': {'seed': 42},
+            'rate': 0.0,
+            'flag': False,
+            'missing': None,
+            'label': '',
+            'nested': [1, 2],
+        },
         {'label': 'next', 'count': 3},
     ]
     original = copy.deepcopy(source)
@@ -762,7 +975,10 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     # Numeric calculations must not coerce an exact count into binary64,
     # confuse a Boolean with an integer, or discard the chosen field order.
     numeric_source: dict[str, object] = {
-        'count': 2**53 + 1, 'rate': 0.125, 'label': 'case', 'missing': None,
+        'count': 2**53 + 1,
+        'rate': 0.125,
+        'label': 'case',
+        'missing': None,
     }
     numeric_before = copy.deepcopy(numeric_source)
     selected = assets.numeric_fields(numeric_source, ('rate', 'count'))
@@ -797,7 +1013,9 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     with pytest.raises(deal.PreContractError):
         # Deliberately violate the static string-key interface to exercise
         # its runtime precondition. cast does not transform the invalid key.
-        assets.public_scalar_rows([{cast(str, invalid_key): 'not a CSV column name'}])
+        assets.public_scalar_rows(
+            [{cast(str, invalid_key): 'not a CSV column name'}],
+        )
     assets.write_csv(destination, rows)
     with destination.open(newline='', encoding='utf-8') as stream:
         observed = list(csv.DictReader(stream))
@@ -806,18 +1024,22 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     assert float(observed[1]['rate']) == scalar_approx(0.125)
     assert rows == untouched
     with pytest.raises((ValueError, deal.PreContractError)):
-        assets.write_csv(tmp_path.joinpath('bad.csv'), [{'count': 1}, {'rate': 0.1}])
+        assets.write_csv(
+            tmp_path.joinpath('bad.csv'), [{'count': 1}, {'rate': 0.1}],
+        )
 
 
 # Typed predicates for small_config; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_small_config_post_04: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result)['trials'] == 2000
+    lambda result: isinstance(result, dict)
+    and cast(Mapping[object, object], result)['trials'] == 2000
 )
 
 _check_small_config_post_05: Final[Callable[[GraphConfig], bool | str]] = (
     lambda result: result['chunk'] == 500 and len(result['seeds']) == 1
 )
+
 
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
@@ -828,10 +1050,10 @@ _check_small_config_post_05: Final[Callable[[GraphConfig], bool | str]] = (
 @deal.post(_guard_post_reference_inputs)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda: len({HOEFLIN,TOWERS,SEQUENTIAL}) == 3)
-@deal.pre(lambda: ROOT.joinpath('reporting','block_simulations.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('reporting','simulate.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('reporting','assets.py').is_file())
+@deal.pre(lambda: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'block_simulations.py').is_file())
+@deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
+@deal.pre(lambda: ROOT.joinpath('reporting', 'assets.py').is_file())
 @deal.pre(lambda: callable(statistics.moment_result))
 @deal.pre(lambda: callable(statistics.event_result))
 @deal.pre(lambda: callable(statistics.pool_rows))
@@ -843,14 +1065,20 @@ def small_config() -> GraphConfig:
 
 # Typed predicates for test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04: Final[Callable[[GraphConfig, str, Path], bool | str]] = (
-    lambda small_config, project, tmp_path: project in {HOEFLIN, SEQUENTIAL}
-)
+_check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04: Final[
+    Callable[[GraphConfig, str, Path], bool | str]
+] = lambda small_config, project, tmp_path: project in {
+    HOEFLIN,
+    SEQUENTIAL,
+}
+
 
 @pytest.mark.parametrize('project', [HOEFLIN, SEQUENTIAL])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04)
+@deal.pre(
+    _check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -865,12 +1093,19 @@ _check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pr
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
-    small_config: GraphConfig, project: str, tmp_path: Path,
+    small_config: GraphConfig,
+    project: str,
+    tmp_path: Path,
 ) -> None:
     """Fixed seeds/chunks reproduce rows; whole-vector SDs use the stated scale."""
     from reporting import simulate
     from dask.delayed import Delayed
-    builder = simulate.graph_hoeflin if project == HOEFLIN else simulate.graph_sequential
+
+    builder = (
+        simulate.graph_hoeflin
+        if project == HOEFLIN
+        else simulate.graph_sequential
+    )
     # Independently reject a missing operation or an eager/non-array
     # return before real graph construction proceeds. These controls use
     # the actual production graph builder, not a mock of its validation.
@@ -878,8 +1113,11 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         with pytest.raises(TypeError, match='must expose standard_normal'):
             builder(small_config)
     invalid_draw = Mock(return_value=object())
-    with patch.object(simulate, '_NEW_GENERATOR',
-                      return_value=Mock(standard_normal=invalid_draw)):
+    with patch.object(
+        simulate,
+        '_NEW_GENERATOR',
+        return_value=Mock(standard_normal=invalid_draw),
+    ):
         with pytest.raises(TypeError, match='must return public Array'):
             builder(small_config)
     assert invalid_draw.call_count == (2 if project == HOEFLIN else 3)
@@ -891,31 +1129,41 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     # An opaque result from the reduction operation must also fail during
     # construction, rather than resolve an invalid summary on a worker.
     with patch.object(simulate, '_ARRAY_MEAN', return_value=object()):
-        with pytest.raises(TypeError, match='Dask reductions must return public Array objects'):
+        with pytest.raises(
+            TypeError, match='Dask reductions must return public Array objects',
+        ):
             builder(small_config)
     first_graph = builder(small_config)
     assert first_graph and all(isinstance(row, Delayed) for row in first_graph)
     # Resolve each graph once with the same scheduler and result order.
     # Callable's ellipsis describes Dask's variadic input convention;
     # the dynamic result values remain objects until checked below.
-    execute = cast(Callable[..., object], partial(
-        compute, scheduler='single-threaded'
-    ))
+    execute = cast(
+        Callable[..., object], partial(compute, scheduler='single-threaded'),
+    )
     raw_resolved = execute(*first_graph)
     second = execute(*builder(small_config))
     assert isinstance(raw_resolved, tuple) and isinstance(second, tuple)
     resolved = cast(tuple[object, ...], raw_resolved)
     assert resolved == second
     assert len(resolved) == (8 if project == HOEFLIN else 24)
-    assert all(isinstance(item, dict) and
-               all(isinstance(key, str) for key in cast(Mapping[object, object], item))
-               for item in resolved)
+    assert all(
+        isinstance(item, dict)
+        and all(
+            isinstance(key, str) for key in cast(Mapping[object, object], item)
+        )
+        for item in resolved
+    )
     # The preceding complete key/container check justifies this schema
     # cast; numerical cells are checked individually before arithmetic.
     first = cast(tuple[dict[str, object], ...], resolved)
     for row in first:
         assert row['n_samples'] == small_config['trials']
-        error, variance, theory = row['mean_error_se'], row['variance'], row['theory_variance']
+        error, variance, theory = (
+            row['mean_error_se'],
+            row['variance'],
+            row['theory_variance'],
+        )
         assert isinstance(error, float) and isinstance(variance, float)
         assert isinstance(theory, float) and theory > 0
         assert abs(error) < 8
@@ -924,23 +1172,29 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         assert 0.65 < variance / theory < 1.35
     if project == HOEFLIN:
         pooled = assets.public_scalar_rows(
-            statistics.pool_rows(project, list(first))
+            statistics.pool_rows(project, list(first)),
         )
         replicas = assets.public_scalar_rows(list(first))
         before = copy.deepcopy((pooled, replicas, small_config))
         assets.write_hoeflin_tables(tmp_path, pooled, replicas, small_config)
         assert {path.name for path in tmp_path.iterdir()} == {
-            'moments.csv', 'tails.csv', 'moments.tex', 'tails.tex',
-            'rare.tex', 'replicates.tex',
+            'moments.csv',
+            'tails.csv',
+            'moments.tex',
+            'tails.tex',
+            'rare.tex',
+            'replicates.tex',
         }
         assert tmp_path.joinpath('moments.csv').read_bytes() == (
             tmp_path.joinpath('tails.csv').read_bytes()
         )
         with tmp_path.joinpath('moments.csv').open(
-            encoding='utf-8', newline=''
+            encoding='utf-8', newline='',
         ) as stream:
             records = list(csv.DictReader(stream))
-        assert [int(row['n']) for row in records] == [row['n'] for row in pooled]
+        assert [int(row['n']) for row in records] == [
+            row['n'] for row in pooled
+        ]
         assert r'\input{simulation-data/rare.tex}' in (
             tmp_path.joinpath('tails.tex').read_text(encoding='utf-8')
         )
@@ -951,49 +1205,87 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         scratch = tmp_path.joinpath('invalid-hoeflin')
         scratch.mkdir()
         with pytest.raises((TypeError, deal.PreContractError)):
-            assets.write_hoeflin_tables(scratch, malformed, replicas, small_config)
+            assets.write_hoeflin_tables(
+                scratch, malformed, replicas, small_config,
+            )
         malformed = copy.deepcopy(pooled)
         malformed[0]['count2'] = 1.5
         scratch = tmp_path.joinpath('invalid-hoeflin-count')
         scratch.mkdir()
         with pytest.raises((TypeError, deal.PreContractError)):
-            assets.write_hoeflin_tables(scratch, malformed, replicas, small_config)
+            assets.write_hoeflin_tables(
+                scratch, malformed, replicas, small_config,
+            )
         assert (pooled, replicas, small_config) == before
     if project == SEQUENTIAL:
-        specific = next(row for row in first if (row['r'], row['k'], row['mode']) == (2, 10, 'conditional'))
+        specific = next(
+            row
+            for row in first
+            if (row['r'], row['k'], row['mode']) == (2, 10, 'conditional')
+        )
         assert specific['theory_mean_iq'] == scalar_approx(1675 / 12)
         theory_sd = specific['theory_sd_iq']
         assert isinstance(theory_sd, float)
-        assert theory_sd ** 2 == scalar_approx(475 / 16)
+        assert theory_sd**2 == scalar_approx(475 / 16)
         # Check the observed IQ scale using independent numerical operands.
         for row in first:
             mean, variance, se = row['mean'], row['variance'], row['mean_se']
-            sd, low_sd, high_sd = row['sd_iq'], row['sd_low_iq'], row['sd_high_iq']
-            assert isinstance(mean, float) and isinstance(variance, float) and isinstance(se, float)
-            assert isinstance(sd, float) and isinstance(low_sd, float) and isinstance(high_sd, float)
+            sd, low_sd, high_sd = (
+                row['sd_iq'],
+                row['sd_low_iq'],
+                row['sd_high_iq'],
+            )
+            assert (
+                isinstance(mean, float)
+                and isinstance(variance, float)
+                and isinstance(se, float)
+            )
+            assert (
+                isinstance(sd, float)
+                and isinstance(low_sd, float)
+                and isinstance(high_sd, float)
+            )
             assert row['mean_iq'] == scalar_approx(100 + 15 * mean)
-            assert sd ** 2 == scalar_approx(225 * variance)
+            assert sd**2 == scalar_approx(225 * variance)
             assert row['mean_se_iq'] == scalar_approx(15 * se)
             assert low_sd <= sd <= high_sd
         assert all(isinstance(row['mode'], str) for row in first)
-        populations = [row for row in first
-                       if isinstance(row['mode'], str) and row['mode'].startswith('population')]
+        populations = [
+            row
+            for row in first
+            if isinstance(row['mode'], str)
+            and row['mode'].startswith('population')
+        ]
         assert all(row['theory_mean_iq'] == 100.0 for row in populations)
         # Render the real small Dask result into disposable test assets.
         # The complete pooled CSV retains all laws; each finite subset
         # contains only its specified history size and conditioning mode.
         pooled = assets.public_scalar_rows(
-            statistics.pool_rows(project, list(first))
+            statistics.pool_rows(project, list(first)),
         )
         replicas = assets.public_scalar_rows(list(first))
         before = copy.deepcopy((pooled, replicas, small_config))
-        assets.write_sequential_tables(tmp_path, pooled, replicas, small_config)
-        expected = {'moments.csv', 'means.tex', 'population-means.tex',
-                    'sds.tex', 'population-sds.tex', 'limits.tex', 'replicates.tex'}
-        expected.update(f'{mode}-r{r}.csv'
-                        for mode in ('population', 'conditional') for r in (1, 2, 3))
+        assets.write_sequential_tables(
+            tmp_path, pooled, replicas, small_config,
+        )
+        expected = {
+            'moments.csv',
+            'means.tex',
+            'population-means.tex',
+            'sds.tex',
+            'population-sds.tex',
+            'limits.tex',
+            'replicates.tex',
+        }
+        expected.update(
+            f'{mode}-r{r}.csv'
+            for mode in ('population', 'conditional')
+            for r in (1, 2, 3)
+        )
         assert {path.name for path in tmp_path.iterdir()} == expected
-        with tmp_path.joinpath('moments.csv').open(encoding='utf-8', newline='') as stream:
+        with tmp_path.joinpath('moments.csv').open(
+            encoding='utf-8', newline='',
+        ) as stream:
             assert len(list(csv.DictReader(stream))) == len(pooled)
         for mode in ('population', 'conditional'):
             for r in (1, 2, 3):
@@ -1003,8 +1295,10 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
                 assert len(records) == sum(
                     row['mode'] == mode and row['r'] == r for row in pooled
                 )
-                assert all(row['mode'] == mode and int(row['r']) == r
-                           for row in records)
+                assert all(
+                    row['mode'] == mode and int(row['r']) == r
+                    for row in records
+                )
         assert r'\input{simulation-data/population-means.tex}' in (
             tmp_path.joinpath('means.tex').read_text(encoding='utf-8')
         )
@@ -1015,7 +1309,9 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         scratch = tmp_path.joinpath('invalid-sequential')
         scratch.mkdir()
         with pytest.raises(ValueError, match='maintained law'):
-            assets.write_sequential_tables(scratch, malformed, replicas, small_config)
+            assets.write_sequential_tables(
+                scratch, malformed, replicas, small_config,
+            )
         assert (pooled, replicas, small_config) == before
 
 
@@ -1053,48 +1349,72 @@ _check_towers_rows_pre_08: Final[Callable[[GraphConfig], bool | str]] = (
     lambda small_config: reference_inputs_intact()
 )
 
-_check_towers_rows_post_09: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, list) and
-           (not cast(Sequence[object], result) or len(cast(Sequence[object], result)) == 5)
+_check_towers_rows_post_09: Final[
+    Callable[[object], bool | str]
+] = lambda result: isinstance(result, list) and (
+    not cast(Sequence[object], result)
+    or len(cast(Sequence[object], result)) == 5
 )
 
 _check_towers_rows_post_10: Final[Callable[[Sequence[object]], bool | str]] = (
     lambda result: all(isinstance(row, dict) for row in result)
 )
 
-_check_towers_rows_post_11: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: not result or
-           {row['case_index'] for row in result} == {1, 2, 3, 4, 5}
+_check_towers_rows_post_11: Final[
+    Callable[[list[dict[str, object]]], bool | str]
+] = lambda result: not result or {row['case_index'] for row in result} == {
+    1,
+    2,
+    3,
+    4,
+    5,
+}
+
+_check_towers_rows_post_12: Final[
+    Callable[[list[dict[str, object]]], bool | str]
+] = lambda result: all(row['project'] == TOWERS for row in result)
+
+_check_towers_rows_ensure_13: Final[
+    Callable[[GraphConfig, list[dict[str, object]]], bool | str]
+] = lambda small_config, result: all(
+    row['n_samples'] == small_config['trials'] for row in result
 )
 
-_check_towers_rows_post_12: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(row['project'] == TOWERS for row in result)
+_check_towers_rows_post_14: Final[
+    Callable[[list[dict[str, object]]], bool | str]
+] = lambda result: all(row['replicate'] == 1 for row in result)
+
+_check_towers_rows_ensure_15: Final[
+    Callable[[GraphConfig, list[dict[str, object]]], bool | str]
+] = lambda small_config, result: all(
+    row['seed'] == small_config['seeds'][0] + 1000 for row in result
 )
 
-_check_towers_rows_ensure_13: Final[Callable[[GraphConfig, list[dict[str, object]]], bool | str]] = (
-    lambda small_config, result:
-             all(row['n_samples'] == small_config['trials'] for row in result)
+_check_towers_rows_post_16: Final[
+    Callable[[list[dict[str, object]]], bool | str]
+] = lambda result: all(
+    type(row[key]) is int
+    for row in result
+    for key in ('neither', 'a_only', 'b_only', 'both')
 )
 
-_check_towers_rows_post_14: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(row['replicate'] == 1 for row in result)
+_check_towers_rows_post_17: Final[
+    Callable[[list[dict[str, object]]], bool | str]
+] = lambda result: all(
+    sum(
+        value
+        for value in (
+            row['neither'],
+            row['a_only'],
+            row['b_only'],
+            row['both'],
+        )
+        if isinstance(value, int)
+    )
+    == row['n_samples']
+    for row in result
 )
 
-_check_towers_rows_ensure_15: Final[Callable[[GraphConfig, list[dict[str, object]]], bool | str]] = (
-    lambda small_config, result:
-             all(row['seed'] == small_config['seeds'][0] + 1000 for row in result)
-)
-
-_check_towers_rows_post_16: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(type(row[key]) is int for row in result
-                             for key in ('neither', 'a_only', 'b_only', 'both'))
-)
-
-_check_towers_rows_post_17: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(
-    sum(value for value in (row['neither'], row['a_only'], row['b_only'], row['both'])
-        if isinstance(value, int)) == row['n_samples'] for row in result)
-)
 
 @pytest.fixture
 @deal.pre(_check_towers_rows_pre_02)
@@ -1129,6 +1449,7 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     No published simulation files are written.
     """
     from reporting import simulate
+
     raw_reference: object = delayed(simulate.reference_data)(TOWERS)
     assert isinstance(raw_reference, Delayed)
     reference = raw_reference
@@ -1137,40 +1458,57 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     assert all(isinstance(item, Delayed) for item in graph)
     # Bind scheduler options first; the supported Dask call returns one
     # resolved collection for this one input. Check its dynamic value below.
-    execute = cast(Callable[[list[Delayed]], object], partial(
-        compute, scheduler='single-threaded'
-    ))
+    execute = cast(
+        Callable[[list[Delayed]], object],
+        partial(compute, scheduler='single-threaded'),
+    )
     resolved = execute(graph)
     if not isinstance(resolved, tuple):
         raise ValueError('Dask must return a tuple of resolved collections')
-    rows, = cast(tuple[object, ...], resolved)
+    (rows,) = cast(tuple[object, ...], resolved)
     if not isinstance(rows, list):
-        raise ValueError('Towers computation must resolve exactly five records')
+        raise ValueError(
+            'Towers computation must resolve exactly five records',
+        )
     records = cast(list[object], rows)
     if len(records) != 5:
-        raise ValueError('Towers computation must resolve exactly five records')
+        raise ValueError(
+            'Towers computation must resolve exactly five records',
+        )
     for item in records:
         if not isinstance(item, dict):
             raise ValueError('Towers computation returned a non-record value')
-        if not all(isinstance(key, str) for key in cast(Mapping[object, object], item)):
-            raise ValueError('Towers computation returned a non-string record key')
+        if not all(
+            isinstance(key, str) for key in cast(Mapping[object, object], item)
+        ):
+            raise ValueError(
+                'Towers computation returned a non-string record key',
+            )
     # Every concrete dictionary and key was inspected, so retain the
     # original list with the checked key/container schema.
     checked = cast(list[dict[str, object]], records)
     if {row['case_index'] for row in checked} != {1, 2, 3, 4, 5}:
-        raise ValueError('Towers computation returned incorrect case identities')
+        raise ValueError(
+            'Towers computation returned incorrect case identities',
+        )
     return checked
 
 
 # Typed predicates for test_small_towers_graph_counts_every_pair_once_in_all_five_cases; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: Final[Callable[[object, Path, list[dict[str, object]]], bool | str]] = (
-    lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict) and cast(Mapping[object, object], small_config)['trials'] == 2000
+_check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: Final[
+    Callable[[object, Path, list[dict[str, object]]], bool | str]
+] = (
+    lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict)
+    and cast(Mapping[object, object], small_config)['trials'] == 2000
 )
+
 
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03)
+@deal.pre(
+    _check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -1185,10 +1523,13 @@ _check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: 
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
-    small_config: GraphConfig, tmp_path: Path, towers_rows: list[dict[str, object]],
+    small_config: GraphConfig,
+    tmp_path: Path,
+    towers_rows: list[dict[str, object]],
 ) -> None:
     """All reference cutoffs stay lazy and classification preserves partitions."""
     from reporting import simulate
+
     # Supply real lazy cutoffs and a single malformed label projection.
     # A wrong metadata node must fail during graph construction, before
     # execution or a summary graph can conceal the malformed dependency.
@@ -1198,16 +1539,31 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     cases = select(reference, 'cases')
     case = select(cases, 0)
     projections = [
-        select(case, key) for key in ('case_index', 'label', 'p_a', 'p_b',
-                                     'theory_joint', 'cutoff_a', 'cutoff_b')
+        select(case, key)
+        for key in (
+            'case_index',
+            'label',
+            'p_a',
+            'p_b',
+            'theory_joint',
+            'cutoff_a',
+            'cutoff_b',
+        )
     ]
     projections[1] = object()
-    broken_select = Mock(side_effect=[
-        cases, case, select(case, 'cutoff_a'), select(case, 'cutoff_b'),
-        *projections,
-    ])
+    broken_select = Mock(
+        side_effect=[
+            cases,
+            case,
+            select(case, 'cutoff_a'),
+            select(case, 'cutoff_b'),
+            *projections,
+        ],
+    )
     with patch.object(simulate, 'delayed', return_value=broken_select):
-        with pytest.raises(TypeError, match='case projections must be Delayed'):
+        with pytest.raises(
+            TypeError, match='case projections must be Delayed',
+        ):
             simulate.graph_towers(small_config, reference)
     assert broken_select.call_count == 11
     rows = towers_rows
@@ -1226,7 +1582,11 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         assert row['marginal_b'] == cells['b_only'] + cells['both']
         assert row['union_count'] == 2000 - cells['neither']
         low, joint, high = row['joint_low'], row['joint'], row['joint_high']
-        assert isinstance(low, float) and isinstance(joint, float) and isinstance(high, float)
+        assert (
+            isinstance(low, float)
+            and isinstance(joint, float)
+            and isinstance(high, float)
+        )
         assert low <= joint <= high
     calibrated = next(row for row in rows if row['case_index'] == 5)
     assert calibrated['theory_union'] == scalar_approx(0.02, abs=1e-12)
@@ -1236,7 +1596,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     assert len(pooled) == len(replicas) == 5
     before = copy.deepcopy((pooled, replicas))
     selected, rare, minimum, maximum = assets.write_towers_tables(
-        tmp_path, pooled, replicas
+        tmp_path, pooled, replicas,
     )
     assert selected['theory_union'] == scalar_approx(0.02, abs=1e-12)
     assert rare['label'] == 'Rare'
@@ -1250,16 +1610,27 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
             rare_counts.append(count)
     assert (minimum, maximum) == (min(rare_counts), max(rare_counts))
     assert {path.name for path in tmp_path.iterdir()} == {
-        'events.csv', 'events.tex', 'joint.tex', 'union.tex',
-        'conditionals.tex', 'reverse-conditionals.tex', 'replicates.tex',
-        'calibration.tex', 'phi.tex', 'rare-event.tex',
+        'events.csv',
+        'events.tex',
+        'joint.tex',
+        'union.tex',
+        'conditionals.tex',
+        'reverse-conditionals.tex',
+        'replicates.tex',
+        'calibration.tex',
+        'phi.tex',
+        'rare-event.tex',
     }
     with tmp_path.joinpath('events.csv').open(
-        encoding='utf-8', newline=''
+        encoding='utf-8', newline='',
     ) as stream:
         records = list(csv.DictReader(stream))
-    assert [row['label'] for row in records] == [row['label'] for row in pooled]
-    assert [int(row['both']) for row in records] == [row['both'] for row in pooled]
+    assert [row['label'] for row in records] == [
+        row['label'] for row in pooled
+    ]
+    assert [int(row['both']) for row in records] == [
+        row['both'] for row in pooled
+    ]
     assert r'\input{simulation-data/reverse-conditionals.tex}' in (
         tmp_path.joinpath('conditionals.tex').read_text(encoding='utf-8')
     )
@@ -1273,23 +1644,45 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     data: assets.AssetData = {
         'pooled': statistics.pool_rows(TOWERS, rows),
         'replicates': rows,
-        'config': {'trials': small_config['trials'], 'replicates': 1,
-                   'chunk': small_config['chunk']},
+        'config': {
+            'trials': small_config['trials'],
+            'replicates': 1,
+            'chunk': small_config['chunk'],
+        },
     }
     data_before = copy.deepcopy(data)
     with pytest.MonkeyPatch.context() as patch_root:
         patch_root.setattr(assets, 'ROOT', publication_root)
         manifest = assets.write_assets(TOWERS, data)
-    directory = publication_root.joinpath('analyses', TOWERS, 'simulation-data')
+    directory = publication_root.joinpath(
+        'analyses', TOWERS, 'simulation-data',
+    )
     assert Path(manifest['directory']) == directory
     assert manifest['project'] == TOWERS
     assert manifest['n_rows'] == manifest['n_replicates'] == 5
-    for name in ('events.csv', 'events.tex', 'joint.tex', 'union.tex',
-                 'conditionals.tex', 'reverse-conditionals.tex', 'replicates.tex',
-                 'calibration.tex', 'phi.tex', 'rare-event.tex'):
-        assert directory.joinpath(name).read_bytes() == tmp_path.joinpath(name).read_bytes(), name
-    discussion = directory.joinpath('results-discussion.tex').read_text(encoding='utf-8')
-    assert f"For Rare, {rare['both']} joint passes occur among {rare['marginal_a']}" in discussion
+    for name in (
+        'events.csv',
+        'events.tex',
+        'joint.tex',
+        'union.tex',
+        'conditionals.tex',
+        'reverse-conditionals.tex',
+        'replicates.tex',
+        'calibration.tex',
+        'phi.tex',
+        'rare-event.tex',
+    ):
+        assert (
+            directory.joinpath(name).read_bytes()
+            == tmp_path.joinpath(name).read_bytes()
+        ), name
+    discussion = directory.joinpath('results-discussion.tex').read_text(
+        encoding='utf-8',
+    )
+    assert (
+        f"For Rare, {rare['both']} joint passes occur among {rare['marginal_a']}"
+        in discussion
+    )
     macros = directory.joinpath('macros.tex').read_text(encoding='utf-8')
     assert r'\newcommand{\SimRareMin}{' + str(minimum) + '}' in macros
     assert r'\newcommand{\SimRareMax}{' + str(maximum) + '}' in macros
@@ -1308,11 +1701,17 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
 
 # Typed predicates for test_invalid_dask_simulation_domains_are_rejected; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[Callable[[GraphConfig, object], bool | str]] = (
-    lambda small_config, change: isinstance(change, dict) and len(cast(Mapping[object, object], change)) == 1
+_check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[
+    Callable[[GraphConfig, object], bool | str]
+] = (
+    lambda small_config, change: isinstance(change, dict)
+    and len(cast(Mapping[object, object], change)) == 1
 )
 
-@pytest.mark.parametrize('change', [{'trials': 1}, {'chunk': 0}, {'seeds': [1, 1]}])
+
+@pytest.mark.parametrize(
+    'change', [{'trials': 1}, {'chunk': 0}, {'seeds': [1, 1]}],
+)
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(_check_test_invalid_dask_simulation_domains_are_rejected_pre_04)
@@ -1330,10 +1729,12 @@ _check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[Callable[
 @deal.pre(_guard_pre_statistics_pool_rows_callable)
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_invalid_dask_simulation_domains_are_rejected(
-    small_config: GraphConfig, change: GraphConfigOverride,
+    small_config: GraphConfig,
+    change: GraphConfigOverride,
 ) -> None:
     """A replicate needs two observations, valid chunks and distinct seeds."""
     from reporting import simulate
+
     # Preserve all required keys while overriding only the selected field.
     damaged: GraphConfig = {
         'trials': change.get('trials', small_config['trials']),
@@ -1346,14 +1747,23 @@ def test_invalid_dask_simulation_domains_are_rejected(
 
 # Typed predicates for test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04: Final[Callable[[dict[str, str | int | float], dict[str, str | int | float], str], bool | str]] = (
-    lambda moment_meta, event_meta, project: project in {HOEFLIN, TOWERS}
-)
+_check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04: Final[
+    Callable[
+        [dict[str, str | int | float], dict[str, str | int | float], str],
+        bool | str,
+    ]
+] = lambda moment_meta, event_meta, project: project in {
+    HOEFLIN,
+    TOWERS,
+}
+
 
 @pytest.mark.parametrize('project', [HOEFLIN, TOWERS])
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04)
+@deal.pre(
+    _check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04,
+)
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
@@ -1369,12 +1779,15 @@ _check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_p
 @deal.pre(_guard_pre_assets_write_assets_callable)
 def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
     moment_meta: dict[str, str | int | float],
-    event_meta: dict[str, str | int | float], project: str,
+    event_meta: dict[str, str | int | float],
+    project: str,
 ) -> None:
     """Valid-looking totals must not conceal impossible individual replicates."""
     if project == TOWERS:
         first = statistics.event_result(event_meta, (600, 100, 200, 100))
-        second = statistics.event_result(dict(event_meta, replicate=1, seed=17), (600, 100, 200, 100))
+        second = statistics.event_result(
+            dict(event_meta, replicate=1, seed=17), (600, 100, 200, 100),
+        )
         # The two damaged cell totals still sum to the pooled sample size.
         first_count, second_count = first['neither'], second['neither']
         assert type(first_count) is int and type(second_count) is int
@@ -1382,15 +1795,22 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
         second['neither'] = second_count + 1
     else:
         first = statistics.moment_result(moment_meta, 0.0, 1.0)
-        second = statistics.moment_result(dict(moment_meta, replicate=1, seed=17), 0.0, 1.0)
+        second = statistics.moment_result(
+            dict(moment_meta, replicate=1, seed=17), 0.0, 1.0,
+        )
         # The pooled counts satisfy count2 >= count3, but the first row does not.
         first['count3'] = 1
         second['count2'] = 1
         # Mixed signed/unsigned comparisons can round at the binary64
         # integer precision boundary. The invalid nesting must be detected
         # before any interval routine receives the enormous sample size.
-        huge = dict(first, n_samples=2**53 + 1, count2=np.uint64(2**53),
-                    count3=np.int64(2**53 + 1), count_rare=0)
+        huge = dict(
+            first,
+            n_samples=2**53 + 1,
+            count2=np.uint64(2**53),
+            count3=np.int64(2**53 + 1),
+            count_rare=0,
+        )
         with pytest.raises(ValueError, match='invalid nested event counts'):
             statistics.pool_rows(project, [huge])
         # The pooling boundary consumes canonical published moment cells.
@@ -1408,43 +1828,46 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
 # Typed predicates for test_hoeflin_retained_rare_count_range; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_test_hoeflin_retained_rare_count_range_pre_01: Final[Callable[[object, pytest.MonkeyPatch], bool | str]] = (
-    lambda tmp_path, monkeypatch: isinstance(tmp_path, Path)
-)
+_check_test_hoeflin_retained_rare_count_range_pre_01: Final[
+    Callable[[object, pytest.MonkeyPatch], bool | str]
+] = lambda tmp_path, monkeypatch: isinstance(tmp_path, Path)
 
-_check_test_hoeflin_retained_rare_count_range_pre_02: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
-    lambda tmp_path, monkeypatch: tmp_path.is_dir()
-)
+_check_test_hoeflin_retained_rare_count_range_pre_02: Final[
+    Callable[[Path, pytest.MonkeyPatch], bool | str]
+] = lambda tmp_path, monkeypatch: tmp_path.is_dir()
 
-_check_test_hoeflin_retained_rare_count_range_pre_03: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
-    lambda tmp_path, monkeypatch: not any(tmp_path.iterdir())
-)
+_check_test_hoeflin_retained_rare_count_range_pre_03: Final[
+    Callable[[Path, pytest.MonkeyPatch], bool | str]
+] = lambda tmp_path, monkeypatch: not any(tmp_path.iterdir())
 
-_check_test_hoeflin_retained_rare_count_range_pre_04: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
-    lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT)
-)
+_check_test_hoeflin_retained_rare_count_range_pre_04: Final[
+    Callable[[Path, pytest.MonkeyPatch], bool | str]
+] = lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT)
 
-_check_test_hoeflin_retained_rare_count_range_pre_08: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
-    lambda tmp_path, monkeypatch:
-          ROOT.joinpath('analyses', HOEFLIN, 'simulation-data', 'summary.json').is_file()
-)
+_check_test_hoeflin_retained_rare_count_range_pre_08: Final[
+    Callable[[Path, pytest.MonkeyPatch], bool | str]
+] = lambda tmp_path, monkeypatch: ROOT.joinpath(
+    'analyses', HOEFLIN, 'simulation-data', 'summary.json',
+).is_file()
 
-_check_test_hoeflin_retained_rare_count_range_pre_09: Final[Callable[[Path, pytest.MonkeyPatch], bool | str]] = (
-    lambda tmp_path, monkeypatch:
-          ROOT.joinpath('analyses', HOEFLIN, 'simulation-data', 'moments.csv').is_file()
-)
+_check_test_hoeflin_retained_rare_count_range_pre_09: Final[
+    Callable[[Path, pytest.MonkeyPatch], bool | str]
+] = lambda tmp_path, monkeypatch: ROOT.joinpath(
+    'analyses', HOEFLIN, 'simulation-data', 'moments.csv',
+).is_file()
 
-_check_test_hoeflin_retained_rare_count_range_ensure_14: Final[Callable[[Path, pytest.MonkeyPatch, None], bool | str]] = (
-    lambda tmp_path, monkeypatch, result:
-             tmp_path.joinpath('analyses', HOEFLIN, 'simulation-data',
-                               'results-discussion.tex').is_file()
-)
+_check_test_hoeflin_retained_rare_count_range_ensure_14: Final[
+    Callable[[Path, pytest.MonkeyPatch, None], bool | str]
+] = lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
+    'analyses', HOEFLIN, 'simulation-data', 'results-discussion.tex',
+).is_file()
 
-_check_test_hoeflin_retained_rare_count_range_ensure_15: Final[Callable[[Path, pytest.MonkeyPatch, None], bool | str]] = (
-    lambda tmp_path, monkeypatch, result:
-             tmp_path.joinpath('analyses', HOEFLIN, 'simulation-data',
-                               'macros.tex').is_file()
-)
+_check_test_hoeflin_retained_rare_count_range_ensure_15: Final[
+    Callable[[Path, pytest.MonkeyPatch, None], bool | str]
+] = lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
+    'analyses', HOEFLIN, 'simulation-data', 'macros.tex',
+).is_file()
+
 
 @deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_01)
 @deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_02)
@@ -1462,7 +1885,8 @@ _check_test_hoeflin_retained_rare_count_range_ensure_15: Final[Callable[[Path, p
 @deal.ensure(_check_test_hoeflin_retained_rare_count_range_ensure_14)
 @deal.ensure(_check_test_hoeflin_retained_rare_count_range_ensure_15)
 def test_hoeflin_retained_rare_count_range(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Rebuild the Hoeflin narrative from its original recorded observations.
 
@@ -1475,7 +1899,12 @@ def test_hoeflin_retained_rare_count_range(
     retained = ROOT.joinpath('analyses', HOEFLIN, 'simulation-data')
     # Check the decoded input schema before supplying it to the actual
     # writer. Preserve every original field, including optional metadata.
-    raw: object = cast(object, json.loads(retained.joinpath('summary.json').read_text(encoding='utf-8')))
+    raw: object = cast(
+        object,
+        json.loads(
+            retained.joinpath('summary.json').read_text(encoding='utf-8'),
+        ),
+    )
     assert isinstance(raw, dict)
     record = cast(dict[object, object], raw)
     assert all(isinstance(key, str) for key in record)
@@ -1498,8 +1927,10 @@ def test_hoeflin_retained_rare_count_range(
         for entry in entries:
             assert isinstance(entry, dict)
             source_mapping = cast(dict[object, object], entry)
-            assert all(isinstance(key, str) and isinstance(value, str)
-                       for key, value in source_mapping.items())
+            assert all(
+                isinstance(key, str) and isinstance(value, str)
+                for key, value in source_mapping.items()
+            )
     if 'diagnostics_passed' in record:
         assert isinstance(record['diagnostics_passed'], bool)
     if 'diagnostic_tail' in record:
@@ -1508,10 +1939,12 @@ def test_hoeflin_retained_rare_count_range(
     # nested mapping keys. Writer contracts still validate numeric cells.
     data = cast(assets.AssetData, record)
     with retained.joinpath('moments.csv').open(
-        encoding='utf-8', newline=''
+        encoding='utf-8', newline='',
     ) as stream:
-        counts = [(int(row['n']), int(row['count_rare']))
-                  for row in csv.DictReader(stream)]
+        counts = [
+            (int(row['n']), int(row['count_rare']))
+            for row in csv.DictReader(stream)
+        ]
     assert len(counts) == 8
     assert counts == [(row['n'], row['count_rare']) for row in data['pooled']]
     minimum = min(count for _, count in counts)
@@ -1523,8 +1956,9 @@ def test_hoeflin_retained_rare_count_range(
     assert Path(manifest['directory']) == generated
     discussion = generated.joinpath('results-discussion.tex')
     macros = generated.joinpath('macros.tex')
-    assert f'ranges from {minimum} to {maximum} across the eight coupled sizes' in (
-        discussion.read_text(encoding='utf-8')
+    assert (
+        f'ranges from {minimum} to {maximum} across the eight coupled sizes'
+        in (discussion.read_text(encoding='utf-8'))
     )
     assert r'\newcommand{\SimRareMin}{' + str(minimum) + '}' in (
         macros.read_text(encoding='utf-8')
@@ -1532,9 +1966,21 @@ def test_hoeflin_retained_rare_count_range(
     assert r'\newcommand{\SimRareMax}{' + str(maximum) + '}' in (
         macros.read_text(encoding='utf-8')
     )
-    assert discussion.read_bytes() == retained.joinpath(discussion.name).read_bytes()
+    assert (
+        discussion.read_bytes()
+        == retained.joinpath(discussion.name).read_bytes()
+    )
     assert macros.read_bytes() == retained.joinpath(macros.name).read_bytes()
-    for name in ('moments.csv', 'tails.csv', 'moments.tex', 'tails.tex',
-                 'rare.tex', 'replicates.tex'):
-        assert generated.joinpath(name).read_bytes() == retained.joinpath(name).read_bytes(), name
+    for name in (
+        'moments.csv',
+        'tails.csv',
+        'moments.tex',
+        'tails.tex',
+        'rare.tex',
+        'replicates.tex',
+    ):
+        assert (
+            generated.joinpath(name).read_bytes()
+            == retained.joinpath(name).read_bytes()
+        ), name
     assert data == before

@@ -1,4 +1,5 @@
 """Audit decorators as syntax, rather than trusting mentions in text."""
+
 import ast
 from pathlib import Path
 from conftest import CoverageChecker
@@ -18,23 +19,65 @@ from conftest import ROOT
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protected_history_intact()
-_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
-_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
-_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
-_guard_pre_verification_check_contract_coverage_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('verification','check_contract_coverage.py').is_file()
-_guard_pre_verification_check_static_lint_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('verification','check_static_lint.py').is_file()
-_guard_pre_tests_fixtures_contract_negative_control_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('tests','fixtures','contract_negative_control.py').is_file()
-_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('tests','fixtures','nonzero_division_lint_probe.py').is_file()
-_guard_pre_tests_test_contract_coverage_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('tests','test_contract_coverage.py').is_file()
-_guard_pre_tests_conftest_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('tests','conftest.py').is_file()
-_guard_pre__github_workflows_python_contracts_yml_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('.github','workflows','python-contracts.yml').is_file()
-_guard_pre_agents_md_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('AGENTS.md').is_file()
-_guard_pre_requirements_dev_txt_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
-_guard_pre_library_python_numeric_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('library','python','numeric.py').is_file()
-_guard_pre_library_python_statistics_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('library','python','statistics.py').is_file()
-_guard_pre_reporting_simulate_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('reporting','simulate.py').is_file()
-_guard_pre_reporting_provenance_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('reporting','provenance.py').is_file()
+_guard_pre_protected_history: Final[Callable[[object], bool]] = (
+    lambda _: protected_history_intact()
+)
+_guard_post_protected_history: Final[Callable[[object], bool]] = (
+    lambda result: protected_history_intact()
+)
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = (
+    lambda result: reference_inputs_intact()
+)
+_guard_post_returns_none: Final[Callable[[object], bool]] = (
+    lambda result: result is None
+)
+_guard_pre_verification_check_contract_coverage_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'verification', 'check_contract_coverage.py',
+).is_file()
+_guard_pre_verification_check_static_lint_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath('verification', 'check_static_lint.py').is_file()
+_guard_pre_tests_fixtures_contract_negative_control_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'tests', 'fixtures', 'contract_negative_control.py',
+).is_file()
+_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'tests', 'fixtures', 'nonzero_division_lint_probe.py',
+).is_file()
+_guard_pre_tests_test_contract_coverage_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath('tests', 'test_contract_coverage.py').is_file()
+_guard_pre_tests_conftest_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
+)
+_guard_pre__github_workflows_python_contracts_yml_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    '.github', 'workflows', 'python-contracts.yml',
+).is_file()
+_guard_pre_agents_md_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('AGENTS.md').is_file()
+)
+_guard_pre_requirements_dev_txt_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
+)
+_guard_pre_library_python_numeric_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('library', 'python', 'numeric.py').is_file()
+)
+_guard_pre_library_python_statistics_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath('library', 'python', 'statistics.py').is_file()
+_guard_pre_reporting_simulate_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('reporting', 'simulate.py').is_file()
+)
+_guard_pre_reporting_provenance_py_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('reporting', 'provenance.py').is_file()
+)
 
 
 @deal.pre(_guard_pre_protected_history)
@@ -56,7 +99,9 @@ _guard_pre_reporting_provenance_py_file: Final[Callable[[object], bool]] = lambd
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_coverage_finds_a_missing_function_contract(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_coverage_finds_a_missing_function_contract(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """Reject a source function that has no actual Deal decorators.
     
     Create an isolated bad module and check the auditor identifies its name and line.
@@ -91,20 +136,24 @@ def test_coverage_finds_a_missing_function_contract(coverage_checker: CoverageCh
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_comments_and_strings_are_not_counted_as_contracts(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_comments_and_strings_are_not_counted_as_contracts(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """Ensure comments and quoted text cannot spoof a Deal decorator.
     
     The fixture contains decorator-looking prose but no real Deal import.
     A parser-based audit must therefore report zero applicable contracts.
     """
     path = tmp_path / 'mentions.py'
-    path.write_text('''"""import deal
+    path.write_text(
+        '''"""import deal
 @deal.post(lambda result: result > 0)
 """
 # @deal.pre(lambda value: value > 0)
 def unchecked(value):
     return value
-''')
+''',
+    )
     report = coverage_checker.audit_file(path)
     assert report['imports_deal'] is False and report['contract_count'] == 0
     assert [row['name'] for row in report['missing']] == ['unchecked']
@@ -129,18 +178,22 @@ def unchecked(value):
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """Check aliased Deal imports without weakening the fifteen-contract floor.
     
     The checker must recognize valid alias syntax and still reject insufficient coverage.
     This prevents implementation-specific import spelling from bypassing the gate.
     """
     path = tmp_path / 'aliased.py'
-    path.write_text('import deal as contracts\n\n@contracts.post(lambda result: isinstance(result, int))\n'
-                    '@contracts.post(lambda result: result > 0)\n'
-                    '@contracts.post(lambda result: result <= 1)\n'
-                    '@contracts.raises()\n@contracts.has()\n'
-                    'def checked():\n    return 1\n')
+    path.write_text(
+        'import deal as contracts\n\n@contracts.post(lambda result: isinstance(result, int))\n'
+        '@contracts.post(lambda result: result > 0)\n'
+        '@contracts.post(lambda result: result <= 1)\n'
+        '@contracts.raises()\n@contracts.has()\n'
+        'def checked():\n    return 1\n',
+    )
     report = coverage_checker.audit_file(path)
     assert report['imports_deal'] is True
     assert report['function_count'] == 1 and report['contract_count'] == 5
@@ -152,16 +205,24 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverag
     # Check the exact AST classification boundaries, not just aggregated
     # counts: only direct imported Deal attribute calls qualify.
     is_deal = coverage_checker.is_contract
-    assert is_deal(ast.parse('contracts.post(lambda result: True)', mode='eval').body,
-                   {'contracts'})
-    assert not is_deal(ast.parse('not_deal.post(lambda result: True)', mode='eval').body,
-                       {'contracts'})
-    assert not is_deal(ast.parse('post(lambda result: True)', mode='eval').body,
-                       {'contracts'})
-    assert not is_deal(ast.parse('contracts.wrapped.post(lambda x: True)', mode='eval').body,
-                       {'contracts'})
-    assert not is_deal(ast.parse("'@contracts.post'", mode='eval').body,
-                       {'contracts'})
+    assert is_deal(
+        ast.parse('contracts.post(lambda result: True)', mode='eval').body,
+        {'contracts'},
+    )
+    assert not is_deal(
+        ast.parse('not_deal.post(lambda result: True)', mode='eval').body,
+        {'contracts'},
+    )
+    assert not is_deal(
+        ast.parse('post(lambda result: True)', mode='eval').body, {'contracts'},
+    )
+    assert not is_deal(
+        ast.parse('contracts.wrapped.post(lambda x: True)', mode='eval').body,
+        {'contracts'},
+    )
+    assert not is_deal(
+        ast.parse("'@contracts.post'", mode='eval').body, {'contracts'},
+    )
 
 
 @deal.pre(_guard_pre_protected_history)
@@ -183,19 +244,23 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverag
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_coverage_checks_nested_functions(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_coverage_checks_nested_functions(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """Require coverage for named nested functions, not only module-level APIs.
     
     A local function remains an executable Python boundary even when enclosed in another.
     The AST traversal must report its missing or insufficient decorators.
     """
     path = tmp_path / 'nested.py'
-    path.write_text('import deal\n\n@deal.post(lambda result: callable(result))\n'
-                    "@deal.post(lambda result: result.__name__ == 'unchecked_inner')\n"
-                    '@deal.post(lambda result: result() == 1)\n'
-                    '@deal.raises()\n@deal.has()\n'
-                    'def checked_outer():\n    def unchecked_inner():\n        return 1\n'
-                    '    return unchecked_inner\n')
+    path.write_text(
+        'import deal\n\n@deal.post(lambda result: callable(result))\n'
+        "@deal.post(lambda result: result.__name__ == 'unchecked_inner')\n"
+        '@deal.post(lambda result: result() == 1)\n'
+        '@deal.raises()\n@deal.has()\n'
+        'def checked_outer():\n    def unchecked_inner():\n        return 1\n'
+        '    return unchecked_inner\n',
+    )
     report = coverage_checker.audit_file(path)
     assert report['function_count'] == 2 and report['contract_count'] == 5
     assert [row['name'] for row in report['missing']] == ['unchecked_inner']
@@ -220,7 +285,9 @@ def test_coverage_checks_nested_functions(coverage_checker: CoverageChecker, tmp
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_every_repository_python_function_has_a_real_contract(coverage_checker: CoverageChecker) -> None:
+def test_every_repository_python_function_has_a_real_contract(
+    coverage_checker: CoverageChecker,
+) -> None:
     """Audit every tracked Python source against the canonical Deal requirements.
     
     Require at least fifteen distinct decorator contracts per applicable function.
@@ -233,26 +300,46 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker: 
     # List canonical definition names, not backwards-compatible aliases;
     # public-interface renames must update this independent inventory.
     targeted = {
-        'analyses/hoeflin-ferguson/scripts/verify_calculations.py':
-            {'variance_factor', 'mean_threshold', '_positive_ratio', 'valid_rows',
-             'thresholds', 'write_csv'},
-        'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py':
-            {'probability_union', 'conditional_probability',
-             'valid_fields_rows', 'valid_admissions', 'valid_grid',
-             'admission_rows', 'basic_grid', 'write_csv'},
+        'analyses/hoeflin-ferguson/scripts/verify_calculations.py': {
+            'variance_factor',
+            'mean_threshold',
+            '_positive_ratio',
+            'valid_rows',
+            'thresholds',
+            'write_csv',
+        },
+        'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py': {
+            'probability_union',
+            'conditional_probability',
+            'valid_fields_rows',
+            'valid_admissions',
+            'valid_grid',
+            'admission_rows',
+            'basic_grid',
+            'write_csv',
+        },
         'library/python/numeric.py': {'finite_real', 'parse_random_seeds'},
-        'verification/check_contract_coverage.py':
-            {'audit_file', 'is_contract', 'python_files'},
+        'verification/check_contract_coverage.py': {
+            'audit_file',
+            'is_contract',
+            'python_files',
+        },
         'reporting/provenance.py': {'digest', 'dump'},
         'reporting/simulate.py': {'reference_data', 'checked_reference_joint'},
         'reporting/assets.py': {'write_assets'},
     }
-    import_only = {'library/__init__.py', 'library/python/__init__.py',
-                   'reporting/statistics.py'}
+    import_only = {
+        'library/__init__.py',
+        'library/python/__init__.py',
+        'reporting/statistics.py',
+    }
     for path in files:
         report = coverage_checker.audit_file(path)
         relpath = path.relative_to(ROOT).as_posix()
-        assert report['module_documented'], (path, 'missing file-purpose docstring')
+        assert report['module_documented'], (
+            path,
+            'missing file-purpose docstring',
+        )
         assert not report['undocumented'], (path, report['undocumented'])
         # A module with no named function has no Deal contracts to attach.
         # Reject any other source that silently becomes import-only:
@@ -265,12 +352,17 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker: 
         assert not report['missing'], (path, report['missing'])
         assert not report['insufficient'], (path, report['insufficient'])
         assert not report['duplicated'], (path, report['duplicated'])
-        assert not report['insufficient_file'], (path, report['file_distinct_contract_count'])
+        assert not report['insufficient_file'], (
+            path,
+            report['file_distinct_contract_count'],
+        )
         assert report['file_distinct_contract_count'] >= 15, path
         assert report['minimum_file_contracts'] == 15
         assert report['minimum_contracts'] == 15
-        counts = {entry['name']: entry['distinct_contract_count']
-                  for entry in report['function_contracts']}
+        counts = {
+            entry['name']: entry['distinct_contract_count']
+            for entry in report['function_contracts']
+        }
         assert all(count >= 15 for count in counts.values()), (path, counts)
         assert report['contract_count'] > 0, path
         target_names = targeted.get(path.relative_to(ROOT).as_posix(), set())
@@ -298,7 +390,9 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker: 
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_checker: CoverageChecker, tmp_path: Path, count: int) -> None:
+def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
+    coverage_checker: CoverageChecker, tmp_path: Path, count: int,
+) -> None:
     """Accept fifteen or more distinct decorators without requiring an exact count.
 
     Construct several small, fully parsed source files around the mandatory
@@ -306,17 +400,25 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_che
     The rule is a lower bound, never a quota or an upper limit.
     """
     path = tmp_path / 'floor.py'
-    declarations = ['@deal.has()', '@deal.raises()',
-                    '@deal.pre(lambda value: type(value) is int)',
-                    '@deal.pre(lambda value: 0 <= value <= 4)',
-                    '@deal.ensure(lambda value, result: result == value + 1)',
-                    '@deal.post(lambda result: type(result) is int)',
-                    '@deal.post(lambda result: 1 <= result <= 5)',
-                    '@deal.ensure(lambda value, result: result > value)']
-    declarations.extend(f'@deal.ensure(lambda value, result, bound={i}: result >= bound)'
-                        for i in range(10))
-    path.write_text('import deal\n' + '\n'.join(declarations[:count])
-                    + '\ndef checked(value):\n    return value + 1\n')
+    declarations = [
+        '@deal.has()',
+        '@deal.raises()',
+        '@deal.pre(lambda value: type(value) is int)',
+        '@deal.pre(lambda value: 0 <= value <= 4)',
+        '@deal.ensure(lambda value, result: result == value + 1)',
+        '@deal.post(lambda result: type(result) is int)',
+        '@deal.post(lambda result: 1 <= result <= 5)',
+        '@deal.ensure(lambda value, result: result > value)',
+    ]
+    declarations.extend(
+        f'@deal.ensure(lambda value, result, bound={i}: result >= bound)'
+        for i in range(10)
+    )
+    path.write_text(
+        'import deal\n'
+        + '\n'.join(declarations[:count])
+        + '\ndef checked(value):\n    return value + 1\n',
+    )
     report = coverage_checker.audit_file(path)
     assert bool(report['insufficient']) is (count < 15)
     assert report['minimum_contracts'] == 15
@@ -344,11 +446,14 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_che
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_aggregate_contracts_never_mask_below_minimum_functions(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_aggregate_contracts_never_mask_below_minimum_functions(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """A 15-contract aggregate cannot mask two below-15 callables."""
     path = tmp_path / 'aggregate.py'
     decorators = [
-        '@deal.raises()', '@deal.has()',
+        '@deal.raises()',
+        '@deal.has()',
         '@deal.post(lambda result: isinstance(result, int))',
         '@deal.post(lambda result: result == 1)',
         '@deal.post(lambda result: result >= 0)',
@@ -389,22 +494,26 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(coverage_checker
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """Reject duplicate AST-equivalent Deal contracts despite formatting differences.
     
     Repeated equivalent predicates or import aliases do not increase coverage.
     Only distinct proof obligations can satisfy the mandatory lower bound.
     """
     path = tmp_path / 'duplicates.py'
-    path.write_text('import deal\nimport deal as contracts\n'
-                    '@deal.post(lambda result: result > 0)\n'
-                    '@contracts.post(lambda result: result  >  0)\n'
-                    '@deal.post(lambda result: isinstance(result, int))\n'
-                    '@deal.raises()\n@deal.has()\n'
-                    'def checked():\n    return 1\n')
+    path.write_text(
+        'import deal\nimport deal as contracts\n'
+        '@deal.post(lambda result: result > 0)\n'
+        '@contracts.post(lambda result: result  >  0)\n'
+        '@deal.post(lambda result: isinstance(result, int))\n'
+        '@deal.raises()\n@deal.has()\n'
+        'def checked():\n    return 1\n',
+    )
     report = coverage_checker.audit_file(path)
     assert report['contract_count'] == 5
-    row, = report['function_contracts']
+    (row,) = report['function_contracts']
     assert row['distinct_contract_count'] == 4
     assert row['duplicate_contract_count'] == 1
     assert report['insufficient'] == [row]
@@ -419,10 +528,10 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
         '@deal.pre(lambda: 1 == 1)\n'
         '@deal.pre(lambda *args, **kwargs: 1 == 1)\n'
         '@deal.post(lambda result: result is True)\n'
-        'def checked():\n    return True\n'
+        'def checked():\n    return True\n',
     )
     closed_report = coverage_checker.audit_file(closed)
-    closed_row, = closed_report['function_contracts']
+    (closed_row,) = closed_report['function_contracts']
     assert closed_row['duplicate_contract_count'] == 1
     assert closed_row['distinct_contract_count'] == 2
     assert closed_report['duplicated'] == [closed_row]
@@ -440,7 +549,7 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
         encoding='utf-8',
     )
     named_report = coverage_checker.audit_file(named)
-    named_row, = named_report['function_contracts']
+    (named_row,) = named_report['function_contracts']
     assert named_row['contract_count'] == 3
     assert named_row['distinct_contract_count'] == 1
     assert named_row['duplicate_contract_count'] == 2
@@ -462,7 +571,7 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
         encoding='utf-8',
     )
     boundary_report = coverage_checker.audit_file(boundaries)
-    boundary_row, = boundary_report['function_contracts']
+    (boundary_row,) = boundary_report['function_contracts']
     assert boundary_row['name'] == 'checked'
     assert boundary_row['documented'] is True
     assert boundary_row['contract_count'] == 5
@@ -470,7 +579,6 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
     assert boundary_row['duplicate_contract_count'] == 2
     assert boundary_report['duplicated'] == [boundary_row]
     assert boundary_report['insufficient'] == [boundary_row]
-
 
 
 @deal.pre(_guard_pre_protected_history)
@@ -492,7 +600,9 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_empty_python_inventory_cannot_establish_coverage(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_empty_python_inventory_cannot_establish_coverage(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """Ensure the repository-wide audit cannot pass vacuously on no files.
     
     An empty or inaccessible source inventory must raise a validation error.
@@ -521,7 +631,9 @@ def test_empty_python_inventory_cannot_establish_coverage(coverage_checker: Cove
 @deal.pre(_guard_pre_library_python_statistics_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
 @deal.pre(_guard_pre_reporting_provenance_py_file)
-def test_python_source_enumeration_rejects_ignored_and_outside_files(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
+def test_python_source_enumeration_rejects_ignored_and_outside_files(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
     """A local fallback scan retains only deterministic regular Python sources."""
     first = tmp_path / 'first.py'
     nested = tmp_path / 'nested' / 'second.py'
@@ -531,5 +643,9 @@ def test_python_source_enumeration_rejects_ignored_and_outside_files(coverage_ch
         path.write_text('pass\n', encoding='utf-8')
     report = coverage_checker.python_files(tmp_path)
     assert report == [first, nested]
-    assert all(path.is_file() and path.is_relative_to(tmp_path)
-               and not path.is_symlink() for path in report)
+    assert all(
+        path.is_file()
+        and path.is_relative_to(tmp_path)
+        and not path.is_symlink()
+        for path in report
+    )

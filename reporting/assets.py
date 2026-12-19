@@ -5,6 +5,7 @@ serializes already-computed records: it never starts a nested compute, changes
 the statistical experiment, or invokes a plotting package. CSVs retain full
 precision; TeX tables round only their displayed representations.
 """
+
 # Dask distributed workers share their process with an asynchronous socket
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
@@ -26,6 +27,7 @@ ScalarCell = str | int | float | bool | None
 # The public CSV projection retains heterogeneous cells. Table arithmetic
 # must select validated numeric fields instead of assuming every cell is a number.
 ScalarRow = dict[str, ScalarCell]
+
 
 class AssetData(TypedDict):
     """Input record consumed by the terminal asset writer.
@@ -59,7 +61,13 @@ class AssetBuild(TypedDict):
     n_replicates: int
 
 
-PROJECTS = frozenset({'hoeflin-ferguson', 'towers-multiple-test-admissions', 'sequential-conditional-means'})
+PROJECTS = frozenset(
+    {
+        'hoeflin-ferguson',
+        'towers-multiple-test-admissions',
+        'sequential-conditional-means',
+    },
+)
 
 
 # Typed predicates for format_number; input and result types mirror its signature.
@@ -70,7 +78,9 @@ _r72_check_format_number_post_04: Final[Callable[[object], bool | str]] = (
 )
 
 _r72_check_format_number_post_05: Final[Callable[[str], bool | str]] = (
-    lambda result: '\n' not in result and '&' not in result and '%' not in result
+    lambda result: '\n' not in result
+    and '&' not in result
+    and '%' not in result
 )
 
 _r72_check_format_number_post_10: Final[Callable[[str], bool | str]] = (
@@ -82,65 +92,84 @@ _r72_check_format_number_post_11: Final[Callable[[str], bool | str]] = (
 )
 
 _r72_check_format_number_post_12: Final[Callable[[str], bool | str]] = (
-    lambda result: result == '---' or (result.startswith('$') and result.endswith('$'))
+    lambda result: result == '---'
+    or (result.startswith('$') and result.endswith('$'))
 )
+
 
 # Typed predicates for format_number; input and result types mirror its signature.
 # Deal binds defaults and keyword arguments into the exact short-signature record.
 class _R75Bound_format_number_pre(TypedDict):
     """Exact bound pre argument record for format_number."""
+
     value: int | float | None
     digits: int
 
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_r75_check_format_number_pre_01: Final[Callable[[_R75Bound_format_number_pre], bool | str]] = (
-    lambda _: (_['value'] is None or isinstance(cast(object, _['value']), (int, float)) and not isinstance(_['value'], bool)
-)
-)
-
-_r75_check_format_number_pre_02: Final[Callable[[_R75Bound_format_number_pre], bool | str]] = (
-    lambda _: (_['value'] is None or _['value'] == _['value'] and abs(_['value']) < 1e300
-)
+_r75_check_format_number_pre_01: Final[
+    Callable[[_R75Bound_format_number_pre], bool | str]
+] = lambda _: (
+    _['value'] is None
+    or isinstance(cast(object, _['value']), (int, float))
+    and not isinstance(_['value'], bool)
 )
 
-_r75_check_format_number_pre_03: Final[Callable[[_R75Bound_format_number_pre], bool | str]] = (
-    lambda _: (type(_['digits']) is int and 0 <= _['digits'] <= 12
+_r75_check_format_number_pre_02: Final[
+    Callable[[_R75Bound_format_number_pre], bool | str]
+] = lambda _: (
+    _['value'] is None or _['value'] == _['value'] and abs(_['value']) < 1e300
 )
-)
+
+_r75_check_format_number_pre_03: Final[
+    Callable[[_R75Bound_format_number_pre], bool | str]
+] = lambda _: (type(_['digits']) is int and 0 <= _['digits'] <= 12)
+
 
 class _R75Bound_format_number_ensure(TypedDict):
     """Exact bound ensure argument record for format_number."""
+
     value: int | float | None
     digits: int
     result: str
 
 
-_r75_check_format_number_ensure_06: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
-    lambda _: (_['value'] is not None or _['result'] == '---'
-)
+_r75_check_format_number_ensure_06: Final[
+    Callable[[_R75Bound_format_number_ensure], bool | str]
+] = lambda _: (_['value'] is not None or _['result'] == '---')
+
+_r75_check_format_number_ensure_07: Final[
+    Callable[[_R75Bound_format_number_ensure], bool | str]
+] = lambda _: (
+    _['value'] is None
+    or _['result'].startswith('$')
+    and _['result'].endswith('$')
 )
 
-_r75_check_format_number_ensure_07: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
-    lambda _: (_['value'] is None or _['result'].startswith('$') and _['result'].endswith('$')
-)
-)
-
-_r75_check_format_number_ensure_13: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
-    lambda _: (_['value'] is None or not isinstance(_['value'], int) or _['result'] == f"${_['value']}$"
-)
+_r75_check_format_number_ensure_13: Final[
+    Callable[[_R75Bound_format_number_ensure], bool | str]
+] = lambda _: (
+    _['value'] is None
+    or not isinstance(_['value'], int)
+    or _['result'] == f"${_['value']}$"
 )
 
-_r75_check_format_number_ensure_14: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
-    lambda _: (_['value'] is None or _['value'] == 0 or _['result'] != '$0$'
-)
+_r75_check_format_number_ensure_14: Final[
+    Callable[[_R75Bound_format_number_ensure], bool | str]
+] = lambda _: (_['value'] is None or _['value'] == 0 or _['result'] != '$0$')
+
+_r75_check_format_number_ensure_15: Final[
+    Callable[[_R75Bound_format_number_ensure], bool | str]
+] = lambda _: (
+    _['value'] is None
+    or isinstance(_['value'], int)
+    or _['value'] == 0.0
+    or abs(_['value']) < 0.001
+    or abs(_['value']) >= 1e7
+    or '\\times10^{' not in _['result']
 )
 
-_r75_check_format_number_ensure_15: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
-    lambda _: (_['value'] is None or isinstance(_['value'], int) or _['value'] == 0.0 or abs(_['value']) < 0.001 or abs(_['value']) >= 1e7 or '\\times10^{' not in _['result']
-)
-)
 
 @deal.pre(_r75_check_format_number_pre_01)
 @deal.pre(_r75_check_format_number_pre_02)
@@ -179,57 +208,79 @@ def format_number(value: int | float | None, digits: int = 6) -> str:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_csv_pre_01: Final[Callable[[object, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: isinstance(path, Path) and path.suffix == '.csv'
+_check_write_csv_pre_01: Final[
+    Callable[[object, Sequence[Mapping[str, object]]], bool | str]
+] = (lambda path, rows: isinstance(path, Path) and path.suffix == '.csv')
+
+_check_write_csv_pre_02: Final[
+    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+] = (
+    lambda path, rows: isinstance(rows, list)
+    and bool(rows)
+    and all(isinstance(row, dict) and bool(row) for row in rows)
 )
 
-_check_write_csv_pre_02: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: isinstance(rows, list) and bool(rows) and all(isinstance(row, dict) and bool(row) for row in rows)
+_check_write_csv_pre_03: Final[
+    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+] = lambda path, rows: all(
+    isinstance(cast(object, key), str) and key for row in rows for key in row
 )
 
-_check_write_csv_pre_03: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: all(isinstance(cast(object, key), str) and key for row in rows for key in row)
-)
-
-_check_write_csv_pre_04: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: all(row.keys() == rows[0].keys() for row in rows)
-)
+_check_write_csv_pre_04: Final[
+    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+] = lambda path, rows: all(row.keys() == rows[0].keys() for row in rows)
 
 _check_write_csv_post_01: Final[Callable[[None], bool | str]] = (
     lambda result: result is None
 )
 
-_check_write_csv_ensure_01: Final[Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]] = (
-    lambda path, rows, result: path.is_file() and path.stat().st_size > 0
+_check_write_csv_ensure_01: Final[
+    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
+] = (lambda path, rows, result: path.is_file() and path.stat().st_size > 0)
+
+_check_write_csv_pre_05: Final[
+    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+] = lambda path, rows: path.parent.is_dir()
+
+_check_write_csv_pre_06: Final[
+    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+] = lambda path, rows: not path.is_dir()
+
+_check_write_csv_pre_07: Final[
+    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+] = lambda path, rows: all('\x00' not in key for row in rows for key in row)
+
+_check_write_csv_ensure_02: Final[
+    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
+] = lambda path, rows, result: path.read_text(encoding='utf-8').endswith('\n')
+
+_check_write_csv_ensure_03: Final[
+    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
+] = (
+    lambda path, rows, result: path.read_text(encoding='utf-8').count('\n')
+    >= len(rows) + 1
 )
 
-_check_write_csv_pre_05: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: path.parent.is_dir()
+_check_write_csv_ensure_04: Final[
+    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
+] = lambda path, rows, result: len(
+    list(
+        csv.DictReader(
+            path.read_text(encoding='utf-8').splitlines(keepends=True),
+        ),
+    ),
+) == len(
+    rows,
 )
 
-_check_write_csv_pre_06: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: not path.is_dir()
+_check_write_csv_ensure_05: Final[
+    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
+] = lambda path, rows, result: next(
+    csv.reader(path.read_text(encoding='utf-8').splitlines(keepends=True)),
+) == list(
+    rows[0],
 )
 
-_check_write_csv_pre_07: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda path, rows: all('\x00' not in key for row in rows for key in row)
-)
-
-_check_write_csv_ensure_02: Final[Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]] = (
-    lambda path, rows, result: path.read_text(encoding='utf-8').endswith('\n')
-)
-
-_check_write_csv_ensure_03: Final[Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]] = (
-    lambda path, rows, result: path.read_text(encoding='utf-8').count('\n') >= len(rows) + 1
-)
-
-_check_write_csv_ensure_04: Final[Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]] = (
-    lambda path, rows, result: len(list(csv.DictReader(path.read_text(encoding='utf-8').splitlines(keepends=True)))) == len(rows)
-)
-
-_check_write_csv_ensure_05: Final[Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]] = (
-    lambda path, rows, result: next(csv.reader(path.read_text(encoding='utf-8').splitlines(keepends=True))) == list(rows[0])
-)
 
 @deal.pre(_check_write_csv_pre_01)
 @deal.pre(_check_write_csv_pre_02)
@@ -257,57 +308,111 @@ def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
 # Typed predicates for write_table: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_table_pre_01: Final[Callable[[object, list[str], list[list[str]], str], bool | str]] = (
-    lambda path, headers, rows, title: isinstance(path, Path) and path.suffix == '.tex'
+_check_write_table_pre_01: Final[
+    Callable[[object, list[str], list[list[str]], str], bool | str]
+] = (
+    lambda path, headers, rows, title: isinstance(path, Path)
+    and path.suffix == '.tex'
 )
 
-_check_write_table_pre_02: Final[Callable[[Path, object, list[list[str]], str], bool | str]] = (
-    lambda path, headers, rows, title: isinstance(headers, list) and bool(cast(Sequence[object], headers)) and all(isinstance(value, str) and value for value in cast(Sequence[object], headers))
+_check_write_table_pre_02: Final[
+    Callable[[Path, object, list[list[str]], str], bool | str]
+] = (
+    lambda path, headers, rows, title: isinstance(headers, list)
+    and bool(cast(Sequence[object], headers))
+    and all(
+        isinstance(value, str) and value
+        for value in cast(Sequence[object], headers)
+    )
 )
 
-_check_write_table_pre_03: Final[Callable[[Path, list[str], object, str], bool | str]] = (
-    lambda path, headers, rows, title: isinstance(rows, list) and bool(cast(Sequence[object], rows)) and all(isinstance(row, list) and len(cast(Sequence[object], row)) == len(headers) for row in cast(Sequence[object], rows))
+_check_write_table_pre_03: Final[
+    Callable[[Path, list[str], object, str], bool | str]
+] = (
+    lambda path, headers, rows, title: isinstance(rows, list)
+    and bool(cast(Sequence[object], rows))
+    and all(
+        isinstance(row, list)
+        and len(cast(Sequence[object], row)) == len(headers)
+        for row in cast(Sequence[object], rows)
+    )
 )
 
-_check_write_table_pre_04: Final[Callable[[Path, list[str], Sequence[Sequence[object]], str], bool | str]] = (
-    lambda path, headers, rows, title: all(isinstance(value, str) and '\n' not in value for row in rows for value in row)
+_check_write_table_pre_04: Final[
+    Callable[[Path, list[str], Sequence[Sequence[object]], str], bool | str]
+] = lambda path, headers, rows, title: all(
+    isinstance(value, str) and '\n' not in value
+    for row in rows
+    for value in row
 )
 
-_check_write_table_pre_05: Final[Callable[[Path, list[str], list[list[str]], object], bool | str]] = (
-    lambda path, headers, rows, title: isinstance(title, str) and bool(title) and '\n' not in title
+_check_write_table_pre_05: Final[
+    Callable[[Path, list[str], list[list[str]], object], bool | str]
+] = (
+    lambda path, headers, rows, title: isinstance(title, str)
+    and bool(title)
+    and '\n' not in title
 )
 
 _check_write_table_post_01: Final[Callable[[None], bool | str]] = (
     lambda result: result is None
 )
 
-_check_write_table_ensure_01: Final[Callable[[Path, list[str], list[list[str]], str, None], bool | str]] = (
-    lambda path, headers, rows, title, result: path.is_file() and path.read_text(encoding='utf-8').count(r'\toprule') == 1 and path.read_text(encoding='utf-8').count(r'\bottomrule') == 1
+_check_write_table_ensure_01: Final[
+    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
+] = (
+    lambda path, headers, rows, title, result: path.is_file()
+    and path.read_text(encoding='utf-8').count(r'\toprule') == 1
+    and path.read_text(encoding='utf-8').count(r'\bottomrule') == 1
 )
 
-_check_write_table_ensure_02: Final[Callable[[Path, list[str], list[list[str]], str, None], bool | str]] = (
-    lambda path, headers, rows, title, result: r'\begin{longtable}' in path.read_text(encoding='utf-8')
+_check_write_table_ensure_02: Final[
+    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
+] = (
+    lambda path, headers, rows, title, result: r'\begin{longtable}'
+    in path.read_text(encoding='utf-8')
 )
 
-_check_write_table_ensure_03: Final[Callable[[Path, list[str], list[list[str]], str, None], bool | str]] = (
-    lambda path, headers, rows, title, result: r'\end{longtable}' in path.read_text(encoding='utf-8')
+_check_write_table_ensure_03: Final[
+    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
+] = (
+    lambda path, headers, rows, title, result: r'\end{longtable}'
+    in path.read_text(encoding='utf-8')
 )
 
-_check_write_table_ensure_04: Final[Callable[[Path, list[str], list[list[str]], str, None], bool | str]] = (
-    lambda path, headers, rows, title, result: path.read_text(encoding='utf-8').count(r'\midrule') >= 2
+_check_write_table_ensure_04: Final[
+    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
+] = (
+    lambda path, headers, rows, title, result: path.read_text(
+        encoding='utf-8',
+    ).count(r'\midrule')
+    >= 2
 )
 
-_check_write_table_ensure_05: Final[Callable[[Path, list[str], list[list[str]], str, None], bool | str]] = (
-    lambda path, headers, rows, title, result: path.read_text(encoding='utf-8').count(r'\endfirsthead') == 1
+_check_write_table_ensure_05: Final[
+    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
+] = (
+    lambda path, headers, rows, title, result: path.read_text(
+        encoding='utf-8',
+    ).count(r'\endfirsthead')
+    == 1
 )
 
-_check_write_table_ensure_06: Final[Callable[[Path, list[str], list[list[str]], str, None], bool | str]] = (
-    lambda path, headers, rows, title, result: path.read_text(encoding='utf-8').count(r'\endhead') == 1
+_check_write_table_ensure_06: Final[
+    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
+] = (
+    lambda path, headers, rows, title, result: path.read_text(
+        encoding='utf-8',
+    ).count(r'\endhead')
+    == 1
 )
 
-_check_write_table_ensure_07: Final[Callable[[Path, list[str], list[list[str]], str, None], bool | str]] = (
-    lambda path, headers, rows, title, result: all(header in path.read_text(encoding='utf-8') for header in headers)
+_check_write_table_ensure_07: Final[
+    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
+] = lambda path, headers, rows, title, result: all(
+    header in path.read_text(encoding='utf-8') for header in headers
 )
+
 
 @deal.pre(_check_write_table_pre_01)
 @deal.pre(_check_write_table_pre_02)
@@ -325,7 +430,7 @@ _check_write_table_ensure_07: Final[Callable[[Path, list[str], list[list[str]], 
 @deal.ensure(_check_write_table_ensure_06)
 @deal.ensure(_check_write_table_ensure_07)
 def write_table(
-    path: Path, headers: list[str], rows: list[list[str]], title: str
+    path: Path, headers: list[str], rows: list[list[str]], title: str,
 ) -> None:
     """Write a complete, page-breakable booktabs table with repeated headings.
 
@@ -334,14 +439,23 @@ def write_table(
     prose. Longtable keeps the full data visible if a table crosses a page.
     """
     heading = ' & '.join(headers) + r' \\' + '\n'
-    content = ('\n\\begingroup\\small\n\\setlength{\\tabcolsep}{4pt}\n'
-               + '\\Needspace{6\\baselineskip}\n\\noindent\\textbf{' + title + '}\n'
-               + '\\begin{longtable}{' + 'r' * len(headers) + '}\n'
-               + '\\toprule\n' + heading + '\\midrule\n\\endfirsthead\n'
-               + heading + '\\midrule\n\\endhead\n'
-               + '\\bottomrule\n\\endfoot\n'
-               + ''.join(' & '.join(row) + r' \\' + '\n' for row in rows)
-               + '\\end{longtable}\n\\endgroup\n')
+    content = (
+        '\n\\begingroup\\small\n\\setlength{\\tabcolsep}{4pt}\n'
+        + '\\Needspace{6\\baselineskip}\n\\noindent\\textbf{'
+        + title
+        + '}\n'
+        + '\\begin{longtable}{'
+        + 'r' * len(headers)
+        + '}\n'
+        + '\\toprule\n'
+        + heading
+        + '\\midrule\n\\endfirsthead\n'
+        + heading
+        + '\\midrule\n\\endhead\n'
+        + '\\bottomrule\n\\endfoot\n'
+        + ''.join(' & '.join(row) + r' \\' + '\n' for row in rows)
+        + '\\end{longtable}\n\\endgroup\n'
+    )
     path.write_text(content, encoding='utf-8')
 
 
@@ -350,16 +464,18 @@ def write_table(
 # Typed predicates for public_scalar_rows: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_public_scalar_rows_pre_01: Final[Callable[[Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda rows: isinstance(rows, list)
-)
+_check_public_scalar_rows_pre_01: Final[
+    Callable[[Sequence[Mapping[str, object]]], bool | str]
+] = lambda rows: isinstance(rows, list)
 
-_check_public_scalar_rows_pre_02: Final[Callable[[Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda rows: all(isinstance(row, dict) for row in rows)
-)
+_check_public_scalar_rows_pre_02: Final[
+    Callable[[Sequence[Mapping[str, object]]], bool | str]
+] = lambda rows: all(isinstance(row, dict) for row in rows)
 
-_check_public_scalar_rows_pre_03: Final[Callable[[Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda rows: all(isinstance(cast(object, key), str) for row in rows for key in row)
+_check_public_scalar_rows_pre_03: Final[
+    Callable[[Sequence[Mapping[str, object]]], bool | str]
+] = lambda rows: all(
+    isinstance(cast(object, key), str) for row in rows for key in row
 )
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
@@ -367,50 +483,83 @@ _check_public_scalar_rows_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, list)
 )
 
-_check_public_scalar_rows_ensure_01: Final[Callable[[Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]], bool | str]] = (
-    lambda rows, result: len(result) == len(rows)
+_check_public_scalar_rows_ensure_01: Final[
+    Callable[
+        [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
+        bool | str,
+    ]
+] = lambda rows, result: len(result) == len(rows)
+
+_check_public_scalar_rows_post_02: Final[
+    Callable[[Sequence[object]], bool | str]
+] = lambda result: all(isinstance(row, dict) for row in result)
+
+_check_public_scalar_rows_post_03: Final[
+    Callable[[list[dict[str, ScalarCell]]], bool | str]
+] = lambda result: all(
+    not key.startswith('_') for row in result for key in row
 )
 
-_check_public_scalar_rows_post_02: Final[Callable[[Sequence[object]], bool | str]] = (
-    lambda result: all(isinstance(row, dict) for row in result)
+_check_public_scalar_rows_post_04: Final[
+    Callable[[Sequence[Mapping[str, object]]], bool | str]
+] = lambda result: all(
+    value is None or isinstance(value, (str, int, float, bool))
+    for row in result
+    for value in row.values()
 )
 
-_check_public_scalar_rows_post_03: Final[Callable[[list[dict[str, ScalarCell]]], bool | str]] = (
-    lambda result: all(not key.startswith('_') for row in result for key in row)
-)
-
-_check_public_scalar_rows_post_04: Final[Callable[[Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda result: all(value is None or isinstance(value, (str, int, float, bool))
-                             for row in result for value in row.values())
-)
-
-_check_public_scalar_rows_ensure_02: Final[Callable[[Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]], bool | str]] = (
-    lambda rows, result: all(
+_check_public_scalar_rows_ensure_02: Final[
+    Callable[
+        [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
+        bool | str,
+    ]
+] = lambda rows, result: all(
     key in rows[index] and value is rows[index][key]
-    for index, row in enumerate(result) for key, value in row.items())
+    for index, row in enumerate(result)
+    for key, value in row.items()
 )
 
-_check_public_scalar_rows_ensure_03: Final[Callable[[Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]], bool | str]] = (
-    lambda rows, result: all(
+_check_public_scalar_rows_ensure_03: Final[
+    Callable[
+        [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
+        bool | str,
+    ]
+] = lambda rows, result: all(
     key in result[index]
-    for index, row in enumerate(rows) for key, value in row.items()
-    if not key.startswith('_') and (value is None or isinstance(value, (str, int, float, bool))))
+    for index, row in enumerate(rows)
+    for key, value in row.items()
+    if not key.startswith('_')
+    and (value is None or isinstance(value, (str, int, float, bool)))
 )
 
-_check_public_scalar_rows_ensure_04: Final[Callable[[Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]], bool | str]] = (
-    lambda rows, result: all(
+_check_public_scalar_rows_ensure_04: Final[
+    Callable[
+        [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
+        bool | str,
+    ]
+] = lambda rows, result: all(
     list(row) == [key for key in rows[index] if key in row]
-    for index, row in enumerate(result))
+    for index, row in enumerate(result)
 )
 
-_check_public_scalar_rows_ensure_05: Final[Callable[[Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]], bool | str]] = (
+_check_public_scalar_rows_ensure_05: Final[
+    Callable[
+        [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
+        bool | str,
+    ]
+] = (
     lambda rows, result: result is not rows
 )
 
-_check_public_scalar_rows_ensure_06: Final[Callable[[Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]], bool | str]] = (
-    lambda rows, result: all(
-    row is not rows[index] for index, row in enumerate(result))
+_check_public_scalar_rows_ensure_06: Final[
+    Callable[
+        [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
+        bool | str,
+    ]
+] = lambda rows, result: all(
+    row is not rows[index] for index, row in enumerate(result)
 )
+
 
 @deal.pre(_check_public_scalar_rows_pre_01)
 @deal.pre(_check_public_scalar_rows_pre_02)
@@ -458,60 +607,73 @@ def public_scalar_rows(
 # Typed predicates for numeric_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_numeric_fields_pre_01: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: isinstance(row, dict)
-)
+_check_numeric_fields_pre_01: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: isinstance(row, dict)
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_numeric_fields_pre_02: Final[Callable[[Mapping[str, object], object], bool | str]] = (
-    lambda row, keys: isinstance(keys, tuple)
-)
+_check_numeric_fields_pre_02: Final[
+    Callable[[Mapping[str, object], object], bool | str]
+] = lambda row, keys: isinstance(keys, tuple)
 
-_check_numeric_fields_pre_03: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: bool(keys)
-)
+_check_numeric_fields_pre_03: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: bool(keys)
 
-_check_numeric_fields_pre_04: Final[Callable[[Mapping[str, object], Sequence[object]], bool | str]] = (
-    lambda row, keys: all(isinstance(key, str) for key in keys)
-)
+_check_numeric_fields_pre_04: Final[
+    Callable[[Mapping[str, object], Sequence[object]], bool | str]
+] = lambda row, keys: all(isinstance(key, str) for key in keys)
 
-_check_numeric_fields_pre_05: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(bool(key) for key in keys)
-)
+_check_numeric_fields_pre_05: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(bool(key) for key in keys)
 
-_check_numeric_fields_pre_06: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: len(set(keys)) == len(keys)
-)
+_check_numeric_fields_pre_06: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: len(set(keys)) == len(keys)
 
-_check_numeric_fields_pre_07: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(not key.startswith('_') for key in keys)
-)
+_check_numeric_fields_pre_07: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(not key.startswith('_') for key in keys)
 
-_check_numeric_fields_pre_08: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(key in row for key in keys)
-)
+_check_numeric_fields_pre_08: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(key in row for key in keys)
 
-_check_numeric_fields_pre_09: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(finite_real(row[key]) for key in keys)
-)
+_check_numeric_fields_pre_09: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(finite_real(row[key]) for key in keys)
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
 _check_numeric_fields_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
 )
 
-_check_numeric_fields_ensure_01: Final[Callable[[Mapping[str, object], tuple[str, ...], dict[str, int | float]], bool | str]] = (
+_check_numeric_fields_ensure_01: Final[
+    Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int | float]],
+        bool | str,
+    ]
+] = (
     lambda row, keys, result: tuple(result) == keys
 )
 
-_check_numeric_fields_ensure_02: Final[Callable[[Mapping[str, object], tuple[str, ...], dict[str, int | float]], bool | str]] = (
+_check_numeric_fields_ensure_02: Final[
+    Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int | float]],
+        bool | str,
+    ]
+] = (
     lambda row, keys, result: result is not row
 )
 
-_check_numeric_fields_ensure_03: Final[Callable[[Mapping[str, object], tuple[str, ...], dict[str, int | float]], bool | str]] = (
-    lambda row, keys, result:
-             all(result[key] is row[key] for key in keys)
-)
+_check_numeric_fields_ensure_03: Final[
+    Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int | float]],
+        bool | str,
+    ]
+] = lambda row, keys, result: all(result[key] is row[key] for key in keys)
+
 
 @deal.pre(_check_numeric_fields_pre_01)
 @deal.pre(_check_numeric_fields_pre_02)
@@ -529,7 +691,8 @@ _check_numeric_fields_ensure_03: Final[Callable[[Mapping[str, object], tuple[str
 @deal.raises(KeyError, TypeError, ValueError)
 @deal.has('network')
 def numeric_fields(
-    row: Mapping[str, object], keys: tuple[str, ...],
+    row: Mapping[str, object],
+    keys: tuple[str, ...],
 ) -> dict[str, int | float]:
     """Project required public finite numeric fields into a fresh ordered map.
 
@@ -539,15 +702,26 @@ def numeric_fields(
     Reject text, Boolean, None and nonfinite values even with Deal disabled.
     The caller supplies distinct, nonempty public column names in display order.
     """
-    if not keys or len(set(keys)) != len(keys) or any(
-        not isinstance(cast(object, key), str) or not key or key.startswith('_') for key in keys
+    if (
+        not keys
+        or len(set(keys)) != len(keys)
+        or any(
+            not isinstance(cast(object, key), str)
+            or not key
+            or key.startswith('_')
+            for key in keys
+        )
     ):
-        raise ValueError('Numeric report columns must be distinct public names')
+        raise ValueError(
+            'Numeric report columns must be distinct public names',
+        )
     selected: dict[str, int | float] = {}
     for key in keys:
         value = row[key]
         if not finite_real(value):
-            raise TypeError(f'Report column {key!r} requires a finite real number')
+            raise TypeError(
+                f'Report column {key!r} requires a finite real number',
+            )
         selected[key] = value
     return selected
 
@@ -557,60 +731,67 @@ def numeric_fields(
 # Typed predicates for count_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_count_fields_pre_01: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: isinstance(row, dict)
-)
+_check_count_fields_pre_01: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: isinstance(row, dict)
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_count_fields_pre_02: Final[Callable[[Mapping[str, object], object], bool | str]] = (
-    lambda row, keys: isinstance(keys, tuple)
+_check_count_fields_pre_02: Final[
+    Callable[[Mapping[str, object], object], bool | str]
+] = lambda row, keys: isinstance(keys, tuple)
+
+_check_count_fields_pre_03: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: bool(keys)
+
+_check_count_fields_pre_04: Final[
+    Callable[[Mapping[str, object], Sequence[object]], bool | str]
+] = lambda row, keys: all(isinstance(key, str) for key in keys)
+
+_check_count_fields_pre_05: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(bool(key) for key in keys)
+
+_check_count_fields_pre_06: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: len(set(keys)) == len(keys)
+
+_check_count_fields_pre_07: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(not key.startswith('_') for key in keys)
+
+_check_count_fields_pre_08: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(key in row for key in keys)
+
+_check_count_fields_pre_09: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(type(row[key]) is int for key in keys)
+
+_check_count_fields_pre_10: Final[
+    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+] = lambda row, keys: all(
+    type(value) is int and value >= 0 for value in (row[key] for key in keys)
 )
 
-_check_count_fields_pre_03: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: bool(keys)
-)
+_check_count_fields_ensure_01: Final[
+    Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
+    ]
+] = (lambda row, keys, result: tuple(result) == keys)
 
-_check_count_fields_pre_04: Final[Callable[[Mapping[str, object], Sequence[object]], bool | str]] = (
-    lambda row, keys: all(isinstance(key, str) for key in keys)
-)
+_check_count_fields_ensure_02: Final[
+    Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
+    ]
+] = (lambda row, keys, result: result is not row)
 
-_check_count_fields_pre_05: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(bool(key) for key in keys)
-)
+_check_count_fields_ensure_03: Final[
+    Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
+    ]
+] = lambda row, keys, result: all(result[key] is row[key] for key in keys)
 
-_check_count_fields_pre_06: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: len(set(keys)) == len(keys)
-)
-
-_check_count_fields_pre_07: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(not key.startswith('_') for key in keys)
-)
-
-_check_count_fields_pre_08: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(key in row for key in keys)
-)
-
-_check_count_fields_pre_09: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(type(row[key]) is int for key in keys)
-)
-
-_check_count_fields_pre_10: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
-    lambda row, keys: all(type(value) is int and value >= 0
-                              for value in (row[key] for key in keys))
-)
-
-_check_count_fields_ensure_01: Final[Callable[[Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str]] = (
-    lambda row, keys, result: tuple(result) == keys
-)
-
-_check_count_fields_ensure_02: Final[Callable[[Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str]] = (
-    lambda row, keys, result: result is not row
-)
-
-_check_count_fields_ensure_03: Final[Callable[[Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str]] = (
-    lambda row, keys, result:
-             all(result[key] is row[key] for key in keys)
-)
 
 @deal.pre(_check_count_fields_pre_01)
 @deal.pre(_check_count_fields_pre_02)
@@ -628,7 +809,8 @@ _check_count_fields_ensure_03: Final[Callable[[Mapping[str, object], tuple[str, 
 @deal.raises(KeyError, TypeError, ValueError)
 @deal.has('network')
 def count_fields(
-    row: Mapping[str, object], keys: tuple[str, ...],
+    row: Mapping[str, object],
+    keys: tuple[str, ...],
 ) -> dict[str, int]:
     """Select exact nonnegative Python integer counts without truncation.
 
@@ -639,8 +821,15 @@ def count_fields(
     No sample-size upper bound is implied by this projection; the statistical
     layer is responsible for partition and count-conservation invariants.
     """
-    if not keys or len(set(keys)) != len(keys) or any(
-        not isinstance(cast(object, key), str) or not key or key.startswith('_') for key in keys
+    if (
+        not keys
+        or len(set(keys)) != len(keys)
+        or any(
+            not isinstance(cast(object, key), str)
+            or not key
+            or key.startswith('_')
+            for key in keys
+        )
     ):
         raise ValueError('Count report columns must be distinct public names')
     selected: dict[str, int] = {}
@@ -660,83 +849,138 @@ def count_fields(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_write_hoeflin_tables_pre_01: Final[Callable[[object, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: isinstance(directory, Path)
-)
+_check_write_hoeflin_tables_pre_01: Final[
+    Callable[
+        [object, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: isinstance(directory, Path)
 
-_check_write_hoeflin_tables_pre_02: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: directory.is_dir()
+_check_write_hoeflin_tables_pre_02: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: directory.is_dir()
+
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_hoeflin_tables_pre_03: Final[
+    Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]
+] = lambda directory, pooled, replicas, config: isinstance(pooled, list)
+
+_check_write_hoeflin_tables_pre_04: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: bool(pooled)
+
+_check_write_hoeflin_tables_pre_05: Final[
+    Callable[
+        [Path, Sequence[object], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: all(
+    isinstance(row, dict) for row in pooled
 )
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_write_hoeflin_tables_pre_03: Final[Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: isinstance(pooled, list)
+_check_write_hoeflin_tables_pre_06: Final[
+    Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]
+] = lambda directory, pooled, replicas, config: isinstance(replicas, list)
+
+_check_write_hoeflin_tables_pre_07: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: bool(replicas)
+
+_check_write_hoeflin_tables_pre_08: Final[
+    Callable[
+        [Path, list[ScalarRow], Sequence[object], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: all(
+    isinstance(row, dict) for row in replicas
 )
 
-_check_write_hoeflin_tables_pre_04: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: bool(pooled)
+_check_write_hoeflin_tables_pre_09: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = (
+    lambda directory, pooled, replicas, config: isinstance(config, dict)
+    and 'seeds' in config
 )
 
-_check_write_hoeflin_tables_pre_05: Final[Callable[[Path, Sequence[object], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          all(isinstance(row, dict) for row in pooled)
-)
-
-# The runtime class check accepts an arbitrary object before any domain check.
-_check_write_hoeflin_tables_pre_06: Final[Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: isinstance(replicas, list)
-)
-
-_check_write_hoeflin_tables_pre_07: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: bool(replicas)
-)
-
-_check_write_hoeflin_tables_pre_08: Final[Callable[[Path, list[ScalarRow], Sequence[object], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          all(isinstance(row, dict) for row in replicas)
-)
-
-_check_write_hoeflin_tables_pre_09: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          isinstance(config, dict) and 'seeds' in config
-)
-
-_check_write_hoeflin_tables_pre_10: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          isinstance(config['seeds'], (list, tuple)) and bool(cast(Sequence[object], config['seeds']))
+_check_write_hoeflin_tables_pre_10: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: isinstance(
+    config['seeds'], (list, tuple),
+) and bool(
+    cast(Sequence[object], config['seeds']),
 )
 
 _check_write_hoeflin_tables_post_01: Final[Callable[[None], bool | str]] = (
     lambda result: result is None
 )
 
-_check_write_hoeflin_tables_ensure_01: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             directory.joinpath('moments.csv').is_file()
+_check_write_hoeflin_tables_ensure_01: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: directory.joinpath(
+    'moments.csv',
+).is_file()
+
+_check_write_hoeflin_tables_ensure_02: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: directory.joinpath(
+    'tails.csv',
+).is_file()
+
+_check_write_hoeflin_tables_ensure_03: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: all(
+    directory.joinpath(name + '.tex').is_file()
+    for name in ('moments', 'tails', 'rare', 'replicates')
 )
 
-_check_write_hoeflin_tables_ensure_02: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             directory.joinpath('tails.csv').is_file()
+_check_write_hoeflin_tables_ensure_04: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = (
+    lambda directory, pooled, replicas, config, result: directory.joinpath(
+        'moments.csv',
+    ).read_bytes()
+    == directory.joinpath('tails.csv').read_bytes()
 )
 
-_check_write_hoeflin_tables_ensure_03: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             all(directory.joinpath(name + '.tex').is_file()
-                 for name in ('moments', 'tails', 'rare', 'replicates'))
+_check_write_hoeflin_tables_ensure_05: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: r'\input{simulation-data/rare.tex}' in directory.joinpath(
+    'tails.tex',
+).read_text(
+    encoding='utf-8',
 )
 
-_check_write_hoeflin_tables_ensure_04: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             directory.joinpath('moments.csv').read_bytes()
-             == directory.joinpath('tails.csv').read_bytes()
-)
-
-_check_write_hoeflin_tables_ensure_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             r'\input{simulation-data/rare.tex}'
-             in directory.joinpath('tails.tex').read_text(encoding='utf-8')
-)
 
 @deal.pre(_check_write_hoeflin_tables_pre_01)
 @deal.pre(_check_write_hoeflin_tables_pre_02)
@@ -749,7 +993,9 @@ _check_write_hoeflin_tables_ensure_05: Final[Callable[[Path, list[ScalarRow], li
 @deal.pre(_check_write_hoeflin_tables_pre_09)
 @deal.pre(_check_write_hoeflin_tables_pre_10)
 @deal.post(_check_write_hoeflin_tables_post_01)
-@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
+@deal.raises(
+    OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
+)
 @deal.has('network', 'write', 'read')
 @deal.ensure(_check_write_hoeflin_tables_ensure_01)
 @deal.ensure(_check_write_hoeflin_tables_ensure_02)
@@ -757,7 +1003,9 @@ _check_write_hoeflin_tables_ensure_05: Final[Callable[[Path, list[ScalarRow], li
 @deal.ensure(_check_write_hoeflin_tables_ensure_04)
 @deal.ensure(_check_write_hoeflin_tables_ensure_05)
 def write_hoeflin_tables(
-    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+    directory: Path,
+    pooled: list[ScalarRow],
+    replicas: list[ScalarRow],
     config: Mapping[str, object],
 ) -> None:
     """Write the Hoeflin moments, tail frequencies and per-seed tables.
@@ -769,24 +1017,92 @@ def write_hoeflin_tables(
     """
     write_csv(directory.joinpath('moments.csv'), pooled)
     write_csv(directory.joinpath('tails.csv'), pooled)
-    write_table(directory.joinpath('moments.tex'),
-                ['$n$', '$\\bar Z_C$', '$S^2_{Z_C}$', 'SD target', 'SD observed', 'MSE target', 'MSE observed'],
-                [[format_number(count_fields(row, ('n',))['n']), format_number(float(numeric_fields(row, ('mean',))['mean'])), format_number(float(numeric_fields(row, ('variance',))['variance'])),
-                  format_number(float(numeric_fields(row, ('theory_sd',))['theory_sd'])), format_number(float(numeric_fields(row, ('observed_sd',))['observed_sd'])),
-                  format_number(float(numeric_fields(row, ('theory_mse',))['theory_mse'])), format_number(float(numeric_fields(row, ('mse',))['mse']))] for row in pooled],
-                'Pooled standardized moments, raw-mean SD and factor-prediction MSE')
-    write_table(directory.joinpath('tails.tex'),
-                ['$n$', '$K_2$', '$K_2/T$', '$K_3$', '$K_3/T$'],
-                [[format_number(count_fields(row, ('n',))['n']), format_number(count_fields(row, ('count2',))['count2']), format_number(float(numeric_fields(row, ('rate2',))['rate2'])),
-                  format_number(count_fields(row, ('count3',))['count3']), format_number(float(numeric_fields(row, ('rate3',))['rate3']))] for row in pooled],
-                'Pooled moderate-tail exceedances')
+    write_table(
+        directory.joinpath('moments.tex'),
+        [
+            '$n$',
+            '$\\bar Z_C$',
+            '$S^2_{Z_C}$',
+            'SD target',
+            'SD observed',
+            'MSE target',
+            'MSE observed',
+        ],
+        [
+            [
+                format_number(count_fields(row, ('n',))['n']),
+                format_number(float(numeric_fields(row, ('mean',))['mean'])),
+                format_number(
+                    float(numeric_fields(row, ('variance',))['variance']),
+                ),
+                format_number(
+                    float(numeric_fields(row, ('theory_sd',))['theory_sd']),
+                ),
+                format_number(
+                    float(numeric_fields(row, ('observed_sd',))['observed_sd']),
+                ),
+                format_number(
+                    float(numeric_fields(row, ('theory_mse',))['theory_mse']),
+                ),
+                format_number(float(numeric_fields(row, ('mse',))['mse'])),
+            ]
+            for row in pooled
+        ],
+        'Pooled standardized moments, raw-mean SD and factor-prediction MSE',
+    )
+    write_table(
+        directory.joinpath('tails.tex'),
+        ['$n$', '$K_2$', '$K_2/T$', '$K_3$', '$K_3/T$'],
+        [
+            [
+                format_number(count_fields(row, ('n',))['n']),
+                format_number(count_fields(row, ('count2',))['count2']),
+                format_number(float(numeric_fields(row, ('rate2',))['rate2'])),
+                format_number(count_fields(row, ('count3',))['count3']),
+                format_number(float(numeric_fields(row, ('rate3',))['rate3'])),
+            ]
+            for row in pooled
+        ],
+        'Pooled moderate-tail exceedances',
+    )
     # A second complete table keeps the tiny probabilities legible rather
     # than squeezing all moderate and rare columns into one overwide table.
     rare_path = directory.joinpath('rare.tex')
-    write_table(rare_path, ['$n$', '$K_q$', '$10^6 K_q/T$', 'Exact 95\\% lower', 'Exact 95\\% upper'],
-                [[format_number(count_fields(row, ('n',))['n']), format_number(count_fields(row, ('count_rare',))['count_rare']), format_number(1e6 * float(numeric_fields(row, ('rate_rare',))['rate_rare']), 3),
-                  format_number(1e6 * float(numeric_fields(row, ('rare_low',))['rare_low']), 3), format_number(1e6 * float(numeric_fields(row, ('rare_high',))['rare_high']), 3)] for row in pooled],
-                'Rare-event frequencies and exact bounds, all rates per million')
+    write_table(
+        rare_path,
+        [
+            '$n$',
+            '$K_q$',
+            '$10^6 K_q/T$',
+            'Exact 95\\% lower',
+            'Exact 95\\% upper',
+        ],
+        [
+            [
+                format_number(count_fields(row, ('n',))['n']),
+                format_number(
+                    count_fields(row, ('count_rare',))['count_rare'],
+                ),
+                format_number(
+                    1e6
+                    * float(numeric_fields(row, ('rate_rare',))['rate_rare']),
+                    3,
+                ),
+                format_number(
+                    1e6
+                    * float(numeric_fields(row, ('rare_low',))['rare_low']),
+                    3,
+                ),
+                format_number(
+                    1e6
+                    * float(numeric_fields(row, ('rare_high',))['rare_high']),
+                    3,
+                ),
+            ]
+            for row in pooled
+        ],
+        'Rare-event frequencies and exact bounds, all rates per million',
+    )
     with directory.joinpath('tails.tex').open('a', encoding='utf-8') as stream:
         stream.write('\\input{simulation-data/rare.tex}\n')
     seed_rows: list[list[str]] = []
@@ -797,15 +1113,59 @@ def write_hoeflin_tables(
         if type(seed) is not int:
             raise TypeError('Hoeflin base seeds must be Python integers')
         subset = [row for row in replicas if row['seed'] == seed]
-        selected = next((row for row in subset if count_fields(row, ('n',))['n'] == 1000), None)
+        selected = next(
+            (row for row in subset if count_fields(row, ('n',))['n'] == 1000),
+            None,
+        )
         if selected is None:
             raise ValueError('Each Hoeflin replicate must include n=1000')
-        seed_rows.append([format_number(count_fields(selected, ('replicate',))['replicate']), format_number(int(seed)),
-                          format_number(max(abs(float(numeric_fields(row, ('mean_error_se',))['mean_error_se'])) for row in subset), 3),
-                          format_number(max(abs(float(numeric_fields(row, ('variance',))['variance']) - 1) for row in subset)),
-                          format_number(count_fields(selected, ('count_rare',))['count_rare'])])
-    write_table(directory.joinpath('replicates.tex'), ['Replicate', 'Seed', 'Max $|z_{mean}|$', 'Max $|S^2-1|$', '$K_q$ at $n=1000$'], seed_rows,
-                'Individual seeded runs; maxima are over the eight coupled sizes')
+        seed_rows.append(
+            [
+                format_number(
+                    count_fields(selected, ('replicate',))['replicate'],
+                ),
+                format_number(int(seed)),
+                format_number(
+                    max(
+                        abs(
+                            float(
+                                numeric_fields(row, ('mean_error_se',))[
+                                    'mean_error_se'
+                                ],
+                            ),
+                        )
+                        for row in subset
+                    ),
+                    3,
+                ),
+                format_number(
+                    max(
+                        abs(
+                            float(
+                                numeric_fields(row, ('variance',))['variance'],
+                            )
+                            - 1,
+                        )
+                        for row in subset
+                    ),
+                ),
+                format_number(
+                    count_fields(selected, ('count_rare',))['count_rare'],
+                ),
+            ],
+        )
+    write_table(
+        directory.joinpath('replicates.tex'),
+        [
+            'Replicate',
+            'Seed',
+            'Max $|z_{mean}|$',
+            'Max $|S^2-1|$',
+            '$K_q$ at $n=1000$',
+        ],
+        seed_rows,
+        'Individual seeded runs; maxima are over the eight coupled sizes',
+    )
 
 
 # The Towers output has four-cell event partitions and two distinct
@@ -815,94 +1175,188 @@ def write_hoeflin_tables(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_write_towers_tables_pre_01: Final[Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str]] = (
-    lambda directory, pooled, replicas: isinstance(directory, Path)
-)
+_check_write_towers_tables_pre_01: Final[
+    Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str]
+] = lambda directory, pooled, replicas: isinstance(directory, Path)
 
-_check_write_towers_tables_pre_02: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
-    lambda directory, pooled, replicas: directory.is_dir()
+_check_write_towers_tables_pre_02: Final[
+    Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
+] = lambda directory, pooled, replicas: directory.is_dir()
+
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_towers_tables_pre_03: Final[
+    Callable[[Path, object, list[ScalarRow]], bool | str]
+] = lambda directory, pooled, replicas: isinstance(pooled, list)
+
+_check_write_towers_tables_pre_04: Final[
+    Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
+] = lambda directory, pooled, replicas: bool(pooled)
+
+_check_write_towers_tables_pre_05: Final[
+    Callable[[Path, Sequence[object], list[ScalarRow]], bool | str]
+] = lambda directory, pooled, replicas: all(
+    isinstance(row, dict) for row in pooled
 )
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_write_towers_tables_pre_03: Final[Callable[[Path, object, list[ScalarRow]], bool | str]] = (
-    lambda directory, pooled, replicas: isinstance(pooled, list)
+_check_write_towers_tables_pre_06: Final[
+    Callable[[Path, list[ScalarRow], object], bool | str]
+] = lambda directory, pooled, replicas: isinstance(replicas, list)
+
+_check_write_towers_tables_pre_07: Final[
+    Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
+] = lambda directory, pooled, replicas: bool(replicas)
+
+_check_write_towers_tables_pre_08: Final[
+    Callable[[Path, list[ScalarRow], Sequence[object]], bool | str]
+] = lambda directory, pooled, replicas: all(
+    isinstance(row, dict) for row in replicas
 )
 
-_check_write_towers_tables_pre_04: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
-    lambda directory, pooled, replicas: bool(pooled)
+_check_write_towers_tables_ensure_01: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, result: directory.joinpath(
+    'events.csv',
+).is_file()
+
+_check_write_towers_tables_ensure_02: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, result: all(
+    directory.joinpath(name + '.tex').is_file()
+    for name in (
+        'events',
+        'joint',
+        'union',
+        'conditionals',
+        'reverse-conditionals',
+        'replicates',
+        'calibration',
+        'phi',
+        'rare-event',
+    )
 )
 
-_check_write_towers_tables_pre_05: Final[Callable[[Path, Sequence[object], list[ScalarRow]], bool | str]] = (
-    lambda directory, pooled, replicas:
-          all(isinstance(row, dict) for row in pooled)
+_check_write_towers_tables_ensure_03: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, result: all(
+    r'\input{simulation-data/' + name + '.tex}'
+    in directory.joinpath('events.tex').read_text(encoding='utf-8')
+    for name in ('joint', 'union', 'rare-event')
 )
 
-# The runtime class check accepts an arbitrary object before any domain check.
-_check_write_towers_tables_pre_06: Final[Callable[[Path, list[ScalarRow], object], bool | str]] = (
-    lambda directory, pooled, replicas: isinstance(replicas, list)
+_check_write_towers_tables_ensure_04: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, result: r'\input{simulation-data/reverse-conditionals.tex}' in directory.joinpath(
+    'conditionals.tex',
+).read_text(
+    encoding='utf-8',
 )
 
-_check_write_towers_tables_pre_07: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
-    lambda directory, pooled, replicas: bool(replicas)
+_check_write_towers_tables_ensure_05: Final[
+    Callable[[Path, list[ScalarRow], list[ScalarRow], object], bool | str]
+] = (
+    lambda directory, pooled, replicas, result: isinstance(result, tuple)
+    and len(cast(Sequence[object], result)) == 4
 )
 
-_check_write_towers_tables_pre_08: Final[Callable[[Path, list[ScalarRow], Sequence[object]], bool | str]] = (
-    lambda directory, pooled, replicas:
-          all(isinstance(row, dict) for row in replicas)
+_check_write_towers_tables_ensure_06: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, result: result[0] in pooled and result[
+    0
+][
+    'label'
+] in {
+    'Calibrated',
+    'OR2',
+}
+
+_check_write_towers_tables_ensure_07: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = (
+    lambda directory, pooled, replicas, result: result[1] in pooled
+    and result[1]['label'] == 'Rare'
 )
 
-_check_write_towers_tables_ensure_01: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             directory.joinpath('events.csv').is_file()
+_check_write_towers_tables_ensure_08: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, result: result[2] == min(
+    count_fields(row, ('both',))['both']
+    for row in replicas
+    if row['label'] == 'Rare'
 )
 
-_check_write_towers_tables_ensure_02: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             all(directory.joinpath(name + '.tex').is_file()
-                 for name in ('events', 'joint', 'union', 'conditionals',
-                              'reverse-conditionals', 'replicates',
-                              'calibration', 'phi', 'rare-event'))
+_check_write_towers_tables_ensure_09: Final[
+    Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, result: result[3] == max(
+    count_fields(row, ('both',))['both']
+    for row in replicas
+    if row['label'] == 'Rare'
 )
 
-_check_write_towers_tables_ensure_03: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             all(r'\input{simulation-data/' + name + '.tex}'
-                 in directory.joinpath('events.tex').read_text(encoding='utf-8')
-                 for name in ('joint', 'union', 'rare-event'))
-)
-
-_check_write_towers_tables_ensure_04: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             r'\input{simulation-data/reverse-conditionals.tex}'
-             in directory.joinpath('conditionals.tex').read_text(encoding='utf-8')
-)
-
-_check_write_towers_tables_ensure_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], object], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             isinstance(result, tuple) and len(cast(Sequence[object], result)) == 4
-)
-
-_check_write_towers_tables_ensure_06: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             result[0] in pooled and result[0]['label'] in {'Calibrated', 'OR2'}
-)
-
-_check_write_towers_tables_ensure_07: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             result[1] in pooled and result[1]['label'] == 'Rare'
-)
-
-_check_write_towers_tables_ensure_08: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             result[2] == min(count_fields(row, ('both',))['both'] for row in replicas
-                              if row['label'] == 'Rare')
-)
-
-_check_write_towers_tables_ensure_09: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
-    lambda directory, pooled, replicas, result:
-             result[3] == max(count_fields(row, ('both',))['both'] for row in replicas
-                              if row['label'] == 'Rare')
-)
 
 @deal.pre(_check_write_towers_tables_pre_01)
 @deal.pre(_check_write_towers_tables_pre_02)
@@ -912,7 +1366,9 @@ _check_write_towers_tables_ensure_09: Final[Callable[[Path, list[ScalarRow], lis
 @deal.pre(_check_write_towers_tables_pre_06)
 @deal.pre(_check_write_towers_tables_pre_07)
 @deal.pre(_check_write_towers_tables_pre_08)
-@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
+@deal.raises(
+    OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
+)
 @deal.has('network', 'write', 'read')
 @deal.ensure(_check_write_towers_tables_ensure_01)
 @deal.ensure(_check_write_towers_tables_ensure_02)
@@ -924,7 +1380,9 @@ _check_write_towers_tables_ensure_09: Final[Callable[[Path, list[ScalarRow], lis
 @deal.ensure(_check_write_towers_tables_ensure_08)
 @deal.ensure(_check_write_towers_tables_ensure_09)
 def write_towers_tables(
-    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+    directory: Path,
+    pooled: list[ScalarRow],
+    replicas: list[ScalarRow],
 ) -> tuple[ScalarRow, ScalarRow, int, int]:
     """Write the Towers event and conditional-probability report tables.
 
@@ -938,56 +1396,258 @@ def write_towers_tables(
     # PGFPlots consumes events.csv as well as its TeX table; overwrite
     # both from these same pooled counts on each new simulation.
     # Reject a malformed display label rather than stringify arbitrary cells.
-    if any(not isinstance(row['label'], str) or not row['label']
-           for row in pooled + replicas):
+    if any(
+        not isinstance(row['label'], str) or not row['label']
+        for row in pooled + replicas
+    ):
         raise TypeError('Towers labels must be nonempty strings')
     write_csv(directory.joinpath('events.csv'), pooled)
     # Event tables use the validated reference-case labels directly;
     # no second, potentially inconsistent display-name mapping is needed.
-    write_table(directory.joinpath('events.tex'), ['Rule', 'Neither', '$A$ only', '$B$ only', 'Both'],
-                [[str(row['label'])] + [format_number(count_fields(row, (key,))[key]) for key in ('neither', 'a_only', 'b_only', 'both')] for row in pooled],
-                'Pooled event-cell counts')
+    write_table(
+        directory.joinpath('events.tex'),
+        ['Rule', 'Neither', '$A$ only', '$B$ only', 'Both'],
+        [
+            [str(row['label'])]
+            + [
+                format_number(count_fields(row, (key,))[key])
+                for key in ('neither', 'a_only', 'b_only', 'both')
+            ]
+            for row in pooled
+        ],
+        'Pooled event-cell counts',
+    )
     for name, estimate, target, low, high, title in [
-        ('joint', 'joint', 'theory_joint', 'joint_low', 'joint_high', 'Joint probabilities and 95\\% Wilson bounds'),
-        ('union', 'union', 'theory_union', 'union_low', 'union_high', 'OR-rule probabilities and 95\\% Wilson bounds')]:
-        write_table(directory.joinpath(name + '.tex'), ['Rule', 'Target', 'Observed', '95\\% lower', '95\\% upper'],
-                    [[str(row['label'])] + [format_number(None if row[key] is None else float(numeric_fields(row, (key,))[key])) for key in (target, estimate, low, high)] for row in pooled], title)
-        with directory.joinpath('events.tex').open('a', encoding='utf-8') as stream:
+        (
+            'joint',
+            'joint',
+            'theory_joint',
+            'joint_low',
+            'joint_high',
+            'Joint probabilities and 95\\% Wilson bounds',
+        ),
+        (
+            'union',
+            'union',
+            'theory_union',
+            'union_low',
+            'union_high',
+            'OR-rule probabilities and 95\\% Wilson bounds',
+        ),
+    ]:
+        write_table(
+            directory.joinpath(name + '.tex'),
+            ['Rule', 'Target', 'Observed', '95\\% lower', '95\\% upper'],
+            [
+                [str(row['label'])]
+                + [
+                    format_number(
+                        None
+                        if row[key] is None
+                        else float(numeric_fields(row, (key,))[key]),
+                    )
+                    for key in (target, estimate, low, high)
+                ]
+                for row in pooled
+            ],
+            title,
+        )
+        with directory.joinpath('events.tex').open(
+            'a', encoding='utf-8',
+        ) as stream:
             stream.write('\\input{simulation-data/' + name + '.tex}\n')
-    write_table(directory.joinpath('conditionals.tex'), ['Rule', '$N_A$', '$P(B|A)$ target', 'Observed', '95\\% lower', '95\\% upper'],
-                [[str(row['label']), format_number(count_fields(row, ('marginal_a',))['marginal_a'])] +
-                 [format_number(None if row[key] is None else float(numeric_fields(row, (key,))[key])) for key in ('theory_conditional_b_given_a', 'conditional_b_given_a', 'conditional_b_given_a_low', 'conditional_b_given_a_high')] for row in pooled],
-                'Repeat qualification among passers of test A')
-    write_table(directory.joinpath('reverse-conditionals.tex'), ['Rule', '$N_B$', '$P(A|B)$ target', 'Observed', '95\\% lower', '95\\% upper'],
-                [[str(row['label']), format_number(count_fields(row, ('marginal_b',))['marginal_b'])] +
-                 [format_number(None if row[key] is None else float(numeric_fields(row, (key,))[key])) for key in ('theory_conditional_a_given_b', 'conditional_a_given_b', 'conditional_a_given_b_low', 'conditional_a_given_b_high')] for row in pooled],
-                'Repeat qualification among passers of test B')
-    with directory.joinpath('conditionals.tex').open('a', encoding='utf-8') as stream:
+    write_table(
+        directory.joinpath('conditionals.tex'),
+        [
+            'Rule',
+            '$N_A$',
+            '$P(B|A)$ target',
+            'Observed',
+            '95\\% lower',
+            '95\\% upper',
+        ],
+        [
+            [
+                str(row['label']),
+                format_number(
+                    count_fields(row, ('marginal_a',))['marginal_a'],
+                ),
+            ]
+            + [
+                format_number(
+                    None
+                    if row[key] is None
+                    else float(numeric_fields(row, (key,))[key]),
+                )
+                for key in (
+                    'theory_conditional_b_given_a',
+                    'conditional_b_given_a',
+                    'conditional_b_given_a_low',
+                    'conditional_b_given_a_high',
+                )
+            ]
+            for row in pooled
+        ],
+        'Repeat qualification among passers of test A',
+    )
+    write_table(
+        directory.joinpath('reverse-conditionals.tex'),
+        [
+            'Rule',
+            '$N_B$',
+            '$P(A|B)$ target',
+            'Observed',
+            '95\\% lower',
+            '95\\% upper',
+        ],
+        [
+            [
+                str(row['label']),
+                format_number(
+                    count_fields(row, ('marginal_b',))['marginal_b'],
+                ),
+            ]
+            + [
+                format_number(
+                    None
+                    if row[key] is None
+                    else float(numeric_fields(row, (key,))[key]),
+                )
+                for key in (
+                    'theory_conditional_a_given_b',
+                    'conditional_a_given_b',
+                    'conditional_a_given_b_low',
+                    'conditional_a_given_b_high',
+                )
+            ]
+            for row in pooled
+        ],
+        'Repeat qualification among passers of test B',
+    )
+    with directory.joinpath('conditionals.tex').open(
+        'a', encoding='utf-8',
+    ) as stream:
         stream.write('\\input{simulation-data/reverse-conditionals.tex}\n')
-    write_table(directory.joinpath('replicates.tex'), ['Replicate', 'Rule', '$N_A$', '$N_B$', 'Both', 'Union'],
-                [[format_number(count_fields(row, ('replicate',))['replicate']), str(row['label'])] +
-                 [format_number(count_fields(row, (key,))[key]) for key in ('marginal_a', 'marginal_b', 'both', 'union_count')] for row in replicas],
-                'Each seeded replicate retains its own event denominators')
-    calibrated = next((row for row in pooled if row['label'] in {'Calibrated', 'OR2'}), None)
+    write_table(
+        directory.joinpath('replicates.tex'),
+        ['Replicate', 'Rule', '$N_A$', '$N_B$', 'Both', 'Union'],
+        [
+            [
+                format_number(count_fields(row, ('replicate',))['replicate']),
+                str(row['label']),
+            ]
+            + [
+                format_number(count_fields(row, (key,))[key])
+                for key in ('marginal_a', 'marginal_b', 'both', 'union_count')
+            ]
+            for row in replicas
+        ],
+        'Each seeded replicate retains its own event denominators',
+    )
+    calibrated = next(
+        (row for row in pooled if row['label'] in {'Calibrated', 'OR2'}), None,
+    )
     if calibrated is None:
         raise ValueError('Calibrated OR rule is absent')
-    write_table(directory.joinpath('calibration.tex'), ['Cutoff $t$', 'SD-16 score', 'Target OR', 'Observed OR', '95\\% lower', '95\\% upper'],
-                [[format_number(float(numeric_fields(calibrated, ('cutoff_a',))['cutoff_a'])), format_number(100 + 16 * float(numeric_fields(calibrated, ('cutoff_a',))['cutoff_a'])), '$0.02$',
-                  format_number(float(numeric_fields(calibrated, ('union',))['union'])), format_number(float(numeric_fields(calibrated, ('union_low',))['union_low'])), format_number(float(numeric_fields(calibrated, ('union_high',))['union_high']))]],
-                'Calibrated common cutoff and observed combined eligibility')
-    write_table(directory.joinpath('phi.tex'), ['Rule', 'Continuous correlation', 'Binary phi target', 'Binary phi observed'],
-                [[str(row['label']), '$0.7$', format_number(None if row['theory_phi'] is None else numeric_fields(row, ('theory_phi',))['theory_phi']),
-                  format_number(None if row['phi'] is None else numeric_fields(row, ('phi',))['phi'])] for row in pooled],
-                'Continuous-score correlation and thresholded indicator correlation')
+    write_table(
+        directory.joinpath('calibration.tex'),
+        [
+            'Cutoff $t$',
+            'SD-16 score',
+            'Target OR',
+            'Observed OR',
+            '95\\% lower',
+            '95\\% upper',
+        ],
+        [
+            [
+                format_number(
+                    float(
+                        numeric_fields(calibrated, ('cutoff_a',))['cutoff_a'],
+                    ),
+                ),
+                format_number(
+                    100
+                    + 16
+                    * float(
+                        numeric_fields(calibrated, ('cutoff_a',))['cutoff_a'],
+                    ),
+                ),
+                '$0.02$',
+                format_number(
+                    float(numeric_fields(calibrated, ('union',))['union']),
+                ),
+                format_number(
+                    float(
+                        numeric_fields(calibrated, ('union_low',))['union_low'],
+                    ),
+                ),
+                format_number(
+                    float(
+                        numeric_fields(calibrated, ('union_high',))[
+                            'union_high'
+                        ],
+                    ),
+                ),
+            ],
+        ],
+        'Calibrated common cutoff and observed combined eligibility',
+    )
+    write_table(
+        directory.joinpath('phi.tex'),
+        [
+            'Rule',
+            'Continuous correlation',
+            'Binary phi target',
+            'Binary phi observed',
+        ],
+        [
+            [
+                str(row['label']),
+                '$0.7$',
+                format_number(
+                    None
+                    if row['theory_phi'] is None
+                    else numeric_fields(row, ('theory_phi',))['theory_phi'],
+                ),
+                format_number(
+                    None
+                    if row['phi'] is None
+                    else numeric_fields(row, ('phi',))['phi'],
+                ),
+            ]
+            for row in pooled
+        ],
+        'Continuous-score correlation and thresholded indicator correlation',
+    )
     rare_case = next((row for row in pooled if row['label'] == 'Rare'), None)
     if rare_case is None:
         raise ValueError('Rare joint-event case is absent')
-    write_table(directory.joinpath('rare-event.tex'), ['Joint target', 'Observed', 'Exact 95\\% lower', 'Exact 95\\% upper'],
-                [[format_number(float(numeric_fields(rare_case, (key,))[key])) for key in ('theory_joint', 'joint', 'exact_joint_low', 'exact_joint_high')]],
-                'Rare-rule joint probability: exact binomial interval')
-    with directory.joinpath('events.tex').open('a', encoding='utf-8') as stream:
+    write_table(
+        directory.joinpath('rare-event.tex'),
+        ['Joint target', 'Observed', 'Exact 95\\% lower', 'Exact 95\\% upper'],
+        [
+            [
+                format_number(float(numeric_fields(rare_case, (key,))[key]))
+                for key in (
+                    'theory_joint',
+                    'joint',
+                    'exact_joint_low',
+                    'exact_joint_high',
+                )
+            ],
+        ],
+        'Rare-rule joint probability: exact binomial interval',
+    )
+    with directory.joinpath('events.tex').open(
+        'a', encoding='utf-8',
+    ) as stream:
         stream.write('\\input{simulation-data/rare-event.tex}\n')
-    rare_counts = [count_fields(row, ('both',))['both'] for row in replicas if row['label'] == 'Rare']
+    rare_counts = [
+        count_fields(row, ('both',))['both']
+        for row in replicas
+        if row['label'] == 'Rare'
+    ]
     rare_min, rare_max = min(rare_counts), max(rare_counts)
     return calibrated, rare_case, rare_min, rare_max
 
@@ -998,85 +1658,146 @@ def write_towers_tables(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_write_sequential_tables_pre_01: Final[Callable[[object, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: isinstance(directory, Path)
-)
+_check_write_sequential_tables_pre_01: Final[
+    Callable[
+        [object, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: isinstance(directory, Path)
 
-_check_write_sequential_tables_pre_02: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: directory.is_dir()
+_check_write_sequential_tables_pre_02: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: directory.is_dir()
+
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_sequential_tables_pre_03: Final[
+    Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]
+] = lambda directory, pooled, replicas, config: isinstance(pooled, list)
+
+_check_write_sequential_tables_pre_04: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: bool(pooled)
+
+_check_write_sequential_tables_pre_05: Final[
+    Callable[
+        [Path, Sequence[object], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: all(
+    isinstance(row, dict) for row in pooled
 )
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_write_sequential_tables_pre_03: Final[Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: isinstance(pooled, list)
+_check_write_sequential_tables_pre_06: Final[
+    Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]
+] = lambda directory, pooled, replicas, config: isinstance(replicas, list)
+
+_check_write_sequential_tables_pre_07: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: bool(replicas)
+
+_check_write_sequential_tables_pre_08: Final[
+    Callable[
+        [Path, list[ScalarRow], Sequence[object], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: all(
+    isinstance(row, dict) for row in replicas
 )
 
-_check_write_sequential_tables_pre_04: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: bool(pooled)
+_check_write_sequential_tables_pre_09: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = (
+    lambda directory, pooled, replicas, config: isinstance(config, dict)
+    and 'seeds' in config
 )
 
-_check_write_sequential_tables_pre_05: Final[Callable[[Path, Sequence[object], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          all(isinstance(row, dict) for row in pooled)
-)
-
-# The runtime class check accepts an arbitrary object before any domain check.
-_check_write_sequential_tables_pre_06: Final[Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: isinstance(replicas, list)
-)
-
-_check_write_sequential_tables_pre_07: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config: bool(replicas)
-)
-
-_check_write_sequential_tables_pre_08: Final[Callable[[Path, list[ScalarRow], Sequence[object], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          all(isinstance(row, dict) for row in replicas)
-)
-
-_check_write_sequential_tables_pre_09: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          isinstance(config, dict) and 'seeds' in config
-)
-
-_check_write_sequential_tables_pre_10: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
-    lambda directory, pooled, replicas, config:
-          isinstance(config['seeds'], (list, tuple)) and bool(cast(Sequence[object], config['seeds']))
+_check_write_sequential_tables_pre_10: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config: isinstance(
+    config['seeds'], (list, tuple),
+) and bool(
+    cast(Sequence[object], config['seeds']),
 )
 
 _check_write_sequential_tables_post_01: Final[Callable[[None], bool | str]] = (
     lambda result: result is None
 )
 
-_check_write_sequential_tables_ensure_01: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             directory.joinpath('moments.csv').is_file()
+_check_write_sequential_tables_ensure_01: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: directory.joinpath(
+    'moments.csv',
+).is_file()
+
+_check_write_sequential_tables_ensure_02: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: all(
+    directory.joinpath(f'{mode}-r{r}.csv').is_file()
+    for mode in ('population', 'conditional')
+    for r in (1, 2, 3)
 )
 
-_check_write_sequential_tables_ensure_02: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             all(directory.joinpath(f'{mode}-r{r}.csv').is_file()
-                 for mode in ('population', 'conditional') for r in (1, 2, 3))
+_check_write_sequential_tables_ensure_03: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: all(
+    directory.joinpath(name + '.tex').is_file()
+    for name in (
+        'means',
+        'population-means',
+        'sds',
+        'population-sds',
+        'limits',
+        'replicates',
+    )
 )
 
-_check_write_sequential_tables_ensure_03: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             all(directory.joinpath(name + '.tex').is_file()
-                 for name in ('means', 'population-means', 'sds',
-                              'population-sds', 'limits', 'replicates'))
+_check_write_sequential_tables_ensure_04: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: r'\input{simulation-data/population-means.tex}' in directory.joinpath(
+    'means.tex',
+).read_text(
+    encoding='utf-8',
 )
 
-_check_write_sequential_tables_ensure_04: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             r'\input{simulation-data/population-means.tex}'
-             in directory.joinpath('means.tex').read_text(encoding='utf-8')
+_check_write_sequential_tables_ensure_05: Final[
+    Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+] = lambda directory, pooled, replicas, config, result: r'\input{simulation-data/population-sds.tex}' in directory.joinpath(
+    'sds.tex',
+).read_text(
+    encoding='utf-8',
 )
 
-_check_write_sequential_tables_ensure_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None], bool | str]] = (
-    lambda directory, pooled, replicas, config, result:
-             r'\input{simulation-data/population-sds.tex}'
-             in directory.joinpath('sds.tex').read_text(encoding='utf-8')
-)
 
 @deal.pre(_check_write_sequential_tables_pre_01)
 @deal.pre(_check_write_sequential_tables_pre_02)
@@ -1089,7 +1810,9 @@ _check_write_sequential_tables_ensure_05: Final[Callable[[Path, list[ScalarRow],
 @deal.pre(_check_write_sequential_tables_pre_09)
 @deal.pre(_check_write_sequential_tables_pre_10)
 @deal.post(_check_write_sequential_tables_post_01)
-@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
+@deal.raises(
+    OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
+)
 @deal.has('network', 'write', 'read')
 @deal.ensure(_check_write_sequential_tables_ensure_01)
 @deal.ensure(_check_write_sequential_tables_ensure_02)
@@ -1097,7 +1820,9 @@ _check_write_sequential_tables_ensure_05: Final[Callable[[Path, list[ScalarRow],
 @deal.ensure(_check_write_sequential_tables_ensure_04)
 @deal.ensure(_check_write_sequential_tables_ensure_05)
 def write_sequential_tables(
-    directory: Path, pooled: list[ScalarRow], replicas: list[ScalarRow],
+    directory: Path,
+    pooled: list[ScalarRow],
+    replicas: list[ScalarRow],
     config: Mapping[str, object],
 ) -> None:
     """Serialize the Sequential project's finite and limiting-law tables.
@@ -1112,110 +1837,297 @@ def write_sequential_tables(
     """
     write_csv(directory.joinpath('moments.csv'), pooled)
     # Mode tags determine which rows appear in finite and limiting-law views.
-    if any(not isinstance(row['mode'], str) or row['mode'] not in {
-        'population', 'conditional', 'population_limit', 'conditional_limit'
-    } for row in pooled + replicas):
+    if any(
+        not isinstance(row['mode'], str)
+        or row['mode']
+        not in {
+            'population',
+            'conditional',
+            'population_limit',
+            'conditional_limit',
+        }
+        for row in pooled + replicas
+    ):
         raise ValueError('Sequential mode must identify a maintained law')
-    finite = [row for row in pooled if row['mode'] in {'population', 'conditional'}]
+    finite = [
+        row for row in pooled if row['mode'] in {'population', 'conditional'}
+    ]
     for mode in ('population', 'conditional'):
         for r in (1, 2, 3):
-            write_csv(directory.joinpath(mode + '-r' + str(r) + '.csv'), [row for row in finite if row['mode'] == mode and row['r'] == r])
-    for filename, mode, title in [('means', 'conditional', 'Conditional centres after the observed IQ-150 block'),
-                                  ('population-means', 'population', 'Whole-battery population centres')]:
-        write_table(directory.joinpath(filename + '.tex'), ['$r$', '$k$', 'Target IQ', 'Observed IQ', 'MC SE (IQ)', '$|z_{mean}|$'],
-                    [[format_number(count_fields(row, ('r',))['r']), format_number(count_fields(row, ('k',))['k'])] +
-                     [format_number(float(numeric_fields(row, (key,))[key]), 4) for key in ('theory_mean_iq', 'mean_iq', 'mean_se_iq', 'mean_error_se')] for row in finite if row['mode'] == mode], title)
+            write_csv(
+                directory.joinpath(mode + '-r' + str(r) + '.csv'),
+                [
+                    row
+                    for row in finite
+                    if row['mode'] == mode and row['r'] == r
+                ],
+            )
+    for filename, mode, title in [
+        (
+            'means',
+            'conditional',
+            'Conditional centres after the observed IQ-150 block',
+        ),
+        ('population-means', 'population', 'Whole-battery population centres'),
+    ]:
+        write_table(
+            directory.joinpath(filename + '.tex'),
+            [
+                '$r$',
+                '$k$',
+                'Target IQ',
+                'Observed IQ',
+                'MC SE (IQ)',
+                '$|z_{mean}|$',
+            ],
+            [
+                [
+                    format_number(count_fields(row, ('r',))['r']),
+                    format_number(count_fields(row, ('k',))['k']),
+                ]
+                + [
+                    format_number(float(numeric_fields(row, (key,))[key]), 4)
+                    for key in (
+                        'theory_mean_iq',
+                        'mean_iq',
+                        'mean_se_iq',
+                        'mean_error_se',
+                    )
+                ]
+                for row in finite
+                if row['mode'] == mode
+            ],
+            title,
+        )
     with directory.joinpath('means.tex').open('a', encoding='utf-8') as stream:
         stream.write('\\input{simulation-data/population-means.tex}\n')
-    for filename, mode, title in [('sds', 'conditional', 'Conditional SD of actual outcomes (IQ points)'),
-                                  ('population-sds', 'population', 'Whole-battery population SD (IQ points)')]:
-        write_table(directory.joinpath(filename + '.tex'), ['$r$', '$k$', 'Target SD', 'Observed SD', '95\\% lower', '95\\% upper'],
-                    [[format_number(count_fields(row, ('r',))['r']), format_number(count_fields(row, ('k',))['k'])] +
-                     [format_number(float(numeric_fields(row, (key,))[key]), 4) for key in ('theory_sd_iq', 'sd_iq', 'sd_low_iq', 'sd_high_iq')] for row in finite if row['mode'] == mode], title)
+    for filename, mode, title in [
+        (
+            'sds',
+            'conditional',
+            'Conditional SD of actual outcomes (IQ points)',
+        ),
+        (
+            'population-sds',
+            'population',
+            'Whole-battery population SD (IQ points)',
+        ),
+    ]:
+        write_table(
+            directory.joinpath(filename + '.tex'),
+            [
+                '$r$',
+                '$k$',
+                'Target SD',
+                'Observed SD',
+                '95\\% lower',
+                '95\\% upper',
+            ],
+            [
+                [
+                    format_number(count_fields(row, ('r',))['r']),
+                    format_number(count_fields(row, ('k',))['k']),
+                ]
+                + [
+                    format_number(float(numeric_fields(row, (key,))[key]), 4)
+                    for key in (
+                        'theory_sd_iq',
+                        'sd_iq',
+                        'sd_low_iq',
+                        'sd_high_iq',
+                    )
+                ]
+                for row in finite
+                if row['mode'] == mode
+            ],
+            title,
+        )
     with directory.joinpath('sds.tex').open('a', encoding='utf-8') as stream:
         stream.write('\\input{simulation-data/population-sds.tex}\n')
-    write_table(directory.joinpath('limits.tex'), ['$r$', 'Law', 'Target IQ', 'Observed IQ', 'Target SD', 'Observed SD'],
-                [[format_number(count_fields(row, ('r',))['r']), 'Pop.' if row['mode'] == 'population_limit' else 'Cond.'] +
-                 [format_number(float(numeric_fields(row, (key,))[key]), 4) for key in ('theory_mean_iq', 'mean_iq', 'theory_sd_iq', 'sd_iq')] for row in pooled if str(row['mode']).endswith('_limit')],
-                'Gaussian laws with the analytically calculated limiting parameters')
+    write_table(
+        directory.joinpath('limits.tex'),
+        ['$r$', 'Law', 'Target IQ', 'Observed IQ', 'Target SD', 'Observed SD'],
+        [
+            [
+                format_number(count_fields(row, ('r',))['r']),
+                'Pop.' if row['mode'] == 'population_limit' else 'Cond.',
+            ]
+            + [
+                format_number(float(numeric_fields(row, (key,))[key]), 4)
+                for key in (
+                    'theory_mean_iq',
+                    'mean_iq',
+                    'theory_sd_iq',
+                    'sd_iq',
+                )
+            ]
+            for row in pooled
+            if str(row['mode']).endswith('_limit')
+        ],
+        'Gaussian laws with the analytically calculated limiting parameters',
+    )
     seed_rows: list[list[str]] = []
     seeds = config['seeds']
     if not isinstance(seeds, (list, tuple)) or not seeds:
-        raise TypeError('Sequential base seeds must be a nonempty list or tuple')
+        raise TypeError(
+            'Sequential base seeds must be a nonempty list or tuple',
+        )
     for replicate, seed in enumerate(cast(Sequence[object], seeds), 1):
         if type(seed) is not int:
             raise TypeError('Sequential base seeds must be Python integers')
         # Each r has a derived stream seed; group by replicate identity,
         # and display the base seed alongside the selected r=3 result.
         subset = [row for row in replicas if row['replicate'] == replicate]
-        selected = next((row for row in subset if row['r'] == 3 and row['k'] == 10 and row['mode'] == 'conditional'), None)
+        selected = next(
+            (
+                row
+                for row in subset
+                if row['r'] == 3
+                and row['k'] == 10
+                and row['mode'] == 'conditional'
+            ),
+            None,
+        )
         if selected is None:
-            raise ValueError('Each sequential replicate must include r=3,k=10 conditional')
-        seed_rows.append([format_number(count_fields(selected, ('replicate',))['replicate']), format_number(int(seed)),
-                          format_number(max(abs(float(numeric_fields(row, ('mean_error_se',))['mean_error_se'])) for row in subset), 3),
-                          format_number(float(numeric_fields(selected, ('mean_iq',))['mean_iq']), 4), format_number(float(numeric_fields(selected, ('sd_iq',))['sd_iq']), 4)])
-    write_table(directory.joinpath('replicates.tex'), ['Replicate', 'Base seed', 'Max $|z_{mean}|$', '$r=3,k=10$ mean IQ', 'SD IQ'], seed_rows,
-                'Separate seeded runs; maxima cover all 24 laws')
+            raise ValueError(
+                'Each sequential replicate must include r=3,k=10 conditional',
+            )
+        seed_rows.append(
+            [
+                format_number(
+                    count_fields(selected, ('replicate',))['replicate'],
+                ),
+                format_number(int(seed)),
+                format_number(
+                    max(
+                        abs(
+                            float(
+                                numeric_fields(row, ('mean_error_se',))[
+                                    'mean_error_se'
+                                ],
+                            ),
+                        )
+                        for row in subset
+                    ),
+                    3,
+                ),
+                format_number(
+                    float(numeric_fields(selected, ('mean_iq',))['mean_iq']), 4,
+                ),
+                format_number(
+                    float(numeric_fields(selected, ('sd_iq',))['sd_iq']), 4,
+                ),
+            ],
+        )
+    write_table(
+        directory.joinpath('replicates.tex'),
+        [
+            'Replicate',
+            'Base seed',
+            'Max $|z_{mean}|$',
+            '$r=3,k=10$ mean IQ',
+            'SD IQ',
+        ],
+        seed_rows,
+        'Separate seeded runs; maxima cover all 24 laws',
+    )
 
 
 # Typed predicates for write_assets: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_assets_pre_01: Final[Callable[[object, AssetData], bool | str]] = (
-    lambda project, data: isinstance(project, str) and project in PROJECTS
-)
+_check_write_assets_pre_01: Final[
+    Callable[[object, AssetData], bool | str]
+] = (lambda project, data: isinstance(project, str) and project in PROJECTS)
 
 _check_write_assets_pre_02: Final[Callable[[str, object], bool | str]] = (
-    lambda project, data: isinstance(data, dict) and {'pooled', 'replicates', 'config'} <= cast(Mapping[object, object], data).keys()
+    lambda project, data: isinstance(data, dict)
+    and {'pooled', 'replicates', 'config'}
+    <= cast(Mapping[object, object], data).keys()
 )
 
 _check_write_assets_pre_03: Final[Callable[[str, AssetData], bool | str]] = (
-    lambda project, data:
-          all(isinstance(rows, list) and bool(rows) and all(isinstance(row, dict) for row in rows)
-              for rows in (data['pooled'], data['replicates']))
+    lambda project, data: all(
+        isinstance(rows, list)
+        and bool(rows)
+        and all(isinstance(row, dict) for row in rows)
+        for rows in (data['pooled'], data['replicates'])
+    )
 )
 
-_check_write_assets_pre_04: Final[Callable[[str, AssetData], bool | str]] = (
-    lambda project, data: isinstance(data['config'], dict) and
-          all(type(value) is int and value > 0 for value in
-              (data['config']['trials'], data['config']['replicates'], data['config']['chunk']))
+_check_write_assets_pre_04: Final[
+    Callable[[str, AssetData], bool | str]
+] = lambda project, data: isinstance(data['config'], dict) and all(
+    type(value) is int and value > 0
+    for value in (
+        data['config']['trials'],
+        data['config']['replicates'],
+        data['config']['chunk'],
+    )
 )
 
-_check_write_assets_post_01: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and set(cast(Mapping[object, object], result).keys()) == {'project', 'directory', 'files', 'n_rows', 'n_replicates'}
+_check_write_assets_post_01: Final[
+    Callable[[object], bool | str]
+] = lambda result: isinstance(result, dict) and set(
+    cast(Mapping[object, object], result).keys(),
+) == {
+    'project',
+    'directory',
+    'files',
+    'n_rows',
+    'n_replicates',
+}
+
+_check_write_assets_ensure_01: Final[
+    Callable[[str, AssetData, AssetBuild], bool | str]
+] = (
+    lambda project, data, result: result['project'] == project
+    and result['n_rows'] == len(data['pooled'])
+    and result['n_replicates'] == len(data['replicates'])
 )
 
-_check_write_assets_ensure_01: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (
-    lambda project, data, result: result['project'] == project and result['n_rows'] == len(data['pooled']) and result['n_replicates'] == len(data['replicates'])
-)
-
-_check_write_assets_ensure_02: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (
-    lambda project, data, result: Path(result['directory']) == ROOT.joinpath('analyses', project, 'simulation-data')
+_check_write_assets_ensure_02: Final[
+    Callable[[str, AssetData, AssetBuild], bool | str]
+] = lambda project, data, result: Path(result['directory']) == ROOT.joinpath(
+    'analyses', project, 'simulation-data',
 )
 
 _check_write_assets_post_02: Final[Callable[[AssetBuild], bool | str]] = (
-    lambda result: bool(result['files']) and len(result['files']) == len(set(result['files'])) and all(Path(path).is_file() for path in result['files'])
+    lambda result: bool(result['files'])
+    and len(result['files']) == len(set(result['files']))
+    and all(Path(path).is_file() for path in result['files'])
 )
 
-_check_write_assets_ensure_03: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (
-    lambda project, data, result: len(result['files']) >= 3
+_check_write_assets_ensure_03: Final[
+    Callable[[str, AssetData, AssetBuild], bool | str]
+] = (lambda project, data, result: len(result['files']) >= 3)
+
+_check_write_assets_ensure_04: Final[
+    Callable[[str, AssetData, AssetBuild], bool | str]
+] = lambda project, data, result: all(
+    Path(path).is_relative_to(Path(result['directory']))
+    for path in result['files']
 )
 
-_check_write_assets_ensure_04: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (
-    lambda project, data, result: all(Path(path).is_relative_to(Path(result['directory'])) for path in result['files'])
+_check_write_assets_ensure_05: Final[
+    Callable[[str, AssetData, AssetBuild], bool | str]
+] = lambda project, data, result: any(
+    Path(path).name == 'summary.json' for path in result['files']
 )
 
-_check_write_assets_ensure_05: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (
-    lambda project, data, result: any(Path(path).name == 'summary.json' for path in result['files'])
+_check_write_assets_ensure_06: Final[
+    Callable[[str, AssetData, AssetBuild], bool | str]
+] = lambda project, data, result: all(
+    Path(path).suffix in {'.csv', '.tex', '.json'} for path in result['files']
 )
 
-_check_write_assets_ensure_06: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (
-    lambda project, data, result: all(Path(path).suffix in {'.csv', '.tex', '.json'} for path in result['files'])
+_check_write_assets_ensure_07: Final[
+    Callable[[str, AssetData, AssetBuild], bool | str]
+] = (
+    lambda project, data, result: result['n_rows'] > 0
+    and result['n_replicates'] > 0
 )
 
-_check_write_assets_ensure_07: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (
-    lambda project, data, result: result['n_rows'] > 0 and result['n_replicates'] > 0
-)
 
 @deal.pre(_check_write_assets_pre_01)
 @deal.pre(_check_write_assets_pre_02)
@@ -1228,7 +2140,9 @@ _check_write_assets_ensure_07: Final[Callable[[str, AssetData, AssetBuild], bool
 # Formatting can overflow when converting out-of-domain numeric fields.
 # Keep the public writer aligned with its project-specific helpers and
 # the enclosing simulation publication task, which already allows this.
-@deal.raises(OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError)
+@deal.raises(
+    OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
+)
 @deal.has('network', 'write', 'read')
 @deal.ensure(_check_write_assets_ensure_03)
 @deal.ensure(_check_write_assets_ensure_04)
@@ -1245,17 +2159,25 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
     """
     config = data['config']
     trials, replicate_count, chunk = (
-        config['trials'], config['replicates'], config['chunk']
+        config['trials'],
+        config['replicates'],
+        config['chunk'],
     )
     # Do not rely on enabled decorators to narrow untrusted JSON values.
     # The three count fields must be exact positive Python integers.
-    if type(trials) is not int or type(replicate_count) is not int or type(chunk) is not int:
+    if (
+        type(trials) is not int
+        or type(replicate_count) is not int
+        or type(chunk) is not int
+    ):
         raise TypeError('Report simulation counts must be Python integers')
     if min(trials, replicate_count, chunk) <= 0:
         raise ValueError('Report simulation counts must be positive')
     directory = ROOT.joinpath('analyses', project, 'simulation-data')
     directory.mkdir(parents=True, exist_ok=True)
-    directory.joinpath('summary.json').write_text(json.dumps(data, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+    directory.joinpath('summary.json').write_text(
+        json.dumps(data, indent=2, allow_nan=False) + '\n', encoding='utf-8',
+    )
     # Private per-case metadata is retained losslessly in summary.json. Plot
     # CSVs contain scalar fields only: PGFPlots is not a general JSON decoder.
     pooled = public_scalar_rows(data['pooled'])
@@ -1288,7 +2210,9 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
                 raise TypeError('Theoretical variance requires a finite real')
             if target_variance > 0:
                 variance = numeric_fields(row, ('variance',))['variance']
-                variance_ratios.append(abs(float(variance) / float(target_variance) - 1))
+                variance_ratios.append(
+                    abs(float(variance) / float(target_variance) - 1),
+                )
     rare_min, rare_max = 0, 0
 
     # Generate each narrative in the same branch as its tables. This keeps
@@ -1299,72 +2223,157 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         write_hoeflin_tables(directory, pooled, replicas, config)
         # Hoeflin's narrative concerns the eight pooled battery sizes,
         # not the individual replicate counts used by the Towers writer.
-        rare_counts = [count_fields(row, ('count_rare',))['count_rare']
-                       for row in pooled]
+        rare_counts = [
+            count_fields(row, ('count_rare',))['count_rare'] for row in pooled
+        ]
         rare_min, rare_max = min(rare_counts), max(rare_counts)
         first = next(row for row in pooled if row['n'] == 1)
         last = next(row for row in pooled if row['n'] == 1000)
         first_numbers = numeric_fields(first, ('mse',))
         last_numbers = numeric_fields(last, ('mse', 'observed_sd'))
-        discussion = (r'\subsection{Specific observations in the recorded run}' + '\n'
+        discussion = (
+            r'\subsection{Specific observations in the recorded run}'
+            + '\n'
             + 'At $n=1$ and $n=1000$, the observed factor-prediction MSEs are '
-            + format_number(first_numbers['mse']) + ' and ' + format_number(last_numbers['mse'])
-            + ', respectively. The raw-mean SD at $n=1000$ is ' + format_number(last_numbers['observed_sd'])
+            + format_number(first_numbers['mse'])
+            + ' and '
+            + format_number(last_numbers['mse'])
+            + ', respectively. The raw-mean SD at $n=1000$ is '
+            + format_number(last_numbers['observed_sd'])
             + r', close to its positive correlation floor $\sqrt{0.6}$; the decreasing MSE concerns recovery of the simulated factor, not removal of population differences. '
-            + 'The pooled rare count ranges from ' + str(rare_min) + ' to ' + str(rare_max)
-            + r' across the eight coupled sizes. A count on this scale is sensitive to individual extreme draws; the exact intervals quantify that uncertainty. The shared draws prevent adding these eight counts as independent evidence.' + '\n')
+            + 'The pooled rare count ranges from '
+            + str(rare_min)
+            + ' to '
+            + str(rare_max)
+            + r' across the eight coupled sizes. A count on this scale is sensitive to individual extreme draws; the exact intervals quantify that uncertainty. The shared draws prevent adding these eight counts as independent evidence.'
+            + '\n'
+        )
     elif project == 'towers-multiple-test-admissions':
         calibrated, rare_case, rare_min, rare_max = write_towers_tables(
-            directory, pooled, replicas
+            directory, pooled, replicas,
         )
         nominal = next(row for row in pooled if row['label'] == 'E2')
         nominal_numbers = numeric_fields(nominal, ('union',))
         calibrated_numbers = numeric_fields(
-            calibrated, ('union_low', 'theory_union', 'union_high', 'union', 'mean_error_se')
+            calibrated,
+            (
+                'union_low',
+                'theory_union',
+                'union_high',
+                'union',
+                'mean_error_se',
+            ),
         )
-        target_inside = (calibrated_numbers['union_low'] <= calibrated_numbers['theory_union']
-                         <= calibrated_numbers['union_high'])
-        discussion = (r'\subsection{Specific observations in the recorded run}' + '\n'
-            + 'The nominal E2 rule admits ' + str(nominal['union_count']) + ' of ' + str(nominal['n_samples'])
-            + ' pairs (' + format_number(100 * nominal_numbers['union'], 4) + r'\%), while OR2 admits '
-            + str(calibrated['union_count']) + ' (' + format_number(100 * calibrated_numbers['union'], 4)
-            + r'\%). The latter is ' + format_number(calibrated_numbers['mean_error_se'], 3)
+        target_inside = (
+            calibrated_numbers['union_low']
+            <= calibrated_numbers['theory_union']
+            <= calibrated_numbers['union_high']
+        )
+        discussion = (
+            r'\subsection{Specific observations in the recorded run}'
+            + '\n'
+            + 'The nominal E2 rule admits '
+            + str(nominal['union_count'])
+            + ' of '
+            + str(nominal['n_samples'])
+            + ' pairs ('
+            + format_number(100 * nominal_numbers['union'], 4)
+            + r'\%), while OR2 admits '
+            + str(calibrated['union_count'])
+            + ' ('
+            + format_number(100 * calibrated_numbers['union'], 4)
+            + r'\%). The latter is '
+            + format_number(calibrated_numbers['mean_error_se'], 3)
             + ' binomial standard errors from its fixed model target. The target '
             + ('is inside' if target_inside else 'is outside')
-            + r" this run's displayed 95\% Wilson interval. Such a pointwise interval can miss a known target in a correctly specified simulation; the much more conservative, predeclared implementation diagnostic still passes. The cutoff and seeds were not retuned." + '\n\n'
-            + 'For Rare, ' + str(rare_case['both']) + ' joint passes occur among ' + str(rare_case['marginal_a'])
+            + r" this run's displayed 95\% Wilson interval. Such a pointwise interval can miss a known target in a correctly specified simulation; the much more conservative, predeclared implementation diagnostic still passes. The cutoff and seeds were not retuned."
+            + '\n\n'
+            + 'For Rare, '
+            + str(rare_case['both'])
+            + ' joint passes occur among '
+            + str(rare_case['marginal_a'])
             + ' passers of A. Thus the conditional estimate is based on that small actual denominator, not the full '
-            + str(rare_case['n_samples']) + ' pairs. The conditional interval and the separate exact joint interval make the loss of rare-event precision visible.' + '\n')
+            + str(rare_case['n_samples'])
+            + ' pairs. The conditional interval and the separate exact joint interval make the loss of rare-event precision visible.'
+            + '\n'
+        )
     else:
         write_sequential_tables(directory, pooled, replicas, config)
-        selected = next(row for row in pooled if row['r'] == 2 and row['k'] == 10 and row['mode'] == 'conditional')
-        limit = next(row for row in pooled if row['r'] == 1 and row['mode'] == 'conditional_limit')
+        selected = next(
+            row
+            for row in pooled
+            if row['r'] == 2
+            and row['k'] == 10
+            and row['mode'] == 'conditional'
+        )
+        limit = next(
+            row
+            for row in pooled
+            if row['r'] == 1 and row['mode'] == 'conditional_limit'
+        )
         selected_numbers = numeric_fields(
-            selected, ('mean_iq', 'sd_iq', 'theory_mean_iq', 'theory_sd_iq')
+            selected, ('mean_iq', 'sd_iq', 'theory_mean_iq', 'theory_sd_iq'),
         )
         limit_numbers = numeric_fields(limit, ('mean_iq', 'mean_error_se'))
-        discussion = (r'\subsection{Specific observations in the recorded run}' + '\n'
+        discussion = (
+            r'\subsection{Specific observations in the recorded run}'
+            + '\n'
             + 'With two observed IQ-150 scores and ten future scores, the simulated actual-mean centre is '
-            + format_number(selected_numbers['mean_iq'], 4) + ' IQ and its outcome SD is ' + format_number(selected_numbers['sd_iq'], 4)
-            + ' IQ, compared with targets ' + format_number(selected_numbers['theory_mean_iq'], 4) + ' and '
-            + format_number(selected_numbers['theory_sd_iq'], 4) + '. These SD units describe a single actual mean, not its Monte Carlo estimation error. '
-            + 'For the one-start limiting law, the observed centre ' + format_number(limit_numbers['mean_iq'], 4)
-            + ' differs from target 130 by ' + format_number(limit_numbers['mean_error_se'], 3)
+            + format_number(selected_numbers['mean_iq'], 4)
+            + ' IQ and its outcome SD is '
+            + format_number(selected_numbers['sd_iq'], 4)
+            + ' IQ, compared with targets '
+            + format_number(selected_numbers['theory_mean_iq'], 4)
+            + ' and '
+            + format_number(selected_numbers['theory_sd_iq'], 4)
+            + '. These SD units describe a single actual mean, not its Monte Carlo estimation error. '
+            + 'For the one-start limiting law, the observed centre '
+            + format_number(limit_numbers['mean_iq'], 4)
+            + ' differs from target 130 by '
+            + format_number(limit_numbers['mean_error_se'], 3)
             + ' Monte Carlo standard errors. This small centre-estimation discrepancy is distinct from the limiting outcome SD of approximately 7.35 IQ. The largest relative SD discrepancy over all laws is '
-            + format_number(100 * max(ratios, default=0), 4) + r'\%; pointwise 95\% intervals are not simultaneous guarantees across all 24 laws.' + '\n')
-    directory.joinpath('results-discussion.tex').write_text(discussion, encoding='utf-8')
+            + format_number(100 * max(ratios, default=0), 4)
+            + r'\%; pointwise 95\% intervals are not simultaneous guarantees across all 24 laws.'
+            + '\n'
+        )
+    directory.joinpath('results-discussion.tex').write_text(
+        discussion, encoding='utf-8',
+    )
 
     # Counts use plain TeX thin spaces so the same macro is valid in prose or
     # mathematics. Scalar diagnostics retain ordinary decimal displays.
-    macros = {'SimTrials': f'{trials:,}'.replace(',', r'\,'), 'SimReplicates': str(replicate_count),
-              'SimPooledTrials': f'{trials * replicate_count:,}'.replace(',', r'\,'), 'SimChunk': f'{chunk:,}'.replace(',', r'\,'),
-              'SimMaxMeanSE': f'{max_mean:.3f}', 'SimMaxVarianceRatio': f'{max(variance_ratios, default=0):.6f}',
-              'SimRareMin': str(rare_min), 'SimRareMax': str(rare_max), 'SimMaxEventSE': f'{max_event:.3f}',
-              'SimMaxSDRelativeError': f'{max(ratios, default=0):.6f}'}
-    directory.joinpath('macros.tex').write_text('% Computed by the Dask report task; display rounding only.\n' +
-        ''.join('\\newcommand{\\' + key + '}{' + value + '}\n' for key, value in macros.items()), encoding='utf-8')
-    files = sorted(str(path) for path in directory.iterdir() if path.is_file() and path.suffix in {'.csv', '.tex', '.json'})
-    return {'project': project, 'directory': str(directory), 'files': files, 'n_rows': len(pooled), 'n_replicates': len(replicas)}
+    macros = {
+        'SimTrials': f'{trials:,}'.replace(',', r'\,'),
+        'SimReplicates': str(replicate_count),
+        'SimPooledTrials': f'{trials * replicate_count:,}'.replace(',', r'\,'),
+        'SimChunk': f'{chunk:,}'.replace(',', r'\,'),
+        'SimMaxMeanSE': f'{max_mean:.3f}',
+        'SimMaxVarianceRatio': f'{max(variance_ratios, default=0):.6f}',
+        'SimRareMin': str(rare_min),
+        'SimRareMax': str(rare_max),
+        'SimMaxEventSE': f'{max_event:.3f}',
+        'SimMaxSDRelativeError': f'{max(ratios, default=0):.6f}',
+    }
+    directory.joinpath('macros.tex').write_text(
+        '% Computed by the Dask report task; display rounding only.\n'
+        + ''.join(
+            '\\newcommand{\\' + key + '}{' + value + '}\n'
+            for key, value in macros.items()
+        ),
+        encoding='utf-8',
+    )
+    files = sorted(
+        str(path)
+        for path in directory.iterdir()
+        if path.is_file() and path.suffix in {'.csv', '.tex', '.json'}
+    )
+    return {
+        'project': project,
+        'directory': str(directory),
+        'files': files,
+        'n_rows': len(pooled),
+        'n_replicates': len(replicas),
+    }
 
 
 # Preserve the earlier internal spellings for downstream callers; the

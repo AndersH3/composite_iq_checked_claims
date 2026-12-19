@@ -43,79 +43,126 @@ class _VerifierArguments(argparse.Namespace):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
-_guard_pre_root_absolute: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
-_guard_pre_root_exists: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
-_guard_pre_counts_begin_one: Final[Callable[[object], bool]] = lambda _: COUNTS[0] == 1
-_guard_pre_counts_end_thousand: Final[Callable[[object], bool]] = lambda _: COUNTS[-1] == 1000
-_guard_pre_eight_counts: Final[Callable[[object], bool]] = lambda _: len(COUNTS) == 8
-_guard_pre_counts_sorted: Final[Callable[[object], bool]] = lambda _: tuple(sorted(COUNTS)) == COUNTS
-_guard_pre_counts_unique: Final[Callable[[object], bool]] = lambda _: len(set(COUNTS)) == len(COUNTS)
-_guard_pre_counts_positive_integers: Final[Callable[[object], bool]] = lambda _: all(type(n) is int and n >= 1 for n in COUNTS)
-_guard_pre_rho_in_unit_interval: Final[Callable[[object], bool]] = lambda _: finite_real(RHO) and 0 <= RHO <= 1
-_guard_pre_quantile_in_domain: Final[Callable[[object], bool]] = lambda _: finite_real(Q) and 0 < Q <= 10
-_guard_pre_fields_exact: Final[Callable[[object], bool]] = lambda _: FIELDS == ('tests', 'mean_z', 'mean_score_sd16')
-_guard_pre_three_fields: Final[Callable[[object], bool]] = lambda _: len(FIELDS) == 3
-_guard_pre_fields_unique: Final[Callable[[object], bool]] = lambda _: len(set(FIELDS)) == len(FIELDS)
-_guard_pre_csv_suffix: Final[Callable[[object], bool]] = lambda _: CSV_PATH.suffix == '.csv'
+_guard_post_returns_none: Final[Callable[[object], bool]] = (
+    lambda result: result is None
+)
+_guard_pre_root_absolute: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.is_absolute()
+)
+_guard_pre_root_exists: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.is_dir()
+)
+_guard_pre_counts_begin_one: Final[Callable[[object], bool]] = (
+    lambda _: COUNTS[0] == 1
+)
+_guard_pre_counts_end_thousand: Final[Callable[[object], bool]] = (
+    lambda _: COUNTS[-1] == 1000
+)
+_guard_pre_eight_counts: Final[Callable[[object], bool]] = (
+    lambda _: len(COUNTS) == 8
+)
+_guard_pre_counts_sorted: Final[Callable[[object], bool]] = (
+    lambda _: tuple(sorted(COUNTS)) == COUNTS
+)
+_guard_pre_counts_unique: Final[Callable[[object], bool]] = lambda _: len(
+    set(COUNTS),
+) == len(COUNTS)
+_guard_pre_counts_positive_integers: Final[Callable[[object], bool]] = (
+    lambda _: all(type(n) is int and n >= 1 for n in COUNTS)
+)
+_guard_pre_rho_in_unit_interval: Final[Callable[[object], bool]] = (
+    lambda _: finite_real(RHO) and 0 <= RHO <= 1
+)
+_guard_pre_quantile_in_domain: Final[Callable[[object], bool]] = (
+    lambda _: finite_real(Q) and 0 < Q <= 10
+)
+_guard_pre_fields_exact: Final[Callable[[object], bool]] = (
+    lambda _: FIELDS == ('tests', 'mean_z', 'mean_score_sd16')
+)
+_guard_pre_three_fields: Final[Callable[[object], bool]] = (
+    lambda _: len(FIELDS) == 3
+)
+_guard_pre_fields_unique: Final[Callable[[object], bool]] = lambda _: len(
+    set(FIELDS),
+) == len(FIELDS)
+_guard_pre_csv_suffix: Final[Callable[[object], bool]] = (
+    lambda _: CSV_PATH.suffix == '.csv'
+)
 
 
 # Typed predicates for variance_factor: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_variance_factor_pre_01: Final[Callable[[object, float], bool | str]] = (
-    lambda n, rho: isinstance(n, int) and not isinstance(n, bool)
-          and 1 <= n <= 1_000_000 and finite_real(rho) and 0 <= rho <= 1
+    lambda n, rho: isinstance(n, int)
+    and not isinstance(n, bool)
+    and 1 <= n <= 1_000_000
+    and finite_real(rho)
+    and 0 <= rho <= 1
 )
 
 _check_variance_factor_post_01: Final[Callable[[float], bool | str]] = (
     lambda result: finite_real(result) and 0 < result <= 1
 )
 
-_check_variance_factor_ensure_01: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: math.isclose(
-    n * result, 1 + (n - 1) * rho, rel_tol=8e-15, abs_tol=1e-15)
+_check_variance_factor_ensure_01: Final[
+    Callable[[int, float, float], bool | str]
+] = lambda n, rho, result: math.isclose(
+    n * result, 1 + (n - 1) * rho, rel_tol=8e-15, abs_tol=1e-15,
 )
 
-_check_variance_factor_ensure_02: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: rho != 0 or math.isclose(result, 1 / n, rel_tol=0, abs_tol=2e-15)
+_check_variance_factor_ensure_02: Final[
+    Callable[[int, float, float], bool | str]
+] = lambda n, rho, result: rho != 0 or math.isclose(
+    result, 1 / n, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_03: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: rho != 1 or math.isclose(result, 1, rel_tol=0, abs_tol=2e-15)
+_check_variance_factor_ensure_03: Final[
+    Callable[[int, float, float], bool | str]
+] = lambda n, rho, result: rho != 1 or math.isclose(
+    result, 1, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_04: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: n != 1 or math.isclose(result, 1, rel_tol=0, abs_tol=2e-15)
+_check_variance_factor_ensure_04: Final[
+    Callable[[int, float, float], bool | str]
+] = lambda n, rho, result: n != 1 or math.isclose(
+    result, 1, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_05: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: result + 2e-15 >= rho
+_check_variance_factor_ensure_05: Final[
+    Callable[[int, float, float], bool | str]
+] = (lambda n, rho, result: result + 2e-15 >= rho)
+
+_check_variance_factor_ensure_06: Final[
+    Callable[[int, float, float], bool | str]
+] = (lambda n, rho, result: result + 2e-15 >= 1 / n)
+
+_check_variance_factor_ensure_07: Final[
+    Callable[[int, float, float], bool | str]
+] = (lambda n, rho, result: result >= (1 - rho) / n)
+
+_check_variance_factor_ensure_08: Final[
+    Callable[[int, float, float], bool | str]
+] = (lambda n, rho, result: result <= rho + 1 / n)
+
+_check_variance_factor_ensure_09: Final[
+    Callable[[int, float, float], bool | str]
+] = lambda n, rho, result: math.isclose(
+    result, (rho * (n - 1) + 1) / n, rel_tol=2e-14, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_06: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: result + 2e-15 >= 1 / n
+_check_variance_factor_ensure_10: Final[
+    Callable[[int, float, float], bool | str]
+] = lambda n, rho, result: math.isclose(
+    result, (1 - rho) / n + rho, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_07: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: result >= (1 - rho) / n
+_check_variance_factor_ensure_11: Final[
+    Callable[[int, float, float], bool | str]
+] = lambda n, rho, result: math.isclose(
+    result - rho, (1 - rho) / n, rel_tol=2e-12, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_08: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: result <= rho + 1 / n
-)
-
-_check_variance_factor_ensure_09: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: math.isclose(result, (rho * (n - 1) + 1) / n, rel_tol=2e-14, abs_tol=2e-15)
-)
-
-_check_variance_factor_ensure_10: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: math.isclose(result, (1 - rho) / n + rho, rel_tol=0, abs_tol=2e-15)
-)
-
-_check_variance_factor_ensure_11: Final[Callable[[int, float, float], bool | str]] = (
-    lambda n, rho, result: math.isclose(result - rho, (1 - rho) / n, rel_tol=2e-12, abs_tol=2e-15)
-)
 
 @deal.pre(_check_variance_factor_pre_01)
 @deal.post(_check_variance_factor_post_01)
@@ -143,59 +190,87 @@ def variance_factor(n: int, rho: float) -> float:
 # Typed predicates for mean_threshold: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_mean_threshold_pre_01: Final[Callable[[object, float, float], bool | str]] = (
-    lambda n, rho, quantile: isinstance(n, int) and not isinstance(n, bool)
-          and 1 <= n <= 1_000_000 and finite_real(rho) and 0 <= rho <= 1
-          and finite_real(quantile) and 0 <= quantile <= 10
+_check_mean_threshold_pre_01: Final[
+    Callable[[object, float, float], bool | str]
+] = (
+    lambda n, rho, quantile: isinstance(n, int)
+    and not isinstance(n, bool)
+    and 1 <= n <= 1_000_000
+    and finite_real(rho)
+    and 0 <= rho <= 1
+    and finite_real(quantile)
+    and 0 <= quantile <= 10
 )
 
 _check_mean_threshold_post_01: Final[Callable[[float], bool | str]] = (
     lambda result: finite_real(result) and result >= 0
 )
 
-_check_mean_threshold_ensure_01: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: result <= quantile
+_check_mean_threshold_ensure_01: Final[
+    Callable[[int, float, float, float], bool | str]
+] = (lambda n, rho, quantile, result: result <= quantile)
+
+_check_mean_threshold_ensure_02: Final[
+    Callable[[int, float, float, float], bool | str]
+] = (lambda n, rho, quantile, result: quantile != 0 or result == 0)
+
+_check_mean_threshold_ensure_03: Final[
+    Callable[[int, float, float, float], bool | str]
+] = lambda n, rho, quantile, result: n != 1 or math.isclose(
+    result, quantile, rel_tol=0, abs_tol=2e-14,
 )
 
-_check_mean_threshold_ensure_02: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: quantile != 0 or result == 0
+_check_mean_threshold_ensure_04: Final[
+    Callable[[int, float, float, float], bool | str]
+] = lambda n, rho, quantile, result: rho != 1 or math.isclose(
+    result, quantile, rel_tol=0, abs_tol=2e-14,
 )
 
-_check_mean_threshold_ensure_03: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: n != 1 or math.isclose(result, quantile, rel_tol=0, abs_tol=2e-14)
+_check_mean_threshold_ensure_05: Final[
+    Callable[[int, float, float, float], bool | str]
+] = lambda n, rho, quantile, result: rho != 0 or math.isclose(
+    result, quantile / math.sqrt(n), rel_tol=5e-15, abs_tol=2e-14,
 )
 
-_check_mean_threshold_ensure_04: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: rho != 1 or math.isclose(result, quantile, rel_tol=0, abs_tol=2e-14)
+_check_mean_threshold_ensure_06: Final[
+    Callable[[int, float, float, float], bool | str]
+] = lambda n, rho, quantile, result: result + 2e-14 >= quantile / math.sqrt(n)
+
+_check_mean_threshold_ensure_07: Final[
+    Callable[[int, float, float, float], bool | str]
+] = lambda n, rho, quantile, result: result + 2e-14 >= quantile * math.sqrt(
+    rho,
 )
 
-_check_mean_threshold_ensure_05: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: rho != 0 or math.isclose(result, quantile / math.sqrt(n), rel_tol=5e-15, abs_tol=2e-14)
+_check_mean_threshold_ensure_08: Final[
+    Callable[[int, float, float, float], bool | str]
+] = lambda n, rho, quantile, result: math.isclose(
+    result**2,
+    quantile**2 * variance_factor(n, rho),
+    rel_tol=2e-13,
+    abs_tol=1e-12,
 )
 
-_check_mean_threshold_ensure_06: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: result + 2e-14 >= quantile / math.sqrt(n)
+_check_mean_threshold_ensure_09: Final[
+    Callable[[int, float, float, float], bool | str]
+] = (lambda n, rho, quantile, result: result <= quantile + 2e-14)
+
+_check_mean_threshold_ensure_10: Final[
+    Callable[[int, float, float, float], bool | str]
+] = (
+    lambda n, rho, quantile, result: quantile == 0
+    or 0 <= result / quantile <= 1 + 1e-13
 )
 
-_check_mean_threshold_ensure_07: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: result + 2e-14 >= quantile * math.sqrt(rho)
+_check_mean_threshold_ensure_11: Final[
+    Callable[[int, float, float, float], bool | str]
+] = lambda n, rho, quantile, result: math.isclose(
+    result,
+    quantile * math.sqrt((1 + (n - 1) * rho) / n),
+    rel_tol=2e-13,
+    abs_tol=2e-13,
 )
 
-_check_mean_threshold_ensure_08: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: math.isclose(result**2, quantile**2 * variance_factor(n, rho), rel_tol=2e-13, abs_tol=1e-12)
-)
-
-_check_mean_threshold_ensure_09: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: result <= quantile + 2e-14
-)
-
-_check_mean_threshold_ensure_10: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: quantile == 0 or 0 <= result / quantile <= 1 + 1e-13
-)
-
-_check_mean_threshold_ensure_11: Final[Callable[[int, float, float, float], bool | str]] = (
-    lambda n, rho, quantile, result: math.isclose(result, quantile * math.sqrt((1 + (n - 1) * rho) / n), rel_tol=2e-13, abs_tol=2e-13)
-)
 
 @deal.pre(_check_mean_threshold_pre_01)
 @deal.post(_check_mean_threshold_post_01)
@@ -228,53 +303,71 @@ _check_positive_ratio_pre_01: Final[Callable[[float, float], bool | str]] = (
 )
 
 _check_positive_ratio_pre_02: Final[Callable[[float, float], bool | str]] = (
-    lambda numerator, denominator: abs(numerator) <= 1e+100 and finite_real(denominator) and (1e-100 <= denominator <= 1e+100)
+    lambda numerator, denominator: abs(numerator) <= 1e100
+    and finite_real(denominator)
+    and (1e-100 <= denominator <= 1e100)
 )
 
 _check_positive_ratio_post_01: Final[Callable[[float], bool | str]] = (
     lambda result: finite_real(result)
 )
 
-_check_positive_ratio_ensure_01: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: numerator != 0 or result == 0
+_check_positive_ratio_ensure_01: Final[
+    Callable[[float, float, float], bool | str]
+] = (lambda numerator, denominator, result: numerator != 0 or result == 0)
+
+_check_positive_ratio_ensure_02: Final[
+    Callable[[float, float, float], bool | str]
+] = (
+    lambda numerator, denominator, result: denominator != 1
+    or result == numerator
 )
 
-_check_positive_ratio_ensure_02: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: denominator != 1 or result == numerator
+_check_positive_ratio_ensure_03: Final[
+    Callable[[float, float, float], bool | str]
+] = (lambda numerator, denominator, result: numerator <= 0 or result >= 0)
+
+_check_positive_ratio_ensure_04: Final[
+    Callable[[float, float, float], bool | str]
+] = (lambda numerator, denominator, result: numerator >= 0 or result <= 0)
+
+_check_positive_ratio_ensure_05: Final[
+    Callable[[float, float, float], bool | str]
+] = lambda numerator, denominator, result: math.isclose(
+    result * denominator, numerator, rel_tol=8e-15, abs_tol=1e-15,
 )
 
-_check_positive_ratio_ensure_03: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: numerator <= 0 or result >= 0
+_check_positive_ratio_ensure_06: Final[
+    Callable[[float, float, float], bool | str]
+] = (lambda numerator, denominator, result: -1e201 <= result <= 1e201)
+
+_check_positive_ratio_ensure_07: Final[
+    Callable[[float, float, float], bool | str]
+] = lambda numerator, denominator, result: math.isclose(
+    abs(result) * denominator, abs(numerator), rel_tol=1e-12, abs_tol=1e-15,
 )
 
-_check_positive_ratio_ensure_04: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: numerator >= 0 or result <= 0
+_check_positive_ratio_ensure_08: Final[
+    Callable[[float, float, float], bool | str]
+] = lambda numerator, denominator, result: result == 0 or math.copysign(
+    1, result,
+) == math.copysign(
+    1, numerator,
 )
 
-_check_positive_ratio_ensure_05: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: math.isclose(
-    result * denominator, numerator, rel_tol=8e-15, abs_tol=1e-15)
+_check_positive_ratio_ensure_09: Final[
+    Callable[[float, float, float], bool | str]
+] = lambda numerator, denominator, result: math.isclose(
+    result, numerator / denominator, rel_tol=0, abs_tol=0,
 )
 
-_check_positive_ratio_ensure_06: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: -1e201 <= result <= 1e201
+_check_positive_ratio_ensure_10: Final[
+    Callable[[float, float, float], bool | str]
+] = (
+    lambda numerator, denominator, result: denominator <= 1
+    or abs(result) <= abs(numerator) + 1e-12
 )
 
-_check_positive_ratio_ensure_07: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: math.isclose(abs(result) * denominator, abs(numerator), rel_tol=1e-12, abs_tol=1e-15)
-)
-
-_check_positive_ratio_ensure_08: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: result == 0 or math.copysign(1, result) == math.copysign(1, numerator)
-)
-
-_check_positive_ratio_ensure_09: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: math.isclose(result, numerator / denominator, rel_tol=0, abs_tol=0)
-)
-
-_check_positive_ratio_ensure_10: Final[Callable[[float, float, float], bool | str]] = (
-    lambda numerator, denominator, result: denominator <= 1 or abs(result) <= abs(numerator) + 1e-12
-)
 
 @deal.pre(_check_positive_ratio_pre_01)
 @deal.pre(_check_positive_ratio_pre_02)
@@ -310,17 +403,28 @@ _check_valid_rows_post_01: Final[Callable[[object], bool | str]] = (
 # After a concrete list/tuple guard, the read-only sequence contains
 # arbitrary objects. Shape, label and finite-real obligations are unchanged.
 _check_valid_rows_ensure_01: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and len(cast(Sequence[object], rows)) == len(COUNTS) + 1)
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and len(cast(Sequence[object], rows)) == len(COUNTS) + 1
+    )
 )
 
 _check_valid_rows_ensure_02: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (list, tuple)) and len(cast(Sequence[object], row)) == 3
-                  for row in cast(Sequence[object], rows))
-              and [cast(Sequence[object], row)[0]
-                  for row in cast(Sequence[object], rows)] == [str(n) for n in COUNTS] + ['infinity'])
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (list, tuple))
+            and len(cast(Sequence[object], row)) == 3
+            for row in cast(Sequence[object], rows)
+        )
+        and [
+            cast(Sequence[object], row)[0]
+            for row in cast(Sequence[object], rows)
+        ]
+        == [str(n) for n in COUNTS] + ['infinity']
+    )
 )
 
 _check_valid_rows_ensure_03: Final[Callable[[object, bool], bool | str]] = (
@@ -328,79 +432,131 @@ _check_valid_rows_ensure_03: Final[Callable[[object, bool], bool | str]] = (
 )
 
 _check_valid_rows_ensure_04: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
-                  for row in cast(Sequence[object], rows)))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (tuple, list))
+            and len(cast(Sequence[object], row)) == 3
+            for row in cast(Sequence[object], rows)
+        )
+    )
 )
 
 _check_valid_rows_ensure_05: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
-                  and finite_real(cast(Sequence[object], row)[1]) and finite_real(cast(Sequence[object], row)[2])
-                  for row in cast(Sequence[object], rows)))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (tuple, list))
+            and len(cast(Sequence[object], row)) == 3
+            and finite_real(cast(Sequence[object], row)[1])
+            and finite_real(cast(Sequence[object], row)[2])
+            for row in cast(Sequence[object], rows)
+        )
+    )
 )
 
 _check_valid_rows_ensure_06: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
-                  and finite_real(z := cast(Sequence[object], row)[1]) and z >= 0
-                  for row in cast(Sequence[object], rows)))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (tuple, list))
+            and len(cast(Sequence[object], row)) == 3
+            and finite_real(z := cast(Sequence[object], row)[1])
+            and z >= 0
+            for row in cast(Sequence[object], rows)
+        )
+    )
 )
 
 _check_valid_rows_ensure_07: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
-                  and finite_real(z := cast(Sequence[object], row)[1])
-                  and finite_real(score := cast(Sequence[object], row)[2])
-                  and math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12)
-                  for row in cast(Sequence[object], rows)))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (tuple, list))
+            and len(cast(Sequence[object], row)) == 3
+            and finite_real(z := cast(Sequence[object], row)[1])
+            and finite_real(score := cast(Sequence[object], row)[2])
+            and math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12)
+            for row in cast(Sequence[object], rows)
+        )
+    )
 )
 
 _check_valid_rows_ensure_08: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and bool(cast(Sequence[object], rows))
-              and isinstance(row := cast(Sequence[object], rows)[0], (tuple, list))
-              and len(cast(Sequence[object], row)) == 3
-              and cast(Sequence[object], row)[0] == str(COUNTS[0]))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and bool(cast(Sequence[object], rows))
+        and isinstance(row := cast(Sequence[object], rows)[0], (tuple, list))
+        and len(cast(Sequence[object], row)) == 3
+        and cast(Sequence[object], row)[0] == str(COUNTS[0])
+    )
 )
 
 _check_valid_rows_ensure_09: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and bool(cast(Sequence[object], rows))
-              and isinstance(row := cast(Sequence[object], rows)[-1], (tuple, list))
-              and len(cast(Sequence[object], row)) == 3
-              and cast(Sequence[object], row)[0] == 'infinity')
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and bool(cast(Sequence[object], rows))
+        and isinstance(row := cast(Sequence[object], rows)[-1], (tuple, list))
+        and len(cast(Sequence[object], row)) == 3
+        and cast(Sequence[object], row)[0] == 'infinity'
+    )
 )
 
 _check_valid_rows_ensure_10: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
-                  and isinstance(cast(Sequence[object], row)[0], str) for row in cast(Sequence[object], rows))
-              and len({cast(Sequence[object], row)[0]
-                  for row in cast(Sequence[object], rows)}) == len(cast(Sequence[object], rows)))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (tuple, list))
+            and len(cast(Sequence[object], row)) == 3
+            and isinstance(cast(Sequence[object], row)[0], str)
+            for row in cast(Sequence[object], rows)
+        )
+        and len(
+            {
+                cast(Sequence[object], row)[0]
+                for row in cast(Sequence[object], rows)
+            },
+        )
+        == len(cast(Sequence[object], rows))
+    )
 )
 
 _check_valid_rows_ensure_11: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
-                  and finite_real(score := cast(Sequence[object], row)[2]) and score >= 100
-                  for row in cast(Sequence[object], rows)))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (tuple, list))
+            and len(cast(Sequence[object], row)) == 3
+            and finite_real(score := cast(Sequence[object], row)[2])
+            and score >= 100
+            for row in cast(Sequence[object], rows)
+        )
+    )
 )
 
 _check_valid_rows_ensure_12: Final[Callable[[object, bool], bool | str]] = (
-    lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
-                  and finite_real(z := cast(Sequence[object], row)[1])
-                  and finite_real(score := cast(Sequence[object], row)[2])
-                  and score >= 16 * z for row in cast(Sequence[object], rows)))
+    lambda rows, result: not result
+    or (
+        isinstance(rows, (list, tuple))
+        and all(
+            isinstance(row, (tuple, list))
+            and len(cast(Sequence[object], row)) == 3
+            and finite_real(z := cast(Sequence[object], row)[1])
+            and finite_real(score := cast(Sequence[object], row)[2])
+            and score >= 16 * z
+            for row in cast(Sequence[object], rows)
+        )
+    )
 )
+
 
 @deal.post(_check_valid_rows_post_01)
 @deal.has()
@@ -434,7 +590,9 @@ def valid_rows(rows: object) -> bool:
     values = cast(Sequence[object], rows)
     if len(values) != len(COUNTS) + 1:
         return False
-    for row, label in zip(values, [str(n) for n in COUNTS] + ['infinity'], strict=True):
+    for row, label in zip(
+        values, [str(n) for n in COUNTS] + ['infinity'], strict=True,
+    ):
         if not isinstance(row, (list, tuple)):
             return False
         cells = cast(Sequence[object], row)
@@ -456,59 +614,81 @@ _check_thresholds_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, list)
 )
 
-_check_thresholds_post_02: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: not result or len(result) == len(COUNTS) + 1
-)
+_check_thresholds_post_02: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = (lambda result: not result or len(result) == len(COUNTS) + 1)
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_thresholds_post_03: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: all(isinstance(cast(object, row), tuple) and len(row) == 3
-                              for row in result)
+_check_thresholds_post_03: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: all(
+    isinstance(cast(object, row), tuple) and len(row) == 3 for row in result
 )
 
-_check_thresholds_post_04: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: all(0 <= row[1] <= Q + 2e-14 for row in result)
+_check_thresholds_post_04: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: all(0 <= row[1] <= Q + 2e-14 for row in result)
+
+_check_thresholds_post_05: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: all(
+    abs(row[2] - (100 + 16 * row[1])) <= 1e-12 for row in result
 )
 
-_check_thresholds_post_05: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: all(
-    abs(row[2] - (100 + 16 * row[1])) <= 1e-12 for row in result)
+_check_thresholds_post_06: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: not result or abs(
+    result[-1][1] - Q * math.sqrt(RHO),
+) <= max(
+    1e-14, 2e-14 * max(abs(result[-1][1]), abs(Q * math.sqrt(RHO))),
 )
 
-_check_thresholds_post_06: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: not result or
-    abs(result[-1][1] - Q * math.sqrt(RHO)) <=
-    max(1e-14, 2e-14 * max(abs(result[-1][1]), abs(Q * math.sqrt(RHO))))
+_check_thresholds_post_07: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: not result or [row[0] for row in result] == [
+    str(n) for n in COUNTS
+] + [
+    'infinity',
+]
+
+_check_thresholds_post_08: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: all(
+    result[i][1] + 1e-14 >= result[i + 1][1] for i in range(len(result) - 1)
 )
 
-_check_thresholds_post_07: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: not result or [row[0] for row in result] == [str(n) for n in COUNTS] + ['infinity']
+_check_thresholds_post_09: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: all(
+    result[i][2] + 1e-12 >= result[i + 1][2] for i in range(len(result) - 1)
 )
 
-_check_thresholds_post_08: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: all(result[i][1] + 1e-14 >= result[i + 1][1] for i in range(len(result) - 1))
+_check_thresholds_post_10: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = lambda result: not result or abs(result[0][1] - Q) <= max(
+    1e-12, 1e-12 * max(abs(result[0][1]), abs(Q)),
 )
 
-_check_thresholds_post_09: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: all(result[i][2] + 1e-12 >= result[i + 1][2] for i in range(len(result) - 1))
-)
+_check_thresholds_post_11: Final[
+    Callable[[list[tuple[str, float, float]]], bool | str]
+] = (lambda result: not result or result[-1][2] == 100 + 16 * result[-1][1])
 
-_check_thresholds_post_10: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: not result or
-    abs(result[0][1] - Q) <= max(
-        1e-12, 1e-12 * max(abs(result[0][1]), abs(Q)))
-)
-
-_check_thresholds_post_11: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: not result or result[-1][2] == 100 + 16 * result[-1][1]
-)
 
 @deal.post(_check_thresholds_post_01)
 @deal.has()
 @deal.raises(ValueError)
-@deal.pre(lambda: bool(COUNTS) and len(COUNTS) == len(set(COUNTS)) and all(type(n) is int and 1 <= n <= 1_000_000 for n in COUNTS))
-@deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1 and finite_real(Q) and 0 < Q <= 10)
+@deal.pre(
+    lambda: bool(COUNTS)
+    and len(COUNTS) == len(set(COUNTS))
+    and all(type(n) is int and 1 <= n <= 1_000_000 for n in COUNTS),
+)
+@deal.pre(
+    lambda: finite_real(RHO)
+    and 0 <= RHO <= 1
+    and finite_real(Q)
+    and 0 < Q <= 10,
+)
 # Every threshold-table entry preserves the expected label, independent
 # positive-scale bounds and exact IQ = 100 + 16 z conversion.
 @deal.post(_check_thresholds_post_02)
@@ -539,23 +719,30 @@ def thresholds() -> list[tuple[str, float, float]]:
     # Reuse the writer's contracted predicate at the computation boundary
     # as well, including when runtime Deal checking is disabled.
     if not valid_rows(rows):
-        raise ValueError('Computed threshold table violates its expected schema')
+        raise ValueError(
+            'Computed threshold table violates its expected schema',
+        )
     return rows
 
 
 # Typed predicates for check_close: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_check_close_pre_01: Final[Callable[[float, float, object], bool | str]] = (
-    lambda actual, expected, label: finite_real(actual) and finite_real(expected)
-          and isinstance(label, str)
+_check_check_close_pre_01: Final[
+    Callable[[float, float, object], bool | str]
+] = (
+    lambda actual, expected, label: finite_real(actual)
+    and finite_real(expected)
+    and isinstance(label, str)
 )
 
 # Keep the mismatch condition independently typed, including the labeled error.
 _check_check_close_reason: Final[Callable[[float, float, str], bool]] = (
-    lambda actual, expected, label:
-             not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-9)
+    lambda actual, expected, label: not math.isclose(
+        actual, expected, rel_tol=0, abs_tol=1e-9,
+    )
 )
+
 
 @deal.pre(_check_check_close_pre_01)
 @deal.post(_guard_post_returns_none)
@@ -586,42 +773,52 @@ def check_close(actual: float, expected: float, label: str) -> None:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_csv_ensure_01: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result: CSV_PATH.is_file()
+_check_write_csv_ensure_01: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = lambda rows, result: CSV_PATH.is_file()
+
+_check_write_csv_ensure_02: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = lambda rows, result: CSV_PATH.read_text(encoding='utf-8').splitlines()[
+    0
+] == ','.join(
+    FIELDS,
 )
 
-_check_write_csv_ensure_02: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result:
-             CSV_PATH.read_text(encoding='utf-8').splitlines()[0] ==
-             ','.join(FIELDS)
+_check_write_csv_ensure_03: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = (
+    lambda rows, result: len(CSV_PATH.read_text(encoding='utf-8').splitlines())
+    == len(rows) + 1
 )
 
-_check_write_csv_ensure_03: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result:
-             len(CSV_PATH.read_text(encoding='utf-8').splitlines()) ==
-             len(rows) + 1
-)
+_check_write_csv_ensure_04: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = lambda rows, result: [
+    line.split(',')[0]
+    for line in CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]
+] == [
+    name for name, _, _ in rows
+]
 
-_check_write_csv_ensure_04: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result:
-             [line.split(',')[0] for line in
-              CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] ==
-             [name for name, _, _ in rows]
-)
+_check_write_csv_ensure_05: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = lambda rows, result: [
+    line.split(',')[1]
+    for line in CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]
+] == [
+    f'{z:.12f}' for _, z, _ in rows
+]
 
-_check_write_csv_ensure_05: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result:
-             [line.split(',')[1] for line in
-              CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] ==
-             [f'{z:.12f}' for _, z, _ in rows]
-)
+_check_write_csv_ensure_06: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = lambda rows, result: [
+    line.split(',')[2]
+    for line in CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]
+] == [
+    f'{score:.12f}' for _, _, score in rows
+]
 
-_check_write_csv_ensure_06: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result:
-             [line.split(',')[2] for line in
-              CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] ==
-             [f'{score:.12f}' for _, _, score in rows]
-)
 
 @deal.pre(valid_rows)
 @deal.post(_guard_post_returns_none)
@@ -660,9 +857,10 @@ def write_csv(rows: list[tuple[str, float, float]]) -> None:
 # Typed predicates for verify_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_verify_csv_ensure_01: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result: valid_rows(rows)
-)
+_check_verify_csv_ensure_01: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = lambda rows, result: valid_rows(rows)
+
 
 @deal.pre(valid_rows)
 @deal.post(_guard_post_returns_none)
@@ -704,16 +902,16 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
         if not finite_real(stored_z) or not finite_real(stored_score):
             raise ValueError(f'CSV n={n}: non-finite numeric value')
         check_close(stored_z, z, f'CSV n={n}, mean z')
-        check_close(stored_score, score,
-                    f'CSV n={n}, mean SD-16 score')
+        check_close(stored_score, score, f'CSV n={n}, mean SD-16 score')
 
 
 # Typed predicates for verify_source_values: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_verify_source_values_ensure_01: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
-    lambda rows, result: valid_rows(rows)
-)
+_check_verify_source_values_ensure_01: Final[
+    Callable[[list[tuple[str, float, float]], None], bool | str]
+] = lambda rows, result: valid_rows(rows)
+
 
 @deal.pre(valid_rows)
 @deal.post(_guard_post_returns_none)
@@ -741,16 +939,31 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
         print('XeLaTeX source not present; source-value check skipped.')
         return
     source = TEX_PATH.read_text(encoding='utf-8')
-    table_rows = [(match[1], match[2], match[3]) for match in re.finditer(
-        r'(?m)^\s*(.*?)\s*&\s*(\d+\.\d+)\s*&\s*(\d+\.\d+)\s*\\\\\s*$',
-        source,
-    )]
+    table_rows = [
+        (match[1], match[2], match[3])
+        for match in re.finditer(
+            r'(?m)^\s*(.*?)\s*&\s*(\d+\.\d+)\s*&\s*(\d+\.\d+)\s*\\\\\s*$',
+            source,
+        )
+    ]
     if len(table_rows) != len(rows):
-        raise ValueError('XeLaTeX table row count differs from the expected table')
-    for (label, displayed_z, displayed_score), (n, z, score) in zip(table_rows, rows, strict=True):
-        expected_label = r'Limit as \(n\) increases' if n == 'infinity' else f'{int(n):,}'
-        if label != expected_label or displayed_z != f'{z:.4f}' or displayed_score != f'{score:.2f}':
-            raise ValueError(f'XeLaTeX table row for n={n} does not match the calculation')
+        raise ValueError(
+            'XeLaTeX table row count differs from the expected table',
+        )
+    for (label, displayed_z, displayed_score), (n, z, score) in zip(
+        table_rows, rows, strict=True,
+    ):
+        expected_label = (
+            r'Limit as \(n\) increases' if n == 'infinity' else f'{int(n):,}'
+        )
+        if (
+            label != expected_label
+            or displayed_z != f'{z:.4f}'
+            or displayed_score != f'{score:.2f}'
+        ):
+            raise ValueError(
+                f'XeLaTeX table row for n={n} does not match the calculation',
+            )
 
 
 # Typed predicates for verify_examples: preserve the original checks and call
@@ -759,6 +972,7 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 _check_verify_examples_ensure_01: Final[Callable[[None], bool | str]] = (
     lambda result: math.isclose(Q, 4.753424308822899, rel_tol=0, abs_tol=1e-9)
 )
+
 
 @deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
@@ -788,28 +1002,44 @@ def verify_examples() -> None:
     n = 3
     mean_z = (160 - 100) * 0.0625
     composite_z = _positive_ratio(mean_z, math.sqrt(variance_factor(n, RHO)))
-    check_close(100 + 16 * composite_z, 170.06490497453706,
-                'three-test worked composite')
+    check_close(
+        100 + 16 * composite_z,
+        170.06490497453706,
+        'three-test worked composite',
+    )
 
     # This factor-model illustration assumes independent Gaussian residuals.
     reliability = _positive_ratio(n * RHO, 1 + (n - 1) * RHO)
     latent_mean = math.sqrt(reliability) * Q
     latent_sd = math.sqrt(_positive_ratio(1 - RHO, 1 + (n - 1) * RHO))
-    check_close(100 + 16 * latent_mean, 168.7941450256873,
-                'latent-factor conditional mean on the SD-16 scale')
-    check_close(16 * latent_sd, 6.822422923379534,
-                'latent-factor conditional standard deviation')
+    check_close(
+        100 + 16 * latent_mean,
+        168.7941450256873,
+        'latent-factor conditional mean on the SD-16 scale',
+    )
+    check_close(
+        16 * latent_sd,
+        6.822422923379534,
+        'latent-factor conditional standard deviation',
+    )
 
     higher_rho_z = mean_threshold(n, 0.90, Q)
-    check_close(100 + 16 * higher_rho_z, 173.47590665989093,
-                'three-test correlation sensitivity example')
+    check_close(
+        100 + 16 * higher_rho_z,
+        173.47590665989093,
+        'three-test correlation sensitivity example',
+    )
 
 
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'syscall')
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
-@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
+@deal.pre(
+    lambda: all(
+        isinstance(cast(object, argument), str) for argument in sys.argv
+    ),
+)
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
@@ -828,8 +1058,11 @@ def main() -> None:
     Preserve a failing exit on invalid model constants or mismatched published data.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--write', action='store_true',
-                        help='regenerate data/thresholds.csv before checking')
+    parser.add_argument(
+        '--write',
+        action='store_true',
+        help='regenerate data/thresholds.csv before checking',
+    )
     args = _VerifierArguments()
     parser.parse_args(namespace=args)
     rows = thresholds()

@@ -6,6 +6,7 @@ large integers. It never coerces a string to a real number. The contract
 conditions document the precise rejection boundary; source ownership is
 central so specialized scripts cannot silently diverge.
 """
+
 # A Dask worker's async communication thread shares this process; explicit
 # transport permission avoids Deal's process-wide socket monkeypatch.
 from typing import TypedDict
@@ -27,64 +28,93 @@ _r72_check_finite_real_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
-_r72_check_finite_real_ensure_04: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result: not result or isinstance(value, (int, float)) and not isinstance(value, bool)
+_r72_check_finite_real_ensure_04: Final[
+    Callable[[object, bool], bool | str]
+] = (
+    lambda value, result: not result
+    or isinstance(value, (int, float))
+    and not isinstance(value, bool)
 )
 
-_r72_check_finite_real_ensure_05: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result: not result or
-             (isinstance(value, (int, float)) and -math.inf < value < math.inf)
+_r72_check_finite_real_ensure_05: Final[
+    Callable[[object, bool], bool | str]
+] = lambda value, result: not result or (
+    isinstance(value, (int, float)) and -math.inf < value < math.inf
 )
 
-_r72_check_finite_real_ensure_06: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result: not isinstance(value, bool) or result is False
+_r72_check_finite_real_ensure_06: Final[
+    Callable[[object, bool], bool | str]
+] = (lambda value, result: not isinstance(value, bool) or result is False)
+
+_r72_check_finite_real_ensure_07: Final[
+    Callable[[object, bool], bool | str]
+] = (lambda value, result: isinstance(value, (int, float)) or result is False)
+
+_r72_check_finite_real_ensure_08: Final[
+    Callable[[object, bool], bool | str]
+] = (
+    lambda value, result: not isinstance(value, float)
+    or not math.isnan(value)
+    or result is False
 )
 
-_r72_check_finite_real_ensure_07: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result: isinstance(value, (int, float)) or result is False
+_r72_check_finite_real_ensure_09: Final[
+    Callable[[object, bool], bool | str]
+] = (
+    lambda value, result: not isinstance(value, float)
+    or value != math.inf
+    or result is False
 )
 
-_r72_check_finite_real_ensure_08: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not isinstance(value, float) or not math.isnan(value) or result is False
+_r72_check_finite_real_ensure_10: Final[
+    Callable[[object, bool], bool | str]
+] = (
+    lambda value, result: not isinstance(value, float)
+    or value != -math.inf
+    or result is False
 )
 
-_r72_check_finite_real_ensure_09: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not isinstance(value, float) or value != math.inf or result is False
+_r72_check_finite_real_ensure_11: Final[
+    Callable[[object, bool], bool | str]
+] = lambda value, result: not isinstance(
+    value, float,
+) or result is math.isfinite(
+    value,
 )
 
-_r72_check_finite_real_ensure_10: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not isinstance(value, float) or value != -math.inf or result is False
+_r72_check_finite_real_ensure_12: Final[
+    Callable[[object, bool], bool | str]
+] = (
+    lambda value, result: not (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and value.bit_length() <= 1023
+    )
+    or result is True
 )
 
-_r72_check_finite_real_ensure_11: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not isinstance(value, float) or result is math.isfinite(value)
+_r72_check_finite_real_ensure_13: Final[
+    Callable[[object, bool], bool | str]
+] = (
+    lambda value, result: not (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and value.bit_length() >= 1026
+    )
+    or result is False
 )
 
-_r72_check_finite_real_ensure_12: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not (isinstance(value, int) and not isinstance(value, bool)
-                  and value.bit_length() <= 1023) or result is True
+_r72_check_finite_real_ensure_14: Final[
+    Callable[[object, bool], bool | str]
+] = (lambda value, result: not isinstance(value, complex) or result is False)
+
+_r72_check_finite_real_ensure_15: Final[
+    Callable[[object, bool], bool | str]
+] = (
+    lambda value, result: not isinstance(value, (str, bytes, bytearray))
+    or result is False
 )
 
-_r72_check_finite_real_ensure_13: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not (isinstance(value, int) and not isinstance(value, bool)
-                  and value.bit_length() >= 1026) or result is False
-)
-
-_r72_check_finite_real_ensure_14: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not isinstance(value, complex) or result is False
-)
-
-_r72_check_finite_real_ensure_15: Final[Callable[[object, bool], bool | str]] = (
-    lambda value, result:
-             not isinstance(value, (str, bytes, bytearray)) or result is False
-)
 
 @deal.post(_r72_check_finite_real_post_01)
 @deal.has()
@@ -138,85 +168,109 @@ _r72_check_valid_seed_values_post_04: Final[Callable[[bool], bool | str]] = (
     lambda result: type(result) is bool
 )
 
+
 # Typed predicates for valid_seed_values; input and result types mirror its signature.
 # Deal binds defaults and keyword arguments into the exact short-signature record.
 class _R75Bound_valid_seed_values_pre(TypedDict):
     """Exact bound pre argument record for valid_seed_values."""
+
     seeds: Collection[object]
     offset: int
 
 
-_r75_check_valid_seed_values_pre_01: Final[Callable[[Mapping[str, object]], bool | str]] = (
-    lambda _: (isinstance(_['seeds'], Collection)
-)
-)
+_r75_check_valid_seed_values_pre_01: Final[
+    Callable[[Mapping[str, object]], bool | str]
+] = lambda _: (isinstance(_['seeds'], Collection))
 
-_r75_check_valid_seed_values_pre_02: Final[Callable[[_R75Bound_valid_seed_values_pre], bool | str]] = (
-    lambda _: (type(_['offset']) is int
-)
-)
+_r75_check_valid_seed_values_pre_02: Final[
+    Callable[[_R75Bound_valid_seed_values_pre], bool | str]
+] = lambda _: (type(_['offset']) is int)
 
-_r75_check_valid_seed_values_pre_03: Final[Callable[[_R75Bound_valid_seed_values_pre], bool | str]] = (
-    lambda _: (0 <= _['offset'] < 2**32
-)
-)
+_r75_check_valid_seed_values_pre_03: Final[
+    Callable[[_R75Bound_valid_seed_values_pre], bool | str]
+] = lambda _: (0 <= _['offset'] < 2**32)
+
 
 class _R75Bound_valid_seed_values_ensure(TypedDict):
     """Exact bound ensure argument record for valid_seed_values."""
+
     seeds: Collection[object]
     offset: int
     result: bool
 
 
-_r75_check_valid_seed_values_ensure_07: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (len(_['seeds']) != 0 or _['result'] is True
-)
+_r75_check_valid_seed_values_ensure_07: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (len(_['seeds']) != 0 or _['result'] is True)
+
+_r75_check_valid_seed_values_ensure_08: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    len(_['seeds']) == 0
+    or not all(
+        type(seed) is int and 0 <= seed < 2**32 - _['offset']
+        for seed in _['seeds']
+    )
+    or _['result'] is True
 )
 
-_r75_check_valid_seed_values_ensure_08: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (len(_['seeds']) == 0 or not all(type(seed) is int and 0 <= seed < 2**32 - _['offset']
-                                  for seed in _['seeds']) or _['result'] is True
-)
-)
-
-_r75_check_valid_seed_values_ensure_09: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (not any(type(seed) is bool for seed in _['seeds']) or _['result'] is False
-)
+_r75_check_valid_seed_values_ensure_09: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    not any(type(seed) is bool for seed in _['seeds']) or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_10: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (not any(isinstance(seed, float) for seed in _['seeds']) or _['result'] is False
-)
-)
-
-_r75_check_valid_seed_values_ensure_11: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (not any(isinstance(seed, int) and type(seed) not in (int, bool)
-                     for seed in _['seeds']) or _['result'] is False
-)
+_r75_check_valid_seed_values_ensure_10: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    not any(isinstance(seed, float) for seed in _['seeds'])
+    or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_12: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (not any(isinstance(seed, (str, bytes, bytearray))
-                     for seed in _['seeds']) or _['result'] is False
-)
-)
-
-_r75_check_valid_seed_values_ensure_13: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (not any(not isinstance(seed, (int, float, str, bytes, bytearray))
-                     for seed in _['seeds']) or _['result'] is False
-)
+_r75_check_valid_seed_values_ensure_11: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    not any(
+        isinstance(seed, int) and type(seed) not in (int, bool)
+        for seed in _['seeds']
+    )
+    or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_14: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (not any(type(seed) is int and seed < 0 for seed in _['seeds']) or _['result'] is False
-)
+_r75_check_valid_seed_values_ensure_12: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    not any(isinstance(seed, (str, bytes, bytearray)) for seed in _['seeds'])
+    or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_15: Final[Callable[[_R75Bound_valid_seed_values_ensure], bool | str]] = (
-    lambda _: (not any(type(seed) is int and seed >= 2**32 - _['offset']
-                     for seed in _['seeds']) or _['result'] is False
+_r75_check_valid_seed_values_ensure_13: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    not any(
+        not isinstance(seed, (int, float, str, bytes, bytearray))
+        for seed in _['seeds']
+    )
+    or _['result'] is False
 )
+
+_r75_check_valid_seed_values_ensure_14: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    not any(type(seed) is int and seed < 0 for seed in _['seeds'])
+    or _['result'] is False
 )
+
+_r75_check_valid_seed_values_ensure_15: Final[
+    Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+] = lambda _: (
+    not any(
+        type(seed) is int and seed >= 2**32 - _['offset']
+        for seed in _['seeds']
+    )
+    or _['result'] is False
+)
+
 
 @deal.pre(_r75_check_valid_seed_values_pre_01)
 @deal.pre(_r75_check_valid_seed_values_pre_02)
@@ -249,13 +303,16 @@ def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     Empty collections are accepted here; uniqueness and replicate count
     remain separate graph-level preconditions.
     """
-    return all(type(seed) is int and 0 <= seed < 2**32 - offset
-               for seed in seeds)
+    return all(
+        type(seed) is int and 0 <= seed < 2**32 - offset for seed in seeds
+    )
 
 
 # One repository-owned entropy catalog is shared by both simulation CLIs.
 # Resolve against the source location, not the launch working directory.
-RANDOM_SEED_PATH: Final[Path] = Path(__file__).resolve().parents[2] / 'random_seeds.txt'
+RANDOM_SEED_PATH: Final[Path] = (
+    Path(__file__).resolve().parents[2] / 'random_seeds.txt'
+)
 RANDOM_SEED_HEADER: Final[str] = 'Random seeds from random.org'
 RANDOM_SEED_COUNT: Final[int] = 100
 # Sequential replication has the largest existing generator offset.
@@ -272,8 +329,12 @@ class RandomSeedCatalog(NamedTuple):
 # Inspect the raw input and the concrete result independently. The header
 # identifies the supplied source; no claim about cryptographic randomness
 # or statistical independence follows from the file or its digest.
-_seed_catalog_input: Final[Callable[[object], bool]] = lambda raw: isinstance(raw, bytes)
-_seed_catalog_record: Final[Callable[[object], bool]] = lambda result: isinstance(result, RandomSeedCatalog)
+_seed_catalog_input: Final[Callable[[object], bool]] = lambda raw: isinstance(
+    raw, bytes,
+)
+_seed_catalog_record: Final[Callable[[object], bool]] = (
+    lambda result: isinstance(result, RandomSeedCatalog)
+)
 _seed_catalog_count: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: len(result.seeds) == RANDOM_SEED_COUNT
 )
@@ -287,7 +348,9 @@ _seed_catalog_lower: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: all(seed >= 0 for seed in result.seeds)
 )
 _seed_catalog_upper: Final[Callable[[RandomSeedCatalog], bool]] = (
-    lambda result: all(seed < 2**32 - _MAX_SEED_OFFSET for seed in result.seeds)
+    lambda result: all(
+        seed < 2**32 - _MAX_SEED_OFFSET for seed in result.seeds
+    )
 )
 _seed_catalog_hash_width: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: len(result.sha256) == 64
@@ -299,15 +362,19 @@ _seed_catalog_ascii: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
     lambda raw, result: raw.isascii()
 )
 _seed_catalog_header: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
-    lambda raw, result: raw.decode('ascii').splitlines()[0] == RANDOM_SEED_HEADER
+    lambda raw, result: raw.decode('ascii').splitlines()[0]
+    == RANDOM_SEED_HEADER
 )
 _seed_catalog_order: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
-    lambda raw, result: result.seeds ==
-    tuple(int(token) for token in ' '.join(raw.decode('ascii').splitlines()[1:]).split())
+    lambda raw, result: result.seeds
+    == tuple(
+        int(token)
+        for token in ' '.join(raw.decode('ascii').splitlines()[1:]).split()
+    )
 )
-_seed_catalog_content_hash: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
-    lambda raw, result: result.sha256 == hashlib.sha256(raw).hexdigest()
-)
+_seed_catalog_content_hash: Final[
+    Callable[[bytes, RandomSeedCatalog], bool]
+] = (lambda raw, result: result.sha256 == hashlib.sha256(raw).hexdigest())
 
 
 @deal.pre(_seed_catalog_input)
@@ -343,9 +410,15 @@ def parse_random_seeds(raw: bytes) -> RandomSeedCatalog:
     if not lines or lines[0] != RANDOM_SEED_HEADER:
         raise ValueError('Missing random.org seed catalog header')
     tokens = ' '.join(lines[1:]).split()
-    if len(tokens) != RANDOM_SEED_COUNT or not all(token.isdecimal() for token in tokens):
+    if len(tokens) != RANDOM_SEED_COUNT or not all(
+        token.isdecimal() for token in tokens
+    ):
         raise ValueError('Expected 100 unsigned decimal random.org seeds')
     seeds = tuple(int(token) for token in tokens)
-    if len(set(seeds)) != RANDOM_SEED_COUNT or not all(0 <= seed < 2**32 - _MAX_SEED_OFFSET for seed in seeds):
-        raise ValueError('Random.org seeds must be distinct and fit uint32 after model offsets')
+    if len(set(seeds)) != RANDOM_SEED_COUNT or not all(
+        0 <= seed < 2**32 - _MAX_SEED_OFFSET for seed in seeds
+    ):
+        raise ValueError(
+            'Random.org seeds must be distinct and fit uint32 after model offsets',
+        )
     return RandomSeedCatalog(seeds, hashlib.sha256(raw).hexdigest())

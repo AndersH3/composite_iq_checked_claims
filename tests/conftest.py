@@ -1,4 +1,5 @@
 """Load the standalone analysis scripts without confusing their module names."""
+
 import ast
 import importlib.util
 import hashlib
@@ -20,7 +21,9 @@ from library.python.statistics import AdmissionRow, GridRow
 # object. Keep that exact implementation and all caller-supplied rel/abs
 # keywords; no test infers fields or a numerical type for the result.
 # The callable is already known; this binding widens its return to object.
-scalar_approx: Final[Callable[..., object]] = cast(Callable[..., object], pytest.approx)
+scalar_approx: Final[Callable[..., object]] = cast(
+    Callable[..., object], pytest.approx,
+)
 
 
 @runtime_checkable
@@ -64,9 +67,15 @@ class TowersNumbers(Protocol):
     joint_tail: Callable[[float, float, float], float]
     admission_rows: Callable[[], list[AdmissionRow]]
     basic_grid: Callable[[], list[GridRow]]
-    verify_csv: Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], None]
-    verify_known_results: Callable[[Sequence[AdmissionRow], Sequence[GridRow]], None]
-    write_csv: Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], None]
+    verify_csv: Callable[
+        [Path, tuple[str, ...], Sequence[Mapping[str, object]]], None,
+    ]
+    verify_known_results: Callable[
+        [Sequence[AdmissionRow], Sequence[GridRow]], None,
+    ]
+    write_csv: Callable[
+        [Path, tuple[str, ...], Sequence[Mapping[str, object]]], None,
+    ]
     finite_real: Callable[[object], bool]
     valid_admissions: Callable[[object], bool]
     valid_grid: Callable[[object], bool]
@@ -90,21 +99,31 @@ class CoverageChecker(Protocol):
 ROOT = Path(__file__).resolve().parents[1]
 # Guard active Dask inputs and independent reference CSVs during tests.
 # Archived compiler evidence remains accessible through Git history only.
-_PROTECTED_PATHS = tuple(sorted([
-    ROOT / 'reporting/run.json',
-    *(ROOT.glob('analyses/*/simulation-data/summary.json')),
-    *(ROOT.glob('analyses/*/simulation-data/moments.csv')),
-    *(ROOT.glob('analyses/*/simulation-data/events.csv')),
-]))
-_PROTECTED_HASHES = tuple((path, hashlib.sha256(path.read_bytes()).hexdigest())
-                          for path in _PROTECTED_PATHS if path.is_file())
+_PROTECTED_PATHS = tuple(
+    sorted(
+        [
+            ROOT / 'reporting/run.json',
+            *(ROOT.glob('analyses/*/simulation-data/summary.json')),
+            *(ROOT.glob('analyses/*/simulation-data/moments.csv')),
+            *(ROOT.glob('analyses/*/simulation-data/events.csv')),
+        ],
+    ),
+)
+_PROTECTED_HASHES = tuple(
+    (path, hashlib.sha256(path.read_bytes()).hexdigest())
+    for path in _PROTECTED_PATHS
+    if path.is_file()
+)
 # Assign the snapshot once. The fallback is evaluated only when the
 # reference CSV inventory is empty, exactly as in the previous code.
-_REFERENCE_HASHES = (
-    tuple((path, hashlib.sha256(path.read_bytes()).hexdigest())
-          for path in sorted(ROOT.glob('analyses/*/data/*.csv')))
-    or ((ROOT / 'reporting/run.json',
-         hashlib.sha256((ROOT / 'reporting/run.json').read_bytes()).hexdigest()),)
+_REFERENCE_HASHES = tuple(
+    (path, hashlib.sha256(path.read_bytes()).hexdigest())
+    for path in sorted(ROOT.glob('analyses/*/data/*.csv'))
+) or (
+    (
+        ROOT / 'reporting/run.json',
+        hashlib.sha256((ROOT / 'reporting/run.json').read_bytes()).hexdigest(),
+    ),
 )
 
 deal.enable(warn=False)
@@ -116,37 +135,75 @@ deal.enable(warn=False)
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_pre_root_absolute: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
-_guard_pre_root_exists: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
-_guard_pre_protected_inventory_present: Final[Callable[[object], bool]] = lambda _: bool(_PROTECTED_HASHES)
-_guard_pre_reference_inventory_present: Final[Callable[[object], bool]] = lambda _: bool(_REFERENCE_HASHES)
-_guard_pre_reporting_run_json_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('reporting','run.json').is_file()
-_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file()
-_guard_pre_verification_check_contract_coverage_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('verification','check_contract_coverage.py').is_file()
-_guard_pre_verification_check_static_lint_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath('verification','check_static_lint.py').is_file()
-_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_pre_root_absolute: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.is_absolute()
+)
+_guard_pre_root_exists: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.is_dir()
+)
+_guard_pre_protected_inventory_present: Final[Callable[[object], bool]] = (
+    lambda _: bool(_PROTECTED_HASHES)
+)
+_guard_pre_reference_inventory_present: Final[Callable[[object], bool]] = (
+    lambda _: bool(_REFERENCE_HASHES)
+)
+_guard_pre_reporting_run_json_file: Final[Callable[[object], bool]] = (
+    lambda _: ROOT.joinpath('reporting', 'run.json').is_file()
+)
+_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+).is_file()
+_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'analyses',
+    'towers-multiple-test-admissions',
+    'data',
+    'admission_probabilities.csv',
+).is_file()
+_guard_pre_verification_check_contract_coverage_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath(
+    'verification', 'check_contract_coverage.py',
+).is_file()
+_guard_pre_verification_check_static_lint_py_file: Final[
+    Callable[[object], bool]
+] = lambda _: ROOT.joinpath('verification', 'check_static_lint.py').is_file()
+_guard_post_returns_none: Final[Callable[[object], bool]] = (
+    lambda result: result is None
+)
 
 
 # Typed predicates for protected_history_intact; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_r72_check_protected_history_intact_post_02: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, bool)
+_r72_check_protected_history_intact_post_02: Final[
+    Callable[[object], bool | str]
+] = lambda result: isinstance(result, bool)
+
+_r72_check_protected_history_intact_ensure_03: Final[
+    Callable[[bool], bool | str]
+] = lambda result: not result or all(
+    path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    for path, digest in _PROTECTED_HASHES
 )
 
-_r72_check_protected_history_intact_ensure_03: Final[Callable[[bool], bool | str]] = (
-    lambda result: not result or all(
-    path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-    for path, digest in _PROTECTED_HASHES)
-)
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-@deal.pre(lambda: bool(_PROTECTED_HASHES) and all(
-    isinstance(cast(object, path), Path) and path.is_absolute() and path.is_relative_to(ROOT)
-    and isinstance(cast(object, digest), str) and len(digest) == 64
-    for path, digest in _PROTECTED_HASHES))
+@deal.pre(
+    lambda: bool(_PROTECTED_HASHES)
+    and all(
+        isinstance(cast(object, path), Path)
+        and path.is_absolute()
+        and path.is_relative_to(ROOT)
+        and isinstance(cast(object, digest), str)
+        and len(digest) == 64
+        for path, digest in _PROTECTED_HASHES
+    ),
+)
 @deal.post(_r72_check_protected_history_intact_post_02)
 @deal.ensure(_r72_check_protected_history_intact_ensure_03)
 @deal.has('read')
@@ -157,19 +214,50 @@ _r72_check_protected_history_intact_ensure_03: Final[Callable[[bool], bool | str
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _REFERENCE_HASHES))
-@deal.pre(lambda: ROOT.joinpath('reporting','run.json').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_contract_coverage.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_static_lint.py').is_file())
+@deal.pre(
+    lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
+    == len(_PROTECTED_HASHES),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'data',
+        'admission_probabilities.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+)
 def protected_history_intact() -> bool:
     """Observe the immutable-input frame used at test entry and normal return."""
     try:
-        return all(path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-                   for path, digest in _PROTECTED_HASHES)
+        return all(
+            path.is_file()
+            and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+            for path, digest in _PROTECTED_HASHES
+        )
     except OSError:
         return False
 
@@ -177,20 +265,29 @@ def protected_history_intact() -> bool:
 # Typed predicates for reference_inputs_intact; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_r72_check_reference_inputs_intact_post_02: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, bool)
-)
+_r72_check_reference_inputs_intact_post_02: Final[
+    Callable[[object], bool | str]
+] = lambda result: isinstance(result, bool)
 
-_r72_check_reference_inputs_intact_ensure_03: Final[Callable[[bool], bool | str]] = (
-    lambda result: not result or all(
+_r72_check_reference_inputs_intact_ensure_03: Final[
+    Callable[[bool], bool | str]
+] = lambda result: not result or all(
     path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-    for path, digest in _REFERENCE_HASHES)
+    for path, digest in _REFERENCE_HASHES
 )
 
-@deal.pre(lambda: bool(_REFERENCE_HASHES) and all(
-    isinstance(cast(object, path), Path) and path.is_absolute() and path.is_relative_to(ROOT)
-    and isinstance(cast(object, digest), str) and len(digest) == 64
-    for path, digest in _REFERENCE_HASHES))
+
+@deal.pre(
+    lambda: bool(_REFERENCE_HASHES)
+    and all(
+        isinstance(cast(object, path), Path)
+        and path.is_absolute()
+        and path.is_relative_to(ROOT)
+        and isinstance(cast(object, digest), str)
+        and len(digest) == 64
+        for path, digest in _REFERENCE_HASHES
+    ),
+)
 @deal.post(_r72_check_reference_inputs_intact_post_02)
 @deal.ensure(_r72_check_reference_inputs_intact_ensure_03)
 @deal.has('read')
@@ -201,41 +298,80 @@ _r72_check_reference_inputs_intact_ensure_03: Final[Callable[[bool], bool | str]
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _PROTECTED_HASHES))
-@deal.pre(lambda: ROOT.joinpath('reporting','run.json').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_contract_coverage.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_static_lint.py').is_file())
+@deal.pre(
+    lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
+    == len(_PROTECTED_HASHES),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'data',
+        'admission_probabilities.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+)
 def reference_inputs_intact() -> bool:
     """Observe the separate frame protecting published tables and reports."""
     try:
-        return all(path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-                   for path, digest in _REFERENCE_HASHES)
+        return all(
+            path.is_file()
+            and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+            for path, digest in _REFERENCE_HASHES
+        )
     except OSError:
         return False
 
 
 # Typed predicates for load_script; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_load_script_pre_01: Final[Callable[[object, object], bool | str]] = (
-    lambda name, relative: isinstance(name, str) and name.isidentifier()
-          and isinstance(relative, str) and (ROOT / relative).resolve().is_relative_to(ROOT)
-          and (ROOT / relative).is_file() and relative.endswith('.py')
+_r72_check_load_script_pre_01: Final[
+    Callable[[object, object], bool | str]
+] = (
+    lambda name, relative: isinstance(name, str)
+    and name.isidentifier()
+    and isinstance(relative, str)
+    and (ROOT / relative).resolve().is_relative_to(ROOT)
+    and (ROOT / relative).is_file()
+    and relative.endswith('.py')
 )
 
-_r72_check_load_script_ensure_02: Final[Callable[[str, str, object], bool | str]] = (
-    lambda name, relative, result:
-             isinstance(result, ModuleType) and result.__name__ == name
-             and isinstance(result.__file__, str)
-             and Path(result.__file__).resolve() == (ROOT / relative).resolve()
+_r72_check_load_script_ensure_02: Final[
+    Callable[[str, str, object], bool | str]
+] = (
+    lambda name, relative, result: isinstance(result, ModuleType)
+    and result.__name__ == name
+    and isinstance(result.__file__, str)
+    and Path(result.__file__).resolve() == (ROOT / relative).resolve()
 )
 
-_r72_check_load_script_ensure_03: Final[Callable[[str, str, ModuleType], bool | str]] = (
-    lambda name, relative, result: sys.modules.get(name) is result
-)
+_r72_check_load_script_ensure_03: Final[
+    Callable[[str, str, ModuleType], bool | str]
+] = (lambda name, relative, result: sys.modules.get(name) is result)
+
 
 @deal.pre(_r72_check_load_script_pre_01)
 @deal.ensure(_r72_check_load_script_ensure_02)
@@ -247,14 +383,35 @@ _r72_check_load_script_ensure_03: Final[Callable[[str, str, ModuleType], bool | 
 @deal.pre(_guard_pre_root_exists)
 @deal.pre(_guard_pre_protected_inventory_present)
 @deal.pre(_guard_pre_reference_inventory_present)
-@deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _REFERENCE_HASHES))
+@deal.pre(
+    lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
+    == len(_PROTECTED_HASHES),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _REFERENCE_HASHES
+    ),
+)
 @deal.pre(_guard_pre_reporting_run_json_file)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
-@deal.pre(_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file)
+@deal.pre(
+    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+)
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 def load_script(name: str, relative: str) -> ModuleType:
@@ -284,6 +441,7 @@ _r72_check_contracts_enabled_ensure_04: Final[Callable[[None], bool | str]] = (
     lambda result: reference_inputs_intact()
 )
 
+
 @pytest.fixture(autouse=True)
 @deal.pre(lambda: protected_history_intact())
 @deal.ensure(_r72_check_contracts_enabled_ensure_03)
@@ -295,16 +453,52 @@ _r72_check_contracts_enabled_ensure_04: Final[Callable[[None], bool | str]] = (
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
 @deal.pre(lambda: bool(_REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _REFERENCE_HASHES))
-@deal.pre(lambda: ROOT.joinpath('reporting','run.json').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_contract_coverage.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_static_lint.py').is_file())
+@deal.pre(
+    lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
+    == len(_PROTECTED_HASHES),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'data',
+        'admission_probabilities.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+)
 def contracts_enabled() -> None:
     """Activate real Deal runtime contract checks for the pytest session.
     
@@ -326,9 +520,11 @@ _r72_check_hoeflin_ensure_04: Final[Callable[[HoeflinNumbers], bool | str]] = (
 
 _r72_check_hoeflin_ensure_05: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, HoeflinNumbers)
-           and callable(result.variance_factor) and callable(result.thresholds)
-           and isinstance(result, ModuleType)
+    and callable(result.variance_factor)
+    and callable(result.thresholds)
+    and isinstance(result, ModuleType)
 )
+
 
 @pytest.fixture(scope='session')
 @deal.pre(lambda: protected_history_intact())
@@ -341,27 +537,69 @@ _r72_check_hoeflin_ensure_05: Final[Callable[[object], bool | str]] = (
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
 @deal.pre(lambda: bool(_REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _REFERENCE_HASHES))
-@deal.pre(lambda: ROOT.joinpath('reporting','run.json').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_contract_coverage.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_static_lint.py').is_file())
+@deal.pre(
+    lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
+    == len(_PROTECTED_HASHES),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'data',
+        'admission_probabilities.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+)
 def hoeflin() -> HoeflinNumbers:
     """Provide the isolated Hoeflin report calculation module for regression tests.
     
     Load the production verifier rather than a test-only approximation.
     Keep the same source and strict Deal checks used to regenerate the report.
     """
-    module: object = load_script('checked_hoeflin_numbers', 'analyses/hoeflin-ferguson/scripts/verify_calculations.py')
+    module: object = load_script(
+        'checked_hoeflin_numbers',
+        'analyses/hoeflin-ferguson/scripts/verify_calculations.py',
+    )
     # Keep the actual module, but reject missing/noncallable exports
     # independently of enabled Deal checks.
-    if (not isinstance(module, HoeflinNumbers)
-            or not all(callable(export) for export in (
+    if (
+        not isinstance(module, HoeflinNumbers)
+        or not all(
+            callable(export)
+            for export in (
                 module.variance_factor,
                 module.thresholds,
                 module.mean_threshold,
@@ -371,9 +609,13 @@ def hoeflin() -> HoeflinNumbers:
                 module.write_csv,
                 module.finite_real,
                 module.valid_rows,
-            ))
-            or not isinstance(module, ModuleType)):
-        raise TypeError('The hoeflin fixture requires the maintained numerical interface')
+            )
+        )
+        or not isinstance(module, ModuleType)
+    ):
+        raise TypeError(
+            'The hoeflin fixture requires the maintained numerical interface',
+        )
     return module
 
 
@@ -389,9 +631,11 @@ _r72_check_towers_ensure_04: Final[Callable[[TowersNumbers], bool | str]] = (
 
 _r72_check_towers_ensure_05: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, TowersNumbers)
-           and callable(result.joint_tail) and callable(result.admission_rows)
-           and isinstance(result, ModuleType)
+    and callable(result.joint_tail)
+    and callable(result.admission_rows)
+    and isinstance(result, ModuleType)
 )
+
 
 @pytest.fixture(scope='session')
 @deal.pre(lambda: protected_history_intact())
@@ -404,27 +648,69 @@ _r72_check_towers_ensure_05: Final[Callable[[object], bool | str]] = (
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
 @deal.pre(lambda: bool(_REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _REFERENCE_HASHES))
-@deal.pre(lambda: ROOT.joinpath('reporting','run.json').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_contract_coverage.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_static_lint.py').is_file())
+@deal.pre(
+    lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
+    == len(_PROTECTED_HASHES),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'data',
+        'admission_probabilities.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+)
 def towers() -> TowersNumbers:
     """Provide the isolated Towers admission reference implementation to tests.
     
     Use the maintained Gaussian quadrature module and its original constants.
     Avoid accidentally importing the unrelated Hoeflin verifier of the same name.
     """
-    module: object = load_script('checked_towers_numbers', 'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py')
+    module: object = load_script(
+        'checked_towers_numbers',
+        'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py',
+    )
     # Keep the actual module, but reject missing/noncallable exports
     # independently of enabled Deal checks.
-    if (not isinstance(module, TowersNumbers)
-            or not all(callable(export) for export in (
+    if (
+        not isinstance(module, TowersNumbers)
+        or not all(
+            callable(export)
+            for export in (
                 module.joint_tail,
                 module.admission_rows,
                 module.probability_union,
@@ -438,27 +724,35 @@ def towers() -> TowersNumbers:
                 module.valid_admissions,
                 module.valid_grid,
                 module.valid_fields_rows,
-            ))
-            or not isinstance(module, ModuleType)):
-        raise TypeError('The towers fixture requires the maintained numerical interface')
+            )
+        )
+        or not isinstance(module, ModuleType)
+    ):
+        raise TypeError(
+            'The towers fixture requires the maintained numerical interface',
+        )
     return module
 
 
 # Typed predicates for coverage_checker; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_coverage_checker_ensure_03: Final[Callable[[CoverageChecker], bool | str]] = (
-    lambda result: protected_history_intact()
-)
+_r72_check_coverage_checker_ensure_03: Final[
+    Callable[[CoverageChecker], bool | str]
+] = lambda result: protected_history_intact()
 
-_r72_check_coverage_checker_ensure_04: Final[Callable[[CoverageChecker], bool | str]] = (
-    lambda result: reference_inputs_intact()
-)
+_r72_check_coverage_checker_ensure_04: Final[
+    Callable[[CoverageChecker], bool | str]
+] = lambda result: reference_inputs_intact()
 
-_r72_check_coverage_checker_ensure_05: Final[Callable[[object], bool | str]] = (
+_r72_check_coverage_checker_ensure_05: Final[
+    Callable[[object], bool | str]
+] = (
     lambda result: isinstance(result, CoverageChecker)
-             and callable(result.audit_file) and callable(result.python_files)
-             and isinstance(result, ModuleType)
+    and callable(result.audit_file)
+    and callable(result.python_files)
+    and isinstance(result, ModuleType)
 )
+
 
 @pytest.fixture(scope='session')
 @deal.pre(lambda: protected_history_intact())
@@ -471,27 +765,69 @@ _r72_check_coverage_checker_ensure_05: Final[Callable[[object], bool | str]] = (
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
 @deal.pre(lambda: bool(_REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES}) == len(_PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _PROTECTED_HASHES))
-@deal.pre(lambda *args, **kwargs: all(path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES))
-@deal.pre(lambda *args, **kwargs: all(len(digest) == 64 for _, digest in _REFERENCE_HASHES))
-@deal.pre(lambda: ROOT.joinpath('reporting','run.json').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','hoeflin-ferguson','data','thresholds.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('analyses','towers-multiple-test-admissions','data','admission_probabilities.csv').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_contract_coverage.py').is_file())
-@deal.pre(lambda: ROOT.joinpath('verification','check_static_lint.py').is_file())
+@deal.pre(
+    lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
+    == len(_PROTECTED_HASHES),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _PROTECTED_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(
+    lambda *args, **kwargs: all(
+        len(digest) == 64 for _, digest in _REFERENCE_HASHES
+    ),
+)
+@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'data',
+        'admission_probabilities.csv',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+)
+@deal.pre(
+    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+)
 def coverage_checker() -> CoverageChecker:
     """Provide the exact repository-wide Deal contract auditor to pytest.
     
     Tests exercise its real AST parser and file inventory, not a mock checker.
     The fixture keeps expected negative controls separate from maintained modules.
     """
-    module: object = load_script('checked_contract_coverage', 'verification/check_contract_coverage.py')
-    if (not isinstance(module, CoverageChecker)
-            or not callable(module.audit_file)
-            or not callable(module.is_contract)
-            or not callable(module.python_files)
-            or not isinstance(module, ModuleType)):
-        raise TypeError('The coverage fixture requires the maintained auditor interface')
+    module: object = load_script(
+        'checked_contract_coverage', 'verification/check_contract_coverage.py',
+    )
+    if (
+        not isinstance(module, CoverageChecker)
+        or not callable(module.audit_file)
+        or not callable(module.is_contract)
+        or not callable(module.python_files)
+        or not isinstance(module, ModuleType)
+    ):
+        raise TypeError(
+            'The coverage fixture requires the maintained auditor interface',
+        )
     return module
