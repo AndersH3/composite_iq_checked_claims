@@ -3978,6 +3978,77 @@ dependency pins, source inventory, model formulas, seed values
 or published artifacts. The random.org catalog hash remains
 `1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
 
+## R97 measured R60 validation; R98 import bootstrap and admission-domain stages
+
+R60 (clean revision `4688aee92a9a6deb286e292e65349eefc87c5248`,
+computer10; evidence archive SHA-256
+`989dcc7a19257b83183630cf532bb48f35c37b97c20d5e25089d4c57c981f3e3`)
+confirms the local prediction of 69 Flake8 diagnostic records
+(38 E501, 10 C901, nine E402, six E131, four W293 and two E302).
+Fifty remain in the two unchanged negative-control fixtures; 19
+are in maintained code, down from 39 in R59 (51.28%).
+Both 134-test runs passed (34.21 and 34.07 seconds). All mandatory
+gates passed; make check exited zero in 433.44 seconds, maximum
+RSS 871680 KiB and zero swaps. Annotated BasedPyright again
+reports precisely three deliberate fixture findings (line 69),
+zero warnings/information, 27 files (9.147 s); raw upstream
+BasedPyright remains 2335 errors (9.206 s). Independent advisory
+Ruff decreased from 1910 to 1904, Prospector from 1741 to 1731
+and Pylint from 1753 to 1748 (score 6.60/10). These are not
+50% reductions in each analyzer. R60 is the fully validated baseline.
+
+R98 separates necessary conditional standalone import bootstraps
+from ordinary global data-path initialization in the Hoeflin and
+Towers verifiers, simulation entry point and static-lint entry
+point. The absolute checkout paths, canonical imported modules
+and direct-path invocation support are retained. The three
+previously conditional bootstraps retain their membership tests;
+the reporting simulation inserts the checkout at the front unless
+it is already first, avoiding a redundant first entry. No import
+is replaced by a dynamic import or suppressed diagnostic.
+
+Consolidate the Towers admissions validator into finite-domain
+and event-consistency stages. Preserve the original left-to-right
+short-circuit order, numerical endpoints, tolerances and all
+independent Deal conditions. This removes repeated identical
+failure branches; the mathematical predicates themselves are
+not removed. McCabe's branch metric does not count individual
+Boolean operands, so a lower score does not establish fewer
+mathematical conditions. Extend the existing numerical regression
+test with seven individual nonfinite/range violations, including
+the phi domain.
+
+The actual pinned five local Flake8 component implementations
+reproduce all 69 R60 findings and report 59 after these changes
+(50 unchanged fixture findings, nine maintained C901 findings).
+All nine E402 findings and one C901 finding are gone, no new
+categories or increases. This is 10/19 (52.63%) fewer maintained
+findings and 10/69 (14.49%) fewer all-inventory findings.
+All 27 Python files parse and compile; all named function
+signatures and Deal decorator expressions are retained. The real
+Deal/Vaa audit passes: 27 files, 158 named functions, 2521 distinct
+contracts, minimum 15 per applicable function, no violations.
+
+Independent local Python 3.13 checks with real Deal 4.24.6,
+NumPy 2.2.4 and SciPy 1.15.3 load both numerical verifiers and
+the lint entry point by absolute path from outside the checkout.
+R97 and R98 yield identical nine Hoeflin threshold rows and four
+Towers admission rows, and identical results across 622
+admissions-validator inputs (538 rejected). This differential
+check is additional evidence, not a substitute for the full
+pinned environment; Dask is not installed in the local scratch
+interpreter. The R61 target is no maintained E402 and at most
+nine maintained C901 findings (59 total), with all mandatory
+checks and 134 tests passing and exactly three intentional
+annotated negative-fixture findings. Full pinned validation
+on computer10 is still required, including all advisory analyzers.
+
+Neither analyzer rules, dependency pins, source inventory, the
+negative-control fixture bytes, model formulas, seed values
+nor publication artifacts changed. The random.org catalog
+retains SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

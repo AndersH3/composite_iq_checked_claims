@@ -40,8 +40,12 @@ from dask.multiprocessing import RemoteException
 import deal
 from scipy import optimize, stats
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+# Direct execution starts with reporting/ on sys.path. Keep the checkout
+# first for the canonical package imports; do not duplicate an existing
+# first entry when this module is imported from the repository root.
+if sys.path[:1] != [str(Path(__file__).resolve().parents[1])]:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from library.python.numeric import (
     RANDOM_SEED_PATH,
     finite_real,
@@ -67,6 +71,8 @@ from reporting.block_simulations import (
     finish_moment,
     finish_event,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 # Keep Dask's public compute function; its inferred variadic interface
 # is incomplete in the pinned release. Resolve the real results only at

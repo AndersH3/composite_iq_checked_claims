@@ -20,14 +20,19 @@ import deal
 # Use one canonical import for both direct script execution and pytest.
 # Resolving the repository first avoids accidentally importing an unrelated
 # top-level check_contract_coverage module from the environment.
-_REPOSITORY = Path(__file__).resolve().parents[1]
-if str(_REPOSITORY) not in sys.path:
-    sys.path.insert(0, str(_REPOSITORY))
+# Keep data-path initialization separate from the conditional bootstrap.
+if (
+    _repository_path := str(Path(__file__).resolve().parents[1])
+) not in sys.path:
+    sys.path.insert(0, _repository_path)
+
 from verification.check_contract_coverage import (
     AuditArguments,
     ROOT,
     python_files,
 )
+
+_REPOSITORY = Path(__file__).resolve().parents[1]
 
 NEGATIVE_CONTROL = 'tests/fixtures/contract_negative_control.py'
 

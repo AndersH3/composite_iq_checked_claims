@@ -18,13 +18,18 @@ import deal
 from scipy.stats import norm
 
 
-ROOT = Path(__file__).resolve().parents[1]
-# The reusable numeric boundary is owned by the central library.
-REPOSITORY_ROOT = ROOT.parents[1]
-if str(REPOSITORY_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPOSITORY_ROOT))
+# Resolve the shared library for direct script execution as well as imports.
+# Perform only the conditional import bootstrap before the local imports;
+# initialize the report's data paths after the complete import section.
+if (
+    _repository_path := str(Path(__file__).resolve().parents[3])
+) not in sys.path:
+    sys.path.insert(0, _repository_path)
+
 from library.python.numeric import finite_real as finite_real
 
+ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY_ROOT = ROOT.parents[1]
 CSV_PATH = ROOT / 'data' / 'thresholds.csv'
 TEX_PATH = ROOT / 'composite_iq_analysis.tex'
 RHO = 0.60

@@ -875,6 +875,13 @@ def test_towers_reference_csvs(
             admissions[0]['conditional_a_given_b'] + 0.1,
         ),
         ('joint', 'not-a-number'),
+        ('joint', float('nan')),
+        ('union', float('inf')),
+        ('conditional_b_given_a', -0.01),
+        ('conditional_a_given_b', 1.01),
+        ('phi', -1.01),
+        ('phi', 1.01),
+        ('phi', float('nan')),
     ):
         invalid: list[dict[str, object]] = [dict(row) for row in admissions]
         invalid[0][field] = bad_value

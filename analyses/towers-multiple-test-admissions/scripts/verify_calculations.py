@@ -22,14 +22,19 @@ from scipy.optimize import brentq
 from scipy.stats import norm
 
 
-ROOT = Path(__file__).resolve().parents[1]
-# The reusable numeric boundary is owned by the central library.
-REPOSITORY_ROOT = ROOT.parents[1]
-if str(REPOSITORY_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPOSITORY_ROOT))
+# Resolve the shared library for direct script execution as well as imports.
+# Perform only the conditional import bootstrap before the local imports;
+# initialize the report's data paths after the complete import section.
+if (
+    _repository_path := str(Path(__file__).resolve().parents[3])
+) not in sys.path:
+    sys.path.insert(0, _repository_path)
+
 from library.python.numeric import finite_real as finite_real
 from library.python.statistics import AdmissionRow, GridRow
 
+ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY_ROOT = ROOT.parents[1]
 RHO = 0.7
 CASES = (
     ('equal_top_2_percent', 0.02, 0.02),
@@ -942,36 +947,36 @@ def valid_admissions(rows: object) -> bool:
             row['conditional_a_given_b'],
         )
         phi = row['phi']
+        # Domain stage: preserve left-to-right short-circuiting, so range
+        # comparisons only run after their operands have passed finite_real.
         if not (
             finite_real(joint)
             and finite_real(union)
             and finite_real(given_a)
             and finite_real(given_b)
+            and all(
+                0 <= value <= 1 + 5e-14
+                for value in (joint, union, given_a, given_b)
+            )
+            and finite_real(phi)
+            and -1 - 5e-14 <= phi <= 1 + 5e-14
         ):
-            return False
-        if not all(
-            0 <= value <= 1 + 5e-14
-            for value in (joint, union, given_a, given_b)
-        ):
-            return False
-        if not finite_real(phi) or not -1 - 5e-14 <= phi <= 1 + 5e-14:
             return False
         if row['rho'] != RHO:
             return False
-        # All arithmetic follows the finite-value checks; untrusted string or
-        # malformed CSV fields must yield False rather than raising TypeError.
-        if not max(0, p_a + p_b - 1) - 5e-14 <= joint <= min(p_a, p_b) + 5e-14:
-            return False
-        if not math.isclose(
-            union, p_a + p_b - joint, rel_tol=0, abs_tol=5e-14,
-        ):
-            return False
-        if not math.isclose(
-            given_a * p_a, joint, rel_tol=1e-12, abs_tol=1e-14,
-        ):
-            return False
-        if not math.isclose(
-            given_b * p_b, joint, rel_tol=1e-12, abs_tol=1e-14,
+        # Consistency stage: check the Frechet bounds and all three event
+        # identities only after establishing the finite probability domain.
+        if not (
+            max(0, p_a + p_b - 1) - 5e-14 <= joint <= min(p_a, p_b) + 5e-14
+            and math.isclose(
+                union, p_a + p_b - joint, rel_tol=0, abs_tol=5e-14,
+            )
+            and math.isclose(
+                given_a * p_a, joint, rel_tol=1e-12, abs_tol=1e-14,
+            )
+            and math.isclose(
+                given_b * p_b, joint, rel_tol=1e-12, abs_tol=1e-14,
+            )
         ):
             return False
     return True
