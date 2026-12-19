@@ -23,6 +23,7 @@ from scipy.integrate import quad
 from scipy.stats import foldnorm, norm
 
 from library.python.moments import FloatArray, MomentSummary, merge_moments, partial_moment
+from library.python.numeric import RANDOM_SEED_PATH, parse_random_seeds
 from reporting.provenance import digest, dump
 
 MODES = ("Gaussian", "Shared mixture", "Smooth mixture", "Block", "Conditional")
@@ -401,9 +402,11 @@ if __name__ == "__main__":
     import time
     from importlib.metadata import version
 
+    seed_catalog = parse_random_seeds(RANDOM_SEED_PATH.read_bytes())
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows-per-replicate", type=int, default=5_000_000)
-    parser.add_argument("--replicates", type=int, default=8)
+    parser.add_argument("--replicates", type=int, default=8, choices=range(2, len(seed_catalog.seeds) + 1),
+                        help="Take the first N roots from random_seeds.txt (default 8; max 100)")
     parser.add_argument("--block", type=int, default=250_000)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--output-dir", type=Path,
@@ -416,7 +419,7 @@ if __name__ == "__main__":
             and args.replicates >= 2 and args.workers >= 1):
         parser.error("Require >=2 replicates, positive workers and exact bounded blocks")
     deal.enable()
-    seed = 20261126
+    seeds = list(seed_catalog.seeds[:args.replicates])
     scenarios = [
         ("Independent people", 2, 0.0, "Gaussian"),
         ("Two tests", 2, 0.6, "Gaussian"),
@@ -430,16 +433,19 @@ if __name__ == "__main__":
         ("Ten tests", 10, 0.6, "Gaussian"),
     ]
     blocks = args.rows_per_replicate // args.block
-    streams = np.random.SeedSequence(seed).spawn(len(scenarios) * args.replicates * blocks)
     total = args.replicates * args.rows_per_replicate
     rows: list[_IQScenarioRow] = []
     started = time.perf_counter()
     for index, (label, k, rho, mode) in enumerate(scenarios):
+        # Each selected file root owns its replicate. Domain-separate by
+        # model tag, scenario and block rather than changing the child-stream
+        # numbering when the CLI replicate count or scheduling order changes.
         tasks: list[Delayed] = [
             delayed(simulate_block, pure=False)(
-                int(streams[(index * args.replicates + rep) * blocks + j].generate_state(1, dtype=np.uint64)[0]),
+                int(np.random.SeedSequence((seed, 1004, index, j)).generate_state(
+                    1, dtype=np.uint64)[0]),
                 args.block, k, rho, 100.0, 15.0, mode)
-            for rep in range(args.replicates) for j in range(blocks)
+            for seed in seeds for j in range(blocks)
         ]
         # Bind the unchanged scheduler settings. The external API returns
         # one object per submitted task, in submission order.
@@ -501,6 +507,8 @@ if __name__ == "__main__":
             "passed": passed,
             "replicate_means": [[row["mean"] for row in replicate] for replicate in per_rep],
         })
+    if digest(RANDOM_SEED_PATH) != seed_catalog.sha256:
+        raise ValueError("Random seed catalog changed during simulation")
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     # Keep the same four parser settings and omit the output directory.
@@ -510,10 +518,17 @@ if __name__ == "__main__":
         "block": args.block,
         "workers": args.workers,
     }
-    metadata = dict(seed=seed, rows_per_scenario=total, settings=settings,
+    # Bind the new experiment to the exact seed file and ordered root
+    # prefix. Old summary.json files retain their historical single seed.
+    metadata = dict(seeds=seeds,
+                    seed_source={"path": "random_seeds.txt", "sha256": seed_catalog.sha256},
+                    seed_derivation="SeedSequence((root,1004,scenario_index,block_index)).generate_state(1, dtype=uint64)",
+                    rows_per_scenario=total, settings=settings,
                     elapsed_seconds=time.perf_counter() - started,
                     source_sha256=digest(Path(__file__)),
                     bit_generator="PCG64", scheduler="threads",
+                    shared_seed_parser_sha256=digest(
+                        Path(__file__).resolve().parents[2] / "library/python/numeric.py"),
                     shared_reducer_sha256=digest(
                         Path(__file__).resolve().parents[2] / "library/python/moments.py"),
                     provenance_sha256=digest(Path(__file__).resolve().parents[2] / "reporting/provenance.py"),
@@ -530,7 +545,8 @@ if __name__ == "__main__":
     (output / "results.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (output / "run.tex").write_text(
         f"Executed {total:,} rows per scenario in {args.replicates} replicates; "
-        f"block size {args.block:,}, root seed {seed}, {args.workers} threads.\n",
+        f"block size {args.block:,}, {args.workers} threads; ordered root seeds and "
+        "catalog SHA-256 are recorded in the generated summary.json.\n",
         encoding="utf-8")
     if not all(row["passed"] for row in rows):
         raise SystemExit("Monte Carlo diagnostic failed; inspect retained results")

@@ -14,6 +14,14 @@ Every analysis retains specialized calculations and checks in its own `analyses/
 
 Verify with `python verification/check_contract_coverage.py`, `python -m pytest -q tests`, `make library` and the CI workflows.
 
+`numeric.parse_random_seeds` is the shared contracted parser for the
+100-root [random.org catalog](../../random_seeds.txt). It preserves the
+exact lexical order and immutable seed tuple, rejects duplicates and
+malformed values, checks the uint32 range including available offset
+headroom, and returns the hash of the exact parsed bytes. Both simulation
+entry points select a prefix, retaining eight replicates by default.
+No runtime entropy service or silent fallback is involved.
+
 ## Complete AI disclosure
 
 ChatGPT performed this source consolidation and documentation. Deal contracts test declared pre/postconditions in their supported execution scope, not empirical IQ-model validity or correctness of arbitrary scientific assumptions. Historical hashes and datasets remain separate immutable evidence.

@@ -240,7 +240,7 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker: 
             {"probability_union", "conditional_probability",
              "valid_fields_rows", "valid_admissions", "valid_grid",
              "admission_rows", "basic_grid", "write_csv"},
-        "library/python/numeric.py": {"finite_real"},
+        "library/python/numeric.py": {"finite_real", "parse_random_seeds"},
         "verification/check_contract_coverage.py":
             {"audit_file", "is_contract", "python_files"},
         "reporting/provenance.py": {"digest", "dump"},

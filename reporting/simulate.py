@@ -42,7 +42,7 @@ from scipy import optimize, stats
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from library.python.numeric import finite_real, valid_seed_values
+from library.python.numeric import RANDOM_SEED_PATH, finite_real, parse_random_seeds, valid_seed_values
 from library.python.statistics import moment_result, event_result, pool_rows
 from reporting.assets import AssetBuild, AssetData, count_fields, numeric_fields, write_assets
 from reporting.provenance import InputDigest, digest, dump
@@ -52,8 +52,10 @@ from reporting.block_simulations import (
 )
 
 PROJECTS = ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means")
-SEEDS = (20261114, 20261115, 20261116, 20261117,
-         20261118, 20261119, 20261120, 20261121)
+# Snapshot the ordered catalog and its content hash together. No network
+# call or new entropy is needed, including when a worker imports this module.
+_SEED_CATALOG = parse_random_seeds(RANDOM_SEED_PATH.read_bytes())
+SEEDS = _SEED_CATALOG.seeds
 DEFAULT_TRIALS = 5_000_000
 DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
@@ -105,8 +107,8 @@ class _SimulationArguments(argparse.Namespace):
 class GraphConfig(TypedDict):
     """Minimal sampling inputs shared by both lazy Dask graph engines.
 
-    Trial and chunk counts are per replicate. Seeds identify independent
-    replicates; the existing contracts enforce each model's numeric domain.
+    Trial and chunk counts are per replicate. Seeds identify distinct
+    pseudorandom replicate roots; the contracts enforce each model's numeric domain.
     No scheduler, file output, or resolved sample data is required here.
     """
 
@@ -133,6 +135,8 @@ class SimulationConfig(PlanConfig):
     replicates: int
     memory_limit: str | None
     versions: dict[str, str]
+    seed_source: InputDigest
+    seed_derivation: str
 
 
 class SimulationPDF(TypedDict):
@@ -1478,6 +1482,15 @@ def finalize_run(
     source_paths += list(ROOT.joinpath("library", "python").glob("*.py"))
     source_paths += list(ROOT.joinpath("library", "latex").glob("*.tex"))
     source_paths += [ROOT.joinpath("requirements-dev.txt")]
+    # The run configuration identifies the byte snapshot used to select
+    # roots. Reject an edited catalog rather than hash a different one as
+    # though its values had generated these draws.
+    seed_source: InputDigest = {
+        "path": RANDOM_SEED_PATH.relative_to(ROOT).as_posix(),
+        "sha256": digest(RANDOM_SEED_PATH),
+    }
+    if seed_source != config["seed_source"]:
+        raise ValueError("Random seed catalog changed during simulation")
     output_paths: list[Path] = []
     for project in PROJECTS:
         directory = ROOT.joinpath("analyses", project)
@@ -1493,7 +1506,7 @@ def finalize_run(
             output_paths.append(ROOT.joinpath(pdf_path))
     record: SimulationRun = {"schema": "dask-simulation-reports-v1", "config": config, "graph_tasks": task_count,
               "results": results, "matplotlib_used": False,
-              "sources": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(source_paths))],
+              "sources": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(source_paths))] + [seed_source],
               "outputs": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in sorted(set(output_paths))]}
     dump(ROOT.joinpath("reporting", "run.json"), record)
     return record
@@ -1597,7 +1610,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--chunk", type=int, default=DEFAULT_CHUNK,
                         help="Samples in one bounded Dask worker task (default 500,000)")
     parser.add_argument("--replicates", type=int, choices=range(1, len(SEEDS) + 1),
-                        default=DEFAULT_REPLICATES)
+                        default=DEFAULT_REPLICATES,
+                        help="Take the first N roots from random_seeds.txt (default 8; max 100)")
     parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
     parser.add_argument("--engine", choices=("blocks", "arrays"), default="blocks",
                         help="Block summaries reduce graph overhead; arrays retain the legacy cross-check")
@@ -1640,7 +1654,12 @@ def main(argv: list[str] | None = None) -> int:
               "replicates": args.replicates, "seeds": list(SEEDS[:args.replicates]),
               "engine": args.engine, "scheduler": args.scheduler, "workers": args.workers,
               "memory_limit": args.memory_limit if args.scheduler == "distributed" else None,
-              "versions": {name: importlib.metadata.version(name) for name in ("dask", "numpy", "scipy", "deal")}}
+              "versions": {name: importlib.metadata.version(name) for name in ("dask", "numpy", "scipy", "deal")},
+              "seed_source": {"path": RANDOM_SEED_PATH.relative_to(ROOT).as_posix(),
+                              "sha256": _SEED_CATALOG.sha256},
+              "seed_derivation": ("Ordered roots; Towers root+1000; Sequential root+2000+100*r; "
+                                  "block engine SeedSequence uses block index and model tags; "
+                                  "array engine uses the respective derived generator seeds.")}
     raw_references: dict[str, object] = {
         project: delayed(reference_data)(project) for project in PROJECTS
     }

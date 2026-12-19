@@ -9,7 +9,9 @@ Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI assisted the performance refactor and test construction.
 """
 
+import hashlib
 import json
+import runpy
 from json import JSONDecodeError
 import csv
 from collections.abc import Callable, Mapping
@@ -28,7 +30,7 @@ import pytest
 from conftest import protected_history_intact, reference_inputs_intact
 from reporting import block_simulations, simulate
 from library.python import moments
-from library.python.numeric import valid_seed_values
+from library.python.numeric import RANDOM_SEED_PATH, parse_random_seeds, valid_seed_values
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -145,8 +147,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda: len(simulate.SEEDS) == 8)
-@deal.pre(lambda: len(set(simulate.SEEDS)) == 8)
+@deal.pre(lambda: len(simulate.SEEDS) == 100)
+@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
 def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None:
@@ -169,6 +171,34 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
     assert len(graphs[2]) == 24 * 8
     assert tasks < 5_000, tasks
     assert tasks < 31_254  # Former recorded 4x1M/50k Dask Array run.
+
+    # Verify the ordered catalog and its hash independently from the
+    # graph. Preserve the original eight-replicate default workload.
+    raw_catalog = RANDOM_SEED_PATH.read_bytes()
+    catalog = parse_random_seeds(raw_catalog)
+    expected_roots = tuple(int(token) for token in " ".join(
+        raw_catalog.decode("ascii").splitlines()[1:]).split())
+    assert catalog.seeds == expected_roots == simulate.SEEDS
+    assert catalog.sha256 == hashlib.sha256(raw_catalog).hexdigest()
+    assert catalog.seeds[:8] == (
+        279356035, 238969418, 591556508, 956554283,
+        276455876, 941625465, 287950918, 669225339,
+    )
+    assert valid_seed_values(catalog.seeds, offset=2300)
+    # All legacy model-specific generator offsets are distinct for this
+    # supplied catalog, including between different roots.
+    derived = [seed + offset for seed in catalog.seeds for offset in (0, 1000, 2100, 2200, 2300)]
+    assert len(set(derived)) == len(derived) == 500
+    first = str(catalog.seeds[0]).encode("ascii")
+    second = str(catalog.seeds[1]).encode("ascii")
+    for malformed in (
+        b"", b"\xff", raw_catalog.replace(b"random.org", b"unknown", 1),
+        raw_catalog.replace(first, second, 1), raw_catalog.replace(first, b"-1", 1),
+        raw_catalog.replace(first, str(2**32 - 2300).encode("ascii"), 1), raw_catalog.replace(first, b"nan", 1),
+        raw_catalog + b" 1", raw_catalog.replace(first, b"", 1),
+    ):
+        with pytest.raises(ValueError):
+            parse_random_seeds(malformed)
 
     # Test seed validity independently of the graph and worker implementation.
     # Exact upper endpoints are legal; shifting by one more must fail early.
@@ -379,7 +409,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     any workers or executing a publication task.
     """
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
-                          "--replicates", "8", "--workers", "4"]) == 0
+                          "--workers", "4"]) == 0
     raw_report: object = json.loads(capsys.readouterr().out)
     assert isinstance(raw_report, dict)
     report = cast(dict[object, object], raw_report)
@@ -392,6 +422,31 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     config = cast(dict[object, object], raw_config)
     assert config["engine"] == "blocks"
     assert config["scheduler"] == "processes"
+    assert config["replicates"] == 8
+    assert config["seeds"] == list(simulate.SEEDS[:8])
+    expected_source = {
+        "path": "random_seeds.txt",
+        "sha256": hashlib.sha256(RANDOM_SEED_PATH.read_bytes()).hexdigest(),
+    }
+    assert config["seed_source"] == expected_source
+
+    # All 100 roots must be accepted without a production run. A tiny
+    # lazy graph exercises the expanded CLI limit without sampling.
+    assert simulate.main(["--plan", "--trials", "2", "--chunk", "2",
+                          "--replicates", "100"]) == 0
+    raw_full_plan: object = json.loads(capsys.readouterr().out)
+    assert isinstance(raw_full_plan, dict)
+    full_plan = cast(dict[object, object], raw_full_plan)
+    assert full_plan["samples_per_case"] == 200
+    raw_full_config = full_plan["config"]
+    assert isinstance(raw_full_config, dict)
+    full_config = cast(dict[object, object], raw_full_config)
+    assert full_config["seeds"] == list(simulate.SEEDS)
+    assert full_config["seed_source"] == expected_source
+    with pytest.raises(SystemExit) as invalid_replicates:
+        simulate.main(["--plan", "--replicates", "101"])
+    assert invalid_replicates.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
 
     # Both explicit diagnostics options require the same optional import
     # before graph construction. Keep the manifest byte-for-byte unchanged.
@@ -414,7 +469,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         {"joint_tail": Mock()},
         {"joint_tail": Mock(), "CASES": (("invalid", True, 0.1),)},
     ):
-        with patch.object(simulate.runpy, "run_path", return_value=exports):
+        with patch.object(runpy, "run_path", return_value=exports):
             with pytest.raises((TypeError, ValueError)):
                 simulate.reference_data("towers-multiple-test-admissions")
     # The scalar adapter must reject malformed outputs before the solver

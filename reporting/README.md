@@ -13,6 +13,37 @@ The active pipeline is Python/Dask/NumPy/SciPy with Deal contracts. All four ana
 - `rebuild_proofs.py`: document-only XeLaTeX/KOMA-Script rebuild for eight books from current recorded Dask assets, without generating fresh random draws.
 - `../library/latex/report_style.tex` and `../library/latex/simulation_style.tex`: canonical shared book typography and title pages. The `reporting/*_style.tex` files and `reporting/ai_disclosure.tex` are compatibility aliases only. The canonical full AI-use disclosure lives in `library/latex/ai_disclosure.tex` and is included once per report through `\ProjectReportAIAppendix`. Shared mathematical proof inputs remain here.
 
+## Ordered random.org seed catalog
+
+Both Dask engines use the first requested number of root values from the
+repository's [`random_seeds.txt`](../random_seeds.txt) in row-major, file order.
+The canonical parser in `library/python/numeric.py` rejects a malformed
+header, wrong count, duplicates, nondecimal values and values incompatible
+with the largest uint32 model offset. It captures the SHA-256 of exactly
+the bytes parsed; there is no runtime request to random.org. The supplied
+file contains 100 distinct roots. The default is still eight replicates,
+40 million samples per case at five million per replicate. The shared CLI
+accepts 1–100 replicas; the full pool is opt-in:
+
+```bash
+python -m reporting.simulate --plan --replicates 100
+```
+
+At the default trial count this plans 500 million samples per case
+(12.5 times the default campaign). Review graph size and available resources
+before execution; only remove `--plan` when ready to replace generated
+simulation assets. The same root prefix is used for both graph engines.
+Existing model-specific offsets (Towers +1000, Sequential +2000+100*r)
+and block-index/SeedSequence tags are retained; changing the catalog
+changes the realized samples, not the analytical laws. Distinct roots
+and derived seeds do not establish statistical independence.
+
+New plans and manifests expose `config.seeds`, `config.seed_source` and
+`config.seed_derivation`. The final source inventory includes the seed
+file hash and checks it against the initial snapshot. Historical
+`reporting/run.json`, generated tables, PDFs and benchmark records remain
+bound to their original seeds until a new campaign is run and reviewed.
+
 ## Scaled runs and memory model
 
 The prior baseline run used four seeds × 1,000,000 samples per seed (4,000,000 per case), 50,000-row chunks, and 31,254 tasks. The optimized **default configuration** specifies **eight seeds × 5,000,000 samples per seed = 40,000,000 per case** with 500,000-row blocks; its no-execution task graph has **3,303 tasks**. This is 10× the baseline sample budget with about 89% fewer Dask scheduling tasks. The actual executed sample count, engine, seed set and output hashes for the original three-study campaign are recorded in **`reporting/run.json`**, and its six PDFs must be read alongside that manifest. The fourth study has a specialized campaign and separate evidence. A source default alone does not certify that samples were drawn.

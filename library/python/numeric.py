@@ -1,4 +1,4 @@
-"""Shared finite-real validation used by all three report validators.
+"""Shared finite-real validation and reproducible simulation seed inputs.
 
 This canonical predicate deliberately rejects booleans (Python subclasses
 bool from int), nonnumeric objects, NaN, infinities, and unrepresentably
@@ -11,9 +11,11 @@ central so specialized scripts cannot silently diverge.
 from typing import TypedDict
 from collections.abc import Callable
 from typing import Final
+import hashlib
 import math
+from pathlib import Path
 from collections.abc import Collection, Mapping
-from typing import TypeGuard
+from typing import NamedTuple, TypeGuard
 
 import deal
 
@@ -249,3 +251,101 @@ def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     """
     return all(type(seed) is int and 0 <= seed < 2**32 - offset
                for seed in seeds)
+
+
+# One repository-owned entropy catalog is shared by both simulation CLIs.
+# Resolve against the source location, not the launch working directory.
+RANDOM_SEED_PATH: Final[Path] = Path(__file__).resolve().parents[2] / "random_seeds.txt"
+RANDOM_SEED_HEADER: Final[str] = "Random seeds from random.org"
+RANDOM_SEED_COUNT: Final[int] = 100
+# Sequential replication has the largest existing generator offset.
+_MAX_SEED_OFFSET: Final[int] = 2300
+
+
+class RandomSeedCatalog(NamedTuple):
+    """Ordered immutable roots and SHA-256 of the exact supplied file bytes."""
+
+    seeds: tuple[int, ...]
+    sha256: str
+
+
+# Inspect the raw input and the concrete result independently. The header
+# identifies the supplied source; no claim about cryptographic randomness
+# or statistical independence follows from the file or its digest.
+_seed_catalog_input: Final[Callable[[object], bool]] = lambda raw: isinstance(raw, bytes)
+_seed_catalog_record: Final[Callable[[object], bool]] = lambda result: isinstance(result, RandomSeedCatalog)
+_seed_catalog_count: Final[Callable[[RandomSeedCatalog], bool]] = (
+    lambda result: len(result.seeds) == RANDOM_SEED_COUNT
+)
+_seed_catalog_integer: Final[Callable[[RandomSeedCatalog], bool]] = (
+    lambda result: all(type(seed) is int for seed in result.seeds)
+)
+_seed_catalog_unique: Final[Callable[[RandomSeedCatalog], bool]] = (
+    lambda result: len(set(result.seeds)) == len(result.seeds)
+)
+_seed_catalog_lower: Final[Callable[[RandomSeedCatalog], bool]] = (
+    lambda result: all(seed >= 0 for seed in result.seeds)
+)
+_seed_catalog_upper: Final[Callable[[RandomSeedCatalog], bool]] = (
+    lambda result: all(seed < 2**32 - _MAX_SEED_OFFSET for seed in result.seeds)
+)
+_seed_catalog_hash_width: Final[Callable[[RandomSeedCatalog], bool]] = (
+    lambda result: len(result.sha256) == 64
+)
+_seed_catalog_hash_digits: Final[Callable[[RandomSeedCatalog], bool]] = (
+    lambda result: all(digit in "0123456789abcdef" for digit in result.sha256)
+)
+_seed_catalog_ascii: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
+    lambda raw, result: raw.isascii()
+)
+_seed_catalog_header: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
+    lambda raw, result: raw.decode("ascii").splitlines()[0] == RANDOM_SEED_HEADER
+)
+_seed_catalog_order: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
+    lambda raw, result: result.seeds ==
+    tuple(int(token) for token in " ".join(raw.decode("ascii").splitlines()[1:]).split())
+)
+_seed_catalog_content_hash: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
+    lambda raw, result: result.sha256 == hashlib.sha256(raw).hexdigest()
+)
+
+
+@deal.pre(_seed_catalog_input)
+@deal.post(_seed_catalog_record)
+@deal.post(_seed_catalog_count)
+@deal.post(_seed_catalog_integer)
+@deal.post(_seed_catalog_unique)
+@deal.post(_seed_catalog_lower)
+@deal.post(_seed_catalog_upper)
+@deal.post(_seed_catalog_hash_width)
+@deal.post(_seed_catalog_hash_digits)
+@deal.ensure(_seed_catalog_ascii)
+@deal.ensure(_seed_catalog_header)
+@deal.ensure(_seed_catalog_order)
+@deal.ensure(_seed_catalog_content_hash)
+@deal.raises(ValueError)
+@deal.has("network")
+def parse_random_seeds(raw: bytes) -> RandomSeedCatalog:
+    """Validate the supplied random.org text and preserve its ordered seeds.
+
+    Decode strict ASCII, require the explicit source header, and accept
+    whitespace-separated unsigned decimal integers in the supplied
+    uint32 domain with room for the largest model offset. Reject missing
+    or repeated roots and malformed
+    values before constructing any Dask task; do not fetch or reroll seeds.
+    The 100 roots and the digest come from the same byte snapshot, so
+    formatting changes are reflected in provenance even if values agree.
+    The function performs no I/O or random generation.
+    """
+    if not raw.isascii():
+        raise ValueError("Random seed catalog must be ASCII")
+    lines = raw.decode("ascii").splitlines()
+    if not lines or lines[0] != RANDOM_SEED_HEADER:
+        raise ValueError("Missing random.org seed catalog header")
+    tokens = " ".join(lines[1:]).split()
+    if len(tokens) != RANDOM_SEED_COUNT or not all(token.isdecimal() for token in tokens):
+        raise ValueError("Expected 100 unsigned decimal random.org seeds")
+    seeds = tuple(int(token) for token in tokens)
+    if len(set(seeds)) != RANDOM_SEED_COUNT or not all(0 <= seed < 2**32 - _MAX_SEED_OFFSET for seed in seeds):
+        raise ValueError("Random.org seeds must be distinct and fit uint32 after model offsets")
+    return RandomSeedCatalog(seeds, hashlib.sha256(raw).hexdigest())

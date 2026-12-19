@@ -3109,6 +3109,58 @@ annotated and upstream diagnostics to support the next root-cause
 batch. No new green count, report regeneration, proof result, or
 production campaign is claimed by this corrective candidate.
 
+## R84 measured R47 validation; R85 ordered random seed catalog
+
+Computer10 R47 ran commit 30a6178ed408661a77df2e9e8e0d18e9855e9c23.
+The archived annotated preflight and full BasedPyright run agree on 293
+errors with zero warnings or information findings across 27 files, 387
+fewer than the last green R45 count of 680 (56.91% reduction). The raw
+upstream run reported 2609 errors. ShellCheck, source ownership, eight
+book templates, Deal contract inventory (157 named functions, 2506
+decorators, minimum 15), positive Deal lint and exact DEL012 negative
+control all passed. All 134 tests passed in 32.40 seconds. Three mandatory
+Mypy gates (ordinary, upstream Deal, corrected Deal core) failed on the
+same single attr-defined error, tests/test_dask_block_scale.py:417:27:
+accessing reporting.simulate.runpy when that imported module is not
+explicitly re-exported. Full make check exit 2, wall 427.83 seconds,
+RSS 899620 KiB. R47 is not a new green baseline. Patch the canonical
+standard-library runpy module directly in the test instead; retain the
+same mocked function and exception-control assertions.
+
+At Anders Hellström's request, R85 switches the actual campaign CLIs to
+the supplied random_seeds.txt catalog (100 exact distinct roots, first
+eight by default, up to 100 explicitly selected). The maintained shared
+parser adds 15 distinct contracts, validates the file without network
+access, returns an immutable ordered sequence and hashes its exact bytes.
+Shared reporting retains its existing generator offsets and block tags;
+the IQ-differences CLI uses one selected root per replicate with
+SeedSequence domain tag 1004, zero-based scenario and block indices.
+The original dates used as fixed regression-test seeds are not production
+defaults and are retained where they protect previous numerical controls.
+New configurations and output manifests bind the root prefix and catalog
+hash; historical numerical artifacts, PDFs, and proof evidence remain
+unmodified.
+
+Local Python 3.13.5 compiles all 27 sources. The repository's source-only
+audit finds 158 named functions, 2521 contracts, minimum 15 and no
+missing or duplicate declarations. Isolated execution of the exact
+extracted parser and its 13 input/result predicates accepts all 100
+supplied roots and rejects nine malformed payloads. The shared model
+offset mapping yields 500 distinct uint32 values for this catalog.
+Evaluation of the actual standalone task-seed comprehension with NumPy
+and a mock task factory gives 20,000 distinct uint64 task seeds across
+10 scenarios, 100 roots and 20 blocks, preserving the 8-root prefix in
+each scenario. These are finite seed-level checks, not evidence of
+independent samples, Dask execution, or correctness of any model.
+
+The pinned runtime and static suite are not available in the editing
+environment. Continue the full validation as R48 before running a
+production campaign. The validated reduction baseline remains R45
+(680), and the required next green annotated count remains <=340.
+No analyzer rules, dependency pins, Python source inventory, negative
+control, report source, PDF, or retained campaign result was changed.
+The additional 100-root dry-run test does not draw observations.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

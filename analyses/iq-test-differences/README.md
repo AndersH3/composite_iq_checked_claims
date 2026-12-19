@@ -15,6 +15,24 @@ From the repository root install the shared requirements. Run the canonical cont
 
 The eight-book workflow now executes the full discrepancy campaign for the new simulation book, stages its three generated assets with the PDF, and publishes them together on successful branch builds. The Python workflow independently executes a smaller smoke run. No GitHub Actions success is asserted; the retained production data instead come from computer10.
 
+### Random seed configuration (December 19, 2026)
+
+New executions take the first requested roots from
+[`random_seeds.txt`](../../random_seeds.txt). The eight-replicate default is unchanged;
+`--replicates` accepts 2–100. The former single date-derived root is replaced by
+a separate catalog root per replicate. Each worker's PCG64 seed is the first
+uint64 state word from NumPy `SeedSequence((root, 1004, scenario_index, block_index))`
+with zero-based scenario and block indices. Thus changing replicate count
+does not renumber previously selected streams. New `summary.json` records the
+ordered `seeds` list, catalog path/digest, seed derivation and parser digest.
+The existing summary and PDFs retain the original single-root design and are
+not evidence of the new run. Use an isolated output directory for a smoke run:
+
+```bash
+PYTHONPATH=../.. python simulate.py --rows-per-replicate 100000 \
+  --replicates 2 --block 50000 --workers 2 --output-dir output/seed-smoke
+```
+
 The separate [offline-validation summary](offline-validation/summary.json) records an actual 400-million-observation numerical-kernel run of the centered-moment implementation. All ten scenario diagnostics passed, 1,600 block predicates were evaluated successfully, and ten deliberately invalid inputs were rejected by preconditions. This is a standard-library thread-pool run of extracted function bodies, not execution of Dask or Deal. The two shared reducer bodies match the repository source. The actual Dask campaign still writes to its own `simulation-data` directory. The numerical evidence is revision-bound by hashes.
 
 ### Computer10 validation, November 26, 2026
