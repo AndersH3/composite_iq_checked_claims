@@ -409,12 +409,26 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     # Reject a malformed dynamic numerical-export schema before any
     # integration or production graph construction takes place.
     for exports in (
+        {},
         {"joint_tail": None, "CASES": ()},
+        {"joint_tail": Mock()},
         {"joint_tail": Mock(), "CASES": (("invalid", True, 0.1),)},
     ):
         with patch.object(simulate.runpy, "run_path", return_value=exports):
             with pytest.raises((TypeError, ValueError)):
                 simulate.reference_data("towers-multiple-test-admissions")
+    # The scalar adapter must reject malformed outputs before the solver
+    # receives them; no string coercion, missing-key exception or silently
+    # accepted impossible probability is permitted.
+    for invalid_scalar in (None, True, "0.1", float("nan"), float("inf")):
+        with pytest.raises(TypeError, match="finite real number"):
+            simulate.checked_reference_joint(Mock(return_value=invalid_scalar), 0., 0., .7)
+    for impossible_probability in (-.1, .6):
+        with pytest.raises(ValueError, match="probability bounds"):
+            simulate.checked_reference_joint(Mock(return_value=impossible_probability), 0., 0., .7)
+    valid_scalar = Mock(return_value=.25)
+    assert simulate.checked_reference_joint(valid_scalar, 0., 0., .7) == .25
+    valid_scalar.assert_called_once_with(0., 0., .7)
     with patch.object(simulate, "import_module",
                       side_effect=ModuleNotFoundError("No module named 'bokeh'")) as missing:
         with patch.object(simulate, "graph_hoeflin_blocks") as graph:

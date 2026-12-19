@@ -179,6 +179,92 @@ class ExecutionPlan(TypedDict):
     notes: str
 
 
+# The run_path export has a known argument shape but an untrusted return
+# value. Keep the scalar boundary distinct from the map-projection helper:
+# the latter correctly permits KeyError for arbitrary report column names.
+_ReferenceJoint = Callable[[float, float, float], object]
+
+_check_reference_joint_callable: Final[Callable[[object, float, float, float], bool]] = (
+    lambda joint_tail, a, b, rho: callable(joint_tail)
+)
+_check_reference_joint_finite_a: Final[Callable[[_ReferenceJoint, float, float, float], bool]] = (
+    lambda joint_tail, a, b, rho: finite_real(a)
+)
+_check_reference_joint_finite_b: Final[Callable[[_ReferenceJoint, float, float, float], bool]] = (
+    lambda joint_tail, a, b, rho: finite_real(b)
+)
+_check_reference_joint_finite_rho: Final[Callable[[_ReferenceJoint, float, float, float], bool]] = (
+    lambda joint_tail, a, b, rho: finite_real(rho)
+)
+_check_reference_joint_domain_a: Final[Callable[[_ReferenceJoint, float, float, float], bool]] = (
+    lambda joint_tail, a, b, rho: -8 <= a <= 8
+)
+_check_reference_joint_domain_b: Final[Callable[[_ReferenceJoint, float, float, float], bool]] = (
+    lambda joint_tail, a, b, rho: -8 <= b <= 8
+)
+_check_reference_joint_domain_rho: Final[Callable[[_ReferenceJoint, float, float, float], bool]] = (
+    lambda joint_tail, a, b, rho: -.95 <= rho <= .95
+)
+_check_reference_joint_real: Final[Callable[[object], bool]] = (
+    lambda result: isinstance(result, (int, float)) and not isinstance(result, bool)
+)
+_check_reference_joint_finite: Final[Callable[[int | float], bool]] = (
+    lambda result: math.isfinite(result)
+)
+_check_reference_joint_nonnegative: Final[Callable[[int | float], bool]] = (
+    lambda result: result >= 0
+)
+_check_reference_joint_probability: Final[Callable[[int | float], bool]] = (
+    lambda result: result <= 1 + 5e-14
+)
+# The same numerical tolerance and marginal bounds as the maintained
+# reference quadrature protect consumers of the dynamic scalar export.
+_check_reference_joint_lower: Final[Callable[[_ReferenceJoint, float, float, float, int | float], bool]] = (
+    lambda joint_tail, a, b, rho, result:
+    max(0, float(stats.norm.sf(a)) + float(stats.norm.sf(b)) - 1) - 5e-14 <= result
+)
+_check_reference_joint_upper: Final[Callable[[_ReferenceJoint, float, float, float, int | float], bool]] = (
+    lambda joint_tail, a, b, rho, result:
+    result <= min(float(stats.norm.sf(a)), float(stats.norm.sf(b))) + 5e-14
+)
+
+@deal.pre(_check_reference_joint_callable)
+@deal.pre(_check_reference_joint_finite_a)
+@deal.pre(_check_reference_joint_finite_b)
+@deal.pre(_check_reference_joint_finite_rho)
+@deal.pre(_check_reference_joint_domain_a)
+@deal.pre(_check_reference_joint_domain_b)
+@deal.pre(_check_reference_joint_domain_rho)
+@deal.post(_check_reference_joint_real)
+@deal.post(_check_reference_joint_finite)
+@deal.post(_check_reference_joint_nonnegative)
+@deal.post(_check_reference_joint_probability)
+@deal.ensure(_check_reference_joint_lower)
+@deal.ensure(_check_reference_joint_upper)
+@deal.raises(TypeError, ValueError)
+@deal.has("network")
+def checked_reference_joint(joint_tail: _ReferenceJoint, a: float, b: float, rho: float) -> int | float:
+    """Validate one externally exported scalar Gaussian joint probability.
+
+    Invoke the maintained SciPy quadrature exactly once. Reject a non-real
+    or nonfinite value without coercion, even when Deal is disabled, and
+    check its probability and Frechet bounds against the two marginal
+    survival probabilities. The cutoff and correlation domains match the
+    maintained quadrature; no synthetic dictionary or missing-key failure
+    belongs to this scalar interface. Valid results retain their original
+    numeric value, so neither the root solver nor reference records round
+    or otherwise transform the integral.
+    """
+    value = joint_tail(a, b, rho)
+    if not finite_real(value):
+        raise TypeError("Towers joint reference requires a finite real number")
+    p_a, p_b = float(stats.norm.sf(a)), float(stats.norm.sf(b))
+    if (not 0 <= value <= 1 + 5e-14
+            or not max(0, p_a + p_b - 1) - 5e-14 <= value <= min(p_a, p_b) + 5e-14):
+        raise ValueError("Towers joint reference violates probability bounds")
+    return value
+
+
 # Typed predicates for reference_data; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_reference_data_pre_01: Final[Callable[[str], bool | str]] = (
@@ -262,11 +348,11 @@ def reference_data(project: str) -> ReferenceData:
         # value types. Check the actual maintained exports before consuming
         # them; a callable's result remains an arbitrary object.
         library = cast(Mapping[str, object], runpy.run_path(str(script_path)))
-        raw_joint = library["joint_tail"]
-        raw_cases = library["CASES"]
+        raw_joint = library.get("joint_tail")
+        raw_cases = library.get("CASES")
         if not callable(raw_joint) or not isinstance(raw_cases, tuple):
             raise TypeError("Towers reference requires a callable joint_tail and tuple CASES")
-        joint_tail = cast(Callable[..., object], raw_joint)
+        joint_tail = cast(_ReferenceJoint, raw_joint)
         case_rows = cast(Sequence[object], raw_cases)
         checked_cases: list[tuple[str, int | float, int | float]] = []
         for row in case_rows:
@@ -282,22 +368,22 @@ def reference_data(project: str) -> ReferenceData:
         sources.append({"path": script_path.relative_to(ROOT).as_posix(), "sha256": digest(script_path)})
         # A fixed nominal 2% threshold is not the same as an OR rule that
         # admits 2% overall. Solve the latter against the reference integral.
-        # Reuse the existing numeric projection to check the quadrature
-        # result rather than assert a scalar return annotation for run_path.
+        # Validate the scalar quadrature result directly; no synthetic map
+        # or unchecked return-type assertion is needed for run_path.
         objective: Callable[[float], float] = lambda q: (
             2 * float(stats.norm.sf(q))
-            - numeric_fields({"joint": joint_tail(q, q, .7)}, ("joint",))["joint"] - .02
+            - checked_reference_joint(joint_tail, q, q, .7) - .02
         )
         cutoff = optimize.brentq(objective, 1.5, 3.0, xtol=1e-13)
         for index, ((name, p_a, p_b), label) in enumerate(zip(checked_cases, ("E2", "E0.1", "Rare", "Mixed"), strict=True), 1):
             a, b = float(stats.norm.isf(p_a)), float(stats.norm.isf(p_b))
             cases.append({"case_index": index, "case": name, "label": label, "p_a": p_a, "p_b": p_b,
                           "cutoff_a": a, "cutoff_b": b,
-                          "theory_joint": numeric_fields({"joint": joint_tail(a, b, .7)}, ("joint",))["joint"]})
+                          "theory_joint": checked_reference_joint(joint_tail, a, b, .7)})
         marginal = float(stats.norm.sf(cutoff))
         cases.append({"case_index": 5, "case": "calibrated_or", "label": "Calibrated", "p_a": marginal, "p_b": marginal,
                       "cutoff_a": cutoff, "cutoff_b": cutoff,
-                      "theory_joint": numeric_fields({"joint": joint_tail(cutoff, cutoff, .7)}, ("joint",))["joint"]})
+                      "theory_joint": checked_reference_joint(joint_tail, cutoff, cutoff, .7)})
     return {"project": project, "sources": sources, "cases": cases}
 
 

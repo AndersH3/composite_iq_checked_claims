@@ -3044,6 +3044,71 @@ full computer10 make check results are available, including the exact
 negative control. Retain the existing raw and annotated reports and
 all 31 mandatory gates; record any regression with the source commit.
 
+## R83 measured preflight and failed R46 validation; R84 scalar boundary repair
+
+Computer10 R46 pulled 6f4393d1b64759ddc7f352dd80e1d89182600d7b
+and analyzed all 27 tracked Python sources with the existing annotated
+BasedPyright configuration. The pasted transcript reports 294 errors,
+zero warnings and information findings, and 8.999 s analyzer time.
+Compared with the last fully green R45 baseline of 680 errors, this is
+386 fewer findings (56.7647% reduction); the <=340 numerical target
+was met. Relative to the original annotated baseline of 9425, the
+provisional cumulative reduction is 9131 (96.88%).
+
+ShellCheck, Python/Rocq source ownership, all eight report templates
+and the contract inventory passed (27 Python files, 156 named
+functions, 2491 decorators, minimum 15, no problems). The intentional
+negative control retained its single DEL012. However, Deal static lint
+reported three DEL021 findings at reporting/simulate.py:289, 296, 300:
+the scalar quadrature projection called numeric_fields, whose general
+mapping interface correctly permits KeyError, outside a caller whose
+exception contract does not permit KeyError. Full make check stopped
+at lint with exit 2, wall time 24.86 s, maximum RSS 570916 KiB and
+zero swaps. Tests and the ten-analyzer suite did not run. The transcript
+does not supply the individual 294 diagnostics, full upstream scan or
+full validation archive contents. The last green baseline is therefore
+still 680, not 294. Do not count R46 as green.
+
+### R84 corrective candidate
+
+Replace the three artificial singleton map projections by one scalar
+boundary, checked_reference_joint, reusing finite_real and the
+maintained SciPy quadrature. Its 15 distinct contracts specify the
+callable, finite cutoffs and correlation, their maintained numerical
+domains, real finite probability, marginal Frechet bounds, allowed
+exceptions and effects. Evaluate the quadrature exactly once per
+call; reject malformed numeric exports and out-of-bounds results
+without coercion, including when runtime contracts are disabled.
+Use explicit export lookup checks so missing required exports fail
+with the existing TypeError contract. The original reference_data
+exception and effect contracts, all other existing predicate
+expressions, solver bracket/tolerance, probabilities, case order and
+source digests are unchanged. No analyzer rule, excluded paths,
+dependency pin, stub, suppression, or negative fixture is changed.
+
+Extend the existing regression with absent/malformed exports,
+nonfinite/non-real quadrature results, impossible probabilities and
+a successful scalar with a single invocation. Include the new
+function in the independent protected contract inventory. Source
+audit now finds 27 files, 157 named functions, 2506 decorators, minimum
+15 and no problems. All 27 compile under local Python 3.13.5, and exact
+AST comparison preserves all 156 previous signatures and 2533 previous
+decorator slots (including non-Deal decorators). Isolated execution
+of extracted source bodies using the local SciPy 1.17.0/NumPy 2.3.5
+environment (without Deal or Dask) reproduced all five Towers cases
+and source digests exactly, preserved both empty non-Towers reference
+records, and passed 15 scalar/export-boundary cases. This does not
+substitute for the pinned runtime, Deal lint, Mypy, or BasedPyright.
+
+Run the complete validation again on computer10 as R47. The required
+next green count remains <=340 against R45; after a green result B,
+the following cycle must reach <=floor(B/2) with unchanged rules and
+source inventory. For example, if 294 becomes the green baseline, the
+next target is <=147. Upload the fresh archive including individual
+annotated and upstream diagnostics to support the next root-cause
+batch. No new green count, report regeneration, proof result, or
+production campaign is claimed by this corrective candidate.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

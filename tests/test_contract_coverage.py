@@ -244,7 +244,7 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker: 
         "verification/check_contract_coverage.py":
             {"audit_file", "is_contract", "python_files"},
         "reporting/provenance.py": {"digest", "dump"},
-        "reporting/simulate.py": {"reference_data"},
+        "reporting/simulate.py": {"reference_data", "checked_reference_joint"},
         "reporting/assets.py": {"write_assets"},
     }
     import_only = {"library/__init__.py", "library/python/__init__.py",
