@@ -182,26 +182,26 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     # supplies an independent combined-array calculation with ddof=1.
     # Use the documented integer chunk size even though the pinned Dask
     # signature infers chunks as str. Check the actual lazy array class.
-    from_array: Callable[..., object] = da.from_array
+    from_array = cast(Callable[..., object], da.from_array)
     combined = from_array([-2.0, -1.0, 0.0, 3.0, 7.0], chunks=2)
     assert isinstance(combined, da.Array)
-    assert combined.chunks == ((2, 2, 1),)
+    assert cast(object, combined.chunks) == ((2, 2, 1),)
     execute = cast(Callable[[da.Array, da.Array], object], partial(
         compute, scheduler="single-threaded"
     ))
     # The inferred reduction results reference a different internal
     # Array class. Check the actual public lazy arrays, independently
     # retaining the sample variance and one shared compute call.
-    reduce_mean: Callable[[], object] = combined.mean
-    reduce_variance: Callable[[], object] = partial(combined.var, ddof=1)
+    reduce_mean = cast(Callable[[], object], combined.mean)
+    reduce_variance = cast(Callable[[], object], partial(combined.var, ddof=1))
     mean_array, variance_array = reduce_mean(), reduce_variance()
     assert isinstance(mean_array, da.Array)
     assert isinstance(variance_array, da.Array)
     raw_moments = execute(mean_array, variance_array)
     assert isinstance(raw_moments, tuple)
     expected_mean, expected_variance = cast(tuple[object, ...], raw_moments)
-    assert isinstance(expected_mean, (float, np.floating))
-    assert isinstance(expected_variance, (float, np.floating))
+    assert isinstance(expected_mean, (float, np.float64))
+    assert isinstance(expected_variance, (float, np.float64))
     assert pooled["n_samples"] == 5
     assert pooled["mean"] == scalar_approx(float(expected_mean))
     assert pooled["variance"] == scalar_approx(float(expected_variance))
@@ -385,7 +385,10 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     assert row["union"] == scalar_approx(0.4)
     assert row["conditional_b_given_a"] == scalar_approx(0.5)
     assert row["conditional_a_given_b"] == scalar_approx(1 / 3)
-    reference = delayed(binomtest)(100, 200).proportion_ci(confidence_level=0.95, method="wilson")
+    reference: object = cast(object, delayed(binomtest)(100, 200).proportion_ci(
+        confidence_level=0.95, method="wilson"
+    ))
+    assert isinstance(reference, Delayed)
     execute = cast(Callable[[object], object], partial(
         compute, scheduler="single-threaded"
     ))
@@ -855,6 +858,11 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         with pytest.raises(TypeError, match="must return public Array"):
             builder(small_config)
     assert invalid_draw.call_count == (2 if project == HOEFLIN else 3)
+    # Dask's elementwise division must return an actual lazy Array, not
+    # an eager or opaque placeholder that would fail later in reductions.
+    with patch.object(simulate.da, "divide", return_value=object()):
+        with pytest.raises(TypeError, match="public Array objects"):
+            builder(small_config)
     first_graph = builder(small_config)
     assert first_graph and all(isinstance(row, Delayed) for row in first_graph)
     # Resolve each graph once with the same scheduler and result order.

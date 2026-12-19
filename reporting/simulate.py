@@ -436,7 +436,7 @@ _check_graph_hoeflin_ensure_12: Final[Callable[[GraphConfig, list[Delayed]], boo
 )
 
 _check_graph_hoeflin_ensure_13: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
-    lambda config, result: all(bool(row.dask) for row in result)
+    lambda config, result: all(bool(cast(object, row.dask)) for row in result)
 )
 
 _check_graph_hoeflin_ensure_14: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
@@ -473,7 +473,10 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     # The graph returns task handles, never eagerly resolved result rows.
     rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
-    rare_threshold = _SCALAR_ARRAY(delayed(stats.norm.isf)(1e-6))
+    threshold_task: object = cast(object, delayed(stats.norm.isf)(1e-6))
+    if not isinstance(threshold_task, Delayed):
+        raise TypeError("Dask threshold must be a Delayed node")
+    rare_threshold = _SCALAR_ARRAY(threshold_task)
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = _NEW_GENERATOR(seed)
         if not isinstance(generator, _NormalGenerator) or not callable(generator.standard_normal):
@@ -485,15 +488,24 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
         if not isinstance(latent, da.Array) or not isinstance(residual, da.Array):
             raise TypeError("Dask standard_normal must return public Array objects")
         for count in COUNTS:
-            variance = .6 + da.divide(0.4, count)
-            mean_score = da.sqrt(.6) * latent + da.sqrt(da.divide(0.4, count)) * residual
-            composite = da.divide(mean_score, da.sqrt(variance))
-            estimate = da.divide(da.sqrt(0.6) * mean_score, variance)
+            # The battery size is one of the fixed positive COUNTS. These
+            # coefficients are ordinary binary64 scalars, not Dask arrays.
+            # Keep the vector divisions as lazy Dask elementwise operations.
+            variance = .6 + .4 / count
+            mean_score = math.sqrt(.6) * latent + math.sqrt(.4 / count) * residual
+            raw_composite: object = cast(object, da.divide(mean_score, math.sqrt(variance)))
+            raw_estimate: object = cast(object, da.divide(math.sqrt(.6) * mean_score, variance))
+            if not isinstance(raw_composite, da.Array) or not isinstance(raw_estimate, da.Array):
+                raise TypeError("Dask vector division must return public Array objects")
+            composite, estimate = raw_composite, raw_estimate
             meta = {"project": PROJECTS[0], "replicate": replicate, "seed": seed, "n_samples": n,
                     "n": count, "theory_mean": 0.0, "theory_variance": 1.0,
-                    "theory_sd": variance ** .5, "theory_mse": 1 - da.divide(0.6, variance)}
+                    "theory_sd": math.sqrt(variance), "theory_mse": 1 - .6 / variance}
             counts = ((composite > 2).sum(), (composite > 3).sum(), (composite > rare_threshold).sum())
-            rows.append(delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
+            raw_row: object = cast(object, delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
+            if not isinstance(raw_row, Delayed):
+                raise TypeError("Dask summary must be a Delayed node")
+            rows.append(raw_row)
     return rows
 
 
@@ -576,7 +588,10 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     # Neither the reference integration nor its item lookups execute here.
     # Use the same shared reference dependency for every case and replicate.
     select: Callable[[Delayed, str | int], Delayed] = delayed(getitem, pure=True)
-    cases = select(reference, "cases")
+    raw_cases: object = cast(object, select(reference, "cases"))
+    if not isinstance(raw_cases, Delayed):
+        raise TypeError("Dask reference cases must be a Delayed node")
+    cases = raw_cases
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = _NEW_GENERATOR(seed + 1000)
         if not isinstance(generator, _NormalGenerator) or not callable(generator.standard_normal):
@@ -585,13 +600,25 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
         independent = generator.standard_normal(n, chunks=chunk)
         if not isinstance(x, da.Array) or not isinstance(independent, da.Array):
             raise TypeError("Dask standard_normal must return public Array objects")
-        y = .7 * x + da.sqrt(1 - .7 ** 2) * independent
+        # This fixed coefficient is computed on the driver; the correlated
+        # pair itself remains a lazy array built from the original draws.
+        raw_y: object = cast(object, .7 * x + math.sqrt(1 - .7 ** 2) * independent)
+        if not isinstance(raw_y, da.Array):
+            raise TypeError("Dask correlation must return a public Array")
+        y = raw_y
         for index in range(5):
-            case = select(cases, index)
+            raw_case: object = cast(object, select(cases, index))
+            if not isinstance(raw_case, Delayed):
+                raise TypeError("Dask reference case must be a Delayed node")
+            case = raw_case
             # Scalar thresholds remain lazy graph dependencies of every event
             # classification; reading/integrating references is a Dask task.
-            a = _SCALAR_ARRAY(select(case, "cutoff_a"))
-            b = _SCALAR_ARRAY(select(case, "cutoff_b"))
+            cutoff_a: object = cast(object, select(case, "cutoff_a"))
+            cutoff_b: object = cast(object, select(case, "cutoff_b"))
+            if not isinstance(cutoff_a, Delayed) or not isinstance(cutoff_b, Delayed):
+                raise TypeError("Dask reference thresholds must be Delayed nodes")
+            a = _SCALAR_ARRAY(cutoff_a)
+            b = _SCALAR_ARRAY(cutoff_b)
             above_a, above_b = x > a, y > b
             counts = ((~above_a & ~above_b).sum(), (above_a & ~above_b).sum(),
                       (~above_a & above_b).sum(), (above_a & above_b).sum())
@@ -603,11 +630,14 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
                 "seed": seed + 1000, "n_samples": n,
             }
             meta.update({
-                key: select(case, key)
+                key: cast(object, select(case, key))
                 for key in ("case_index", "label", "p_a", "p_b",
                             "theory_joint", "cutoff_a", "cutoff_b")
             })
-            rows.append(delayed(event_result)(meta, counts))
+            raw_row: object = cast(object, delayed(event_result)(meta, counts))
+            if not isinstance(raw_row, Delayed):
+                raise TypeError("Dask summary must be a Delayed node")
+            rows.append(raw_row)
     return rows
 
 
@@ -706,24 +736,34 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
                     or not isinstance(future_noise, da.Array)):
                 raise TypeError("Dask standard_normal must return public Array objects")
             dr = 1 + (r - 1) * .6
-            posterior_mean, posterior_sd = da.divide(r * 0.6 ** 0.5 * da.divide(10, 3), dr), (da.divide(0.4, dr)) ** .5
+            # dr >= 1 because r is a positive initial-score count. Preserve
+            # the original multiplication and division order for binary64.
+            posterior_mean = r * math.sqrt(.6) * (10 / 3) / dr
+            posterior_sd = math.sqrt(.4 / dr)
             posterior = posterior_mean + posterior_sd * latent
             for k in (1, 2, 10, 0):
                 total = r + k
                 if k:
-                    population = da.sqrt(.6) * latent + da.sqrt(.4) * population_noise[:, :total].mean(axis=1)
-                    conditional = da.divide(r * da.divide(10, 3) + k * da.sqrt(0.6) * posterior + da.sqrt(0.4) * future_noise[:, :k].sum(axis=1), total)
+                    raw_population: object = cast(object, math.sqrt(.6) * latent + math.sqrt(.4) * population_noise[:, :total].mean(axis=1))
+                    raw_conditional: object = cast(object, da.divide(r * (10 / 3) + k * math.sqrt(.6) * posterior + math.sqrt(.4) * future_noise[:, :k].sum(axis=1), total))
                     dn = 1 + (total - 1) * .6
-                    theory_mean = da.divide(r * dn * da.divide(10, 3), total * dr)
-                    popvar, condvar = da.divide(dn, total), da.divide(k * 0.4 * dn, total * total * dr)
+                    theory_mean = r * dn * (10 / 3) / (total * dr)
+                    popvar, condvar = dn / total, k * .4 * dn / (total * total * dr)
                 else:
-                    population, conditional = da.sqrt(.6) * latent, da.sqrt(.6) * posterior
-                    theory_mean, popvar, condvar = da.divide(r * 0.6 * da.divide(10, 3), dr), .6, da.divide(0.24, dr)
+                    raw_population = cast(object, math.sqrt(.6) * latent)
+                    raw_conditional = cast(object, math.sqrt(.6) * posterior)
+                    theory_mean, popvar, condvar = r * .6 * (10 / 3) / dr, .6, .24 / dr
+                if not isinstance(raw_population, da.Array) or not isinstance(raw_conditional, da.Array):
+                    raise TypeError("Dask sequential scores must be public Array objects")
+                population, conditional = raw_population, raw_conditional
                 for mode, values, mean, variance in (("population", population, 0.0, popvar), ("conditional", conditional, theory_mean, condvar)):
                     meta = {"project": PROJECTS[2], "replicate": replicate, "seed": seed + 2000 + 100 * r,
                             "n_samples": n, "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    rows.append(delayed(moment_result)(meta, values.mean(), values.var(ddof=1)))
+                    raw_row: object = cast(object, delayed(moment_result)(meta, values.mean(), values.var(ddof=1)))
+                    if not isinstance(raw_row, Delayed):
+                        raise TypeError("Dask summary must be a Delayed node")
+                    rows.append(raw_row)
     return rows
 
 
@@ -901,7 +941,10 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
                     "n_samples": config["trials"], "n": count, "theory_mean": 0.0,
                     "theory_variance": 1.0, "theory_sd": math.sqrt(variance),
                     "theory_mse": 1.0 - .6 / variance}
-            rows.append(delayed(finish_moment)(meta, blocks, count))
+            raw_row: object = cast(object, delayed(finish_moment)(meta, blocks, count))
+            if not isinstance(raw_row, Delayed):
+                raise TypeError("Dask summary must be a Delayed node")
+            rows.append(raw_row)
     return rows
 
 
@@ -992,7 +1035,10 @@ def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed
         meta = {"project": PROJECTS[1], "replicate": replicate,
                 "seed": seed + 1000, "n_samples": config["trials"]}
         for index in range(1, 6):
-            rows.append(delayed(finish_event)(meta, blocks, index, reference))
+            raw_row: object = cast(object, delayed(finish_event)(meta, blocks, index, reference))
+            if not isinstance(raw_row, Delayed):
+                raise TypeError("Dask summary must be a Delayed node")
+            rows.append(raw_row)
     return rows
 
 
@@ -1103,7 +1149,10 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
                             "seed": block_seed, "n_samples": config["trials"],
                             "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    rows.append(delayed(finish_moment)(meta, blocks, (k, mode)))
+                    raw_row: object = cast(object, delayed(finish_moment)(meta, blocks, (k, mode)))
+                    if not isinstance(raw_row, Delayed):
+                        raise TypeError("Dask summary must be a Delayed node")
+                    rows.append(raw_row)
     return rows
 
 
@@ -1126,7 +1175,7 @@ _check_execution_plan_pre_04: Final[Callable[[PlanConfig, int], bool | str]] = (
 )
 
 _check_execution_plan_pre_05: Final[Callable[[Mapping[str, object], int], bool | str]] = (
-    lambda config, task_count: isinstance(config["seeds"], list) and bool(config["seeds"])
+    lambda config, task_count: isinstance(config["seeds"], list) and bool(cast(object, config["seeds"]))
 )
 
 _check_execution_plan_pre_06: Final[Callable[[PlanConfig, int], bool | str]] = (
@@ -1294,7 +1343,7 @@ def analyze_and_write(
             if values["mean_error_se"] > float(stats.norm.isf(5e-11)):
                 raise ValueError("Mean differs from its model beyond the fixed diagnostic")
             v = values["theory_variance"]
-            pivot = da.divide((n - 1) * values["variance"], v) if v else 0
+            pivot = (n - 1) * values["variance"] / v if v else 0
             if v and not float(stats.chi2.ppf(5e-11, n - 1)) <= pivot <= float(stats.chi2.isf(5e-11, n - 1)):
                 raise ValueError("Variance differs from the fixed chi-square diagnostic")
         else:
@@ -1722,8 +1771,8 @@ def main(argv: list[str] | None = None) -> int:
             # LocalCluster's documented dashboard_address accepts None
             # to disable the dashboard, despite the pinned inferred str
             # signature. Preserve None rather than substitute a port.
-            cluster_constructor: Callable[..., LocalCluster] = LocalCluster
-            open_cluster: Callable[[], LocalCluster] = partial(
+            cluster_constructor = cast(Callable[..., object], LocalCluster)
+            open_cluster: Callable[[], object] = partial(
                 cluster_constructor, n_workers=args.workers, threads_per_worker=1,
                 processes=True, memory_limit=args.memory_limit,
                 dashboard_address=args.dashboard_address,
@@ -1731,7 +1780,13 @@ def main(argv: list[str] | None = None) -> int:
             open_client: Callable[[LocalCluster], Client] = Client
             # Keep the same lifetime nesting and wait for the terminal
             # result before closing diagnostics, client and cluster.
-            with open_cluster() as cluster:
+            cluster_handle = open_cluster()
+            if not isinstance(cluster_handle, LocalCluster):
+                raise TypeError("Dask cluster factory must return a LocalCluster")
+            with cluster_handle as entered_cluster:
+                cluster: object = cast(object, entered_cluster)
+                if not isinstance(cluster, LocalCluster):
+                    raise TypeError("Dask cluster context must enter a LocalCluster")
                 with open_client(cluster) as client:
                     diagnostic_context: AbstractContextManager[object]
                     if args.performance_report:
@@ -1762,12 +1817,15 @@ def main(argv: list[str] | None = None) -> int:
             # the graph. A one-input compute returns one result in a tuple;
             # keep that result an object until the manifest check below.
             # Single-threaded mode preserves the original exception trace.
-            execute: Callable[[Delayed], tuple[object, ...]] = (
+            execute = cast(Callable[[Delayed], object], (
                 partial(compute, scheduler="single-threaded")
                 if args.scheduler == "single-threaded"
                 else partial(compute, scheduler="processes", num_workers=args.workers)
-            )
-            record, = execute(terminal)
+            ))
+            raw_record = execute(terminal)
+            if not isinstance(raw_record, tuple):
+                raise RuntimeError("Dask local compute must return a tuple")
+            record, = cast(tuple[object, ...], raw_record)
     except RemoteException as error:
         # Dynamic remote exception classes need a stable typed failure boundary.
         raise RuntimeError("Dask worker task failed; inspect the chained error and build logs") from error

@@ -637,14 +637,17 @@ def valid_admissions(rows: object) -> bool:
     Enforce the maintained case order, marginal probabilities, and joint/union relations.
     Reject inconsistent conditional admissions or nonfinite numerical evidence.
     """
-    if not isinstance(rows, (list, tuple)) or not valid_fields_rows(
-        cast(Sequence[object], rows), ADMISSION_FIELDS
-    ) or len(rows) != len(CASES):
+    if not isinstance(rows, (list, tuple)):
         return False
-    for candidate, (label, p_a, p_b) in zip(rows, CASES, strict=True):
+    # A checked list/tuple is a sequence of opaque objects. Field validation
+    # below establishes the exact string keys before any cell is accessed.
+    checked_rows = cast(Sequence[object], rows)
+    if not valid_fields_rows(checked_rows, ADMISSION_FIELDS) or len(checked_rows) != len(CASES):
+        return False
+    for candidate, (label, p_a, p_b) in zip(checked_rows, CASES, strict=True):
         if not isinstance(candidate, dict):
             return False
-        row: Mapping[str, object] = candidate
+        row = cast(Mapping[str, object], candidate)
         if row["case"] != label or row["p_a"] != p_a or row["p_b"] != p_b:
             return False
         # Keep external cells typed as objects until finite_real narrows
@@ -766,15 +769,18 @@ def valid_grid(rows: object) -> bool:
     Require the three IQ cutoffs and all reported proportions to lie in valid ranges.
     Keep this approximate quadrature distinct from the analytic Gaussian result.
     """
-    if not isinstance(rows, (list, tuple)) or not valid_fields_rows(
-        cast(Sequence[object], rows), GRID_FIELDS
-    ) or len(rows) != 3:
+    if not isinstance(rows, (list, tuple)):
+        return False
+    # A checked list/tuple is a sequence of opaque objects. Field validation
+    # below establishes the exact string keys before any cell is accessed.
+    checked_rows = cast(Sequence[object], rows)
+    if not valid_fields_rows(checked_rows, GRID_FIELDS) or len(checked_rows) != 3:
         return False
     # Narrow each external cell before comparing its probability range.
-    for candidate, cutoff in zip(rows, (133, 150, 164), strict=True):
+    for candidate, cutoff in zip(checked_rows, (133, 150, 164), strict=True):
         if not isinstance(candidate, dict):
             return False
-        row: Mapping[str, object] = candidate
+        row = cast(Mapping[str, object], candidate)
         if row["cutoff_iq"] != cutoff:
             return False
         if not (finite_real(row["published_joint"]) and
@@ -978,7 +984,12 @@ def basic_grid() -> list[GridRow]:
     x, y = z[:, None], z[None, :]
     density = np.exp(np.divide(-(x*x - 2*RHO*x*y + y*y), 2*(1-RHO*RHO)))
     density /= 2*math.pi*math.sqrt(1-RHO*RHO)
-    total = float(density.sum())
+    # The array is the binary64 grid of Gaussian density weights. Check
+    # NumPy's opaque reduction result before normalizing any cell mass.
+    raw_total: object = cast(object, density.sum())
+    if not finite_real(raw_total) or raw_total <= 0:
+        raise ValueError("BASIC grid must have positive finite density mass")
+    total = float(raw_total)
     if len(iq) != 397 or density.size != 157609:
         raise ValueError("BASIC grid dimensions do not match the specified loops")
     rows: list[GridRow] = []
@@ -988,8 +999,12 @@ def basic_grid() -> list[GridRow]:
         (164, 0.000030303, 2.6393845e-6),
     ):
         passes = iq >= cutoff
-        grid_joint = float(density[np.ix_(passes, passes)].sum() / total)
-        grid_marginal = float(density[passes, :].sum() / total)
+        raw_joint: object = cast(object, density[np.ix_(passes, passes)].sum())
+        raw_marginal: object = cast(object, density[passes, :].sum())
+        if not finite_real(raw_joint) or not finite_real(raw_marginal):
+            raise ValueError("BASIC grid sums must be finite real numbers")
+        grid_joint = float(raw_joint / total)
+        grid_marginal = float(raw_marginal / total)
         a = (cutoff - 100) * 0.0625
         p = float(norm.sf(a))
         j = joint_tail(a, a)

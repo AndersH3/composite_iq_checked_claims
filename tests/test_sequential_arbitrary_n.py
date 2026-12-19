@@ -136,7 +136,9 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         cross_covariance = covariance[:n, :] @ weights
         start_scores = np.full(n, float(a))
         regression = np.linalg.solve(observed_covariance, cross_covariance)
-        numerical_mean = float(np.dot(start_scores, regression))
+        raw_mean: object = cast(object, np.dot(start_scores, regression))
+        assert isinstance(raw_mean, (float, np.float64))
+        numerical_mean = float(raw_mean)
         numerical_conditional_variance = float(
             weights @ covariance @ weights - cross_covariance @ regression
         )

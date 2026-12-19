@@ -3230,6 +3230,91 @@ fully green R45 baseline. Run full R49 before accepting any new green
 baseline. If a gate fails, record it rather than count an incomplete
 run as success.
 
+## R86 measured R49 validation; R87 scalar/array boundary batch
+
+Computer10 R49 checked 6bf2852f16596f83494ba909dfc7f5d6593762ff.
+The full validation exited 0 (elapsed 430.11 s, maximum RSS
+899660 KiB, zero swaps). The separate statistical regression log
+passed 134/134 tests (34.72 s); make check passed 134/134 (34.32 s).
+All mandatory Mypy, Deal Mypy, compatibility, lint, static analyzer,
+positive and exact negative-control gates passed. The source audit
+retained 27 Python files, 158 named functions, 2521 distinct-counted
+contracts and the minimum 15.
+
+Annotated BasedPyright: 158 errors, no warnings or information,
+27 files (9.114 s). Relative to R48's provisional 296, the measured
+net reduction is 138 (46.62%), missing the provisional 50% target of
+148 by 10 findings. Relative to the previous fully validated R45
+baseline of 680, the net reduction is 522 (76.76%), meeting the
+validated-cycle target. Raw independent upstream scan: 2489 errors
+(8.768 s), down 136 from R48's 2625. R49 is now the fully green
+baseline; the next permitted annotated count is floor(158 / 2) = 79.
+No raw upstream or overlapping analyzer count is counted toward that
+target.
+
+R87 separates eager scalar coefficients from lazy vector operations
+in the historical Dask Array engine, preserving binary64 expression
+order and the order, shapes, sizes and root addresses of the original
+random draws. Keep actual array divisions as Dask operations, and
+verify that array and delayed-task results have their expected public
+runtime class before using them. Keep cutoff/reference tasks lazy.
+The block engine has only additional terminal-task class checks;
+its default workload, root list, block addressing and numerical
+workers do not change. In the distributed branch validate the actual
+LocalCluster construction and synchronous context result, preserving
+the documented None dashboard setting; local compute checks the
+actual returned tuple before extracting the manifest. The Array
+engine's graph-key tokens may differ because Python and NumPy scalars
+have different types; this does not imply a different random stream.
+Do not compare task identifiers as empirical simulation evidence.
+
+Narrow admitted Towers records only after the existing complete
+field and finite-scalar validation. Keep the independent BASIC grid
+quadrature and accumulation order, validating its NumPy reductions
+as finite real scalars before normalization. The Hoeflin limit uses
+a real math square root on its positive fixed correlation. The
+IQ-gap driver checks the actual NumPy uint64 child word before int
+conversion, verifies the Delayed result of each unchanged submission,
+and retains already validated Python float summary values for JSON.
+Its three analytic values are checked after ndarray.tolist. All 100
+random.org roots, first-eight default, model tags, seed addresses
+and seed-file SHA-256 remain unchanged.
+
+Retain all numerical comparison tolerances, pre/postconditions,
+negative fixtures, analyzers, dependencies and source inventory.
+The two truthiness predicate adaptations widen their inspected
+objects without changing the truth test; the Hoeflin limit predicate
+uses the same positive square-root coefficient. The existing
+small-graph tests additionally reject an invalid array-division
+result. The large-graph test counts the same completed row
+dependencies via delayed(len) on their list, rather than an
+untyped variadic lambda; its scale limits are unchanged.
+
+Local source-only checks: Python 3.13 compilation of all 27 files,
+the extracted structural contract auditor (158 functions,
+2521 distinct contracts, minimum 15, no findings), and identical
+function signatures and direct decorator slots. On the available
+NumPy/SciPy versions an eager NumPy surrogate of all three Array
+builders produced 74 exact matching result rows (16 Hoeflin,
+10 Towers, 48 sequential); actual Dask laziness and graph counts
+are NOT established by that surrogate. Actual NumPy/SciPy
+calculation bodies yielded bit-equal three BASIC grid and four
+admission records, with matching outcomes on 78 malformed-row
+mutations/inputs. All six tested IQ modes/configurations produced
+identical generated arrays and analytic values, and 2000 sampled
+IQ root/scenario/block addresses produced identical child words.
+The pinned static analyzers and Dask/Deal runtime are not installed
+in the editing environment; do not treat these local checks as
+a new green validation.
+
+The changes intersect exactly 79 of the 158 archived diagnostic
+locations by changed source line; scalar upstream corrections may
+also remove downstream diagnostics. This is a scope estimate, not
+an actual count of fixed errors or guarantee of a 50% reduction.
+Run full R50 on computer10; require at most 79 annotated errors
+and all mandatory gates green before accepting a new baseline.
+No retained campaign outputs, report or Rocq files were regenerated.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

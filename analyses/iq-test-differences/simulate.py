@@ -219,7 +219,11 @@ def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
         # Four within-group pairs have correlation one; six have correlation 1/3.
         # Both denominators are fixed positive integers. Use NumPy's division
         # ufunc directly rather than declare an impossible zero-divisor exception.
-        second = np.divide(z[:, 0], 3) + np.sqrt(np.divide(8, 9)) * z[:, 1]
+        raw_second: object = cast(object, np.divide(z[:, 0], 3) + math.sqrt(8 / 9) * z[:, 1])
+        if not isinstance(raw_second, np.ndarray) or raw_second.dtype != np.dtype(np.float64):
+            raise TypeError("Block cross-group scores must be a binary64 array")
+        # The runtime dtype check establishes the array's scalar type.
+        second = cast(FloatArray, raw_second)
         scores = mu + sigma * np.column_stack((z[:, 0], z[:, 0], z[:, 0], second, second))
     elif mode == "Conditional":
         scores = np.column_stack((np.full(n, 145.0),
@@ -378,7 +382,9 @@ def analytic_means(k: int, rho: float, mu: float, sigma: float, mode: str) -> Fl
         elif delta == 0:
             gap = tau * math.sqrt(2 / math.pi)
         else:
-            gap = foldnorm.mean(np.divide(abs(delta), tau), scale=tau)
+            # The preceding branch excludes zero tau, so standardization
+            # is scalar real division, not a dynamically typed NumPy ufunc.
+            gap = foldnorm.mean(abs(delta) / tau, scale=tau)
         return np.array([gap, gap, delta])
     if mode == "Block":
         gap = 2 * sigma * math.sqrt((2 / 3) / math.pi)
@@ -442,13 +448,21 @@ if __name__ == "__main__":
         # Each selected file root owns its replicate. Domain-separate by
         # model tag, scenario and block rather than changing the child-stream
         # numbering when the CLI replicate count or scheduling order changes.
-        tasks: list[Delayed] = [
-            delayed(simulate_block, pure=False)(
-                int(np.random.SeedSequence((seed, 1004, index, j)).generate_state(
-                    1, dtype=np.uint64)[0]),
-                args.block, k, rho, 100.0, 15.0, mode)
-            for seed in seeds for j in range(blocks)
-        ]
+        tasks: list[Delayed] = []
+        for seed in seeds:
+            for j in range(blocks):
+                # SeedSequence still emits exactly one uint64 word from the
+                # original root/tag/scenario/block address. Inspect the
+                # scalar returned by NumPy before converting it to Python int.
+                seed_word: object = cast(object, np.random.SeedSequence(
+                    (seed, 1004, index, j)).generate_state(1, dtype=np.uint64)[0])
+                if not isinstance(seed_word, np.uint64):
+                    raise TypeError("IQ substream seed must be an unsigned 64-bit word")
+                raw_task: object = cast(object, delayed(simulate_block, pure=False)(
+                    int(seed_word), args.block, k, rho, 100.0, 15.0, mode))
+                if not isinstance(raw_task, Delayed):
+                    raise TypeError("IQ simulation block must be a Delayed task")
+                tasks.append(raw_task)
         # Bind the unchanged scheduler settings. The external API returns
         # one object per submitted task, in submission order.
         # The external callable is variadic and may yield arbitrary objects.
@@ -494,18 +508,34 @@ if __name__ == "__main__":
             for rep in range(args.replicates)
         ]
         aggregate = [merge_moments([row[j] for row in per_rep]) for j in range(3)]
-        means = np.array([row["mean"] for row in aggregate])
-        se = np.array([math.sqrt(row["m2"] / (row["n"] - 1) / row["n"])
-                       for row in aggregate])
+        # Keep the already validated scalar summaries for JSON separately
+        # from their NumPy arrays, which are needed for the vector diagnostic.
+        mean_values = [float(row["mean"]) for row in aggregate]
+        se_values = [math.sqrt(row["m2"] / (row["n"] - 1) / row["n"])
+                     for row in aggregate]
+        means = np.array(mean_values)
+        se = np.array(se_values)
         exact = analytic_means(k, rho, 100.0, 15.0, mode)
         passed = bool(np.all(np.abs(means - exact) <= 6 * se + 1e-8))
+        # ndarray.tolist converts NumPy floating values to Python floats.
+        # Check the three scalar elements before publishing any JSON.
+        raw_exact: object = cast(object, exact.tolist())
+        if not isinstance(raw_exact, list):
+            raise TypeError("IQ analytic means must be a list of scalar values")
+        analytic_values: list[float] = []
+        for value in cast(Sequence[object], raw_exact):
+            if not isinstance(value, float):
+                raise TypeError("IQ analytic mean must be a Python float")
+            analytic_values.append(value)
+        if len(analytic_values) != 3:
+            raise ValueError("IQ analytic means must contain three estimands")
         # JSON stores ordinary Python floats for the three estimands.
         # Preserve their order and the full replicate-means evidence.
         rows.append({
             "label": label, "k": k, "rho": rho, "mode": mode,
-            "means": [float(value) for value in means],
-            "analytic": [float(value) for value in exact],
-            "mcse": [float(value) for value in se],
+            "means": mean_values,
+            "analytic": analytic_values,
+            "mcse": se_values,
             "passed": passed,
             "replicate_means": [[row["mean"] for row in replicate] for replicate in per_rep],
         })

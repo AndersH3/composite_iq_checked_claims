@@ -478,8 +478,8 @@ _check_thresholds_post_05: Final[Callable[[list[tuple[str, float, float]]], bool
 
 _check_thresholds_post_06: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
     lambda result: not result or
-    abs(result[-1][1] - Q * (RHO ** 0.5)) <=
-    max(1e-14, 2e-14 * max(abs(result[-1][1]), abs(Q * (RHO ** 0.5))))
+    abs(result[-1][1] - Q * math.sqrt(RHO)) <=
+    max(1e-14, 2e-14 * max(abs(result[-1][1]), abs(Q * math.sqrt(RHO))))
 )
 
 _check_thresholds_post_07: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (

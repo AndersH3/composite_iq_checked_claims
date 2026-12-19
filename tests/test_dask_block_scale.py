@@ -14,7 +14,7 @@ import json
 import runpy
 from json import JSONDecodeError
 import csv
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sized
 from functools import partial
 from typing import Final, cast
 from unittest.mock import MagicMock, Mock, patch
@@ -90,7 +90,9 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
         assert summary["m2"] / (summary["n"] - 1) == scalar_approx(
             float(combined.var(ddof=1)), rel=1e-9, abs=1e-9
         )
-        assert summary["mse_sum"] == float(np.sum(np.square(combined - 1_000_000)))
+        raw_mse: object = cast(object, np.sum(np.square(combined - 1_000_000)))
+        assert isinstance(raw_mse, (float, np.float64))
+        assert summary["mse_sum"] == float(raw_mse)
         assert summary["counts"] == (5, 5, 5)
     assert moments.merge_moments(parts) == moments.merge_moments(parts, method="chan")
     with pytest.raises(deal.PreContractError):
@@ -165,8 +167,14 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
     graphs = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    terminal = delayed(lambda *rows: len(rows))(*[row for group in graphs for row in group])
-    tasks = len(terminal.dask)
+    # The terminal counts the same completed rows, not the number of graph
+    # layers. Keep their dependencies in one list and verify the graph's
+    # size without accepting arbitrary untyped attributes.
+    raw_terminal: object = cast(object, delayed(len)([row for group in graphs for row in group]))
+    assert isinstance(raw_terminal, Delayed)
+    graph: object = cast(object, raw_terminal.dask)
+    assert isinstance(graph, Sized)
+    tasks = len(graph)
     assert len(graphs[0]) == 8 * 8
     assert len(graphs[1]) == 5 * 8
     assert len(graphs[2]) == 24 * 8
