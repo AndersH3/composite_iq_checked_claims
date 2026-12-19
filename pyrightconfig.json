@@ -1,0 +1,13 @@
+{
+  "pythonVersion": "3.13",
+  "pythonPlatform": "Linux",
+  "typeCheckingMode": "strict",
+  "stubPath": "typings",
+  "extraPaths": [
+    "tests"
+  ],
+  "reportAny": "error",
+  "reportExplicitAny": "error",
+  "reportIgnoreCommentWithoutRule": "error",
+  "useLibraryCodeForTypes": true
+}

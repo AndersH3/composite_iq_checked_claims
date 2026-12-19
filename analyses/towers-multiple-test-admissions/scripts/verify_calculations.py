@@ -8,10 +8,13 @@ import csv
 import io
 import math
 from pathlib import Path
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final, TypeGuard, TypedDict, cast
 
 import sys
 
 import deal
+
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
@@ -23,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
-from library.python.numeric import finite_real as _finite
+from library.python.numeric import finite_real as finite_real
+from library.python.statistics import AdmissionRow, GridRow
 
 RHO = 0.7
 CASES = (
@@ -44,75 +48,227 @@ GRID_FIELDS = (
 )
 
 
-@deal.pre(lambda p_a, p_b, joint: all(_finite(p) and 0 <= p <= 1 for p in (p_a, p_b, joint))
-          and max(0, p_a + p_b - 1) <= joint <= min(p_a, p_b))
-@deal.post(lambda result: _finite(result) and -5e-15 <= result <= 1 + 5e-15)
-@deal.ensure(lambda p_a, p_b, joint, result:
-             max(p_a, p_b) - 5e-15 <= result <= min(1, p_a + p_b) + 5e-15)
+class _VerifierArguments(argparse.Namespace):
+    """Keep the parsed optional CSV-regeneration flag explicitly Boolean."""
+
+    write: bool
+
+
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_pre_root_absolute: Final[Callable[[object], bool]] = lambda _: ROOT.is_absolute()
+_guard_pre_root_exists: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
+_guard_pre_four_cases: Final[Callable[[object], bool]] = lambda _: len(CASES) == 4
+_guard_pre_unique_case_names: Final[Callable[[object], bool]] = lambda _: len({row[0] for row in CASES}) == len(CASES)
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
+_guard_pre_valid_case_names: Final[Callable[[object], bool]] = lambda _: all(isinstance(cast(object, row[0]), str) and bool(row[0]) for row in CASES)
+_guard_pre_case_a_probabilities: Final[Callable[[object], bool]] = lambda _: all(0 < row[1] < 1 for row in CASES)
+_guard_pre_case_b_probabilities: Final[Callable[[object], bool]] = lambda _: all(0 < row[2] < 1 for row in CASES)
+_guard_pre_rho_in_quadrature_domain: Final[Callable[[object], bool]] = lambda _: finite_real(RHO) and -0.95 <= RHO <= 0.95
+_guard_pre_admission_fields_unique_eleven: Final[Callable[[object], bool]] = lambda _: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11
+_guard_pre_grid_fields_unique_eleven: Final[Callable[[object], bool]] = lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11
+
+
+# Typed predicates for probability_union: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_probability_union_pre_01: Final[Callable[[float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint: all(finite_real(p) and 0 <= p <= 1 for p in (p_a, p_b, joint))
+          and max(0, p_a + p_b - 1) <= joint <= min(p_a, p_b)
+)
+
+_check_probability_union_post_01: Final[Callable[[float], bool | str]] = (
+    lambda result: finite_real(result) and -5e-15 <= result <= 1 + 5e-15
+)
+
+_check_probability_union_ensure_01: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result:
+             max(p_a, p_b) - 5e-15 <= result <= min(1, p_a + p_b) + 5e-15
+)
+
+_check_probability_union_ensure_02: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: result == p_a + p_b - joint
+)
+
+_check_probability_union_ensure_03: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: result + 5e-15 >= p_a
+)
+
+_check_probability_union_ensure_04: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: result + 5e-15 >= p_b
+)
+
+_check_probability_union_ensure_05: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: result <= p_a + p_b + 5e-15
+)
+
+_check_probability_union_ensure_06: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: joint != 0 or math.isclose(
+    result, p_a + p_b, rel_tol=0, abs_tol=5e-15)
+)
+
+_check_probability_union_ensure_07: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: math.isclose(result + joint, p_a + p_b, rel_tol=0, abs_tol=1e-14)
+)
+
+_check_probability_union_ensure_08: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: joint != min(p_a, p_b) or math.isclose(result, max(p_a, p_b), rel_tol=0, abs_tol=1e-14)
+)
+
+_check_probability_union_ensure_09: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: p_a != 0 or math.isclose(result, p_b, rel_tol=0, abs_tol=1e-14)
+)
+
+_check_probability_union_ensure_10: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: p_b != 0 or math.isclose(result, p_a, rel_tol=0, abs_tol=1e-14)
+)
+
+_check_probability_union_ensure_11: Final[Callable[[float, float, float, float], bool | str]] = (
+    lambda p_a, p_b, joint, result: result >= 0
+)
+
+@deal.pre(_check_probability_union_pre_01)
+@deal.post(_check_probability_union_post_01)
+@deal.ensure(_check_probability_union_ensure_01)
 @deal.has("network")
 @deal.raises()
 # Inclusion-exclusion also constrains each marginal contribution,
 # its upper sum bound, and the disjoint-events boundary exactly.
-@deal.ensure(lambda p_a, p_b, joint, result: result == p_a + p_b - joint)
-@deal.ensure(lambda p_a, p_b, joint, result: result + 5e-15 >= p_a)
-@deal.ensure(lambda p_a, p_b, joint, result: result + 5e-15 >= p_b)
-@deal.ensure(lambda p_a, p_b, joint, result: result <= p_a + p_b + 5e-15)
-@deal.ensure(lambda p_a, p_b, joint, result: joint != 0 or math.isclose(
-    result, p_a + p_b, rel_tol=0, abs_tol=5e-15))
+@deal.ensure(_check_probability_union_ensure_02)
+@deal.ensure(_check_probability_union_ensure_03)
+@deal.ensure(_check_probability_union_ensure_04)
+@deal.ensure(_check_probability_union_ensure_05)
+@deal.ensure(_check_probability_union_ensure_06)
 # Independent probability-domain, schema, and reconstruction properties.
-@deal.ensure(lambda p_a, p_b, joint, result: math.isclose(result + joint, p_a + p_b, rel_tol=0, abs_tol=1e-14))
-@deal.ensure(lambda p_a, p_b, joint, result: joint != min(p_a, p_b) or math.isclose(result, max(p_a, p_b), rel_tol=0, abs_tol=1e-14))
-@deal.ensure(lambda p_a, p_b, joint, result: p_a != 0 or math.isclose(result, p_b, rel_tol=0, abs_tol=1e-14))
-@deal.ensure(lambda p_a, p_b, joint, result: p_b != 0 or math.isclose(result, p_a, rel_tol=0, abs_tol=1e-14))
-@deal.ensure(lambda p_a, p_b, joint, result: result >= 0)
+@deal.ensure(_check_probability_union_ensure_07)
+@deal.ensure(_check_probability_union_ensure_08)
+@deal.ensure(_check_probability_union_ensure_09)
+@deal.ensure(_check_probability_union_ensure_10)
+@deal.ensure(_check_probability_union_ensure_11)
 def probability_union(p_a: float, p_b: float, joint: float) -> float:
     """Inclusion-exclusion for a feasible pair of event probabilities."""
     return p_a + p_b - joint
 
 
-@deal.pre(lambda joint, marginal: _finite(joint))
-@deal.pre(lambda joint, marginal: _finite(marginal) and 0 <= joint <= marginal <= 1 and (marginal > 0))
-@deal.post(lambda result: _finite(result) and 0 <= result <= 1)
+# Typed predicates for conditional_probability: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_conditional_probability_pre_01: Final[Callable[[float, float], bool | str]] = (
+    lambda joint, marginal: finite_real(joint)
+)
+
+_check_conditional_probability_pre_02: Final[Callable[[float, float], bool | str]] = (
+    lambda joint, marginal: finite_real(marginal) and 0 <= joint <= marginal <= 1 and (marginal > 0)
+)
+
+_check_conditional_probability_post_01: Final[Callable[[float], bool | str]] = (
+    lambda result: finite_real(result) and 0 <= result <= 1
+)
+
+_check_conditional_probability_ensure_01: Final[Callable[[float, float, float], bool | str]] = (
+    lambda joint, marginal, result: result == joint / marginal
+)
+
+_check_conditional_probability_ensure_02: Final[Callable[[float, float, float], bool | str]] = (
+    lambda joint, marginal, result: math.isclose(
+    result * marginal, joint, rel_tol=8e-15, abs_tol=1e-15)
+)
+
+_check_conditional_probability_ensure_03: Final[Callable[[float, float, float], bool | str]] = (
+    lambda joint, marginal, result: joint != 0 or result == 0
+)
+
+_check_conditional_probability_ensure_04: Final[Callable[[float, float, float], bool | str]] = (
+    lambda joint, marginal, result: joint != marginal or result == 1
+)
+
+_check_conditional_probability_ensure_05: Final[Callable[[float, float, float], bool | str]] = (
+    lambda joint, marginal, result: marginal != 1 or result == joint
+)
+
+_check_conditional_probability_pre_03: Final[Callable[[object, float], bool | str]] = (
+    lambda joint, marginal: isinstance(joint, (int, float))
+)
+
+_check_conditional_probability_pre_04: Final[Callable[[float, object], bool | str]] = (
+    lambda joint, marginal: isinstance(marginal, (int, float))
+)
+
+_check_conditional_probability_pre_05: Final[Callable[[float, float], bool | str]] = (
+    lambda joint, marginal: not isinstance(joint, bool)
+)
+
+_check_conditional_probability_pre_06: Final[Callable[[float, float], bool | str]] = (
+    lambda joint, marginal: not isinstance(marginal, bool)
+)
+
+_check_conditional_probability_ensure_06: Final[Callable[[float, float, float], bool | str]] = (
+    lambda joint, marginal, result: result + 2e-15 >= joint
+)
+
+@deal.pre(_check_conditional_probability_pre_01)
+@deal.pre(_check_conditional_probability_pre_02)
+@deal.post(_check_conditional_probability_post_01)
 @deal.has("network")
 @deal.raises()
 # Recover the joint mass from its conditional, and check the
 # empty-intersection, equal-event and certain-conditioning boundaries.
-@deal.ensure(lambda joint, marginal, result: result == joint / marginal)
-@deal.ensure(lambda joint, marginal, result: math.isclose(
-    result * marginal, joint, rel_tol=8e-15, abs_tol=1e-15))
-@deal.ensure(lambda joint, marginal, result: joint != 0 or result == 0)
-@deal.ensure(lambda joint, marginal, result: joint != marginal or result == 1)
-@deal.ensure(lambda joint, marginal, result: marginal != 1 or result == joint)
+@deal.ensure(_check_conditional_probability_ensure_01)
+@deal.ensure(_check_conditional_probability_ensure_02)
+@deal.ensure(_check_conditional_probability_ensure_03)
+@deal.ensure(_check_conditional_probability_ensure_04)
+@deal.ensure(_check_conditional_probability_ensure_05)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda joint, marginal: isinstance(joint, (int, float)))
-@deal.pre(lambda joint, marginal: isinstance(marginal, (int, float)))
-@deal.pre(lambda joint, marginal: not isinstance(joint, bool))
-@deal.pre(lambda joint, marginal: not isinstance(marginal, bool))
-@deal.ensure(lambda joint, marginal, result: result + 2e-15 >= joint)
+@deal.pre(_check_conditional_probability_pre_03)
+@deal.pre(_check_conditional_probability_pre_04)
+@deal.pre(_check_conditional_probability_pre_05)
+@deal.pre(_check_conditional_probability_pre_06)
+@deal.ensure(_check_conditional_probability_ensure_06)
 def conditional_probability(joint: float, marginal: float) -> float:
     """Conditional rate with its explicitly positive marginal denominator."""
     return joint / marginal
 
 
-@deal.pre(lambda actual, expected, label, *, atol=5e-14, rtol=2e-12:
-          _finite(actual) and _finite(expected) and isinstance(label, str)
-          and _finite(atol) and atol >= 0 and _finite(rtol) and rtol >= 0)
-@deal.post(lambda result: result is None)
+# Typed predicates for close; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_close_pre(TypedDict):
+    """Exact bound pre argument record for close."""
+    actual: float
+    expected: float
+    label: str
+    atol: float
+    rtol: float
+
+
+_r75_check_close_pre_01: Final[Callable[[_R75Bound_close_pre], bool | str]] = (
+    lambda _: (finite_real(_['actual']) and finite_real(_['expected']) and isinstance(cast(object, _['label']), str)
+          and finite_real(_['atol']) and _['atol'] >= 0 and finite_real(_['rtol']) and _['rtol'] >= 0
+)
+)
+
+@deal.pre(_r75_check_close_pre_01)
+@deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
 @deal.reason(ValueError, lambda actual, expected, label, *, atol=5e-14, rtol=2e-12:
              not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol))
 @deal.has("network")
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
 def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
           rtol: float = 2e-12) -> None:
     """Check that a recomputed Towers reference agrees within declared tolerances.
@@ -124,25 +280,75 @@ def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
         raise ValueError(f"{label}: got {actual!r}, expected {expected!r}")
 
 
-@deal.pre(lambda a, b, rho=RHO: _finite(a) and _finite(b) and _finite(rho)
-          and -8 <= a <= 8 and -8 <= b <= 8 and -.95 <= rho <= .95)
-@deal.post(lambda result: _finite(result) and 0 <= result <= 1 + 5e-14)
-@deal.ensure(lambda a, b, rho=RHO, *, result:
-             max(0, float(norm.sf(a)) + float(norm.sf(b)) - 1) - 5e-14 <= result
-             <= min(float(norm.sf(a)), float(norm.sf(b))) + 5e-14)
+# Typed predicates for joint_tail; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_joint_tail_post_02: Final[Callable[[float], bool | str]] = (
+    lambda result: finite_real(result) and 0 <= result <= 1 + 5e-14
+)
+
+# Typed predicates for joint_tail; input and result types mirror its signature.
+# Deal binds defaults and keyword arguments into the exact short-signature record.
+class _R75Bound_joint_tail_pre(TypedDict):
+    """Exact bound pre argument record for joint_tail."""
+    a: float
+    b: float
+    rho: float
+
+
+_r75_check_joint_tail_pre_01: Final[Callable[[_R75Bound_joint_tail_pre], bool | str]] = (
+    lambda _: (finite_real(_['a']) and finite_real(_['b']) and finite_real(_['rho'])
+          and -8 <= _['a'] <= 8 and -8 <= _['b'] <= 8 and -.95 <= _['rho'] <= .95
+)
+)
+
+class _R75Bound_joint_tail_ensure(TypedDict):
+    """Exact bound ensure argument record for joint_tail."""
+    a: float
+    b: float
+    rho: float
+    result: float
+
+
+_r75_check_joint_tail_ensure_03: Final[Callable[[_R75Bound_joint_tail_ensure], bool | str]] = (
+    lambda _: (max(0, float(norm.sf(_['a'])) + float(norm.sf(_['b'])) - 1) - 5e-14 <= _['result']
+             <= min(float(norm.sf(_['a'])), float(norm.sf(_['b']))) + 5e-14
+)
+)
+
+# The nested Plackett integrand's validators depend only on its own input
+# or result, never on the enclosing cutoff coordinates. Retain their exact
+# expressions and argument names in typed module-level bindings.
+_r77_density_pre_01: Final[Callable[[float], bool]] = lambda r: finite_real(r)
+_r77_density_pre_02: Final[Callable[[float], bool]] = lambda r: -0.95 <= r <= 0.95
+_r77_density_post_03: Final[Callable[[float], bool]] = lambda result: finite_real(result) and result >= 0
+_r77_density_pre_04: Final[Callable[[object], bool]] = lambda r: isinstance(r, (int, float))
+_r77_density_pre_05: Final[Callable[[float], bool]] = lambda r: not isinstance(r, bool)
+_r77_density_pre_06: Final[Callable[[float], bool]] = lambda r: r >= -0.95
+_r77_density_pre_07: Final[Callable[[float], bool]] = lambda r: r <= 0.95
+_r77_density_pre_08: Final[Callable[[float], bool]] = lambda r: -1 < r < 1
+_r77_density_pre_09: Final[Callable[[float], bool]] = lambda r: 0 <= r * r < 1
+_r77_density_pre_10: Final[Callable[[float], bool]] = lambda r: 1 - r * r > 0
+_r77_density_pre_11: Final[Callable[[float], bool]] = lambda r: 1 - r * r >= 0.0975
+_r77_density_pre_12: Final[Callable[[float], bool]] = lambda r: abs(r) <= 0.95
+_r77_density_post_13: Final[Callable[[float], bool]] = lambda result: result < 1
+
+
+@deal.pre(_r75_check_joint_tail_pre_01)
+@deal.post(_r72_check_joint_tail_post_02)
+@deal.ensure(_r75_check_joint_tail_ensure_03)
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
 def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     """Integrate over X and independently check with Plackett's rho integral."""
     scale = math.sqrt(1 - rho * rho)
@@ -150,22 +356,22 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
         lambda x: norm.pdf(x) * norm.sf((b - rho * x) / scale),
         a, math.inf, epsabs=1e-14, epsrel=2e-14, limit=200,
     )
-    @deal.pre(lambda r: _finite(r))
-    @deal.pre(lambda r: -0.95 <= r <= 0.95)
-    @deal.post(lambda result: _finite(result) and result >= 0)
+    @deal.pre(_r77_density_pre_01)
+    @deal.pre(_r77_density_pre_02)
+    @deal.post(_r77_density_post_03)
     @deal.has("network")
     @deal.raises()
     # Independent domain, reference-model and data-integrity obligations.
-    @deal.pre(lambda r: isinstance(r, (int, float)))
-    @deal.pre(lambda r: not isinstance(r, bool))
-    @deal.pre(lambda r: r >= -0.95)
-    @deal.pre(lambda r: r <= 0.95)
-    @deal.pre(lambda r: -1 < r < 1)
-    @deal.pre(lambda r: 0 <= r * r < 1)
-    @deal.pre(lambda r: 1 - r * r > 0)
-    @deal.pre(lambda r: 1 - r * r >= 0.0975)
-    @deal.pre(lambda r: abs(r) <= 0.95)
-    @deal.post(lambda result: result < 1)
+    @deal.pre(_r77_density_pre_04)
+    @deal.pre(_r77_density_pre_05)
+    @deal.pre(_r77_density_pre_06)
+    @deal.pre(_r77_density_pre_07)
+    @deal.pre(_r77_density_pre_08)
+    @deal.pre(_r77_density_pre_09)
+    @deal.pre(_r77_density_pre_10)
+    @deal.pre(_r77_density_pre_11)
+    @deal.pre(_r77_density_pre_12)
+    @deal.post(_r77_density_post_13)
     def density_at_cutoffs(r: float) -> float:
         """Evaluate the correlation derivative of the bivariate Gaussian upper tail.
         
@@ -185,183 +391,494 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     return float(value)
 
 
-@deal.post(lambda result: isinstance(result, bool))
+# Typed predicates for valid_fields_rows; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_r72_check_valid_fields_rows_post_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+# After each concrete class guard, inspect only the read-only object
+# sequence/mapping interface. Individual cell types still require checks.
+_r72_check_valid_fields_rows_ensure_04: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple))
+              and all(isinstance(field, str) and field for field in cast(Sequence[object], fields))
+              and len(cast(Sequence[object], fields)) == len(set(cast(Sequence[object], fields))))
+)
+
+_r72_check_valid_fields_rows_ensure_05: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and set(cast(Mapping[object, object], row)) == set(cast(Sequence[object], fields))
+                  for row in cast(Sequence[object], rows)))
+)
+
+_r72_check_valid_fields_rows_ensure_06: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or isinstance(fields, (list, tuple))
+)
+
+_r72_check_valid_fields_rows_ensure_07: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or bool(fields)
+)
+
+_r72_check_valid_fields_rows_ensure_08: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or isinstance(rows, (list, tuple))
+)
+
+_r72_check_valid_fields_rows_ensure_09: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and
+                      all(isinstance(value, str) or finite_real(value) for value in cast(Mapping[object, object], row).values())
+                      for row in cast(Sequence[object], rows)))
+)
+
+_r72_check_valid_fields_rows_ensure_10: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(value is not None for value in cast(Mapping[object, object], row).values())
+                  for row in cast(Sequence[object], rows)))
+)
+
+_r72_check_valid_fields_rows_ensure_11: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and len(cast(Mapping[object, object], row)) == len(cast(Sequence[object], fields))
+                  for row in cast(Sequence[object], rows)))
+)
+
+_r72_check_valid_fields_rows_ensure_12: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and all(field in cast(Mapping[object, object], row)
+                      for field in cast(Sequence[object], fields))
+                  for row in cast(Sequence[object], rows)))
+)
+
+_r72_check_valid_fields_rows_ensure_13: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
+              and all(isinstance(row, dict) and all(field in cast(Sequence[object], fields) for field in cast(Mapping[object, object], row))
+                  for row in cast(Sequence[object], rows)))
+)
+
+_r72_check_valid_fields_rows_ensure_14: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(type(key) is str for key in cast(Mapping[object, object], row))
+                  for row in cast(Sequence[object], rows)))
+)
+
+_r72_check_valid_fields_rows_ensure_15: Final[Callable[[object, object, bool], bool | str]] = (
+    lambda rows, fields, result: not result or
+             (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
+                 all(not isinstance(value, bool) for value in cast(Mapping[object, object], row).values())
+                  for row in cast(Sequence[object], rows)))
+)
+
+@deal.post(_r72_check_valid_fields_rows_post_01)
 @deal.has("network")
 @deal.raises()
-@deal.ensure(lambda fields, rows, result: not result or len(fields) == len(set(fields)) and all(isinstance(field, str) and field for field in fields))
-@deal.ensure(lambda fields, rows, result: not result or all(isinstance(row, dict) and set(row) == set(fields) for row in rows))
-# Successful CSV-schema validation guarantees usable sequence types,
-# a nonempty header, safe typed values, and no absent field values.
-@deal.ensure(lambda fields, rows, result: not result or isinstance(fields, (list, tuple)))
-@deal.ensure(lambda fields, rows, result: not result or bool(fields))
-@deal.ensure(lambda fields, rows, result: not result or isinstance(rows, (list, tuple)))
-@deal.ensure(lambda fields, rows, result: not result or
-             all(isinstance(value, str) or _finite(value)
-                 for row in rows for value in row.values()))
-@deal.ensure(lambda fields, rows, result: not result or
-             all(value is not None for row in rows for value in row.values()))
-# Independent probability-domain, schema, and reconstruction properties.
-@deal.ensure(lambda fields, rows, result: not result or all(len(row) == len(fields) for row in rows))
-@deal.ensure(lambda fields, rows, result: not result or all(all(field in row for field in fields) for row in rows))
-@deal.ensure(lambda fields, rows, result: not result or all(all(field in fields for field in row) for row in rows))
-@deal.ensure(lambda fields, rows, result: not result or all(type(key) is str for row in rows for key in row))
-@deal.ensure(lambda fields, rows, result: not result or all(not isinstance(value, bool) for row in rows for value in row.values()))
-def _valid_fields_rows(fields, rows) -> bool:
-    """Validate column names and row dictionaries before Towers CSV serialization.
-    
-    Reject empty or duplicate schemas and records missing their required numeric fields.
-    The predicate is shared by admission and BASIC-grid reference table checks.
+# The reusable boundary narrows rows only after checking the header, row
+# shape, exact string keys and finite scalar cell domain. Each postcondition
+# independently guards the objects it inspects.
+@deal.ensure(_r72_check_valid_fields_rows_ensure_04)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_05)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_06)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_07)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_08)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_09)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_10)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_11)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_12)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_13)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_14)
+@deal.ensure(_r72_check_valid_fields_rows_ensure_15)
+def valid_fields_rows(
+    rows: object, fields: object,
+) -> TypeGuard[Sequence[Mapping[str, str | int | float]]]:
+    """Validate a complete CSV schema and narrow its read-only scalar rows.
+
+    The rows argument is first so TypeGuard can narrow that argument for
+    every caller. A successful result guarantees list/tuple storage,
+    dictionaries with exactly the supplied keys, and finite scalar cells.
+    An empty row sequence is valid for a nonempty schema. The predicate
+    does not claim that every cell is numeric; model-specific checks still
+    validate numerical fields before using them in probability identities.
     """
     if not isinstance(fields, (tuple, list)) or not fields:
         return False
-    if not all(isinstance(field, str) and field for field in fields):
+    # These projections follow concrete class checks and claim no
+    # particular element type until the corresponding loop validates it.
+    column_names = cast(Sequence[object], fields)
+    if not all(isinstance(field, str) and field for field in column_names):
         return False
-    if len(set(fields)) != len(fields):
+    if len(set(column_names)) != len(column_names):
         return False
     if not isinstance(rows, (list, tuple)):
         return False
-    for row in rows:
-        if not isinstance(row, dict) or set(row) != set(fields):
+    for row in cast(Sequence[object], rows):
+        if not isinstance(row, dict):
             return False
-        if not all(isinstance(value, str) or _finite(value) for value in row.values()):
+        cells = cast(Mapping[object, object], row)
+        if set(cells) != set(column_names) or not all(type(key) is str for key in cells):
+            return False
+        if not all(isinstance(value, str) or finite_real(value) for value in cells.values()):
             return False
     return True
 
 
-@deal.post(lambda result: isinstance(result, bool))
+# Typed predicates for valid_admissions: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_valid_admissions_post_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_check_valid_admissions_ensure_01: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and len(rows) == len(CASES))
+)
+
+_check_valid_admissions_ensure_02: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and [(row["case"], row["p_a"], row["p_b"]) for row in rows] == list(CASES))
+)
+
+_check_valid_admissions_ensure_03: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or valid_fields_rows(rows, ADMISSION_FIELDS)
+)
+
+_check_valid_admissions_ensure_04: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row["joint"]) and 0 <= row["joint"] <= 1 + 5e-14
+                  and finite_real(row["union"]) and 0 <= row["union"] <= 1 + 5e-14 for row in rows))
+)
+
+_check_valid_admissions_ensure_05: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row["conditional_b_given_a"]) and 0 <= row["conditional_b_given_a"] <= 1 + 5e-14
+                  and finite_real(row["conditional_a_given_b"]) and 0 <= row["conditional_a_given_b"] <= 1 + 5e-14 for row in rows))
+)
+
+_check_valid_admissions_ensure_06: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row["phi"]) and abs(row["phi"]) <= 1 + 5e-14 for row in rows))
+)
+
+_check_valid_admissions_ensure_07: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and len({row["case"] for row in rows}) == len(CASES))
+)
+
+_check_valid_admissions_ensure_08: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(row["rho"] == RHO for row in rows))
+)
+
+_check_valid_admissions_ensure_09: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(j) and finite_real(pa) and finite_real(pb)
+                  and j >= max(0, pa + pb - 1) - 5e-14
+                  for j, pa, pb in ((row["joint"], row["p_a"], row["p_b"]) for row in rows)))
+)
+
+_check_valid_admissions_ensure_10: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(j) and finite_real(pa) and finite_real(pb)
+                  and j <= min(pa, pb) + 5e-14
+                  for j, pa, pb in ((row["joint"], row["p_a"], row["p_b"]) for row in rows)))
+)
+
+_check_valid_admissions_ensure_11: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(u) and finite_real(pa) and finite_real(pb) and finite_real(j)
+                  and math.isclose(u, pa + pb - j, rel_tol=0, abs_tol=5e-14)
+                  for u, pa, pb, j in ((row["union"], row["p_a"], row["p_b"], row["joint"]) for row in rows)))
+)
+
+_check_valid_admissions_ensure_12: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(q) and finite_real(p) and finite_real(j)
+                  and math.isclose(q * p, j, rel_tol=1e-12, abs_tol=1e-14)
+                  for q, p, j in ((row["conditional_b_given_a"], row["p_a"], row["joint"]) for row in rows)))
+)
+
+_check_valid_admissions_ensure_13: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(q) and finite_real(p) and finite_real(j)
+                  and math.isclose(q * p, j, rel_tol=1e-12, abs_tol=1e-14)
+                  for q, p, j in ((row["conditional_a_given_b"], row["p_b"], row["joint"]) for row in rows)))
+)
+
+@deal.post(_check_valid_admissions_post_01)
 @deal.has("network")
 @deal.raises()
-@deal.ensure(lambda rows, result: not result or len(rows) == len(CASES))
-@deal.ensure(lambda rows, result: not result or [(row["case"], row["p_a"], row["p_b"]) for row in rows] == list(CASES))
-# The accepted admissions table preserves its declared complete schema,
-# row label uniqueness, probability bounds, and correlation bounds.
-@deal.ensure(lambda rows, result: not result or
-             _valid_fields_rows(ADMISSION_FIELDS, rows))
-@deal.ensure(lambda rows, result: not result or
-             all(_finite(row["joint"]) and 0 <= row["joint"] <= 1 + 5e-14
-                 and _finite(row["union"]) and 0 <= row["union"] <= 1 + 5e-14
-                 for row in rows))
-@deal.ensure(lambda rows, result: not result or
-             all(_finite(row["conditional_b_given_a"])
-                 and 0 <= row["conditional_b_given_a"] <= 1 + 5e-14
-                 and _finite(row["conditional_a_given_b"])
-                 and 0 <= row["conditional_a_given_b"] <= 1 + 5e-14
-                 for row in rows))
-@deal.ensure(lambda rows, result: not result or
-             all(_finite(row["phi"]) and abs(row["phi"]) <= 1 + 5e-14
-                 for row in rows))
-@deal.ensure(lambda rows, result: not result or
-             len({row["case"] for row in rows}) == len(CASES))
-# A valid admissions record must obey the probability identities, not
-# merely carry finite numbers within superficially plausible ranges.
-@deal.ensure(lambda rows, result: not result or all(row["rho"] == RHO for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["joint"] >= max(0, row["p_a"] + row["p_b"] - 1) - 5e-14 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["joint"] <= min(row["p_a"], row["p_b"]) + 5e-14 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(math.isclose(row["union"], row["p_a"] + row["p_b"] - row["joint"], rel_tol=0, abs_tol=5e-14) for row in rows))
-@deal.ensure(lambda rows, result: not result or all(math.isclose(row["conditional_b_given_a"] * row["p_a"], row["joint"], rel_tol=1e-12, abs_tol=1e-14) for row in rows))
-@deal.ensure(lambda rows, result: not result or all(math.isclose(row["conditional_a_given_b"] * row["p_b"], row["joint"], rel_tol=1e-12, abs_tol=1e-14) for row in rows))
-def _valid_admissions(rows) -> bool:
+# Successful rows must satisfy the shared schema before each independent
+# model-specific cardinality, probability, or algebraic assertion.
+@deal.ensure(_check_valid_admissions_ensure_01)
+@deal.ensure(_check_valid_admissions_ensure_02)
+@deal.ensure(_check_valid_admissions_ensure_03)
+@deal.ensure(_check_valid_admissions_ensure_04)
+@deal.ensure(_check_valid_admissions_ensure_05)
+@deal.ensure(_check_valid_admissions_ensure_06)
+@deal.ensure(_check_valid_admissions_ensure_07)
+@deal.ensure(_check_valid_admissions_ensure_08)
+@deal.ensure(_check_valid_admissions_ensure_09)
+@deal.ensure(_check_valid_admissions_ensure_10)
+@deal.ensure(_check_valid_admissions_ensure_11)
+@deal.ensure(_check_valid_admissions_ensure_12)
+@deal.ensure(_check_valid_admissions_ensure_13)
+def valid_admissions(rows: object) -> bool:
     """Validate every expected admission-case record and its probability domain.
     
     Enforce the maintained case order, marginal probabilities, and joint/union relations.
     Reject inconsistent conditional admissions or nonfinite numerical evidence.
     """
-    if not _valid_fields_rows(ADMISSION_FIELDS, rows) or len(rows) != len(CASES):
+    if not isinstance(rows, (list, tuple)):
         return False
-    for row, (label, p_a, p_b) in zip(rows, CASES):
+    # A checked list/tuple is a sequence of opaque objects. Field validation
+    # below establishes the exact string keys before any cell is accessed.
+    checked_rows = cast(Sequence[object], rows)
+    if not valid_fields_rows(checked_rows, ADMISSION_FIELDS) or len(checked_rows) != len(CASES):
+        return False
+    for candidate, (label, p_a, p_b) in zip(checked_rows, CASES, strict=True):
+        if not isinstance(candidate, dict):
+            return False
+        row = cast(Mapping[str, object], candidate)
         if row["case"] != label or row["p_a"] != p_a or row["p_b"] != p_b:
             return False
-        for field in ("joint", "union", "conditional_b_given_a", "conditional_a_given_b"):
-            if not _finite(row[field]) or not 0 <= row[field] <= 1 + 5e-14:
-                return False
-        if not _finite(row["phi"]) or not -1 - 5e-14 <= row["phi"] <= 1 + 5e-14:
+        # Keep external cells typed as objects until finite_real narrows
+        # each local value. This avoids unchecked casts of CSV-like data.
+        joint, union = row["joint"], row["union"]
+        given_a, given_b = row["conditional_b_given_a"], row["conditional_a_given_b"]
+        phi = row["phi"]
+        if not (finite_real(joint) and finite_real(union) and finite_real(given_a)
+                and finite_real(given_b)):
+            return False
+        if not all(0 <= value <= 1 + 5e-14
+                   for value in (joint, union, given_a, given_b)):
+            return False
+        if not finite_real(phi) or not -1 - 5e-14 <= phi <= 1 + 5e-14:
             return False
         if row["rho"] != RHO:
             return False
         # All arithmetic follows the finite-value checks; untrusted string or
         # malformed CSV fields must yield False rather than raising TypeError.
-        joint = row["joint"]
         if not max(0, p_a + p_b - 1) - 5e-14 <= joint <= min(p_a, p_b) + 5e-14:
             return False
-        if not math.isclose(row["union"], p_a + p_b - joint, rel_tol=0, abs_tol=5e-14):
+        if not math.isclose(union, p_a + p_b - joint, rel_tol=0, abs_tol=5e-14):
             return False
-        if not math.isclose(row["conditional_b_given_a"] * p_a, joint, rel_tol=1e-12, abs_tol=1e-14):
+        if not math.isclose(given_a * p_a, joint, rel_tol=1e-12, abs_tol=1e-14):
             return False
-        if not math.isclose(row["conditional_a_given_b"] * p_b, joint, rel_tol=1e-12, abs_tol=1e-14):
+        if not math.isclose(given_b * p_b, joint, rel_tol=1e-12, abs_tol=1e-14):
             return False
     return True
 
 
-@deal.post(lambda result: isinstance(result, bool))
+# Typed predicates for valid_grid: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_valid_grid_post_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_check_valid_grid_ensure_01: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and tuple(row["cutoff_iq"] for row in rows) == (133, 150, 164))
+)
+
+_check_valid_grid_ensure_02: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for row in rows
+                  for value in (row[field] for field in ("marginal_continuous", "joint_continuous",
+                  "conditional_continuous", "grid_joint", "grid_marginal", "grid_conditional"))))
+)
+
+_check_valid_grid_ensure_03: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and len(rows) == 3)
+)
+
+_check_valid_grid_ensure_04: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or valid_fields_rows(rows, GRID_FIELDS)
+)
+
+_check_valid_grid_ensure_05: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row["joint_continuous"] for row in rows)))
+)
+
+_check_valid_grid_ensure_06: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row["grid_joint"] for row in rows)))
+)
+
+_check_valid_grid_ensure_07: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row["conditional_continuous"] for row in rows)))
+)
+
+_check_valid_grid_ensure_08: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value >= 0 for value in (row["grid_marginal"] for row in rows)))
+)
+
+_check_valid_grid_ensure_09: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value >= 0 for value in (row["marginal_continuous"] for row in rows)))
+)
+
+_check_valid_grid_ensure_10: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value <= 1 for value in (row["grid_joint"] for row in rows)))
+)
+
+_check_valid_grid_ensure_11: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(row["published_joint"]) for row in rows))
+)
+
+_check_valid_grid_ensure_12: Final[Callable[[object, bool], bool | str]] = (
+    lambda rows, result: not result or
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(row["published_rounded_denominator"]) for row in rows))
+)
+
+@deal.post(_check_valid_grid_post_01)
 @deal.has("network")
 @deal.raises()
-@deal.ensure(lambda rows, result: not result or tuple(row["cutoff_iq"] for row in rows) == (133, 150, 164))
-@deal.ensure(lambda rows, result: not result or all(_finite(row[field]) and 0 <= row[field] <= 1 for row in rows for field in ("marginal_continuous", "joint_continuous", "conditional_continuous", "grid_joint", "grid_marginal", "grid_conditional")))
-# Preserve the exact grid size, complete numeric schema, and independent
-# probability-domain checks for continuous and discretized outputs.
-@deal.ensure(lambda rows, result: not result or len(rows) == 3)
-@deal.ensure(lambda rows, result: not result or _valid_fields_rows(GRID_FIELDS, rows))
-@deal.ensure(lambda rows, result: not result or
-             all(_finite(row["joint_continuous"]) and
-                 0 <= row["joint_continuous"] <= 1 for row in rows))
-@deal.ensure(lambda rows, result: not result or
-             all(_finite(row["grid_joint"]) and
-                 0 <= row["grid_joint"] <= 1 for row in rows))
-@deal.ensure(lambda rows, result: not result or
-             all(_finite(row["conditional_continuous"]) and
-                 0 <= row["conditional_continuous"] <= 1 for row in rows))
-# Independent probability-domain, schema, and reconstruction properties.
-@deal.ensure(lambda rows, result: not result or all(row["grid_marginal"] >= 0 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["marginal_continuous"] >= 0 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(row["grid_joint"] <= 1 for row in rows))
-@deal.ensure(lambda rows, result: not result or all(_finite(row["published_joint"]) for row in rows))
-@deal.ensure(lambda rows, result: not result or all(_finite(row["published_rounded_denominator"]) for row in rows))
-def _valid_grid(rows) -> bool:
+# Reuse the same typed schema boundary for the historical grid.
+@deal.ensure(_check_valid_grid_ensure_01)
+@deal.ensure(_check_valid_grid_ensure_02)
+@deal.ensure(_check_valid_grid_ensure_03)
+@deal.ensure(_check_valid_grid_ensure_04)
+@deal.ensure(_check_valid_grid_ensure_05)
+@deal.ensure(_check_valid_grid_ensure_06)
+@deal.ensure(_check_valid_grid_ensure_07)
+@deal.ensure(_check_valid_grid_ensure_08)
+@deal.ensure(_check_valid_grid_ensure_09)
+@deal.ensure(_check_valid_grid_ensure_10)
+@deal.ensure(_check_valid_grid_ensure_11)
+@deal.ensure(_check_valid_grid_ensure_12)
+def valid_grid(rows: object) -> bool:
     """Check the independently reproduced historical BASIC integration grid.
     
     Require the three IQ cutoffs and all reported proportions to lie in valid ranges.
     Keep this approximate quadrature distinct from the analytic Gaussian result.
     """
-    return (_valid_fields_rows(GRID_FIELDS, rows) and len(rows) == 3
-            and tuple(row["cutoff_iq"] for row in rows) == (133, 150, 164)
-            and all(_finite(row[field]) and 0 <= row[field] <= 1 for row in rows for field in (
-                "marginal_continuous", "joint_continuous", "conditional_continuous",
-                "grid_joint", "grid_marginal", "grid_conditional")))
+    if not isinstance(rows, (list, tuple)):
+        return False
+    # A checked list/tuple is a sequence of opaque objects. Field validation
+    # below establishes the exact string keys before any cell is accessed.
+    checked_rows = cast(Sequence[object], rows)
+    if not valid_fields_rows(checked_rows, GRID_FIELDS) or len(checked_rows) != 3:
+        return False
+    # Narrow each external cell before comparing its probability range.
+    for candidate, cutoff in zip(checked_rows, (133, 150, 164), strict=True):
+        if not isinstance(candidate, dict):
+            return False
+        row = cast(Mapping[str, object], candidate)
+        if row["cutoff_iq"] != cutoff:
+            return False
+        if not (finite_real(row["published_joint"]) and
+                finite_real(row["published_rounded_denominator"])):
+            return False
+        for field in (
+            "marginal_continuous", "joint_continuous", "conditional_continuous",
+            "grid_joint", "grid_marginal", "grid_conditional",
+        ):
+            value = row[field]
+            if not finite_real(value) or not 0 <= value <= 1:
+                return False
+    return True
 
 
-@deal.post(_valid_admissions)
+# Typed predicates for admission_rows: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_admission_rows_post_01: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: not result or len(result) == len(CASES)
+)
+
+_check_admission_rows_post_02: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: not result or
+           [row["case"] for row in result] ==
+           [label for label, _, _ in CASES]
+)
+
+_check_admission_rows_post_03: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: all(row["rho"] == RHO for row in result)
+)
+
+_check_admission_rows_post_04: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: not result or (
+        len(result) == len(CASES)
+        and all(row["p_a"] == p_a and row["p_b"] == p_b
+                for row, (_, p_a, p_b) in zip(result, CASES, strict=True))
+    )
+)
+
+_check_admission_rows_post_05: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: all(row["union"] ==
+                              row["p_a"] + row["p_b"] - row["joint"]
+                              for row in result)
+)
+
+_check_admission_rows_post_06: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: all(row["joint"] <= min(row["p_a"], row["p_b"]) + 5e-14 for row in result)
+)
+
+_check_admission_rows_post_07: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: all(row["joint"] >= max(0, row["p_a"] + row["p_b"] - 1) - 5e-14 for row in result)
+)
+
+_check_admission_rows_post_08: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: all(row["union"] + 5e-14 >= max(row["p_a"], row["p_b"]) for row in result)
+)
+
+_check_admission_rows_post_09: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: all(row["conditional_b_given_a"] <= 1 + 5e-14 for row in result)
+)
+
+_check_admission_rows_post_10: Final[Callable[[list[AdmissionRow]], bool | str]] = (
+    lambda result: all(row["conditional_a_given_b"] <= 1 + 5e-14 for row in result)
+)
+
+@deal.post(valid_admissions)
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
-@deal.pre(lambda: _finite(RHO) and -.95 <= RHO <= .95)
-@deal.pre(lambda: bool(CASES) and len({row[0] for row in CASES}) == len(CASES) and all(isinstance(label, str) and label and _finite(p_a) and _finite(p_b) and 0 < p_a < 1 and 0 < p_b < 1 for label, p_a, p_b in CASES))
+@deal.pre(lambda: finite_real(RHO) and -.95 <= RHO <= .95)
+@deal.pre(lambda: bool(CASES) and len({row[0] for row in CASES}) == len(CASES) and all(isinstance(cast(object, label), str) and label and finite_real(p_a) and finite_real(p_b) and 0 < p_a < 1 and 0 < p_b < 1 for label, p_a, p_b in CASES))
 # Each modeled row must retain its source-case identity and raw
 # probabilities; the derived union must obey inclusion-exclusion
 # exactly as calculated rather than trusting a rounded CSV fixture.
-# The preexisting _valid_admissions postcondition rejects empty tables;
+# The preexisting valid_admissions postcondition rejects empty tables;
 # the guarded length assertion also supports Deal's empty-return abstraction.
-@deal.post(lambda result: not result or len(result) == len(CASES))
-@deal.post(lambda result: not result or
-           [row["case"] for row in result] ==
-           [label for label, _, _ in CASES])
-@deal.post(lambda result: all(row["rho"] == RHO for row in result))
-@deal.post(lambda result: all(row["p_a"] == p_a and row["p_b"] == p_b
-                              for row, (_, p_a, p_b) in zip(result, CASES)))
-@deal.post(lambda result: all(row["union"] ==
-                              row["p_a"] + row["p_b"] - row["joint"]
-                              for row in result))
+@deal.post(_check_admission_rows_post_01)
+@deal.post(_check_admission_rows_post_02)
+@deal.post(_check_admission_rows_post_03)
+# Deal's static evaluator approximates the appended list by its initial
+# empty value. The complete valid_admissions predicate above still rejects
+# empty results at runtime. Check cardinality before strict iteration so
+# this independent marginal check returns a Boolean rather than raising.
+@deal.post(_check_admission_rows_post_04)
+@deal.post(_check_admission_rows_post_05)
 # Independent probability-domain, schema, and reconstruction properties.
-@deal.post(lambda result: all(row["joint"] <= min(row["p_a"], row["p_b"]) + 5e-14 for row in result))
-@deal.post(lambda result: all(row["joint"] >= max(0, row["p_a"] + row["p_b"] - 1) - 5e-14 for row in result))
-@deal.post(lambda result: all(row["union"] + 5e-14 >= max(row["p_a"], row["p_b"]) for row in result))
-@deal.post(lambda result: all(row["conditional_b_given_a"] <= 1 + 5e-14 for row in result))
-@deal.post(lambda result: all(row["conditional_a_given_b"] <= 1 + 5e-14 for row in result))
-def admission_rows() -> list[dict]:
+@deal.post(_check_admission_rows_post_06)
+@deal.post(_check_admission_rows_post_07)
+@deal.post(_check_admission_rows_post_08)
+@deal.post(_check_admission_rows_post_09)
+@deal.post(_check_admission_rows_post_10)
+def admission_rows() -> list[AdmissionRow]:
     """Recompute the Towers admission table from the Gaussian joint upper tail.
     
     Translate marginal selection fractions into SciPy inverse-survival cutoffs.
     Retain joint, union, and conditional masses for independent source verification.
     """
-    rows = []
+    rows: list[AdmissionRow] = []
     for label, p_a, p_b in CASES:
         a, b = float(norm.isf(p_a)), float(norm.isf(p_b))
         j = joint_tail(a, b)
@@ -372,43 +889,90 @@ def admission_rows() -> list[dict]:
         if not max(p_a, p_b) <= union <= min(1, p_a + p_b):
             raise ValueError("Union probability violates an event bound")
         phi = (j - p_a*p_b) / math.sqrt(p_a*(1-p_a)*p_b*(1-p_b))
-        rows.append(dict(zip(ADMISSION_FIELDS, (
-            label, RHO, a, b, p_a, p_b, j, union,
-            conditional_probability(j, p_a), conditional_probability(j, p_b), phi,
-        ))))
+        # Explicit named fields preserve the original CSV column order.
+        rows.append({
+            "case": label, "rho": RHO, "cutoff_a_z": a, "cutoff_b_z": b,
+            "p_a": p_a, "p_b": p_b, "joint": j, "union": union,
+            "conditional_b_given_a": conditional_probability(j, p_a),
+            "conditional_a_given_b": conditional_probability(j, p_b),
+            "phi": phi,
+        })
     return rows
 
 
-@deal.post(_valid_grid)
-@deal.has("network", "stderr")
-@deal.raises(ValueError)
-@deal.pre(lambda: _finite(RHO) and -.95 <= RHO <= .95)
-@deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == len(GRID_FIELDS) and all(isinstance(field, str) and field for field in GRID_FIELDS))
-# Preserve the exact three BASIC cutoffs and the algebraic dependence
-# of each published comparison and conditional ratio on its recorded
-# unrounded joint/marginal values. The existing _valid_grid
-# postcondition rejects emptiness; a guarded length law avoids the
-# static linter's intermediate empty-list abstraction.
-@deal.post(lambda result: not result or len(result) == 3)
-@deal.post(lambda result: not result or
-           tuple(row["cutoff_iq"] for row in result) == (133, 150, 164))
-@deal.post(lambda result: all(row["grid_minus_published"] ==
+# Typed predicates for basic_grid: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_basic_grid_post_01: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: not result or len(result) == 3
+)
+
+_check_basic_grid_post_02: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: not result or
+           tuple(row["cutoff_iq"] for row in result) == (133, 150, 164)
+)
+
+_check_basic_grid_post_03: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(row["grid_minus_published"] ==
                               row["grid_joint"] - row["published_joint"]
-                              for row in result))
-@deal.post(lambda result: all(row["grid_conditional"] ==
+                              for row in result)
+)
+
+_check_basic_grid_post_04: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(row["grid_conditional"] ==
                               row["grid_joint"] / row["grid_marginal"]
-                              for row in result))
-@deal.post(lambda result: all(row["grid_div_rounded"] ==
+                              for row in result)
+)
+
+_check_basic_grid_post_05: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(row["grid_div_rounded"] ==
                               row["grid_joint"] /
                               row["published_rounded_denominator"]
-                              for row in result))
+                              for row in result)
+)
+
+_check_basic_grid_post_06: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(row["grid_joint"] <= row["grid_marginal"] + 1e-13 for row in result)
+)
+
+_check_basic_grid_post_07: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(row["joint_continuous"] <= row["marginal_continuous"] + 1e-13 for row in result)
+)
+
+_check_basic_grid_post_08: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(row["grid_marginal"] > 0 for row in result)
+)
+
+_check_basic_grid_post_09: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(row["published_rounded_denominator"] > 0 for row in result)
+)
+
+_check_basic_grid_post_10: Final[Callable[[list[GridRow]], bool | str]] = (
+    lambda result: all(abs(row["grid_joint"] - row["grid_conditional"] * row["grid_marginal"]) <= 1e-12 for row in result)
+)
+
+@deal.post(valid_grid)
+@deal.has("network", "stderr")
+@deal.raises(ValueError)
+@deal.pre(lambda: finite_real(RHO) and -.95 <= RHO <= .95)
+@deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == len(GRID_FIELDS) and all(isinstance(cast(object, field), str) and field for field in GRID_FIELDS))
+# Preserve the exact three BASIC cutoffs and the algebraic dependence
+# of each published comparison and conditional ratio on its recorded
+# unrounded joint/marginal values. The existing valid_grid
+# postcondition rejects emptiness; a guarded length law avoids the
+# static linter's intermediate empty-list abstraction.
+@deal.post(_check_basic_grid_post_01)
+@deal.post(_check_basic_grid_post_02)
+@deal.post(_check_basic_grid_post_03)
+@deal.post(_check_basic_grid_post_04)
+@deal.post(_check_basic_grid_post_05)
 # Independent probability-domain, schema, and reconstruction properties.
-@deal.post(lambda result: all(row["grid_joint"] <= row["grid_marginal"] + 1e-13 for row in result))
-@deal.post(lambda result: all(row["joint_continuous"] <= row["marginal_continuous"] + 1e-13 for row in result))
-@deal.post(lambda result: all(row["grid_marginal"] > 0 for row in result))
-@deal.post(lambda result: all(row["published_rounded_denominator"] > 0 for row in result))
-@deal.post(lambda result: all(abs(row["grid_joint"] - row["grid_conditional"] * row["grid_marginal"]) <= 1e-12 for row in result))
-def basic_grid() -> list[dict]:
+@deal.post(_check_basic_grid_post_06)
+@deal.post(_check_basic_grid_post_07)
+@deal.post(_check_basic_grid_post_08)
+@deal.post(_check_basic_grid_post_09)
+@deal.post(_check_basic_grid_post_10)
+def basic_grid() -> list[GridRow]:
     """Reproduce Q..199 STEP .5 point sums in the published BASIC program.
 
     The omitted IQ-scale Jacobian and cell area are common to numerator and
@@ -420,59 +984,106 @@ def basic_grid() -> list[dict]:
     x, y = z[:, None], z[None, :]
     density = np.exp(np.divide(-(x*x - 2*RHO*x*y + y*y), 2*(1-RHO*RHO)))
     density /= 2*math.pi*math.sqrt(1-RHO*RHO)
-    total = float(density.sum())
+    # The array is the binary64 grid of Gaussian density weights. Check
+    # NumPy's opaque reduction result before normalizing any cell mass.
+    raw_total: object = cast(object, density.sum())
+    if not finite_real(raw_total) or raw_total <= 0:
+        raise ValueError("BASIC grid must have positive finite density mass")
+    total = float(raw_total)
     if len(iq) != 397 or density.size != 157609:
         raise ValueError("BASIC grid dimensions do not match the specified loops")
-    rows = []
+    rows: list[GridRow] = []
     for cutoff, rounded_p, published in (
         (133, 0.02, 0.0064061692),
         (150, 0.001, 0.00014748463),
         (164, 0.000030303, 2.6393845e-6),
     ):
         passes = iq >= cutoff
-        grid_joint = float(density[np.ix_(passes, passes)].sum() / total)
-        grid_marginal = float(density[passes, :].sum() / total)
+        raw_joint: object = cast(object, density[np.ix_(passes, passes)].sum())
+        raw_marginal: object = cast(object, density[passes, :].sum())
+        if not finite_real(raw_joint) or not finite_real(raw_marginal):
+            raise ValueError("BASIC grid sums must be finite real numbers")
+        grid_joint = float(raw_joint / total)
+        grid_marginal = float(raw_marginal / total)
         a = (cutoff - 100) * 0.0625
         p = float(norm.sf(a))
         j = joint_tail(a, a)
-        rows.append(dict(zip(GRID_FIELDS, (
-            cutoff, p, j, conditional_probability(j, p), grid_joint, grid_marginal,
-            conditional_probability(grid_joint, grid_marginal), rounded_p,
-            conditional_probability(grid_joint, rounded_p),
-            published, grid_joint-published,
-        ))))
+        rows.append({
+            "cutoff_iq": cutoff, "marginal_continuous": p,
+            "joint_continuous": j,
+            "conditional_continuous": conditional_probability(j, p),
+            "grid_joint": grid_joint, "grid_marginal": grid_marginal,
+            "grid_conditional": conditional_probability(grid_joint, grid_marginal),
+            "published_rounded_denominator": rounded_p,
+            "grid_div_rounded": conditional_probability(grid_joint, rounded_p),
+            "published_joint": published, "grid_minus_published": grid_joint-published,
+        })
     return rows
 
 
-@deal.pre(lambda path, fields, rows: isinstance(path, Path))
-@deal.pre(lambda path, fields, rows: _valid_fields_rows(fields, rows))
-@deal.post(lambda result: result is None)
+# Typed predicates for write_csv: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_csv_pre_01: Final[Callable[[object, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
+    lambda path, fields, rows: isinstance(path, Path)
+)
+
+_check_write_csv_pre_02: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
+    lambda path, fields, rows: valid_fields_rows(rows, fields)
+)
+
+_check_write_csv_ensure_01: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
+    lambda path, fields, rows, result: path.is_file()
+)
+
+_check_write_csv_ensure_02: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
+    lambda path, fields, rows, result:
+             next(csv.reader(io.StringIO(path.read_text(encoding="utf-8"))))
+             == list(fields)
+)
+
+_check_write_csv_ensure_03: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
+    lambda path, fields, rows, result:
+             len(list(csv.DictReader(io.StringIO(
+                 path.read_text(encoding="utf-8"))))) == len(rows)
+)
+
+_check_write_csv_ensure_04: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
+    lambda path, fields, rows, result:
+             list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+             == [{field: str(row[field]) for field in fields} for row in rows]
+)
+
+_check_write_csv_ensure_05: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
+    lambda path, fields, rows, result:
+             all(len(record) == len(fields) for record in
+                 csv.reader(io.StringIO(path.read_text(encoding="utf-8"))))
+)
+
+@deal.pre(_check_write_csv_pre_01)
+@deal.pre(_check_write_csv_pre_02)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "write")
 @deal.raises(OSError, csv.Error)
 # Retain the exact source schema and cell serialization in the
 # independently inspectable on-disk CSV. Parsing the written bytes
 # through the standard csv module also correctly handles embedded
 # delimiters, quoted headers and multiline string fields.
-@deal.ensure(lambda path, fields, rows, result: path.is_file())
-@deal.ensure(lambda path, fields, rows, result:
-             next(csv.reader(io.StringIO(path.read_text(encoding="utf-8"))))
-             == list(fields))
-@deal.ensure(lambda path, fields, rows, result:
-             len(list(csv.DictReader(io.StringIO(
-                 path.read_text(encoding="utf-8"))))) == len(rows))
-@deal.ensure(lambda path, fields, rows, result:
-             list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
-             == [{field: str(row[field]) for field in fields} for row in rows])
-@deal.ensure(lambda path, fields, rows, result:
-             all(len(record) == len(fields) for record in
-                 csv.reader(io.StringIO(path.read_text(encoding="utf-8")))))
+@deal.ensure(_check_write_csv_ensure_01)
+@deal.ensure(_check_write_csv_ensure_02)
+@deal.ensure(_check_write_csv_ensure_03)
+@deal.ensure(_check_write_csv_ensure_04)
+@deal.ensure(_check_write_csv_ensure_05)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-def write_csv(path: Path, fields: tuple[str, ...], rows: list[dict]) -> None:
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+def write_csv(
+    path: Path, fields: tuple[str, ...], rows: Sequence[Mapping[str, object]]
+) -> None:
     """Serialize Towers reference rows using an explicit field-order contract.
     
     Create the data directory and write UTF-8 CSV with a reproducible canonical header.
@@ -485,23 +1096,37 @@ def write_csv(path: Path, fields: tuple[str, ...], rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-@deal.pre(lambda path, fields, expected: isinstance(path, Path))
-@deal.pre(lambda path, fields, expected: _valid_fields_rows(fields, expected))
-@deal.post(lambda result: result is None)
+# Typed predicates for verify_csv: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_verify_csv_pre_01: Final[Callable[[object, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
+    lambda path, fields, expected: isinstance(path, Path)
+)
+
+_check_verify_csv_pre_02: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
+    lambda path, fields, expected: valid_fields_rows(expected, fields)
+)
+
+@deal.pre(_check_verify_csv_pre_01)
+@deal.pre(_check_verify_csv_pre_02)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read")
 @deal.raises(OSError, ValueError, csv.Error)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
-def verify_csv(path: Path, fields: tuple[str, ...], expected: list[dict]) -> None:
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
+def verify_csv(
+    path: Path, fields: tuple[str, ...], expected: Sequence[Mapping[str, object]]
+) -> None:
     """Compare a published Towers CSV with independently computed reference rows.
     
     Check field order and numerical values for every admissions or grid record.
@@ -514,7 +1139,7 @@ def verify_csv(path: Path, fields: tuple[str, ...], expected: list[dict]) -> Non
         actual = list(reader)
     if len(actual) != len(expected):
         raise ValueError(f"Unexpected row count in {path.name}")
-    for stored, calculated in zip(actual, expected):
+    for stored, calculated in zip(actual, expected, strict=True):
         for field in fields:
             value = calculated[field]
             if isinstance(value, str):
@@ -525,28 +1150,43 @@ def verify_csv(path: Path, fields: tuple[str, ...], expected: list[dict]) -> Non
                     number = float(stored[field])
                 except (TypeError, KeyError) as error:
                     raise ValueError(f"Missing numeric CSV value: {field}") from error
-                if not _finite(number):
+                if not finite_real(number):
                     raise ValueError(f"Non-finite CSV value: {field}")
+                if not finite_real(value):
+                    raise ValueError(f"Invalid calculated numeric value: {field}")
                 close(number, float(value), f"{path.name}: {field}")
 
 
-@deal.pre(lambda admissions, grid: _valid_admissions(admissions))
-@deal.pre(lambda admissions, grid: _valid_grid(grid))
-@deal.post(lambda result: result is None)
+# Typed predicates for verify_known_results: preserve the original checks and call
+# signature. The annotations mirror the protected function's parameter
+# and return types; each binding is evaluated only when Deal calls it.
+_check_verify_known_results_pre_01: Final[Callable[[Sequence[AdmissionRow], Sequence[GridRow]], bool | str]] = (
+    lambda admissions, grid: valid_admissions(admissions)
+)
+
+_check_verify_known_results_pre_02: Final[Callable[[Sequence[AdmissionRow], Sequence[GridRow]], bool | str]] = (
+    lambda admissions, grid: valid_grid(grid)
+)
+
+@deal.pre(_check_verify_known_results_pre_01)
+@deal.pre(_check_verify_known_results_pre_02)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "stderr")
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
-def verify_known_results(admissions: list[dict], grid: list[dict]) -> None:
+@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_guard_pre_root_exists)
+@deal.pre(_guard_pre_four_cases)
+@deal.pre(_guard_pre_unique_case_names)
+@deal.pre(_guard_pre_valid_case_names)
+@deal.pre(_guard_pre_case_a_probabilities)
+@deal.pre(_guard_pre_case_b_probabilities)
+@deal.pre(_guard_pre_rho_in_quadrature_domain)
+@deal.pre(_guard_pre_admission_fields_unique_eleven)
+@deal.pre(_guard_pre_grid_fields_unique_eleven)
+def verify_known_results(
+    admissions: Sequence[AdmissionRow], grid: Sequence[GridRow]
+) -> None:
     """Check published joint-tail benchmarks and historical BASIC-grid outputs.
     
     Verify the reference admission numbers rather than trusting a self-consistent CSV.
@@ -556,7 +1196,7 @@ def verify_known_results(admissions: list[dict], grid: list[dict]) -> None:
         0.006276274020528095, 0.00015958919471554256,
         0.000002312497921350349, 0.0006585888039150674,
     )
-    for row, expected in zip(admissions, expected_joint):
+    for row, expected in zip(admissions, expected_joint, strict=True):
         close(row["joint"], expected, row["case"])
     close(admissions[0]["conditional_b_given_a"], 0.31381370102640477, "equal 2% conditional")
     close(admissions[3]["conditional_a_given_b"], 0.6585888039150675, "mixed high-group conditional")
@@ -567,8 +1207,10 @@ def verify_known_results(admissions: list[dict], grid: list[dict]) -> None:
         raise ValueError("The original mixed union should violate the union bound")
     # Float64 reproduction is close to the printed legacy results, but does
     # not match all printed digits. Record the residual instead of hiding it.
-    for row in grid:
-        close(row["grid_joint"], row["published_joint"], "near-reproduction of published BASIC result",
+    # Keep the discretized record separate from the earlier admission
+    # record: these have different typed schemas and statistical meanings.
+    for grid_row in grid:
+        close(grid_row["grid_joint"], grid_row["published_joint"], "near-reproduction of published BASIC result",
               atol=0, rtol=3e-7)
     a = float(norm.isf(0.05))
     close(joint_tail(a, a), 0.01959930097779461, "equal top-5% cross-check")
@@ -586,22 +1228,22 @@ def verify_known_results(admissions: list[dict], grid: list[dict]) -> None:
     close(and_cutoff, 1.63698581434, "2%-overall AND cutoff", atol=1e-10)
 
 
-@deal.post(lambda result: result is None)
+@deal.post(_guard_post_returns_none)
 @deal.has("network", "read", "write", "stdout", "stderr", "syscall")
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
-@deal.pre(lambda: isinstance(sys.argv, list))
-@deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
+@deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda *args, **kwargs: ROOT.is_absolute())
-@deal.pre(lambda *args, **kwargs: ROOT.is_dir())
-@deal.pre(lambda *args, **kwargs: len(CASES) == 4)
-@deal.pre(lambda *args, **kwargs: len({row[0] for row in CASES}) == len(CASES))
-@deal.pre(lambda *args, **kwargs: all(isinstance(row[0], str) and bool(row[0]) for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[1] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda *args, **kwargs: _finite(RHO) and -0.95 <= RHO <= 0.95)
-@deal.pre(lambda *args, **kwargs: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
-@deal.pre(lambda *args, **kwargs: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
+@deal.pre(lambda: ROOT.is_absolute())
+@deal.pre(lambda: ROOT.is_dir())
+@deal.pre(lambda: len(CASES) == 4)
+@deal.pre(lambda: len({row[0] for row in CASES}) == len(CASES))
+@deal.pre(lambda: all(isinstance(cast(object, row[0]), str) and bool(row[0]) for row in CASES))
+@deal.pre(lambda: all(0 < row[1] < 1 for row in CASES))
+@deal.pre(lambda: all(0 < row[2] < 1 for row in CASES))
+@deal.pre(lambda: finite_real(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(lambda: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11)
+@deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def main() -> None:
     """Execute deterministic Towers recomputation, checks, and optional CSV updates.
     
@@ -610,7 +1252,8 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="regenerate CSVs before checking")
-    args = parser.parse_args()
+    args = _VerifierArguments()
+    parser.parse_args(namespace=args)
     admissions = admission_rows()
     grid = basic_grid()
     files = (
@@ -627,6 +1270,13 @@ def main() -> None:
     first = admissions[0]
     print(f"Equal top-2% tests: joint={first['joint']:.10f}, union={first['union']:.10f}, conditional={first['conditional_b_given_a']:.8f}")
     print("Mixed cutoffs: P(low pass | high pass)=%.8f" % admissions[3]["conditional_a_given_b"])
+
+
+# Compatibility aliases for earlier external callers of the now-public guards.
+_finite = finite_real
+_valid_fields_rows = valid_fields_rows
+_valid_admissions = valid_admissions
+_valid_grid = valid_grid
 
 
 if __name__ == "__main__":

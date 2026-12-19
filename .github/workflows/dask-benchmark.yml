@@ -23,11 +23,10 @@ on:
         type: number
         default: 500000
       replicates:
-        description: 'Independent seed replicates (1..8)'
+        description: 'Number of ordered random.org root seeds (1..100; default 8)'
         required: true
-        type: choice
-        options: ['1', '2', '4', '8']
-        default: '8'
+        type: number
+        default: 8
       workers:
         description: 'Concurrent Dask workers; runner CPU/RAM bounds still apply'
         required: true
@@ -83,6 +82,7 @@ jobs:
         run: |
           python - <<'PY'
           import csv
+          import hashlib
           import json
           from pathlib import Path
 
@@ -92,7 +92,15 @@ jobs:
           assert meta["config"]["engine"] == "blocks"
           assert meta["config"]["trials"] == expected
           assert meta["config"]["replicates"] == reps
-          assert 0 < meta["graph_tasks"] < 10000
+          raw_catalog = Path("random_seeds.txt").read_bytes()
+          seeds = [int(token) for token in " ".join(raw_catalog.decode("ascii").splitlines()[1:]).split()]
+          assert meta["config"]["seeds"] == seeds[:reps]
+          assert meta["config"]["seed_source"] == {
+              "path": "random_seeds.txt", "sha256": hashlib.sha256(raw_catalog).hexdigest()
+          }
+          # Preserve the eight-replicate graph ceiling while scaling it
+          # proportionately for an explicitly larger replicate budget.
+          assert 0 < meta["graph_tasks"] < max(10000, 1250 * reps)
           for project, table, expected_rows in (
               ("hoeflin-ferguson", "moments.csv", 8),
               ("towers-multiple-test-admissions", "events.csv", 5),

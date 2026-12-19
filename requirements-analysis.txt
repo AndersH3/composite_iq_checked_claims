@@ -1,0 +1,21 @@
+# Static-analysis development environment; preserve the tested Deal/Astroid pins.
+-r requirements-dev.txt
+# Pylint 3.3.8 supports the existing Astroid 3.3.11 pin.
+pylint==3.3.8
+flake8==7.3.0
+pyflakes==3.4.0
+bandit==1.9.4
+vulture==2.16
+radon==6.0.1
+ruff==0.15.10
+
+# Independent static type analyzers; retain runtime and Deal pins.
+mypy==2.4.1
+basedpyright==1.40.2
+
+# Official PEP 561 stubs matching the pinned SciPy 1.18.1 runtime.
+# Install only in the analysis environment; do not replace SciPy itself.
+scipy-stubs==1.18.1.1
+# Transitive typing dependencies validated in the R22 analysis environment.
+optype==0.19.0
+numpy-typing-compat==20260602.2.5

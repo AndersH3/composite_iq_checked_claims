@@ -1,32 +1,62 @@
 """Audit decorators as syntax, rather than trusting mentions in text."""
 import ast
+from pathlib import Path
+from conftest import CoverageChecker
 from conftest import protected_history_intact, reference_inputs_intact
+from collections.abc import Callable
+from typing import Final
 import deal
+
 import pytest
 
 from conftest import ROOT
 
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protected_history_intact()
+_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_pre_verification_check_contract_coverage_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("verification","check_contract_coverage.py").is_file()
+_guard_pre_verification_check_static_lint_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("verification","check_static_lint.py").is_file()
+_guard_pre_tests_fixtures_contract_negative_control_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file()
+_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file()
+_guard_pre_tests_test_contract_coverage_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("tests","test_contract_coverage.py").is_file()
+_guard_pre_tests_conftest_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("tests","conftest.py").is_file()
+_guard_pre__github_workflows_python_contracts_yml_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file()
+_guard_pre_agents_md_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("AGENTS.md").is_file()
+_guard_pre_requirements_dev_txt_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("requirements-dev.txt").is_file()
+_guard_pre_library_python_numeric_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("library","python","numeric.py").is_file()
+_guard_pre_library_python_statistics_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("library","python","statistics.py").is_file()
+_guard_pre_reporting_simulate_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting","simulate.py").is_file()
+_guard_pre_reporting_provenance_py_file: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath("reporting","provenance.py").is_file()
+
+
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_coverage_finds_a_missing_function_contract(coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_coverage_finds_a_missing_function_contract(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """Reject a source function that has no actual Deal decorators.
     
     Create an isolated bad module and check the auditor identifies its name and line.
@@ -42,26 +72,26 @@ def test_coverage_finds_a_missing_function_contract(coverage_checker, tmp_path):
     assert [row["name"] for row in report["undocumented"]] == ["unchecked"]
 
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_comments_and_strings_are_not_counted_as_contracts(coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_comments_and_strings_are_not_counted_as_contracts(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """Ensure comments and quoted text cannot spoof a Deal decorator.
     
     The fixture contains decorator-looking prose but no real Deal import.
@@ -80,26 +110,26 @@ def unchecked(value):
     assert [row["name"] for row in report["missing"]] == ["unchecked"]
 
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """Check aliased Deal imports without weakening the fifteen-contract floor.
     
     The checker must recognize valid alias syntax and still reject insufficient coverage.
@@ -134,26 +164,26 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(coverag
                        {"contracts"})
 
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_coverage_checks_nested_functions(coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_coverage_checks_nested_functions(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """Require coverage for named nested functions, not only module-level APIs.
     
     A local function remains an executable Python boundary even when enclosed in another.
@@ -171,26 +201,26 @@ def test_coverage_checks_nested_functions(coverage_checker, tmp_path):
     assert [row["name"] for row in report["missing"]] == ["unchecked_inner"]
 
 
-@deal.pre(lambda coverage_checker: protected_history_intact())
-@deal.ensure(lambda coverage_checker, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "syscall", "time", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_every_repository_python_function_has_a_real_contract(coverage_checker):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_every_repository_python_function_has_a_real_contract(coverage_checker: CoverageChecker) -> None:
     """Audit every tracked Python source against the canonical Deal requirements.
     
     Require at least fifteen distinct decorator contracts per applicable function.
@@ -200,19 +230,21 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker):
     assert files
     # Preserve strengthened contracts in maintained Python numerical,
     # Dask and core validation interfaces; retired sources are excluded.
+    # List canonical definition names, not backwards-compatible aliases;
+    # public-interface renames must update this independent inventory.
     targeted = {
         "analyses/hoeflin-ferguson/scripts/verify_calculations.py":
-            {"variance_factor", "mean_threshold", "_positive_ratio", "_valid_rows",
+            {"variance_factor", "mean_threshold", "_positive_ratio", "valid_rows",
              "thresholds", "write_csv"},
         "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py":
             {"probability_union", "conditional_probability",
-             "_valid_fields_rows", "_valid_admissions", "_valid_grid",
+             "valid_fields_rows", "valid_admissions", "valid_grid",
              "admission_rows", "basic_grid", "write_csv"},
-        "library/python/numeric.py": {"finite_real"},
+        "library/python/numeric.py": {"finite_real", "parse_random_seeds"},
         "verification/check_contract_coverage.py":
             {"audit_file", "is_contract", "python_files"},
         "reporting/provenance.py": {"digest", "dump"},
-        "reporting/simulate.py": {"reference_data"},
+        "reporting/simulate.py": {"reference_data", "checked_reference_joint"},
         "reporting/assets.py": {"write_assets"},
     }
     import_only = {"library/__init__.py", "library/python/__init__.py",
@@ -247,26 +279,26 @@ def test_every_repository_python_function_has_a_real_contract(coverage_checker):
 
 
 @pytest.mark.parametrize("count", (0, 1, 5, 10, 14, 15, 16, 17))
-@deal.pre(lambda coverage_checker, tmp_path, count: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, count, *, result: protected_history_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "import")
-@deal.ensure(lambda coverage_checker, tmp_path, count, *, result: reference_inputs_intact())
+@deal.post(_guard_post_reference_inputs)
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_checker, tmp_path, count):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_checker: CoverageChecker, tmp_path: Path, count: int) -> None:
     """Accept fifteen or more distinct decorators without requiring an exact count.
 
     Construct several small, fully parsed source files around the mandatory
@@ -293,27 +325,26 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(coverage_che
     assert report["function_contracts"][0]["distinct_contract_count"] == count
 
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_aggregate_contracts_never_mask_below_minimum_functions(
-        coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_aggregate_contracts_never_mask_below_minimum_functions(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """A 15-contract aggregate cannot mask two below-15 callables."""
     path = tmp_path / "aggregate.py"
     decorators = [
@@ -339,26 +370,26 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
         assert report["insufficient_file"] is (last == 7)
 
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """Reject duplicate AST-equivalent Deal contracts despite formatting differences.
     
     Repeated equivalent predicates or import aliases do not increase coverage.
@@ -396,27 +427,72 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(coverage_checker
     assert closed_row["distinct_contract_count"] == 2
     assert closed_report["duplicated"] == [closed_row]
 
+    # Moving a closed predicate into a Final annotated lambda does not
+    # manufacture a new obligation. Compare the same body through two
+    # names and one inline declaration.
+    named = tmp_path / "named_lambda_duplicates.py"
+    named.write_text(
+        "from collections.abc import Callable\nfrom typing import Final\nimport deal\n"
+        "first: Final[Callable[[object], bool]] = lambda _: 1 == 1\n"
+        "second: Final[Callable[[object], bool]] = lambda _: 1 == 1\n"
+        "@deal.pre(first)\n@deal.pre(second)\n@deal.pre(lambda _: 1 == 1)\n"
+        "def checked(value):\n    return value\n",
+        encoding="utf-8",
+    )
+    named_report = coverage_checker.audit_file(named)
+    named_row, = named_report["function_contracts"]
+    assert named_row["contract_count"] == 3
+    assert named_row["distinct_contract_count"] == 1
+    assert named_row["duplicate_contract_count"] == 2
+    assert named_report["duplicated"] == [named_row]
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result: reference_inputs_intact())
-@deal.post(lambda result: result is None)
+    # Preserve lambda defaults but ignore diagnostic-only message differences.
+    # Async callables must receive exactly the same structural audit.
+    boundaries = tmp_path / "identity_boundaries.py"
+    boundaries.write_text(
+        'import deal as d\n'
+        '@d.pre(lambda unused=1: True)\n'
+        '@d.pre(lambda unused=2: True)\n'
+        '@d.post(lambda result: result is True, message="first")\n'
+        '@d.post(lambda result: result is True, message="second")\n'
+        '@d.post(lambda result: result is True, message="first")\n'
+        'async def checked():\n'
+        '    """Return true from this asynchronous audit fixture."""\n'
+        '    return True\n',
+        encoding="utf-8",
+    )
+    boundary_report = coverage_checker.audit_file(boundaries)
+    boundary_row, = boundary_report["function_contracts"]
+    assert boundary_row["name"] == "checked"
+    assert boundary_row["documented"] is True
+    assert boundary_row["contract_count"] == 5
+    assert boundary_row["distinct_contract_count"] == 3
+    assert boundary_row["duplicate_contract_count"] == 2
+    assert boundary_report["duplicated"] == [boundary_row]
+    assert boundary_report["insufficient"] == [boundary_row]
+
+
+
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "syscall", "time", "stdout", "stderr", "import")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_empty_python_inventory_cannot_establish_coverage(coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_empty_python_inventory_cannot_establish_coverage(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """Ensure the repository-wide audit cannot pass vacuously on no files.
     
     An empty or inaccessible source inventory must raise a validation error.
@@ -426,29 +502,26 @@ def test_empty_python_inventory_cannot_establish_coverage(coverage_checker, tmp_
         coverage_checker.python_files(tmp_path)
 
 
-@deal.pre(lambda coverage_checker, tmp_path: protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result:
-             protected_history_intact())
-@deal.ensure(lambda coverage_checker, tmp_path, *, result:
-             reference_inputs_intact())
-@deal.post(lambda result: result is None)
+@deal.pre(_guard_pre_protected_history)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
+@deal.post(_guard_post_returns_none)
 @deal.has("read", "write", "syscall")
 # Independently guard source ownership, input integrity and required test infrastructure.
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("verification","check_static_lint.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","contract_negative_control.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","fixtures","nonzero_division_lint_probe.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","test_contract_coverage.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("tests","conftest.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath(".github","workflows","python-contracts.yml").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("AGENTS.md").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("requirements-dev.txt").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","numeric.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("library","python","statistics.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","simulate.py").is_file())
-@deal.pre(lambda *args, **kwargs: ROOT.joinpath("reporting","provenance.py").is_file())
-def test_python_source_enumeration_rejects_ignored_and_outside_files(
-        coverage_checker, tmp_path):
+@deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
+@deal.pre(_guard_pre_verification_check_static_lint_py_file)
+@deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
+@deal.pre(_guard_pre_tests_fixtures_nonzero_division_lint_probe_py_file)
+@deal.pre(_guard_pre_tests_test_contract_coverage_py_file)
+@deal.pre(_guard_pre_tests_conftest_py_file)
+@deal.pre(_guard_pre__github_workflows_python_contracts_yml_file)
+@deal.pre(_guard_pre_agents_md_file)
+@deal.pre(_guard_pre_requirements_dev_txt_file)
+@deal.pre(_guard_pre_library_python_numeric_py_file)
+@deal.pre(_guard_pre_library_python_statistics_py_file)
+@deal.pre(_guard_pre_reporting_simulate_py_file)
+@deal.pre(_guard_pre_reporting_provenance_py_file)
+def test_python_source_enumeration_rejects_ignored_and_outside_files(coverage_checker: CoverageChecker, tmp_path: Path) -> None:
     """A local fallback scan retains only deterministic regular Python sources."""
     first = tmp_path / "first.py"
     nested = tmp_path / "nested" / "second.py"

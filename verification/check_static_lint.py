@@ -4,22 +4,43 @@
 Only the explicitly named negative fixture is expected to fail. Its diagnostic
 is checked separately; no maintained implementation or test is exempted.
 """
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final
 import argparse
 import json
 from json import JSONDecodeError
 from pathlib import Path
+from typing import TypedDict, cast
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 import sys
 
 import deal
 
-try:
-    from verification.check_contract_coverage import ROOT, python_files
-except ModuleNotFoundError:
-    from check_contract_coverage import ROOT, python_files
+# Use one canonical import for both direct script execution and pytest.
+# Resolving the repository first avoids accidentally importing an unrelated
+# top-level check_contract_coverage module from the environment.
+_REPOSITORY = Path(__file__).resolve().parents[1]
+if str(_REPOSITORY) not in sys.path:
+    sys.path.insert(0, str(_REPOSITORY))
+from verification.check_contract_coverage import AuditArguments, ROOT, python_files
 
 NEGATIVE_CONTROL = "tests/fixtures/contract_negative_control.py"
+
+
+class LintReport(TypedDict):
+    """Native Deal invocation evidence, before diagnostic acceptance.
+
+    Decoded JSON values remain untrusted objects until inspected. The
+    command, paths, exit status and captured text have fixed types.
+    """
+
+    argv: list[str]
+    paths: list[str]
+    returncode: int
+    stdout: str
+    stderr: str
+    diagnostics: list[object]
 
 # Use the independently contracted and tested AST normalization helper
 # for Deal 4.24.6. All 24+ source files still go through the full real linter;
@@ -28,6 +49,9 @@ NEGATIVE_CONTROL = "tests/fixtures/contract_negative_control.py"
 # the real Deal linter in a disposable, out-of-tree temporary directory.
 LINT_BOOTSTRAP = f"""\
 import sys
+# Deal evaluates concrete postconditions outside pytest. Resolve the
+# repository-owned conftest, never a conftest in the inspected scratch root.
+sys.path.insert(0, {str(ROOT.joinpath("tests"))!r})
 sys.path.insert(0, {str(ROOT)!r})
 from deal._cached_property import cached_property
 from deal.linter._contract import Contract
@@ -39,28 +63,83 @@ raise SystemExit(main(sys.argv[1:]))
 """
 
 
-@deal.pre(lambda root, paths: isinstance(root, Path))
-@deal.pre(lambda root, paths: root.is_dir() and isinstance(paths, list) and bool(paths) and all((isinstance(path, Path) and path.is_file() and path.is_relative_to(root) and (path.suffix == '.py') for path in paths)))
-@deal.post(lambda result: isinstance(result, dict) and isinstance(result["returncode"], int)
-           and isinstance(result["stdout"], str) and isinstance(result["stderr"], str)
-           and isinstance(result["diagnostics"], list) and bool(result["paths"]))
+# Typed predicates for lint_paths; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_lint_paths_pre_01: Final[Callable[[object, list[Path]], bool | str]] = (
+    lambda root, paths: isinstance(root, Path)
+)
+
+_check_lint_paths_pre_02: Final[Callable[[Path, object], bool | str]] = (
+    lambda root, paths: root.is_dir() and isinstance(paths, list) and bool(cast(Sequence[object], paths)) and all((isinstance(path, Path) and path.is_file() and path.is_relative_to(root) and (path.suffix == '.py') for path in cast(Sequence[object], paths)))
+)
+
+_check_lint_paths_post_03: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and isinstance(cast(Mapping[object, object], result)["returncode"], int)
+           and isinstance(cast(Mapping[object, object], result)["stdout"], str) and isinstance(cast(Mapping[object, object], result)["stderr"], str)
+           and isinstance(cast(Mapping[object, object], result)["diagnostics"], list) and bool(cast(Mapping[object, object], result)["paths"])
+)
+
+_check_lint_paths_ensure_06: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result:
+             result["paths"] == [str(path.relative_to(root)) for path in paths]
+)
+
+_check_lint_paths_ensure_07: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result:
+             result["argv"] == [sys.executable, "-c", LINT_BOOTSTRAP, "lint", "--json",
+                                *result["paths"]]
+)
+
+_check_lint_paths_ensure_08: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result:
+             all(isinstance(item, dict) for item in result["diagnostics"])
+)
+
+_check_lint_paths_pre_09: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: root.is_absolute()
+)
+
+_check_lint_paths_pre_10: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: all(path.is_absolute() for path in paths)
+)
+
+_check_lint_paths_pre_11: Final[Callable[[Path, list[Path]], bool | str]] = (
+    lambda root, paths: len(paths) == len(set(paths))
+)
+
+_check_lint_paths_ensure_12: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: result["returncode"] >= 0
+)
+
+_check_lint_paths_ensure_13: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: result["argv"][0] == sys.executable
+)
+
+_check_lint_paths_ensure_14: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: result["argv"][1:5] == ["-c", LINT_BOOTSTRAP, "lint", "--json"]
+)
+
+_check_lint_paths_ensure_15: Final[Callable[[Path, list[Path], LintReport], bool | str]] = (
+    lambda root, paths, result: len(result["argv"]) == 5 + len(paths)
+)
+
+@deal.pre(_check_lint_paths_pre_01)
+@deal.pre(_check_lint_paths_pre_02)
+@deal.post(_check_lint_paths_post_03)
 @deal.raises(OSError, ValueError, JSONDecodeError, TimeoutExpired)
 @deal.has("read", "syscall")
-@deal.ensure(lambda root, paths, result:
-             result["paths"] == [str(path.relative_to(root)) for path in paths])
-@deal.ensure(lambda root, paths, result:
-             result["argv"] == [sys.executable, "-c", LINT_BOOTSTRAP, "lint", "--json",
-                                *result["paths"]])
-@deal.ensure(lambda root, paths, result:
-             all(isinstance(item, dict) for item in result["diagnostics"]))
-@deal.pre(lambda root, paths: root.is_absolute())
-@deal.pre(lambda root, paths: all(path.is_absolute() for path in paths))
-@deal.pre(lambda root, paths: len(paths) == len(set(paths)))
-@deal.ensure(lambda root, paths, result: result["returncode"] >= 0)
-@deal.ensure(lambda root, paths, result: result["argv"][0] == sys.executable)
-@deal.ensure(lambda root, paths, result: result["argv"][1:5] == ["-c", LINT_BOOTSTRAP, "lint", "--json"])
-@deal.ensure(lambda root, paths, result: len(result["argv"]) == 5 + len(paths))
-def lint_paths(root: Path, paths: list) -> dict:
+@deal.ensure(_check_lint_paths_ensure_06)
+@deal.ensure(_check_lint_paths_ensure_07)
+@deal.ensure(_check_lint_paths_ensure_08)
+@deal.pre(_check_lint_paths_pre_09)
+@deal.pre(_check_lint_paths_pre_10)
+@deal.pre(_check_lint_paths_pre_11)
+@deal.ensure(_check_lint_paths_ensure_12)
+@deal.ensure(_check_lint_paths_ensure_13)
+@deal.ensure(_check_lint_paths_ensure_14)
+@deal.ensure(_check_lint_paths_ensure_15)
+def lint_paths(root: Path, paths: list[Path]) -> LintReport:
     """Run the complete Deal linter with normalized synthetic AST locations.
 
     Invariants: each path is constrained by preconditions to remain under
@@ -77,42 +156,125 @@ def lint_paths(root: Path, paths: list) -> dict:
                                  check=True, timeout=120)
         code, stdout, stderr = process.returncode, process.stdout, process.stderr
     except CalledProcessError as error:
-        code, stdout, stderr = error.returncode, error.stdout, error.stderr
+        code = error.returncode
+        # text=True requests strings, but the exception's public attributes
+        # are dynamically typed. Reject an unexpected capture explicitly.
+        captured_stdout: object = cast(object, error.stdout)
+        captured_stderr: object = cast(object, error.stderr)
+        if not isinstance(captured_stdout, str) or not isinstance(captured_stderr, str):
+            raise ValueError("Deal lint returned non-text subprocess output")
+        stdout, stderr = captured_stdout, captured_stderr
     # Keep the already lint-accepted standard-library decoder interface.
     # The installed Deal static analyzer cannot validate json.loads here,
     # whereas this form has the same fail-closed JSON error behavior.
-    diagnostics = [json.JSONDecoder().decode(line) for line in stdout.splitlines() if line.strip()]
+    diagnostics: list[object] = [json.JSONDecoder().decode(line) for line in stdout.splitlines() if line.strip()]
     return {"argv": command, "paths": relative, "returncode": code,
             "stdout": stdout, "stderr": stderr, "diagnostics": diagnostics}
 
 
-@deal.pre(lambda positive, negative: isinstance(positive, dict))
-@deal.pre(lambda positive, negative: isinstance(negative, dict) and all((key in record for record in (positive, negative) for key in ('returncode', 'stdout', 'stderr', 'diagnostics'))))
-@deal.post(lambda result: isinstance(result, bool))
-@deal.raises()
-@deal.has()
-@deal.ensure(lambda positive, negative, result:
-             not result or positive["returncode"] == 0)
-@deal.ensure(lambda positive, negative, result:
+# Typed predicates for accepted; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_accepted_pre_01: Final[Callable[[object, LintReport], bool | str]] = (
+    lambda positive, negative: isinstance(positive, dict)
+)
+
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
+_check_accepted_pre_02: Final[Callable[[LintReport, LintReport], bool | str]] = (
+    lambda positive, negative: isinstance(cast(object, negative), dict) and all((key in record for record in (positive, negative) for key in ('returncode', 'stdout', 'stderr', 'diagnostics')))
+)
+
+# Runtime return-class validation must be able to inspect an arbitrary object.
+_check_accepted_post_03: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, bool)
+)
+
+_check_accepted_ensure_06: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or positive["returncode"] == 0
+)
+
+_check_accepted_ensure_07: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (positive["stdout"] == "" and
                             positive["stderr"] == "" and
-                            positive["diagnostics"] == []))
-@deal.ensure(lambda positive, negative, result:
-             not result or negative["returncode"] == 1)
-@deal.ensure(lambda positive, negative, result:
+                            positive["diagnostics"] == [])
+)
+
+_check_accepted_ensure_08: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or negative["returncode"] == 1
+)
+
+_check_accepted_ensure_09: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
              not result or (negative["stderr"] == "" and
-                            len(negative["diagnostics"]) == 1))
-@deal.ensure(lambda positive, negative, result:
-             not result or (negative["diagnostics"][0].get("path") ==
-                            NEGATIVE_CONTROL and
-                            negative["diagnostics"][0].get("code") == "DEL012" and
-                            negative["diagnostics"][0].get("value") == "-1"))
-@deal.ensure(lambda positive, negative, result: not result or negative["diagnostics"][0].get("text") == "post contract error")
-@deal.ensure(lambda positive, negative, result: not result or negative["diagnostics"][0].get("content", "").strip() == "return -1")
-@deal.ensure(lambda positive, negative, result: not result or negative["stdout"].strip() != "")
-@deal.ensure(lambda positive, negative, result: not result or isinstance(negative["diagnostics"][0].get("content"), str))
-@deal.ensure(lambda positive, negative, result: not result or negative["diagnostics"][0].get("code") == "DEL012")
-def accepted(positive: dict, negative: dict) -> bool:
+                            len(negative["diagnostics"]) == 1)
+)
+
+# The exact dict and content-class guards precede the read-only mapping
+# projections, so no decoded field is assumed to have a particular type.
+_check_accepted_ensure_10: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and cast(Mapping[object, object], negative["diagnostics"][0]).get("path") == NEGATIVE_CONTROL
+                            and cast(Mapping[object, object], negative["diagnostics"][0]).get("code") == "DEL012"
+                            and cast(Mapping[object, object], negative["diagnostics"][0]).get("value") == "-1")
+)
+
+_check_accepted_ensure_11: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and cast(Mapping[object, object], negative["diagnostics"][0]).get("text") == "post contract error")
+)
+
+_check_accepted_ensure_12: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and isinstance(cast(Mapping[object, object], negative["diagnostics"][0]).get("content"), str)
+                            and cast(str, cast(Mapping[object, object], negative["diagnostics"][0])["content"]).strip() == "return -1")
+)
+
+_check_accepted_ensure_13: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result: not result or negative["stdout"].strip() != ""
+)
+
+_check_accepted_ensure_14: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and isinstance(cast(Mapping[object, object], negative["diagnostics"][0]).get("content"), str))
+)
+
+_check_accepted_ensure_15: Final[Callable[[LintReport, LintReport, bool], bool | str]] = (
+    lambda positive, negative, result:
+             not result or (len(negative["diagnostics"]) == 1
+                            and isinstance(negative["diagnostics"][0], dict)
+                            and cast(Mapping[object, object], negative["diagnostics"][0]).get("code") == "DEL012")
+)
+
+@deal.pre(_check_accepted_pre_01)
+@deal.pre(_check_accepted_pre_02)
+@deal.post(_check_accepted_post_03)
+@deal.raises()
+@deal.has()
+@deal.ensure(_check_accepted_ensure_06)
+@deal.ensure(_check_accepted_ensure_07)
+@deal.ensure(_check_accepted_ensure_08)
+@deal.ensure(_check_accepted_ensure_09)
+# Each diagnostic assertion checks the untrusted JSON element locally;
+# no assertion relies on type narrowing performed by another decorator.
+@deal.ensure(_check_accepted_ensure_10)
+@deal.ensure(_check_accepted_ensure_11)
+@deal.ensure(_check_accepted_ensure_12)
+@deal.ensure(_check_accepted_ensure_13)
+@deal.ensure(_check_accepted_ensure_14)
+@deal.ensure(_check_accepted_ensure_15)
+def accepted(positive: LintReport, negative: LintReport) -> bool:
     """Fail closed unless every source passed and the exact control failed.
 
     Accepting a run requires clean linting of every non-control source file,
@@ -123,30 +285,36 @@ def accepted(positive: dict, negative: dict) -> bool:
     missing field must not be silently considered a successful audit.
     """
     expected = negative["diagnostics"]
-    return (positive["returncode"] == 0 and positive["stdout"] == ""
+    if not (positive["returncode"] == 0 and positive["stdout"] == ""
             and positive["stderr"] == "" and positive["diagnostics"] == []
             and negative["returncode"] == 1 and negative["stderr"] == ""
-            and isinstance(expected, list) and len(expected) == 1
-            and isinstance(expected[0], dict)
-            and expected[0].get("path") == NEGATIVE_CONTROL
-            and expected[0].get("code") == "DEL012"
-            and expected[0].get("text") == "post contract error"
-            and expected[0].get("value") == "-1"
-            and isinstance(expected[0].get("content"), str)
-            and expected[0]["content"].strip() == "return -1")
+            and isinstance(cast(object, expected), list) and len(expected) == 1
+            and isinstance(expected[0], dict)):
+        return False
+    # The concrete dictionary check above justifies only an arbitrary
+    # read-only mapping, not any specific diagnostic schema.
+    diagnostic = cast(Mapping[object, object], expected[0])
+    if not (diagnostic.get("path") == NEGATIVE_CONTROL
+            and diagnostic.get("code") == "DEL012"
+            and diagnostic.get("text") == "post contract error"
+            and diagnostic.get("value") == "-1"
+            and isinstance(diagnostic.get("content"), str)):
+        return False
+    content = diagnostic["content"]
+    return isinstance(content, str) and content.strip() == "return -1"
 
 
 @deal.raises(SystemExit, OSError, ValueError, JSONDecodeError, subprocess.SubprocessError, TimeoutExpired)
 @deal.has("read", "syscall", "stdout", "stderr")
-@deal.pre(lambda: isinstance(sys.argv, list))
-@deal.pre(lambda: all(isinstance(argument, str) for argument in sys.argv))
+@deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
 @deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: isinstance(NEGATIVE_CONTROL, str))
+@deal.pre(lambda: isinstance(cast(object, NEGATIVE_CONTROL), str))
 @deal.pre(lambda: NEGATIVE_CONTROL.endswith(".py"))
 @deal.pre(lambda: NEGATIVE_CONTROL.startswith("tests/fixtures/"))
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: bool(sys.argv))
-@deal.pre(lambda: all(isinstance(argument, str) and "\x00" not in argument for argument in sys.argv))
+@deal.pre(lambda: all(isinstance(cast(object, argument), str) and "\x00" not in argument for argument in sys.argv))
 @deal.pre(lambda: callable(python_files))
 @deal.pre(lambda: callable(lint_paths))
 @deal.pre(lambda: callable(accepted))
@@ -162,7 +330,8 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    args = parser.parse_args()
+    args = AuditArguments()
+    parser.parse_args(namespace=args)
     root = args.root.resolve()
     files = python_files(root)
     # Keep Path.joinpath: the installed linter misclassifies Path / str
@@ -176,7 +345,7 @@ def main() -> None:
     # Fail closed as before, but isolate third-party linter exceptions by
     # repository path. This is diagnostic only; no file is exempted and the
     # expected negative control must still be rejected independently.
-    isolated_failures = []
+    isolated_failures: list[dict[str, object]] = []
     if positive["returncode"] != 0 and positive["stderr"]:
         for path in files:
             if path == control:

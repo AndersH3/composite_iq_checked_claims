@@ -9,27 +9,48 @@ Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI assisted the performance refactor and test construction.
 """
 
+import hashlib
 import json
+import math
+import runpy
 from json import JSONDecodeError
 import csv
+from collections.abc import Callable, Mapping, Sized
+from functools import partial
+from typing import Final, cast
+from unittest.mock import MagicMock, Mock, patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
-import math
 
-import dask
+from dask.base import compute
+from dask.delayed import Delayed, delayed
 import deal
 import numpy as np
 import pytest
 
+from conftest import scalar_approx
 from conftest import protected_history_intact, reference_inputs_intact
 from reporting import block_simulations, simulate
+from library.python import moments
+from library.python.numeric import RANDOM_SEED_PATH, parse_random_seeds, valid_seed_values
+
+
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_post_returns_none: Final[Callable[[object], bool]] = lambda result: result is None
+_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
 
 
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "random", "import", "syscall", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
@@ -41,18 +62,43 @@ from reporting import block_simulations, simulate
 @deal.pre(lambda: len(simulate.SEEDS) >= simulate.DEFAULT_REPLICATES)
 @deal.pre(lambda: len(set(simulate.SEEDS)) == len(simulate.SEEDS))
 @deal.pre(lambda: 0 < simulate.DEFAULT_CHUNK <= simulate.DEFAULT_TRIALS)
-def test_centered_block_moment_merge_and_seeded_substreams():
+def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     """Merging blocks must preserve between-block variation and tail counts."""
     left = np.array([1_000_001.0, 1_000_003.0])
     right = np.array([1_000_011.0, 1_000_013.0, 1_000_015.0])
+    # Legacy worker imports must resolve to the canonical contracted functions.
+    assert block_simulations.partial_moment is moments.partial_moment
+    assert block_simulations.merge_moments is moments.merge_moments
     partials = [block_simulations.partial_moment(values) for values in (left, right)]
     merged = block_simulations.merge_moments(partials)
     combined = np.concatenate((left, right))
     assert merged["n"] == len(combined)
-    assert merged["mean"] == pytest.approx(float(combined.mean()), abs=1e-10)
-    assert merged["m2"] / (merged["n"] - 1) == pytest.approx(
+    assert merged["mean"] == scalar_approx(float(combined.mean()), abs=1e-10)
+    assert merged["m2"] / (merged["n"] - 1) == scalar_approx(
         float(combined.var(ddof=1)), abs=1e-10,
     )
+    # Check the second strategy against the independent raw-sample oracle,
+    # including unequal block sizes, nonzero MSE and nested event counts.
+    parts = [
+        moments.partial_moment(values, mse=np.square(values - 1_000_000),
+                               rare_threshold=4.75)
+        for values in (left, right)
+    ]
+    for method in ("chan", "two_pass"):
+        summary = moments.merge_moments(parts, method=method)
+        assert summary["n"] == len(combined)
+        assert summary["mean"] == scalar_approx(float(combined.mean()), rel=0, abs=1e-9)
+        assert summary["m2"] / (summary["n"] - 1) == scalar_approx(
+            float(combined.var(ddof=1)), rel=1e-9, abs=1e-9
+        )
+        raw_mse: object = cast(object, np.sum(np.square(combined - 1_000_000)))
+        assert isinstance(raw_mse, (float, np.float64))
+        assert summary["mse_sum"] == float(raw_mse)
+        assert summary["counts"] == (5, 5, 5)
+    assert moments.merge_moments(parts) == moments.merge_moments(parts, method="chan")
+    with pytest.raises(deal.PreContractError):
+        moments.merge_moments(parts, method="unknown")
+
     threshold = float(4.753424308822899)
     first = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     second = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
@@ -61,41 +107,178 @@ def test_centered_block_moment_merge_and_seeded_substreams():
     assert first != third
     assert all(entry["n"] == 1000 for entry in first.values())
 
+    # Inject malformed summaries at the worker boundary rather than
+    # relying on the inner partial_moment contracts to reject them.
+    # Each mutation preserves the other fields of a legitimate summary.
+    for corrupted in (
+        dict(first[1], m2=float("inf")),
+        dict(first[1], counts=(0, 0, -1)),
+        dict(first[1], counts=(0.0, 0, 0)),
+    ):
+        with patch.object(block_simulations, "partial_moment", return_value=corrupted):
+            with pytest.raises(deal.PostContractError):
+                block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
+    # A Boolean n compares equal to one, and Boolean/float tail cells
+    # compare equal to integer zero. Exact storage types must still hold.
+    one = block_simulations.sequential_block(20261114, 0, 1, 1)[1, "population"]
+    for malformed in (dict(one, n=True), dict(one, counts=(False, 0.0, 0))):
+        with patch.object(block_simulations, "partial_moment", return_value=malformed):
+            with pytest.raises(deal.PostContractError):
+                block_simulations.sequential_block(20261114, 0, 1, 1)
+    # Finalization must agree with the declared sample size, including
+    # between-block variation. A corrupted metadata count is not a
+    # permissible denominator even when the underlying blocks are valid.
+    meta = {"project": "hoeflin-ferguson", "n_samples": 2000,
+            "replicate": 1, "seed": 20261114, "n": 2,
+            "theory_mean": 0.0, "theory_variance": 1.0,
+            "theory_sd": 0.8 ** 0.5, "theory_mse": 0.25}
+    finalized = block_simulations.finish_moment(meta, [first, third], 2)
+    assert finalized["n_samples"] == 2000
+    assert finalized["count_rare"] == first[2]["counts"][2] + third[2]["counts"][2]
+    with pytest.raises((ValueError, deal.PreContractError)):
+        block_simulations.finish_moment(dict(meta, n_samples=2001), [first, third], 2)
+
 
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
-@deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "import", "syscall", "random", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda: len(simulate.SEEDS) == 8)
-@deal.pre(lambda: len(set(simulate.SEEDS)) == 8)
+@deal.pre(lambda: len(simulate.SEEDS) == 100)
+@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
-def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
+def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None:
     """A tenfold sample increase must not create a larger task graph."""
-    config = {"trials": simulate.DEFAULT_TRIALS, "chunk": simulate.DEFAULT_CHUNK,
-              "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES])}
-    ref = dask.delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    config: simulate.PlanConfig = {
+        "trials": simulate.DEFAULT_TRIALS, "chunk": simulate.DEFAULT_CHUNK,
+        "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES]),
+        "workers": 4, "engine": "blocks", "scheduler": "processes",
+    }
+    raw_reference: object = cast(object, delayed(simulate.reference_data)("towers-multiple-test-admissions"))
+    assert isinstance(raw_reference, Delayed)
+    ref = raw_reference
     graphs = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    terminal = dask.delayed(lambda *rows: len(rows))(*[row for group in graphs for row in group])
-    tasks = len(terminal.dask)
+    # The terminal counts the same completed rows, not the number of graph
+    # layers. Keep their dependencies in one list and verify the graph's
+    # size without accepting arbitrary untyped attributes.
+    raw_terminal: object = cast(object, delayed(len)([row for group in graphs for row in group]))
+    assert isinstance(raw_terminal, Delayed)
+    graph: object = cast(object, raw_terminal.dask)
+    assert isinstance(graph, Sized)
+    tasks = len(graph)
     assert len(graphs[0]) == 8 * 8
     assert len(graphs[1]) == 5 * 8
     assert len(graphs[2]) == 24 * 8
     assert tasks < 5_000, tasks
     assert tasks < 31_254  # Former recorded 4x1M/50k Dask Array run.
+
+    # Independently reconstruct the scalar coefficients for every ordered
+    # report case. Exact equality protects both graph engines' metadata
+    # against rounding or accidental changes to the shared model tables.
+    batteries = simulate.HOEFLIN_MODEL_COEFFICIENTS
+    assert tuple(battery.battery_size for battery in batteries) == block_simulations.COUNTS
+    for battery in batteries:
+        residual_variance = .4 / battery.battery_size
+        variance = .6 + residual_variance
+        assert battery.variance == variance
+        assert battery.residual_weight == math.sqrt(residual_variance)
+        assert battery.sd == math.sqrt(variance)
+        assert battery.mse == 1 - .6 / variance
+    initials = simulate.SEQUENTIAL_MODEL_COEFFICIENTS
+    assert tuple(initial.r for initial in initials) == (1, 2, 3)
+    assert simulate.STANDARDIZED_INITIAL_SCORE == 10.0 / 3.0
+    for initial in initials:
+        r = initial.r
+        dr = 1 + (r - 1) * .6
+        assert initial.posterior_mean == r * math.sqrt(.6) * (10.0 / 3.0) / dr
+        assert initial.posterior_sd == math.sqrt(.4 / dr)
+        assert tuple(case.k for case in initial.cases) == (1, 2, 10, 0)
+        for case in initial.cases:
+            k = case.k
+            if k:
+                total = r + k
+                dn = 1 + (total - 1) * .6
+                assert case.mean == r * dn * (10.0 / 3.0) / (total * dr)
+                assert case.population_variance == dn / total
+                assert case.conditional_variance == k * .4 * dn / (total * total * dr)
+            else:
+                assert case.mean == r * .6 * (10.0 / 3.0) / dr
+                assert case.population_variance == .6
+                assert case.conditional_variance == .24 / dr
+
+    # Verify the ordered catalog and its hash independently from the
+    # graph. Preserve the original eight-replicate default workload.
+    raw_catalog = RANDOM_SEED_PATH.read_bytes()
+    catalog = parse_random_seeds(raw_catalog)
+    expected_roots = tuple(int(token) for token in " ".join(
+        raw_catalog.decode("ascii").splitlines()[1:]).split())
+    assert catalog.seeds == expected_roots == simulate.SEEDS
+    assert catalog.sha256 == hashlib.sha256(raw_catalog).hexdigest()
+    assert catalog.seeds[:8] == (
+        279356035, 238969418, 591556508, 956554283,
+        276455876, 941625465, 287950918, 669225339,
+    )
+    assert valid_seed_values(catalog.seeds, offset=2300)
+    # All legacy model-specific generator offsets are distinct for this
+    # supplied catalog, including between different roots.
+    derived = [seed + offset for seed in catalog.seeds for offset in (0, 1000, 2100, 2200, 2300)]
+    assert len(set(derived)) == len(derived) == 500
+    first = str(catalog.seeds[0]).encode("ascii")
+    second = str(catalog.seeds[1]).encode("ascii")
+    for malformed in (
+        b"", b"\xff", raw_catalog.replace(b"random.org", b"unknown", 1),
+        raw_catalog.replace(first, second, 1), raw_catalog.replace(first, b"-1", 1),
+        raw_catalog.replace(first, str((1 << 32) - 2300).encode("ascii"), 1), raw_catalog.replace(first, b"nan", 1),
+        raw_catalog + b" 1", raw_catalog.replace(first, b"", 1),
+    ):
+        with pytest.raises(ValueError):
+            parse_random_seeds(malformed)
+
+    # Test seed validity independently of the graph and worker implementation.
+    # Exact upper endpoints are legal; shifting by one more must fail early.
+    assert valid_seed_values([], offset=2300)
+    assert valid_seed_values([0, 2**32 - 1])
+    assert not valid_seed_values([True])
+    assert not valid_seed_values([1.0])
+    assert not valid_seed_values([np.int64(1)])
+    assert not valid_seed_values(["1"])
+    assert not valid_seed_values([-1])
+    assert valid_seed_values([2**32 - 1001], offset=1000)
+    assert not valid_seed_values([2**32 - 1000], offset=1000)
+    assert valid_seed_values([2**32 - 2301], offset=2300)
+    assert not valid_seed_values([2**32 - 2300], offset=2300)
+    # These are lazy graph operations: no samples or production assets change.
+    boundary: simulate.GraphConfig = {
+        "trials": 2, "chunk": 2, "seeds": [2**32 - 1001],
+    }
+    assert len(simulate.graph_towers_blocks(boundary, ref)) == 5
+    with pytest.raises(deal.PreContractError):
+        simulate.graph_towers_blocks(
+            {"trials": 2, "chunk": 2, "seeds": [2**32 - 1000]}, ref
+        )
+    boundary = {"trials": 2, "chunk": 2, "seeds": [2**32 - 2301]}
+    assert len(simulate.graph_sequential_blocks(boundary)) == 24
+    with pytest.raises(deal.PreContractError):
+        simulate.graph_sequential_blocks(
+            {"trials": 2, "chunk": 2, "seeds": [2**32 - 2300]}
+        )
+
     assert config["trials"] * len(config["seeds"]) == 40_000_000
-    plan = simulate.execution_plan(config | {"workers": 4, "engine": "blocks",
-                                             "scheduler": "processes"}, tasks)
+    plan = simulate.execution_plan(config, tasks)
+    # Retain the complete configuration and measured lazy graph size.
+    assert plan["config"] is config
+    assert plan["graph_tasks"] == tasks
+    assert plan["samples_per_case"] == 40_000_000
     assert plan["expected_rare_events_per_case"] == 40.0
     assert plan["blocks_per_replicate"] == 10
     assert plan["estimated_gaussian_input_bytes_per_sequential_block"] == 96_000_000
@@ -104,9 +287,9 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
-@deal.post(lambda result: result is None)
-@deal.ensure(lambda *, result: protected_history_intact())
-@deal.ensure(lambda *, result: reference_inputs_intact())
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "import", "random", "global", "syscall")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, NotImplementedError, ImportError)
 @deal.pre(lambda: len(simulate.PROJECTS) == 3)
@@ -117,57 +300,387 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph():
 @deal.pre(lambda: tuple(simulate.PROJECTS) == ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means"))
 @deal.pre(lambda: len(block_simulations.COUNTS) == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
-def test_seeded_block_simulations_match_analytic_reference_laws():
+def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     """Small out-of-core graphs retain the models and deterministic seeds."""
-    config = {"trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]]}
-    ref = dask.delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    config: simulate.GraphConfig = {
+        "trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]],
+    }
+    raw_reference: object = cast(object, delayed(simulate.reference_data)("towers-multiple-test-admissions"))
+    assert isinstance(raw_reference, Delayed)
+    ref = raw_reference
     groups = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    rows = dask.compute(*(row for group in groups for row in group),
-                        scheduler="single-threaded")
-    assert len(rows) == 37
+    execute = cast(Callable[..., object], partial(
+        compute, scheduler="single-threaded"
+    ))
+    raw_resolved = execute(*(row for group in groups for row in group))
+    assert isinstance(raw_resolved, tuple)
+    resolved = cast(tuple[object, ...], raw_resolved)
+    assert len(resolved) == 37
+    assert all(isinstance(item, dict) and
+               all(isinstance(key, str) for key in cast(Mapping[object, object], item))
+               for item in resolved)
+    # Checked container/key schema only; each arithmetic operand is
+    # independently narrowed rather than reusing production projections.
+    rows = cast(tuple[dict[str, object], ...], resolved)
     assert all(row["n_samples"] == 12000 for row in rows)
     for row in rows:
         if "variance" in row:
-            assert 0.8 <= row["variance"] / row["theory_variance"] <= 1.2
-            assert row["mean_error_se"] < 6
+            variance, theory, error = row["variance"], row["theory_variance"], row["mean_error_se"]
+            assert isinstance(variance, float) and isinstance(theory, float) and theory > 0
+            assert isinstance(error, float)
+            assert 0.8 <= variance / theory <= 1.2
+            assert error < 6
         else:
-            assert row["neither"] + row["a_only"] + row["b_only"] + row["both"] == 12000
-            assert row["joint_low"] <= row["joint"] <= row["joint_high"]
+            cells: list[int] = []
+            for key in ("neither", "a_only", "b_only", "both"):
+                cell = row[key]
+                assert type(cell) is int
+                cells.append(cell)
+            assert sum(cells) == 12000
+            low, joint, high = row["joint_low"], row["joint"], row["joint_high"]
+            assert isinstance(low, float) and isinstance(joint, float) and isinstance(high, float)
+            assert low <= joint <= high
     ho = [row for row in rows if row["project"] == "hoeflin-ferguson"]
     tw = [row for row in rows if row["project"] == "towers-multiple-test-admissions"]
     sq = [row for row in rows if row["project"] == "sequential-conditional-means"]
     assert len(ho) == 8 and len(tw) == 5 and len(sq) == 24
-    assert all(row["count2"] >= row["count3"] >= row["count_rare"] for row in ho)
+    for row in ho:
+        c2, c3, rare_count = row["count2"], row["count3"], row["count_rare"]
+        assert type(c2) is int and type(c3) is int and type(rare_count) is int
+        assert c2 >= c3 >= rare_count
     example = next(row for row in sq if (row["r"], row["k"], row["mode"]) == (2, 10, "conditional"))
-    assert example["theory_mean_iq"] == pytest.approx(1675 / 12)
-    assert example["theory_sd_iq"] ** 2 == pytest.approx(475 / 16)
+    assert example["theory_mean_iq"] == scalar_approx(1675 / 12)
+    theory_sd = example["theory_sd_iq"]
+    assert isinstance(theory_sd, float)
+    assert theory_sd ** 2 == scalar_approx(475 / 16)
+
+    # A valid final partition is insufficient when an individual worker
+    # emits a negative cell or an empty block. Exercise actual worker
+    # finalization, with independent small exact-count oracles.
+    reference = simulate.reference_data("towers-multiple-test-admissions")
+    meta = {"project": "towers-multiple-test-admissions", "n_samples": 10,
+            "replicate": 1, "seed": 20261114}
+    good: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (4, 1, 0, 0)}, {1: (3, 0, 1, 1)},
+    ]
+    finished = block_simulations.finish_event(meta, good, 1, reference)
+    assert tuple(finished[name] for name in ("neither", "a_only", "b_only", "both")) == (7, 1, 1, 1)
+    assert finished["joint"] == scalar_approx(0.1)
+    assert finished["union"] == scalar_approx(0.3)
+    # Both corruptions retain the same aggregate cells and nominal size.
+    negative: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (4, -1, 0, 0)}, {1: (3, 2, 1, 1)},
+    ]
+    empty: list[dict[int, block_simulations.EventCounts]] = [
+        {1: (0, 0, 0, 0)}, {1: (7, 1, 1, 1)},
+    ]
+    for damaged in (negative, empty):
+        with pytest.raises(ValueError, match="event block"):
+            block_simulations.finish_event(meta, damaged, 1, reference)
+    with pytest.raises((ValueError, deal.PreContractError)):
+        block_simulations.finish_event(dict(meta, n_samples=11), good, 1, reference)
 
 
-@deal.pre(lambda capsys: protected_history_intact())
-@deal.pre(lambda capsys: reference_inputs_intact())
-@deal.pre(lambda capsys: capsys is not None)
-@deal.post(lambda result: result is None)
-@deal.ensure(lambda capsys, result: protected_history_intact())
-@deal.ensure(lambda capsys, result: reference_inputs_intact())
+# Typed predicates for test_dry_run_reports_scaling_without_touching_published_results; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_01: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: protected_history_intact()
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_02: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: reference_inputs_intact()
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03: Final[Callable[[object], bool | str]] = (
+    lambda capsys: capsys is not None
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_09: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_10: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_REPLICATES == 8
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_11: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_CHUNK == 500_000
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_12: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: simulate.DEFAULT_TRIALS == 5_000_000
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_13: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: len(simulate.SEEDS) >= 8
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_14: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: len(set(simulate.SEEDS[:8])) == 8
+)
+
+_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_15: Final[Callable[[pytest.CaptureFixture[str]], bool | str]] = (
+    lambda capsys: len(simulate.PROJECTS) == 3
+)
+
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_01)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_02)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03)
+@deal.post(_guard_post_returns_none)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.has("network", "read", "write", "stdout", "stderr", "time", "import", "syscall", "random", "global")
 @deal.raises(AssertionError, ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError, ImportError, RuntimeError, JSONDecodeError, NotImplementedError, csv.Error, subprocess.SubprocessError, CalledProcessError, TimeoutExpired, SystemExit)
-@deal.pre(lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_09)
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda capsys: simulate.DEFAULT_REPLICATES == 8)
-@deal.pre(lambda capsys: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda capsys: simulate.DEFAULT_TRIALS == 5_000_000)
-@deal.pre(lambda capsys: len(simulate.SEEDS) >= 8)
-@deal.pre(lambda capsys: len(set(simulate.SEEDS[:8])) == 8)
-@deal.pre(lambda capsys: len(simulate.PROJECTS) == 3)
-def test_dry_run_reports_scaling_without_touching_published_results(capsys):
-    """--plan must produce a reproducible graph budget without computation."""
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_10)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_11)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_12)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_13)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_14)
+@deal.pre(_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_15)
+def test_dry_run_reports_scaling_without_touching_published_results(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Check dry-run budgets, diagnostic preflight and scheduler boundaries.
+
+    A missing optional visualization package must not launch a campaign
+    or overwrite its manifest. The mock makes this independent of whether
+    Bokeh happens to be installed in the testing environment. Simulated
+    synchronous client returns exercise manifest checks without starting
+    any workers or executing a publication task.
+    """
     assert simulate.main(["--plan", "--trials", "5000000", "--chunk", "500000",
-                          "--replicates", "8", "--workers", "4"]) == 0
-    report = json.loads(capsys.readouterr().out)
+                          "--workers", "4"]) == 0
+    raw_report: object = cast(object, json.loads(capsys.readouterr().out))
+    assert isinstance(raw_report, dict)
+    report = cast(dict[object, object], raw_report)
     assert report["samples_per_case"] == 40_000_000
     assert report["blocks_per_replicate"] == 10
-    assert report["graph_tasks"] < 5_000
-    assert report["config"]["engine"] == "blocks"
-    assert report["config"]["scheduler"] == "processes"
+    graph_tasks = report["graph_tasks"]
+    assert type(graph_tasks) is int and graph_tasks < 5_000
+    raw_config = report["config"]
+    assert isinstance(raw_config, dict)
+    config = cast(dict[object, object], raw_config)
+    assert config["engine"] == "blocks"
+    assert config["scheduler"] == "processes"
+    assert config["replicates"] == 8
+    assert config["seeds"] == list(simulate.SEEDS[:8])
+    expected_source = {
+        "path": "random_seeds.txt",
+        "sha256": hashlib.sha256(RANDOM_SEED_PATH.read_bytes()).hexdigest(),
+    }
+    assert config["seed_source"] == expected_source
+
+    # All 100 roots must be accepted without a production run. A tiny
+    # lazy graph exercises the expanded CLI limit without sampling.
+    assert simulate.main(["--plan", "--trials", "2", "--chunk", "2",
+                          "--replicates", "100"]) == 0
+    raw_full_plan: object = cast(object, json.loads(capsys.readouterr().out))
+    assert isinstance(raw_full_plan, dict)
+    full_plan = cast(dict[object, object], raw_full_plan)
+    assert full_plan["samples_per_case"] == 200
+    raw_full_config = full_plan["config"]
+    assert isinstance(raw_full_config, dict)
+    full_config = cast(dict[object, object], raw_full_config)
+    assert full_config["seeds"] == list(simulate.SEEDS)
+    assert full_config["seed_source"] == expected_source
+    with pytest.raises(SystemExit) as invalid_replicates:
+        simulate.main(["--plan", "--replicates", "101"])
+    assert invalid_replicates.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+    # Both explicit diagnostics options require the same optional import
+    # before graph construction. Keep the manifest byte-for-byte unchanged.
+    manifest = simulate.ROOT.joinpath("reporting", "run.json")
+    original_manifest = manifest.read_bytes()
+    # Malformed external factories must be rejected before starting graphs
+    # or writing a report, even in the no-execution planning mode.
+    invalid_task_factory = Mock(return_value=Mock(return_value=object()))
+    with patch.object(simulate, "delayed", new=invalid_task_factory):
+        with pytest.raises(TypeError, match="reference graph must contain Delayed"):
+            simulate.main(["--plan", "--trials", "12", "--chunk", "6", "--replicates", "1"])
+        with pytest.raises(TypeError, match="block graph must contain Delayed"):
+            simulate.graph_hoeflin_blocks({"trials": 12, "chunk": 6, "seeds": [simulate.SEEDS[0]]})
+    assert manifest.read_bytes() == original_manifest
+    # Reject a malformed dynamic numerical-export schema before any
+    # integration or production graph construction takes place.
+    for exports in (
+        {},
+        {"joint_tail": None, "CASES": ()},
+        {"joint_tail": Mock()},
+        {"joint_tail": Mock(), "CASES": (("invalid", True, 0.1),)},
+    ):
+        with patch.object(runpy, "run_path", return_value=exports):
+            with pytest.raises((TypeError, ValueError)):
+                simulate.reference_data("towers-multiple-test-admissions")
+    # The scalar adapter must reject malformed outputs before the solver
+    # receives them; no string coercion, missing-key exception or silently
+    # accepted impossible probability is permitted.
+    for invalid_scalar in (None, True, "0.1", float("nan"), float("inf")):
+        with pytest.raises(TypeError, match="finite real number"):
+            simulate.checked_reference_joint(Mock(return_value=invalid_scalar), 0., 0., .7)
+    for impossible_probability in (-.1, .6):
+        with pytest.raises(ValueError, match="probability bounds"):
+            simulate.checked_reference_joint(Mock(return_value=impossible_probability), 0., 0., .7)
+    valid_scalar = Mock(return_value=.25)
+    assert simulate.checked_reference_joint(valid_scalar, 0., 0., .7) == .25
+    valid_scalar.assert_called_once_with(0., 0., .7)
+    with patch.object(simulate, "import_module",
+                      side_effect=ModuleNotFoundError("No module named 'bokeh'")) as missing:
+        with patch.object(simulate, "graph_hoeflin_blocks") as graph:
+            for flag, value in (("--performance-report", "unused.html"),
+                                ("--dashboard-address", "localhost:8787")):
+                with pytest.raises(SystemExit) as error:
+                    simulate.main(["--scheduler", "distributed", flag, value])
+                assert error.value.code == 2
+                assert "requires Bokeh" in capsys.readouterr().err
+            assert missing.call_count == 2
+            graph.assert_not_called()
+        # A dry run does not need the optional package, even when the
+        # requested eventual execution would generate a performance report.
+        missing.reset_mock()
+        assert simulate.main(["--plan", "--scheduler", "distributed",
+                              "--performance-report", "unused.html",
+                              "--trials", "12000", "--chunk", "3000",
+                              "--replicates", "2", "--workers", "2"]) == 0
+        missing.assert_not_called()
+        raw_plan: object = cast(object, json.loads(capsys.readouterr().out))
+        assert isinstance(raw_plan, dict)
+        plan = cast(dict[object, object], raw_plan)
+        assert plan["samples_per_case"] == 24000
+        raw_plan_config = plan["config"]
+        assert isinstance(raw_plan_config, dict)
+        plan_config = cast(dict[object, object], raw_plan_config)
+        assert plan_config["scheduler"] == "distributed"
+    assert manifest.read_bytes() == original_manifest
+
+    # Use the actual public Future and LocalCluster classes as the
+    # nominal mock specifications. Patch the Dask reexported constructor,
+    # not the canonical distributed class used for runtime validation.
+    # Graph construction is real; no workers or terminal task are started.
+    from dask.distributed import Future
+    from distributed import LocalCluster
+
+    arguments = [
+        "--scheduler", "distributed", "--trials", "12",
+        "--chunk", "6", "--replicates", "1", "--workers", "1",
+    ]
+    # Keep direct references to every observed operation rather than
+    # recovering dynamically created Any attributes from nested mocks.
+    # The separate exit mocks still test the actual context lifetimes.
+    compute_call = Mock(return_value=[])
+    result_call = Mock(return_value=["not a manifest"])
+    future = Mock(spec=Future, result=result_call)
+    cluster = Mock(spec=LocalCluster)
+    client = Mock(compute=compute_call)
+    cluster_enter = Mock(return_value=cluster)
+    client_enter = Mock(return_value=client)
+    cluster_exit = Mock(return_value=False)
+    client_exit = Mock(return_value=False)
+    cluster_context = MagicMock(spec=LocalCluster, __enter__=cluster_enter, __exit__=cluster_exit)
+    client_context = MagicMock(__enter__=client_enter, __exit__=client_exit)
+    cluster_constructor = Mock(return_value=cluster_context)
+    client_constructor = Mock(return_value=client_context)
+    with patch("dask.distributed.LocalCluster", new=cluster_constructor), patch(
+        "dask.distributed.Client", new=client_constructor
+    ):
+        # An invalid constructor result is rejected before entering a
+        # context or constructing a client; an invalid entered value still
+        # unwinds the cluster context. Neither is allowed to submit work.
+        cluster_constructor.return_value = object()
+        with pytest.raises(TypeError, match="cluster factory must return a LocalCluster"):
+            simulate.main(arguments)
+        cluster_enter.assert_not_called()
+        cluster_exit.assert_not_called()
+        client_constructor.assert_not_called()
+        compute_call.assert_not_called()
+
+        cluster_constructor.return_value = cluster_context
+        cluster_enter.return_value = object()
+        with pytest.raises(TypeError, match="cluster context must enter a LocalCluster"):
+            simulate.main(arguments)
+        cluster_enter.assert_called_once_with()
+        cluster_exit.assert_called_once()
+        client_constructor.assert_not_called()
+        compute_call.assert_not_called()
+        assert manifest.read_bytes() == original_manifest
+
+        # Isolate the subsequent lifecycle counts without losing the
+        # existing malformed-Future, invalid-manifest and success controls.
+        cluster_enter.reset_mock()
+        cluster_exit.reset_mock()
+        cluster_enter.return_value = cluster
+        with pytest.raises(RuntimeError, match="single distributed Future"):
+            simulate.main(arguments)
+        compute_call.assert_called_once()
+
+        # A correctly shaped Future can still resolve to invalid data.
+        # Keep that check independent of the scheduler-handle check.
+        compute_call.reset_mock()
+        compute_call.return_value = future
+        with pytest.raises(RuntimeError, match="completed report manifest"):
+            simulate.main(arguments)
+        result_call.assert_called_once_with()
+        compute_call.assert_called_once()
+
+        # Verify success propagates exactly the returned manifest and
+        # still waits for the single Future before leaving the contexts.
+        result_call.reset_mock()
+        compute_call.reset_mock()
+        returned_manifest = {"test_only": True}
+        result_call.return_value = returned_manifest
+        assert simulate.main(arguments) == 0
+        result_call.assert_called_once_with()
+        compute_call.assert_called_once()
+        raw_output: object = cast(object, json.loads(capsys.readouterr().out))
+        assert isinstance(raw_output, dict)
+        output = cast(dict[object, object], raw_output)
+        assert output["report_manifest"] == returned_manifest
+        assert output["samples_per_case"] == 12
+        assert cluster_enter.call_count == client_enter.call_count == 3
+        assert cluster_exit.call_count == client_exit.call_count == 3
+        cluster_constructor.assert_called_with(
+            n_workers=1, threads_per_worker=1, processes=True,
+            memory_limit="2GiB", dashboard_address=None,
+        )
+
+        # Exercise the optional diagnostic factory without launching workers
+        # or writing an actual HTML report. It must receive the supplied
+        # filename and surround the computation inside both outer contexts.
+        diagnostic_enter = Mock(return_value=None)
+        diagnostic_exit = Mock(return_value=False)
+        diagnostic_context = MagicMock(
+            __enter__=diagnostic_enter, __exit__=diagnostic_exit
+        )
+        diagnostic_constructor = Mock(return_value=diagnostic_context)
+        lifecycle = Mock()
+        lifecycle.attach_mock(cluster_enter, "enter_cluster")
+        lifecycle.attach_mock(client_enter, "enter_client")
+        lifecycle.attach_mock(diagnostic_constructor, "open_diagnostic")
+        lifecycle.attach_mock(diagnostic_enter, "enter_diagnostic")
+        lifecycle.attach_mock(compute_call, "compute")
+        lifecycle.attach_mock(result_call, "result")
+        lifecycle.attach_mock(diagnostic_exit, "exit_diagnostic")
+        lifecycle.attach_mock(client_exit, "exit_client")
+        lifecycle.attach_mock(cluster_exit, "exit_cluster")
+        with patch.object(simulate, "import_module", return_value=Mock()), patch(
+            "dask.distributed.performance_report", new=diagnostic_constructor
+        ):
+            assert simulate.main(arguments + [
+                "--dashboard-address", "localhost:8787",
+                "--performance-report", "unused.html",
+            ]) == 0
+        diagnostic_constructor.assert_called_once_with(filename="unused.html")
+        cluster_constructor.assert_called_with(
+            n_workers=1, threads_per_worker=1, processes=True,
+            memory_limit="2GiB", dashboard_address="localhost:8787",
+        )
+        assert [entry[0] for entry in lifecycle.mock_calls] == [
+            "enter_cluster", "enter_client", "open_diagnostic",
+            "enter_diagnostic", "compute", "result", "exit_diagnostic",
+            "exit_client", "exit_cluster",
+        ]
+    assert manifest.read_bytes() == original_manifest

@@ -7,15 +7,74 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
 from fractions import Fraction as F
+from inspect import signature
 
+from collections.abc import Callable, Sequence
+from typing import Final, cast
 import deal
+
 import numpy as np
 from numpy.linalg import LinAlgError
 import pytest
 
+from conftest import scalar_approx
 from conftest import protected_history_intact, reference_inputs_intact
-from library.python.sequential import equal_initial_scores
+from library.python.sequential import admissible_equicorrelation, equal_initial_scores
 
+
+# Reusable, explicitly typed value predicates. The short precondition
+# parameter receives Deal's bound-argument mapping, but no field is used;
+# object is therefore the precise accepted supertype. The postconditions
+# also accept any result and check the original frame or None invariant.
+# Keep the original lambda bodies and evaluate them at each contract call,
+# not at import time. Final prevents accidental reassignment.
+_guard_pre_protected_history: Final[Callable[[object], bool]] = lambda _: protected_history_intact()
+_guard_pre_reference_inputs: Final[Callable[[object], bool]] = lambda _: reference_inputs_intact()
+_guard_post_protected_history: Final[Callable[[object], bool]] = lambda result: protected_history_intact()
+_guard_post_reference_inputs: Final[Callable[[object], bool]] = lambda result: reference_inputs_intact()
+
+
+# Typed predicates for test_general_n_exact_values_and_gaussian_schur_complement; input and result types mirror its signature.
+# Preserve the complete original lambda and its runtime argument names.
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_02: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(n) is int and n >= 1
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_03: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(k) is int and k >= 1
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_04: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(a) is F
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_05: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: type(c) is F
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_06: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: -F(1, n + k - 1) <= c <= 1
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_07: Final[Callable[[int, int, F, F, object], bool | str]] = (
+    lambda n, k, a, c, expected: isinstance(expected, tuple) and len(cast(Sequence[object], expected)) == 4
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_08: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: all(type(value) is F for value in expected)
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_09: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_10: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
+    lambda n, k, a, c, expected: expected[3] <= expected[2]
+)
+
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_ensure_13: Final[Callable[[int, int, F, F, tuple[F, F, F, F], None], bool | str]] = (
+    lambda n, k, a, c, expected, result: result is None
+)
 
 @pytest.mark.parametrize(
     "n,k,a,c,expected",
@@ -30,32 +89,36 @@ from library.python.sequential import equal_initial_scores
         (1, 1, F(7, 3), F(-1), (F(-7, 3), F(0), F(0), F(0))),
     ],
 )
-@deal.pre(lambda n, k, a, c, expected: type(n) is int and n >= 1)
-@deal.pre(lambda n, k, a, c, expected: type(k) is int and k >= 1)
-@deal.pre(lambda n, k, a, c, expected: type(a) is F)
-@deal.pre(lambda n, k, a, c, expected: type(c) is F)
-@deal.pre(lambda n, k, a, c, expected: -F(1, n + k - 1) <= c <= 1)
-@deal.pre(lambda n, k, a, c, expected: isinstance(expected, tuple) and len(expected) == 4)
-@deal.pre(lambda n, k, a, c, expected: all(type(value) is F for value in expected))
-@deal.pre(lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0)
-@deal.pre(lambda n, k, a, c, expected: expected[3] <= expected[2])
-@deal.pre(lambda n, k, a, c, expected: protected_history_intact())
-@deal.pre(lambda n, k, a, c, expected: reference_inputs_intact())
-@deal.ensure(lambda n, k, a, c, expected, result: result is None)
-@deal.ensure(lambda n, k, a, c, expected, result: protected_history_intact())
-@deal.ensure(lambda n, k, a, c, expected, result: reference_inputs_intact())
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_02)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_03)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_04)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_05)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_06)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_07)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_08)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_09)
+@deal.pre(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_10)
+@deal.pre(_guard_pre_protected_history)
+@deal.pre(_guard_pre_reference_inputs)
+@deal.ensure(_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_ensure_13)
+@deal.post(_guard_post_protected_history)
+@deal.post(_guard_post_reference_inputs)
 @deal.raises(AssertionError, LinAlgError)
 @deal.has("read", "import")
-def test_general_n_exact_values_and_gaussian_schur_complement(n, k, a, c, expected):
+def test_general_n_exact_values_and_gaussian_schur_complement(
+    n: int, k: int, a: F, c: F, expected: tuple[F, F, F, F],
+) -> None:
     """Check eight exact cases and an independent finite-matrix calculation."""
+    assert admissible_equicorrelation(n, k, a, c)
     observed = equal_initial_scores(n, k, a, c)
     assert observed["initial_count"] == n
     assert observed["future_count"] == k
     assert observed["total_count"] == n + k
-    assert tuple(observed[key] for key in (
-        "next_prediction", "inclusive_mean", "population_variance",
-        "conditional_variance",
-    )) == expected
+    # Explicit literal keys retain the distinct fields of SequentialMoments.
+    assert (
+        observed["next_prediction"], observed["inclusive_mean"],
+        observed["population_variance"], observed["conditional_variance"],
+    ) == expected
 
     # For c<1 the observed block is positive definite, including when
     # the *full* covariance is singular at its negative lower endpoint.
@@ -63,19 +126,24 @@ def test_general_n_exact_values_and_gaussian_schur_complement(n, k, a, c, expect
     # diagonal support, not inverted as if it were nonsingular.
     if c < 1:
         count = n + k
-        correlation = float(c)
-        covariance = (1 - correlation) * np.eye(count) + correlation * np.ones((count, count))
+        # Keep this binary floating-point approximation distinct from
+        # the exact rational correlations in the boundary oracle below.
+        approximate_correlation = float(c)
+        covariance = ((1 - approximate_correlation) * np.eye(count)
+                      + approximate_correlation * np.ones((count, count)))
         weights = np.full(count, 1.0 / count)
         observed_covariance = covariance[:n, :n]
         cross_covariance = covariance[:n, :] @ weights
         start_scores = np.full(n, float(a))
         regression = np.linalg.solve(observed_covariance, cross_covariance)
-        numerical_mean = float(np.dot(start_scores, regression))
+        raw_mean: object = cast(object, np.dot(start_scores, regression))
+        assert isinstance(raw_mean, (float, np.float64))
+        numerical_mean = float(raw_mean)
         numerical_conditional_variance = float(
             weights @ covariance @ weights - cross_covariance @ regression
         )
-        assert numerical_mean == pytest.approx(float(observed["inclusive_mean"]), abs=2e-12)
-        assert numerical_conditional_variance == pytest.approx(
+        assert numerical_mean == scalar_approx(float(observed["inclusive_mean"]), abs=2e-12)
+        assert numerical_conditional_variance == scalar_approx(
             float(observed["conditional_variance"]), abs=2e-12,
         )
     else:
@@ -86,6 +154,23 @@ def test_general_n_exact_values_and_gaussian_schur_complement(n, k, a, c, expect
     # Test rejection of count, value, type and covariance-domain violations.
     # n=5 is deliberately beyond the recorded n=1,2,3 Dask grid.
     if n == 5 and c == F(3, 5):
+        # Independent exact oracle for the seven correlation regions.
+        # Exercise both singular endpoints and arbitrarily small rational
+        # perturbations; a float-based predicate could round these away.
+        epsilon = F(1, 10**40)
+        lower = -F(1, n + k - 1)
+        for exact_correlation, accepted in (
+            (lower - epsilon, False), (lower, True),
+            (lower + epsilon, True), (F(0), True),
+            (F(1) - epsilon, True), (F(1), True),
+            (F(1) + epsilon, False),
+        ):
+            assert admissible_equicorrelation(n, k, a, exact_correlation) is accepted
+        assert admissible_equicorrelation(1, 1, a, F(-1))
+        assert not admissible_equicorrelation(1, 1, a, F(-1) - epsilon)
+        # The count cap is legal exactly at one million observations.
+        # This predicate performs scalar arithmetic, not matrix allocation.
+        assert admissible_equicorrelation(999_999, 1, a, -F(1, 999_999))
         bad_inputs = (
             (0, k, a, c), (n, 0, a, c), (True, k, a, c),
             (n, False, a, c), (n, k, float(a), c),
@@ -95,4 +180,7 @@ def test_general_n_exact_values_and_gaussian_schur_complement(n, k, a, c, expect
         )
         for args in bad_inputs:
             with pytest.raises(deal.PreContractError):
-                equal_initial_scores(*args)
+                # Binding models the untyped external call boundary without
+                # asserting that invalid arguments satisfy the public signature.
+                bound = signature(equal_initial_scores).bind(*args)
+                equal_initial_scores(*bound.args, **bound.kwargs)
