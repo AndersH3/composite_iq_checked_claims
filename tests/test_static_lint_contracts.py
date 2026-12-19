@@ -194,7 +194,8 @@ def lint_checker() -> LintChecker:
         or not isinstance(module, ModuleType)
     ):
         raise TypeError(
-            'The static-lint fixture requires the maintained checker interface',
+            'The static-lint fixture requires the maintained checker '
+            'interface',
         )
     return module
 
@@ -528,8 +529,10 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     # rather than merely accept a syntactically present decorator.
     named = tmp_path.joinpath('named_post.py')
     named.write_text(
-        'from collections.abc import Callable\nfrom typing import Final\nimport deal\n'
-        'positive: Final[Callable[[float], bool]] = lambda result: result > 0\n'
+        'from collections.abc import Callable\nfrom typing import '
+        'Final\nimport deal\n'
+        'positive: Final[Callable[[float], bool]] = lambda result: result '
+        '> 0\n'
         '@deal.post(positive)\ndef checked():\n    return -1.0\n',
         encoding='utf-8',
     )
@@ -562,10 +565,13 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                 'value: float = 1.0' if style == 'bound' else 'value: float'
             )
             probe.write_text(
-                'from collections.abc import Callable\nfrom typing import Final, TypedDict\nimport deal\n'
-                'positive: Final[Callable[[float], bool]] = lambda value: value > 0\n'
+                'from collections.abc import Callable\nfrom typing import '
+                'Final, TypedDict\nimport deal\n'
+                'positive: Final[Callable[[float], bool]] = lambda value: '
+                'value > 0\n'
                 'class Bound(TypedDict):\n    value: float\n'
-                "bound_positive: Final[Callable[[Bound], bool]] = lambda _: _['value'] > 0\n"
+                'bound_positive: Final[Callable[[Bound], bool]] = lambda '
+                "_: _['value'] > 0\n"
                 f'@deal.pre({validator})\ndef checked({signature}) -> float:\n    return value\n'
                 '@deal.raises()\ndef caller() -> float:\n'
                 f'    return checked({argument})\n',
@@ -636,13 +642,13 @@ def test_missing_negative_control_cannot_pass(
 # test_division_control_checks_its_domain_without_changing_arithmetic;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_pre_01: Final[
+_r72_check_test_division_domain_and_arithmetic_pre_01: Final[
     Callable[[DivisionProbe], bool | str]
 ] = lambda division_probe: protected_history_intact()
 
 
 @deal.pre(
-    _r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_pre_01,
+    _r72_check_test_division_domain_and_arithmetic_pre_01,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)

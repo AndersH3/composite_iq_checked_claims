@@ -232,15 +232,15 @@ def event_meta() -> dict[str, str | int | float]:
 # test_moment_pool_matches_combined_sample_not_average_of_variances;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01: Final[
+_check_test_moment_pool_combined_variance_pre_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: protected_history_intact()
 
-_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02: Final[
+_check_test_moment_pool_combined_variance_pre_02: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: reference_inputs_intact()
 
-_check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03: Final[
+_check_test_moment_pool_combined_variance_pre_03: Final[
     Callable[[object], bool | str]
 ] = (
     lambda moment_meta: isinstance(moment_meta, dict)
@@ -249,13 +249,13 @@ _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03:
 
 
 @deal.pre(
-    _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01,
+    _check_test_moment_pool_combined_variance_pre_01,
 )
 @deal.pre(
-    _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_02,
+    _check_test_moment_pool_combined_variance_pre_02,
 )
 @deal.pre(
-    _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03,
+    _check_test_moment_pool_combined_variance_pre_03,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -467,15 +467,15 @@ def test_invalid_moments_are_rejected(
 # test_conditional_intervals_use_observed_marginal_denominators; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_conditional_intervals_use_observed_marginal_denominators_pre_01: (
+_check_test_conditional_observed_denominators_pre_01: (
     Final[Callable[[dict[str, str | int | float]], bool | str]]
 ) = (lambda event_meta: protected_history_intact())
 
-_check_test_conditional_intervals_use_observed_marginal_denominators_pre_02: (
+_check_test_conditional_observed_denominators_pre_02: (
     Final[Callable[[dict[str, str | int | float]], bool | str]]
 ) = (lambda event_meta: reference_inputs_intact())
 
-_check_test_conditional_intervals_use_observed_marginal_denominators_pre_03: (
+_check_test_conditional_observed_denominators_pre_03: (
     Final[Callable[[object], bool | str]]
 ) = (
     lambda event_meta: isinstance(event_meta, dict)
@@ -484,13 +484,13 @@ _check_test_conditional_intervals_use_observed_marginal_denominators_pre_03: (
 
 
 @deal.pre(
-    _check_test_conditional_intervals_use_observed_marginal_denominators_pre_01,
+    _check_test_conditional_observed_denominators_pre_01,
 )
 @deal.pre(
-    _check_test_conditional_intervals_use_observed_marginal_denominators_pre_02,
+    _check_test_conditional_observed_denominators_pre_02,
 )
 @deal.pre(
-    _check_test_conditional_intervals_use_observed_marginal_denominators_pre_03,
+    _check_test_conditional_observed_denominators_pre_03,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -656,17 +656,17 @@ def test_event_partition_corruption_is_rejected(
 # test_zero_events_retain_upper_uncertainty_and_undefined_conditionals;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01: Final[
+_check_test_zero_events_uncertainty_pre_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda event_meta: protected_history_intact()
 
-_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02: Final[
+_check_test_zero_events_uncertainty_pre_02: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda event_meta: reference_inputs_intact()
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03: Final[
+_check_test_zero_events_uncertainty_pre_03: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = (
     lambda event_meta: isinstance(cast(object, event_meta), dict)
@@ -676,13 +676,13 @@ _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_
 
 
 @deal.pre(
-    _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01,
+    _check_test_zero_events_uncertainty_pre_01,
 )
 @deal.pre(
-    _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_02,
+    _check_test_zero_events_uncertainty_pre_02,
 )
 @deal.pre(
-    _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_03,
+    _check_test_zero_events_uncertainty_pre_03,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -742,15 +742,15 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
 # test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01: Final[
+_check_test_hoeflin_nested_tail_domains_pre_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: protected_history_intact()
 
-_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02: Final[
+_check_test_hoeflin_nested_tail_domains_pre_02: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: reference_inputs_intact()
 
-_check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03: Final[
+_check_test_hoeflin_nested_tail_domains_pre_03: Final[
     Callable[[object], bool | str]
 ] = (
     lambda moment_meta: isinstance(moment_meta, dict)
@@ -759,13 +759,13 @@ _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_
 
 
 @deal.pre(
-    _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01,
+    _check_test_hoeflin_nested_tail_domains_pre_01,
 )
 @deal.pre(
-    _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_02,
+    _check_test_hoeflin_nested_tail_domains_pre_02,
 )
 @deal.pre(
-    _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_03,
+    _check_test_hoeflin_nested_tail_domains_pre_03,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -903,15 +903,15 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
 # test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02: (
+_check_test_reject_nonfinite_report_evidence_pre_02: (
     Final[Callable[[float], bool | str]]
 ) = (lambda value: protected_history_intact())
 
-_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03: (
+_check_test_reject_nonfinite_report_evidence_pre_03: (
     Final[Callable[[float], bool | str]]
 ) = (lambda value: reference_inputs_intact())
 
-_check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04: (
+_check_test_reject_nonfinite_report_evidence_pre_04: (
     Final[Callable[[float], bool | str]]
 ) = lambda value: isinstance(
     value, float,
@@ -920,13 +920,13 @@ _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04: (
 
 @pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
 @deal.pre(
-    _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02,
+    _check_test_reject_nonfinite_report_evidence_pre_02,
 )
 @deal.pre(
-    _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_03,
+    _check_test_reject_nonfinite_report_evidence_pre_03,
 )
 @deal.pre(
-    _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04,
+    _check_test_reject_nonfinite_report_evidence_pre_04,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -954,7 +954,7 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
 # test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04: Final[
+_check_test_csv_numeric_rows_schema_pre_04: Final[
     Callable[[object, int | None | tuple[str, ...]], bool | str]
 ] = (
     lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
@@ -966,7 +966,7 @@ _check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_p
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(
-    _check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04,
+    _check_test_csv_numeric_rows_schema_pre_04,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -1114,7 +1114,7 @@ def small_config() -> GraphConfig:
 # test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04: Final[
+_check_test_dask_lazy_reproducible_moments_pre_04: Final[
     Callable[[GraphConfig, str, Path], bool | str]
 ] = lambda small_config, project, tmp_path: project in {
     HOEFLIN,
@@ -1126,7 +1126,7 @@ _check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pr
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(
-    _check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04,
+    _check_test_dask_lazy_reproducible_moments_pre_04,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -1553,7 +1553,7 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
 # test_small_towers_graph_counts_every_pair_once_in_all_five_cases;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: Final[
+_check_test_towers_graph_unique_pairs_pre_03: Final[
     Callable[[object, Path, list[dict[str, object]]], bool | str]
 ] = (
     lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict)
@@ -1564,7 +1564,7 @@ _check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: 
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(
-    _check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03,
+    _check_test_towers_graph_unique_pairs_pre_03,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
@@ -1812,7 +1812,7 @@ def test_invalid_dask_simulation_domains_are_rejected(
 # test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04: Final[
+_check_test_pool_rejects_hidden_corruption_pre_04: Final[
     Callable[
         [dict[str, str | int | float], dict[str, str | int | float], str],
         bool | str,
@@ -1827,7 +1827,7 @@ _check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_p
 @deal.pre(_guard_pre_protected_history)
 @deal.pre(_guard_pre_reference_inputs)
 @deal.pre(
-    _check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04,
+    _check_test_pool_rejects_hidden_corruption_pre_04,
 )
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)

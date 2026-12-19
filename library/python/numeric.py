@@ -426,6 +426,7 @@ def parse_random_seeds(raw: bytes) -> RandomSeedCatalog:
         0 <= seed < 2**32 - _MAX_SEED_OFFSET for seed in seeds
     ):
         raise ValueError(
-            'Random.org seeds must be distinct and fit uint32 after model offsets',
+            'Random.org seeds must be distinct and fit uint32 after model '
+            'offsets',
         )
     return RandomSeedCatalog(seeds, hashlib.sha256(raw).hexdigest())

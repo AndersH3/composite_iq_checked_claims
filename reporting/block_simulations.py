@@ -968,7 +968,8 @@ def finish_event(
     total = meta.get('n_samples')
     if type(total) is not int or total < 2 or not parts:
         raise ValueError(
-            'Event blocks require a declared sample of at least two observations',
+            'Event blocks require a declared sample of at least two '
+            'observations',
         )
     cells = [0, 0, 0, 0]
     for block in parts:

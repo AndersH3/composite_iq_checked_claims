@@ -1805,10 +1805,12 @@ def main() -> None:
         verify_csv(path, fields, rows)
     verify_known_results(admissions, grid)
     print(
-        'Verified 4 nominal-cutoff cases with independent integrations, 3 BASIC-grid cases, and OR/AND calibration.',
+        'Verified 4 nominal-cutoff cases with independent integrations, 3 '
+        'BASIC-grid cases, and OR/AND calibration.',
     )
     print(
-        'Legacy printed grid results agree within 3e-7 relative tolerance; residuals are recorded in the CSV.',
+        'Legacy printed grid results agree within 3e-7 relative tolerance; '
+        'residuals are recorded in the CSV.',
     )
     first = admissions[0]
     print(

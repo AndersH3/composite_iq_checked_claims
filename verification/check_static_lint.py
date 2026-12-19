@@ -469,7 +469,8 @@ def main() -> None:
     control = root.joinpath(NEGATIVE_CONTROL)
     if control not in files:
         raise ValueError(
-            'The expected negative control is missing from the Python inventory',
+            'The expected negative control is missing from the Python '
+            'inventory',
         )
     positive = lint_paths(root, [path for path in files if path != control])
     negative = lint_paths(root, [control])

@@ -586,7 +586,10 @@ if __name__ == '__main__':
         type=int,
         default=8,
         choices=range(2, len(seed_catalog.seeds) + 1),
-        help='Take the first N roots from random_seeds.txt (default 8; max 100)',
+        help=(
+            'Take the first N roots from random_seeds.txt (default 8; max '
+            '100)'
+        ),
     )
     parser.add_argument('--block', type=int, default=250_000)
     parser.add_argument('--workers', type=int, default=4)
@@ -606,7 +609,8 @@ if __name__ == '__main__':
         and args.workers >= 1
     ):
         parser.error(
-            'Require >=2 replicates, positive workers and exact bounded blocks',
+            'Require >=2 replicates, positive workers and exact bounded '
+            'blocks',
         )
     deal.enable()
     seeds = list(seed_catalog.seeds[: args.replicates])
@@ -797,7 +801,10 @@ if __name__ == '__main__':
             'path': 'random_seeds.txt',
             'sha256': seed_catalog.sha256,
         },
-        seed_derivation='SeedSequence((root,1004,scenario_index,block_index)).generate_state(1, dtype=uint64)',
+        seed_derivation=(
+            'SeedSequence((root,1004,scenario_index,'
+            'block_index)).generate_state(1, dtype=uint64)'
+        ),
         rows_per_scenario=total,
         settings=settings,
         elapsed_seconds=time.perf_counter() - started,

@@ -2250,12 +2250,22 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
             + format_number(last_numbers['mse'])
             + ', respectively. The raw-mean SD at $n=1000$ is '
             + format_number(last_numbers['observed_sd'])
-            + r', close to its positive correlation floor $\sqrt{0.6}$; the decreasing MSE concerns recovery of the simulated factor, not removal of population differences. '
+            + (
+                r', close to its positive correlation floor $\sqrt{0.6}$; '
+                r'the decreasing MSE concerns recovery of the simulated '
+                r'factor, not removal of population differences. '
+            )
             + 'The pooled rare count ranges from '
             + str(rare_min)
             + ' to '
             + str(rare_max)
-            + r' across the eight coupled sizes. A count on this scale is sensitive to individual extreme draws; the exact intervals quantify that uncertainty. The shared draws prevent adding these eight counts as independent evidence.'
+            + (
+                r' across the eight coupled sizes. A count on this scale '
+                r'is sensitive to individual extreme draws; the exact '
+                r'intervals quantify that uncertainty. The shared draws '
+                r'prevent adding these eight counts as independent '
+                r'evidence.'
+            )
             + '\n'
         )
     elif project == 'towers-multiple-test-admissions':
@@ -2294,17 +2304,33 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
             + format_number(100 * calibrated_numbers['union'], 4)
             + r'\%). The latter is '
             + format_number(calibrated_numbers['mean_error_se'], 3)
-            + ' binomial standard errors from its fixed model target. The target '
+            + (
+                ' binomial standard errors from its fixed model target. '
+                'The target '
+            )
             + ('is inside' if target_inside else 'is outside')
-            + r" this run's displayed 95\% Wilson interval. Such a pointwise interval can miss a known target in a correctly specified simulation; the much more conservative, predeclared implementation diagnostic still passes. The cutoff and seeds were not retuned."
+            + (
+                r" this run's displayed 95\% Wilson interval. Such a "
+                r'pointwise interval can miss a known target in a '
+                r'correctly specified simulation; the much more '
+                r'conservative, predeclared implementation diagnostic '
+                r'still passes. The cutoff and seeds were not retuned.'
+            )
             + '\n\n'
             + 'For Rare, '
             + str(rare_case['both'])
             + ' joint passes occur among '
             + str(rare_case['marginal_a'])
-            + ' passers of A. Thus the conditional estimate is based on that small actual denominator, not the full '
+            + (
+                ' passers of A. Thus the conditional estimate is based on '
+                'that small actual denominator, not the full '
+            )
             + str(rare_case['n_samples'])
-            + ' pairs. The conditional interval and the separate exact joint interval make the loss of rare-event precision visible.'
+            + (
+                ' pairs. The conditional interval and the separate exact '
+                'joint interval make the loss of rare-event precision '
+                'visible.'
+            )
             + '\n'
         )
     else:
@@ -2328,7 +2354,10 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         discussion = (
             r'\subsection{Specific observations in the recorded run}'
             + '\n'
-            + 'With two observed IQ-150 scores and ten future scores, the simulated actual-mean centre is '
+            + (
+                'With two observed IQ-150 scores and ten future scores, '
+                'the simulated actual-mean centre is '
+            )
             + format_number(selected_numbers['mean_iq'], 4)
             + ' IQ and its outcome SD is '
             + format_number(selected_numbers['sd_iq'], 4)
@@ -2336,14 +2365,25 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
             + format_number(selected_numbers['theory_mean_iq'], 4)
             + ' and '
             + format_number(selected_numbers['theory_sd_iq'], 4)
-            + '. These SD units describe a single actual mean, not its Monte Carlo estimation error. '
+            + (
+                '. These SD units describe a single actual mean, not its '
+                'Monte Carlo estimation error. '
+            )
             + 'For the one-start limiting law, the observed centre '
             + format_number(limit_numbers['mean_iq'], 4)
             + ' differs from target 130 by '
             + format_number(limit_numbers['mean_error_se'], 3)
-            + ' Monte Carlo standard errors. This small centre-estimation discrepancy is distinct from the limiting outcome SD of approximately 7.35 IQ. The largest relative SD discrepancy over all laws is '
+            + (
+                ' Monte Carlo standard errors. This small '
+                'centre-estimation discrepancy is distinct from the '
+                'limiting outcome SD of approximately 7.35 IQ. The largest '
+                'relative SD discrepancy over all laws is '
+            )
             + format_number(100 * max(ratios, default=0), 4)
-            + r'\%; pointwise 95\% intervals are not simultaneous guarantees across all 24 laws.'
+            + (
+                r'\%; pointwise 95\% intervals are not simultaneous '
+                r'guarantees across all 24 laws.'
+            )
             + '\n'
         )
     directory.joinpath('results-discussion.tex').write_text(

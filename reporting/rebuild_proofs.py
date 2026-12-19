@@ -473,7 +473,10 @@ def build_document(
     # Only the final XeLaTeX log is checked: intermediate passes legitimately
     # have unresolved references before BibTeX/latexmk resolve dependencies.
     diagnostics = re.findall(
-        r'(?:Overfull|Underfull) \\[hv]box[^\n]*|Missing character:[^\n]*|[^\n]*(?:undefined references|undefined citations|multiply defined|Citation[^\n]*undefined|Reference[^\n]*undefined)[^\n]*',
+        r'(?:Overfull|Underfull) \\[hv]box[^\n]*'
+        r'|Missing character:[^\n]*'
+        r'|[^\n]*(?:undefined references|undefined citations|multiply defined'
+        r'|Citation[^\n]*undefined|Reference[^\n]*undefined)[^\n]*',
         log,
     )
     if diagnostics:
@@ -828,7 +831,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         '--simulations-only',
         action='store_true',
-        help='Build the four simulation books; leave analytical PDFs untouched',
+        help=(
+            'Build the four simulation books; leave analytical PDFs '
+            'untouched'
+        ),
     )
     args = _RebuildArguments()
     parser.parse_args(argv, namespace=args)
@@ -881,7 +887,8 @@ def main(argv: list[str] | None = None) -> int:
         (record,) = cast(tuple[object, ...], raw_record)
     except RemoteException as error:
         raise RuntimeError(
-            'Dask report build failed; inspect reporting/build-records build logs',
+            'Dask report build failed; inspect reporting/build-records '
+            'build logs',
         ) from error
     if (
         not isinstance(record, dict)

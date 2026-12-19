@@ -3847,6 +3847,80 @@ or seed values have been changed. The ordered random.org seed
 catalog retains SHA-256
 `1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
 
+## R95 measured R58 validation; R96 compact private predicates and strings
+
+The subsequently supplied correct R57 archive (SHA-256
+`f445d7f8854bb1604e6120ac4d137583c14d71664c873a075abd4c44c7173b27`)
+confirms the earlier R57 console evidence from revision
+`3894809cc5e9b90932beeffc6b12b86b4c22291a`: exactly 615 Flake8
+findings, down 82.96% from R56, with precisely the three deliberate
+negative-fixture annotated BasedPyright errors and no non-fixture
+findings. Raw upstream BasedPyright still reports 2335 errors.
+The R57 archived 615 findings comprise E501 526, W293 62, C901 10,
+E402 9, E131 6, E302 2. This completes the previously missing
+archival evidence.
+
+R58, clean revision `0b2fcfb033ee72c2e64cb9198853f65ac983a748`
+on computer10, confirms exactly 275 Flake8 findings, down 340/615
+(55.28%), matching the R95 local checker results. All mandatory
+positive and negative gate results are as expected; both 134-test
+runs passed in 34.37 and 33.89 seconds. Full make check exited zero
+in 433.27 seconds, maximum RSS 872684 KiB and zero swaps.
+Annotated BasedPyright reports the three unchanged deliberate
+fixture findings, zero warnings/information, 27 files (9.384 s);
+the raw upstream report remains 2335 errors (9.16 s). R58 is now
+the fully successful archived baseline. R58's Ruff findings
+decreased from 2123 to 1959 and Pylint from 1788 to 1767, while
+Prospector increased from 1722 to 1768. These overlapping advisory
+analyzers must be tracked independently; the Flake8 reduction is
+not a claim of a 50% reduction in every analyzer.
+
+R96 replaces excessively long private, module-local test predicate
+constant identifiers with shorter descriptive identifiers, retaining
+their semantic name, pre/post/ensure role and numbered suffix.
+Only 46 module-local annotated symbols in six test files are
+renamed, via 146 NAME-token replacements. The exact one-to-one
+mapping is checked for collisions with existing names, preservation
+of each module-level annotated definition, and absence of dynamic
+string references in the changed modules. No public function,
+pytest test function name, predicate body, decorator, or contract
+role is changed. Every reference is renamed consistently.
+
+Independently wrap 55 overlength ordinary or raw string literals
+using Python's compile-time adjacent-literal concatenation
+(https://docs.python.org/3.13/reference/lexical_analysis.html#string-literal-concatenation).
+Require exact equality of the original and concatenated constant
+values, including generated test-source snippets, diagnostic
+messages, CLI text, regexes and LaTeX report fragments. No report
+meaning or publication artifact is changed. For all 27 Python files,
+require exact complete Python 3.13 AST equivalence, including type
+comments, after applying only the inverse private-name mapping to
+the changed Name nodes. All comment token strings, docstrings and
+fixtures remain unchanged. All files compile. The real Deal/Vaa
+audit again passes, with 27 files, 158 named functions, 2521
+distinct contracts and minimum 15 per applicable function.
+
+The same pinned five local Flake8 component implementations
+reproduce the archived R58 histogram of 275 and report 89 on R96:
+E501 58, C901 10, E402 9, E131 6, W293 4, E302 2. That is
+186/275 (67.64%) fewer findings, and 186/244 fewer E501 findings.
+No new rule category or increase in any category, and no Pyflakes,
+quote, or trailing-comma findings. Fifty of the 89 are in the two
+unchanged control fixtures (38 E501, six E131, four W293 and two
+E302); the maintained non-fixture count is 39, down from R58's
+225 (82.67%). In a subsequent cycle, do not try to halve the
+total below the fixture floor; track non-fixture findings and
+other independent advisory analyzer categories instead.
+
+R59's full validation target is at most 137 Flake8 findings,
+preferably the locally measured 89, with all mandatory gates
+passing and exactly the three deliberate annotated negative-fixture
+findings. Pinned full integration verification on computer10 is
+still required. No analyzer rule, dependency, fixture, source
+inventory, numeric model, seed value or published artifact has
+changed. The random.org seed catalog retains SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

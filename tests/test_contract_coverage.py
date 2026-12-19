@@ -194,7 +194,8 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
     """
     path = tmp_path / 'aliased.py'
     path.write_text(
-        'import deal as contracts\n\n@contracts.post(lambda result: isinstance(result, int))\n'
+        'import deal as contracts\n\n@contracts.post(lambda result: '
+        'isinstance(result, int))\n'
         '@contracts.post(lambda result: result > 0)\n'
         '@contracts.post(lambda result: result <= 1)\n'
         '@contracts.raises()\n@contracts.has()\n'
@@ -320,7 +321,10 @@ def test_every_repository_python_function_has_a_real_contract(
             'thresholds',
             'write_csv',
         },
-        'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py': {
+        (
+            'analyses/towers-multiple-test-admissions/scripts/'
+            'verify_calculations.py'
+        ): {
             'probability_union',
             'conditional_probability',
             'valid_fields_rows',
@@ -558,7 +562,8 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     # names and one inline declaration.
     named = tmp_path / 'named_lambda_duplicates.py'
     named.write_text(
-        'from collections.abc import Callable\nfrom typing import Final\nimport deal\n'
+        'from collections.abc import Callable\nfrom typing import '
+        'Final\nimport deal\n'
         'first: Final[Callable[[object], bool]] = lambda _: 1 == 1\n'
         'second: Final[Callable[[object], bool]] = lambda _: 1 == 1\n'
         '@deal.pre(first)\n@deal.pre(second)\n@deal.pre(lambda _: 1 == 1)\n'

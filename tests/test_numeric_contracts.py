@@ -51,7 +51,7 @@ _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file: (
 ) = lambda _: ROOT.joinpath(
     'analyses', 'hoeflin-ferguson', 'scripts', 'verify_calculations.py',
 ).is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file: Final[
+_guard_pre_towers_verifier_py_file: Final[
     Callable[[object], bool]
 ] = lambda _: ROOT.joinpath(
     'analyses',
@@ -64,7 +64,7 @@ _guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file: Final[
 ] = lambda _: ROOT.joinpath(
     'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
 ).is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file: Final[
+_guard_pre_towers_admission_csv_file: Final[
     Callable[[object], bool]
 ] = lambda _: ROOT.joinpath(
     'analyses',
@@ -72,7 +72,7 @@ _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities
     'data',
     'admission_probabilities.csv',
 ).is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file: Final[
+_guard_pre_towers_followup_grid_csv_file: Final[
     Callable[[object], bool]
 ] = lambda _: ROOT.joinpath(
     'analyses', 'towers-multiple-test-admissions', 'data', 'followup_grid.csv',
@@ -133,14 +133,14 @@ _guard_pre_analyses_hoeflin_ferguson_data_directory: Final[
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -178,14 +178,14 @@ def test_variance_rejects_invalid_domain(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -220,14 +220,14 @@ def test_threshold_rejects_invalid_quantile(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -266,14 +266,14 @@ def test_variance_between_independent_and_identical_limits(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -313,14 +313,14 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -366,14 +366,14 @@ _r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: (
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -421,14 +421,14 @@ def test_corrected_hundred_test_threshold_and_stored_table(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -473,14 +473,14 @@ def test_union_rejects_impossible_probabilities(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -514,14 +514,14 @@ def test_conditional_rejects_invalid_domain(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -570,14 +570,14 @@ def test_union_matches_independent_finite_set_counting(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -616,14 +616,14 @@ def test_joint_tail_rejects_invalid_domain(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -664,14 +664,14 @@ def test_independent_gaussian_tail_factorizes(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -712,14 +712,14 @@ def test_joint_tail_is_symmetric_and_bounded(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -762,14 +762,14 @@ _r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -808,14 +808,14 @@ _r72_check_test_towers_reference_csvs_pre_01: Final[
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -923,14 +923,14 @@ def test_towers_reference_csvs(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -1008,14 +1008,14 @@ def test_deal_generated_contract_cases(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -1037,21 +1037,21 @@ def test_legacy_finite_number_guards_reject_invalid_types(
 # test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02: Final[
+_r72_check_test_hoeflin_csv_twelve_digit_rows_ensure_02: Final[
     Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]
 ] = lambda hoeflin, tmp_path, monkeypatch, result: protected_history_intact()
 
-_r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03: Final[
+_r72_check_test_hoeflin_csv_twelve_digit_rows_ensure_03: Final[
     Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]
 ] = lambda hoeflin, tmp_path, monkeypatch, result: reference_inputs_intact()
 
 
 @deal.pre(_guard_pre_protected_history)
 @deal.ensure(
-    _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02,
+    _r72_check_test_hoeflin_csv_twelve_digit_rows_ensure_02,
 )
 @deal.ensure(
-    _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_03,
+    _r72_check_test_hoeflin_csv_twelve_digit_rows_ensure_03,
 )
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'global', 'import')
@@ -1061,14 +1061,14 @@ _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)
@@ -1126,14 +1126,14 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_scripts_verify_calculations_py_file,
+    _guard_pre_towers_verifier_py_file,
 )
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_followup_grid_csv_file,
+    _guard_pre_towers_followup_grid_csv_file,
 )
 @deal.pre(_guard_pre_library_python_numeric_py_file)
 @deal.pre(_guard_pre_tests_conftest_py_file)

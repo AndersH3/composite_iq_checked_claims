@@ -597,12 +597,14 @@ def moment_estimates(
     for count in counts:
         if isinstance(count, bool) or not isinstance(count, numbers.Integral):
             raise ValueError(
-                'Tail counts must be nonnegative integers bounded by the sample size',
+                'Tail counts must be nonnegative integers bounded by the '
+                'sample size',
             )
         exact = int(count)
         if not 0 <= exact <= n:
             raise ValueError(
-                'Tail counts must be nonnegative integers bounded by the sample size',
+                'Tail counts must be nonnegative integers bounded by the '
+                'sample size',
             )
         tails.append(exact)
     if len(tails) != 3:
@@ -854,7 +856,8 @@ def moment_result(
             or not 0 <= float(target) <= 1
         ):
             raise ValueError(
-                'Hoeflin metadata must include the raw-mean scale and MSE target',
+                'Hoeflin metadata must include the raw-mean scale and MSE '
+                'target',
             )
         row['observed_sd'] = estimates['observed_sd'] * float(scale)
     else:
@@ -870,7 +873,8 @@ def moment_result(
             or not mode
         ):
             raise ValueError(
-                'Sequential metadata must identify its starting block and count',
+                'Sequential metadata must identify its starting block and '
+                'count',
             )
         # The common kernel already validates these model parameters.
         # Narrow their normalized values independently for the IQ transform.
@@ -1238,17 +1242,20 @@ def event_estimates(
     for count in counts:
         if isinstance(count, bool) or not isinstance(count, numbers.Integral):
             raise ValueError(
-                'Four event cells must be a nonnegative integer partition of the sample',
+                'Four event cells must be a nonnegative integer partition '
+                'of the sample',
             )
         exact_count = int(count)
         if not 0 <= exact_count <= n:
             raise ValueError(
-                'Four event cells must be a nonnegative integer partition of the sample',
+                'Four event cells must be a nonnegative integer partition '
+                'of the sample',
             )
         cells.append(exact_count)
     if len(cells) != 4 or sum(cells) != n:
         raise ValueError(
-            'Four event cells must be a nonnegative integer partition of the sample',
+            'Four event cells must be a nonnegative integer partition of '
+            'the sample',
         )
     # Model probabilities must be real values, not coercible text.
     probabilities: list[float] = []
@@ -1866,7 +1873,8 @@ def pool_rows(
         for row, (size, _, _) in zip(group, identifiers, strict=True):
             if any(row.get(name) != value for name, value in identity.items()):
                 raise ValueError(
-                    'Replicates disagree about their case identity or theoretical model',
+                    'Replicates disagree about their case identity or '
+                    'theoretical model',
                 )
             if project == TOWERS:
                 cells: list[int] = []
@@ -1878,12 +1886,14 @@ def pool_rows(
                         or not 0 <= int(count) <= size
                     ):
                         raise ValueError(
-                            'An individual replicate has an invalid event partition',
+                            'An individual replicate has an invalid event '
+                            'partition',
                         )
                     cells.append(int(count))
                 if sum(cells) != size:
                     raise ValueError(
-                        'An individual replicate has an invalid event partition',
+                        'An individual replicate has an invalid event '
+                        'partition',
                     )
                 for j, cell in enumerate(cells):
                     event_totals[j] += cell
@@ -1916,7 +1926,8 @@ def pool_rows(
                         or not 0 <= int(count) <= size
                     ):
                         raise ValueError(
-                            'An individual replicate has invalid nested event counts',
+                            'An individual replicate has invalid nested '
+                            'event counts',
                         )
                     tails.append(int(count))
                 c2, c3, rare = tails
@@ -1924,7 +1935,8 @@ def pool_rows(
                 # NumPy scalars.
                 if not c2 >= c3 >= rare:
                     raise ValueError(
-                        'An individual replicate has invalid nested event counts',
+                        'An individual replicate has invalid nested event '
+                        'counts',
                     )
                 parts.append(
                     {

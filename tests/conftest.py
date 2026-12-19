@@ -157,7 +157,7 @@ _guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file: Final[
 ] = lambda _: ROOT.joinpath(
     'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
 ).is_file()
-_guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file: Final[
+_guard_pre_towers_admission_csv_file: Final[
     Callable[[object], bool]
 ] = lambda _: ROOT.joinpath(
     'analyses',
@@ -418,7 +418,7 @@ _r72_check_load_script_ensure_03: Final[
 @deal.pre(_guard_pre_reporting_run_json_file)
 @deal.pre(_guard_pre_analyses_hoeflin_ferguson_data_thresholds_csv_file)
 @deal.pre(
-    _guard_pre_analyses_towers_multiple_test_admissions_data_admission_probabilities_csv_file,
+    _guard_pre_towers_admission_csv_file,
 )
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
@@ -720,7 +720,8 @@ def towers() -> TowersNumbers:
     """
     module: object = load_script(
         'checked_towers_numbers',
-        'analyses/towers-multiple-test-admissions/scripts/verify_calculations.py',
+        'analyses/towers-multiple-test-admissions/scripts/'
+        'verify_calculations.py',
     )
     # Keep the actual module, but reject missing/noncallable exports
     # independently of enabled Deal checks.

@@ -613,57 +613,57 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 # test_dry_run_reports_scaling_without_touching_published_results; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_01: Final[
+_r72_check_test_dry_run_preserves_publications_pre_01: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = lambda capsys: protected_history_intact()
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_02: Final[
+_r72_check_test_dry_run_preserves_publications_pre_02: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = lambda capsys: reference_inputs_intact()
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03: Final[
+_r72_check_test_dry_run_preserves_publications_pre_03: Final[
     Callable[[object], bool | str]
 ] = (
     lambda capsys: capsys is not None
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_09: Final[
+_r72_check_test_dry_run_preserves_publications_pre_09: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_10: Final[
+_r72_check_test_dry_run_preserves_publications_pre_10: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_REPLICATES == 8
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_11: Final[
+_r72_check_test_dry_run_preserves_publications_pre_11: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_CHUNK == 500_000
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_12: Final[
+_r72_check_test_dry_run_preserves_publications_pre_12: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_TRIALS == 5_000_000
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_13: Final[
+_r72_check_test_dry_run_preserves_publications_pre_13: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: len(simulate.SEEDS) >= 8
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_14: Final[
+_r72_check_test_dry_run_preserves_publications_pre_14: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: len(set(simulate.SEEDS[:8])) == 8
 )
 
-_r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_15: Final[
+_r72_check_test_dry_run_preserves_publications_pre_15: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: len(simulate.PROJECTS) == 3
@@ -671,13 +671,13 @@ _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_1
 
 
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_01,
+    _r72_check_test_dry_run_preserves_publications_pre_01,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_02,
+    _r72_check_test_dry_run_preserves_publications_pre_02,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_03,
+    _r72_check_test_dry_run_preserves_publications_pre_03,
 )
 @deal.post(_guard_post_returns_none)
 @deal.post(_guard_post_protected_history)
@@ -713,26 +713,26 @@ _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_1
     SystemExit,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_09,
+    _r72_check_test_dry_run_preserves_publications_pre_09,
 )
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_10,
+    _r72_check_test_dry_run_preserves_publications_pre_10,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_11,
+    _r72_check_test_dry_run_preserves_publications_pre_11,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_12,
+    _r72_check_test_dry_run_preserves_publications_pre_12,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_13,
+    _r72_check_test_dry_run_preserves_publications_pre_13,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_14,
+    _r72_check_test_dry_run_preserves_publications_pre_14,
 )
 @deal.pre(
-    _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_15,
+    _r72_check_test_dry_run_preserves_publications_pre_15,
 )
 def test_dry_run_reports_scaling_without_touching_published_results(
     capsys: pytest.CaptureFixture[str],

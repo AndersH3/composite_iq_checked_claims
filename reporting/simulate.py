@@ -556,7 +556,8 @@ def reference_data(project: str) -> ReferenceData:
         raw_cases = library.get('CASES')
         if not callable(raw_joint) or not isinstance(raw_cases, tuple):
             raise TypeError(
-                'Towers reference requires a callable joint_tail and tuple CASES',
+                'Towers reference requires a callable joint_tail and tuple '
+                'CASES',
             )
         joint_tail = cast(_ReferenceJoint, raw_joint)
         case_rows = cast(Sequence[object], raw_cases)
@@ -1188,7 +1189,8 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
                     )
                     if not isinstance(conditional_numerator, da.Array):
                         raise TypeError(
-                            'Dask conditional numerator must be a public Array object',
+                            'Dask conditional numerator must be a public '
+                            'Array object',
                         )
                     raw_conditional: object = cast(
                         object, da.divide(conditional_numerator, total),
@@ -1881,7 +1883,8 @@ def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
         'relative_poisson_noise_at_rare_event': (samples / 1_000_000) ** -0.5,
         'notes': (
             'Raw block bytes exclude intermediate arrays, memory overlap, '
-            'scheduler overhead and PDF production; measure peak RSS on target hardware.'
+            'scheduler overhead and PDF production; measure peak RSS on '
+            'target hardware.'
         ),
     }
 
@@ -2106,7 +2109,8 @@ def analyze_and_write(
                     < 1e-10
                 ):
                     raise ValueError(
-                        'Event count differs from its fixed binomial diagnostic',
+                        'Event count differs from its fixed binomial '
+                        'diagnostic',
                     )
     # Keep the full rows and configuration in the JSON evidence record;
     # the writer separately validates its public numeric projection.
@@ -2592,7 +2596,10 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         choices=range(1, len(SEEDS) + 1),
         default=DEFAULT_REPLICATES,
-        help='Take the first N roots from random_seeds.txt (default 8; max 100)',
+        help=(
+            'Take the first N roots from random_seeds.txt (default 8; max '
+            '100)'
+        ),
     )
     parser.add_argument(
         '--workers', type=int, default=min(4, os.cpu_count() or 1),
@@ -2601,7 +2608,10 @@ def main(argv: list[str] | None = None) -> int:
         '--engine',
         choices=('blocks', 'arrays'),
         default='blocks',
-        help='Block summaries reduce graph overhead; arrays retain the legacy cross-check',
+        help=(
+            'Block summaries reduce graph overhead; arrays retain the '
+            'legacy cross-check'
+        ),
     )
     parser.add_argument(
         '--scheduler',
@@ -2627,7 +2637,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         '--plan',
         action='store_true',
-        help='Build and inspect the lazy task graph without drawing samples or writing files',
+        help=(
+            'Build and inspect the lazy task graph without drawing samples '
+            'or writing files'
+        ),
     )
     parser.add_argument(
         '--pdf',
@@ -2648,13 +2661,15 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.engine == 'arrays' and args.trials > 1_000_000:
         parser.error(
-            'the reference Dask Array engine is limited to <=1 million trials per replicate; use --engine blocks for scale',
+            'the reference Dask Array engine is limited to <=1 million '
+            'trials per replicate; use --engine blocks for scale',
         )
     if args.scheduler != 'distributed' and (
         args.dashboard_address or args.performance_report
     ):
         parser.error(
-            '--dashboard-address and --performance-report require --scheduler distributed',
+            '--dashboard-address and --performance-report require '
+            '--scheduler distributed',
         )
     # Optional diagnostic rendering happens at context exit, after graph
     # tasks may have written assets. Reject a missing/unimportable Bokeh
@@ -2666,7 +2681,8 @@ def main(argv: list[str] | None = None) -> int:
         except ImportError as error:
             parser.error(
                 f'Dask dashboard/performance reporting requires Bokeh: {error}. '
-                'Install the matching dask[diagnostics] extra in this environment.',
+                'Install the matching dask[diagnostics] extra in this '
+                'environment.',
             )
     config: SimulationConfig = {
         'trials': args.trials,
@@ -2832,7 +2848,8 @@ def main(argv: list[str] | None = None) -> int:
                         future = submit(client)
                         if not isinstance(future, Future):
                             raise RuntimeError(
-                                'Dask did not return a single distributed Future',
+                                'Dask did not return a single distributed '
+                                'Future',
                             )
                         # The generic Future's payload is not yet a manifest.
                         # The nominal guard establishes the receiver, while
@@ -2870,7 +2887,8 @@ def main(argv: list[str] | None = None) -> int:
         # Dynamic remote exception classes need a stable typed failure
         # boundary.
         raise RuntimeError(
-            'Dask worker task failed; inspect the chained error and build logs',
+            'Dask worker task failed; inspect the chained error and build '
+            'logs',
         ) from error
     if not isinstance(record, dict):
         raise RuntimeError('Dask did not return a completed report manifest')
