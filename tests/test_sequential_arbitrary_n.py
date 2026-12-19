@@ -44,7 +44,9 @@ _guard_post_reference_inputs: Final[Callable[[object], bool]] = (
 )
 
 
-# Typed predicates for test_general_n_exact_values_and_gaussian_schur_complement; input and result types mirror its signature.
+# Typed predicates for
+# test_general_n_exact_values_and_gaussian_schur_complement; input and
+# result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_02: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]

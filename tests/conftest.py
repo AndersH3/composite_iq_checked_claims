@@ -1,4 +1,6 @@
-"""Load the standalone analysis scripts without confusing their module names."""
+"""Load the standalone analysis scripts without confusing their module
+names.
+"""
 
 import ast
 import importlib.util
@@ -176,7 +178,8 @@ _guard_post_returns_none: Final[Callable[[object], bool]] = (
 )
 
 
-# Typed predicates for protected_history_intact; input and result types mirror its signature.
+# Typed predicates for protected_history_intact; input and result types
+# mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
 _r72_check_protected_history_intact_post_02: Final[
@@ -251,7 +254,9 @@ _r72_check_protected_history_intact_ensure_03: Final[
     lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
 )
 def protected_history_intact() -> bool:
-    """Observe the immutable-input frame used at test entry and normal return."""
+    """Observe the immutable-input frame used at test entry and normal
+    return.
+    """
     try:
         return all(
             path.is_file()
@@ -262,7 +267,8 @@ def protected_history_intact() -> bool:
         return False
 
 
-# Typed predicates for reference_inputs_intact; input and result types mirror its signature.
+# Typed predicates for reference_inputs_intact; input and result types
+# mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
 _r72_check_reference_inputs_intact_post_02: Final[
@@ -346,7 +352,8 @@ def reference_inputs_intact() -> bool:
         return False
 
 
-# Typed predicates for load_script; input and result types mirror its signature.
+# Typed predicates for load_script; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_load_script_pre_01: Final[
     Callable[[object, object], bool | str]
@@ -378,7 +385,8 @@ _r72_check_load_script_ensure_03: Final[
 @deal.ensure(_r72_check_load_script_ensure_03)
 @deal.raises(OSError, ImportError, SyntaxError, ValueError)
 @deal.has('read', 'write', 'import', 'global')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_root_absolute)
 @deal.pre(_guard_pre_root_exists)
 @deal.pre(_guard_pre_protected_inventory_present)
@@ -416,9 +424,11 @@ _r72_check_load_script_ensure_03: Final[
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 def load_script(name: str, relative: str) -> ModuleType:
     """Load an analysis module from its canonical repository source path.
-    
-    A unique import name prevents similarly named report scripts from colliding.
-    Reject missing or invalid module specifications rather than borrowing cached code.
+
+    A unique import name prevents similarly named report scripts from
+    colliding.
+    Reject missing or invalid module specifications rather than
+    borrowing cached code.
     """
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
     # A missing specification or loader is a real import failure, not a
@@ -431,7 +441,8 @@ def load_script(name: str, relative: str) -> ModuleType:
     return module
 
 
-# Typed predicates for contracts_enabled; input and result types mirror its signature.
+# Typed predicates for contracts_enabled; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_contracts_enabled_ensure_03: Final[Callable[[None], bool | str]] = (
     lambda result: protected_history_intact()
@@ -448,7 +459,8 @@ _r72_check_contracts_enabled_ensure_04: Final[Callable[[None], bool | str]] = (
 @deal.ensure(_r72_check_contracts_enabled_ensure_04)
 @deal.post(_guard_post_returns_none)
 @deal.has('global', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
@@ -501,9 +513,11 @@ _r72_check_contracts_enabled_ensure_04: Final[Callable[[None], bool | str]] = (
 )
 def contracts_enabled() -> None:
     """Activate real Deal runtime contract checks for the pytest session.
-    
-    The tests deliberately reject invalid numerical inputs through preconditions.
-    Do not downgrade failures to mere warnings or bypass the maintained validators.
+
+    The tests deliberately reject invalid numerical inputs through
+    preconditions.
+    Do not downgrade failures to mere warnings or bypass the maintained
+    validators.
     """
     deal.enable(warn=False)
 
@@ -532,7 +546,8 @@ _r72_check_hoeflin_ensure_05: Final[Callable[[object], bool | str]] = (
 @deal.ensure(_r72_check_hoeflin_ensure_04)
 @deal.ensure(_r72_check_hoeflin_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
@@ -584,8 +599,9 @@ _r72_check_hoeflin_ensure_05: Final[Callable[[object], bool | str]] = (
     lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
 )
 def hoeflin() -> HoeflinNumbers:
-    """Provide the isolated Hoeflin report calculation module for regression tests.
-    
+    """Provide the isolated Hoeflin report calculation module for
+    regression tests.
+
     Load the production verifier rather than a test-only approximation.
     Keep the same source and strict Deal checks used to regenerate the report.
     """
@@ -643,7 +659,8 @@ _r72_check_towers_ensure_05: Final[Callable[[object], bool | str]] = (
 @deal.ensure(_r72_check_towers_ensure_04)
 @deal.ensure(_r72_check_towers_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
@@ -696,9 +713,10 @@ _r72_check_towers_ensure_05: Final[Callable[[object], bool | str]] = (
 )
 def towers() -> TowersNumbers:
     """Provide the isolated Towers admission reference implementation to tests.
-    
+
     Use the maintained Gaussian quadrature module and its original constants.
-    Avoid accidentally importing the unrelated Hoeflin verifier of the same name.
+    Avoid accidentally importing the unrelated Hoeflin verifier of the
+    same name.
     """
     module: object = load_script(
         'checked_towers_numbers',
@@ -734,7 +752,8 @@ def towers() -> TowersNumbers:
     return module
 
 
-# Typed predicates for coverage_checker; input and result types mirror its signature.
+# Typed predicates for coverage_checker; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_coverage_checker_ensure_03: Final[
     Callable[[CoverageChecker], bool | str]
@@ -760,7 +779,8 @@ _r72_check_coverage_checker_ensure_05: Final[
 @deal.ensure(_r72_check_coverage_checker_ensure_04)
 @deal.ensure(_r72_check_coverage_checker_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(lambda: ROOT.is_absolute())
 @deal.pre(lambda: ROOT.is_dir())
 @deal.pre(lambda: bool(_PROTECTED_HASHES))
@@ -813,9 +833,10 @@ _r72_check_coverage_checker_ensure_05: Final[
 )
 def coverage_checker() -> CoverageChecker:
     """Provide the exact repository-wide Deal contract auditor to pytest.
-    
+
     Tests exercise its real AST parser and file inventory, not a mock checker.
-    The fixture keeps expected negative controls separate from maintained modules.
+    The fixture keeps expected negative controls separate from
+    maintained modules.
     """
     module: object = load_script(
         'checked_contract_coverage', 'verification/check_contract_coverage.py',

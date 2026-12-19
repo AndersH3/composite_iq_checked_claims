@@ -85,7 +85,8 @@ _guard_pre_reporting_provenance_py_file: Final[Callable[[object], bool]] = (
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -103,8 +104,9 @@ def test_coverage_finds_a_missing_function_contract(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
     """Reject a source function that has no actual Deal decorators.
-    
-    Create an isolated bad module and check the auditor identifies its name and line.
+
+    Create an isolated bad module and check the auditor identifies its
+    name and line.
     The check must use parsed syntax, not incidental mentions of a contract.
     """
     path = tmp_path / 'missing.py'
@@ -122,7 +124,8 @@ def test_coverage_finds_a_missing_function_contract(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -140,7 +143,7 @@ def test_comments_and_strings_are_not_counted_as_contracts(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
     """Ensure comments and quoted text cannot spoof a Deal decorator.
-    
+
     The fixture contains decorator-looking prose but no real Deal import.
     A parser-based audit must therefore report zero applicable contracts.
     """
@@ -164,7 +167,8 @@ def unchecked(value):
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -182,9 +186,11 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
     """Check aliased Deal imports without weakening the fifteen-contract floor.
-    
-    The checker must recognize valid alias syntax and still reject insufficient coverage.
-    This prevents implementation-specific import spelling from bypassing the gate.
+
+    The checker must recognize valid alias syntax and still reject
+    insufficient coverage.
+    This prevents implementation-specific import spelling from bypassing
+    the gate.
     """
     path = tmp_path / 'aliased.py'
     path.write_text(
@@ -230,7 +236,8 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -248,8 +255,9 @@ def test_coverage_checks_nested_functions(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
     """Require coverage for named nested functions, not only module-level APIs.
-    
-    A local function remains an executable Python boundary even when enclosed in another.
+
+    A local function remains an executable Python boundary even when
+    enclosed in another.
     The AST traversal must report its missing or insufficient decorators.
     """
     path = tmp_path / 'nested.py'
@@ -271,7 +279,8 @@ def test_coverage_checks_nested_functions(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'syscall', 'time', 'stdout', 'stderr', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -288,10 +297,13 @@ def test_coverage_checks_nested_functions(
 def test_every_repository_python_function_has_a_real_contract(
     coverage_checker: CoverageChecker,
 ) -> None:
-    """Audit every tracked Python source against the canonical Deal requirements.
-    
-    Require at least fifteen distinct decorator contracts per applicable function.
-    Exclude neither production Dask tasks nor maintained tests from the inventory.
+    """Audit every tracked Python source against the canonical Deal
+    requirements.
+
+    Require at least fifteen distinct decorator contracts per applicable
+    function.
+    Exclude neither production Dask tasks nor maintained tests from the
+    inventory.
     """
     files = coverage_checker.python_files(ROOT)
     assert files
@@ -376,7 +388,8 @@ def test_every_repository_python_function_has_a_real_contract(
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'import')
 @deal.post(_guard_post_reference_inputs)
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -393,7 +406,8 @@ def test_every_repository_python_function_has_a_real_contract(
 def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
     coverage_checker: CoverageChecker, tmp_path: Path, count: int,
 ) -> None:
-    """Accept fifteen or more distinct decorators without requiring an exact count.
+    """Accept fifteen or more distinct decorators without requiring an
+    exact count.
 
     Construct several small, fully parsed source files around the mandatory
     boundary and reject counts below fifteen while allowing larger numbers.
@@ -432,7 +446,8 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -480,7 +495,8 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -497,8 +513,9 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
 def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
-    """Reject duplicate AST-equivalent Deal contracts despite formatting differences.
-    
+    """Reject duplicate AST-equivalent Deal contracts despite formatting
+    differences.
+
     Repeated equivalent predicates or import aliases do not increase coverage.
     Only distinct proof obligations can satisfy the mandatory lower bound.
     """
@@ -586,7 +603,8 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'syscall', 'time', 'stdout', 'stderr', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -604,9 +622,10 @@ def test_empty_python_inventory_cannot_establish_coverage(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
     """Ensure the repository-wide audit cannot pass vacuously on no files.
-    
+
     An empty or inaccessible source inventory must raise a validation error.
-    This protects the verification result from incomplete repository enumeration.
+    This protects the verification result from incomplete repository
+    enumeration.
     """
     with pytest.raises(ValueError):
         coverage_checker.python_files(tmp_path)
@@ -617,7 +636,8 @@ def test_empty_python_inventory_cannot_establish_coverage(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -634,7 +654,9 @@ def test_empty_python_inventory_cannot_establish_coverage(
 def test_python_source_enumeration_rejects_ignored_and_outside_files(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
-    """A local fallback scan retains only deterministic regular Python sources."""
+    """A local fallback scan retains only deterministic regular Python
+    sources.
+    """
     first = tmp_path / 'first.py'
     nested = tmp_path / 'nested' / 'second.py'
     ignored = tmp_path / '__pycache__' / 'ignored.py'

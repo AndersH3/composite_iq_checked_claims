@@ -213,7 +213,8 @@ def probability_union(p_a: float, p_b: float, joint: float) -> float:
     return p_a + p_b - joint
 
 
-# Typed predicates for conditional_probability: preserve the original checks and call
+# Typed predicates for conditional_probability: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_conditional_probability_pre_01: Final[
@@ -299,7 +300,8 @@ def conditional_probability(joint: float, marginal: float) -> float:
 
 
 # Typed predicates for close; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_close_pre(TypedDict):
     """Exact bound pre argument record for close."""
 
@@ -364,10 +366,13 @@ def close(
     atol: float = 5e-14,
     rtol: float = 2e-12,
 ) -> None:
-    """Check that a recomputed Towers reference agrees within declared tolerances.
-    
-    Use both the absolute and relative bounds appropriate to small joint-tail masses.
-    Raise a labeled error on mismatches rather than replacing the published evidence.
+    """Check that a recomputed Towers reference agrees within declared
+    tolerances.
+
+    Use both the absolute and relative bounds appropriate to small
+    joint-tail masses.
+    Raise a labeled error on mismatches rather than replacing the
+    published evidence.
     """
     if not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol):
         raise ValueError(f'{label}: got {actual!r}, expected {expected!r}')
@@ -381,7 +386,8 @@ _r72_check_joint_tail_post_02: Final[Callable[[float], bool | str]] = (
 
 
 # Typed predicates for joint_tail; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_joint_tail_pre(TypedDict):
     """Exact bound pre argument record for joint_tail."""
 
@@ -466,7 +472,9 @@ _r77_density_post_13: Final[Callable[[float], bool]] = (
 @deal.pre(_guard_pre_admission_fields_unique_eleven)
 @deal.pre(_guard_pre_grid_fields_unique_eleven)
 def joint_tail(a: float, b: float, rho: float = RHO) -> float:
-    """Integrate over X and independently check with Plackett's rho integral."""
+    """Integrate over X and independently check with Plackett's rho
+    integral.
+    """
     scale = math.sqrt(1 - rho * rho)
     value, error = quad(
         lambda x: norm.pdf(x) * norm.sf((b - rho * x) / scale),
@@ -494,9 +502,11 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     @deal.pre(_r77_density_pre_12)
     @deal.post(_r77_density_post_13)
     def density_at_cutoffs(r: float) -> float:
-        """Evaluate the correlation derivative of the bivariate Gaussian upper tail.
-        
-        The Plackett integrand is evaluated at fixed cutoff coordinates and variable rho.
+        """Evaluate the correlation derivative of the bivariate Gaussian
+        upper tail.
+
+        The Plackett integrand is evaluated at fixed cutoff coordinates
+        and variable rho.
         Guard its positive covariance determinant to avoid a singular density.
         """
         s = 1 - r * r
@@ -522,7 +532,8 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     return float(value)
 
 
-# Typed predicates for valid_fields_rows; input and result types mirror its signature.
+# Typed predicates for valid_fields_rows; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
 _r72_check_valid_fields_rows_post_01: Final[Callable[[object], bool | str]] = (
@@ -901,9 +912,11 @@ _check_valid_admissions_ensure_13: Final[
 @deal.ensure(_check_valid_admissions_ensure_12)
 @deal.ensure(_check_valid_admissions_ensure_13)
 def valid_admissions(rows: object) -> bool:
-    """Validate every expected admission-case record and its probability domain.
-    
-    Enforce the maintained case order, marginal probabilities, and joint/union relations.
+    """Validate every expected admission-case record and its probability
+    domain.
+
+    Enforce the maintained case order, marginal probabilities, and
+    joint/union relations.
     Reject inconsistent conditional admissions or nonfinite numerical evidence.
     """
     if not isinstance(rows, (list, tuple)):
@@ -1114,9 +1127,11 @@ _check_valid_grid_ensure_12: Final[Callable[[object, bool], bool | str]] = (
 @deal.ensure(_check_valid_grid_ensure_12)
 def valid_grid(rows: object) -> bool:
     """Check the independently reproduced historical BASIC integration grid.
-    
-    Require the three IQ cutoffs and all reported proportions to lie in valid ranges.
-    Keep this approximate quadrature distinct from the analytic Gaussian result.
+
+    Require the three IQ cutoffs and all reported proportions to lie in
+    valid ranges.
+    Keep this approximate quadrature distinct from the analytic Gaussian
+    result.
     """
     if not isinstance(rows, (list, tuple)):
         return False
@@ -1258,9 +1273,10 @@ _check_admission_rows_post_10: Final[
 @deal.post(_check_admission_rows_post_10)
 def admission_rows() -> list[AdmissionRow]:
     """Recompute the Towers admission table from the Gaussian joint upper tail.
-    
+
     Translate marginal selection fractions into SciPy inverse-survival cutoffs.
-    Retain joint, union, and conditional masses for independent source verification.
+    Retain joint, union, and conditional masses for independent source
+    verification.
     """
     rows: list[AdmissionRow] = []
     for label, p_a, p_b in CASES:
@@ -1539,8 +1555,9 @@ def write_csv(
     path: Path, fields: tuple[str, ...], rows: Sequence[Mapping[str, object]],
 ) -> None:
     """Serialize Towers reference rows using an explicit field-order contract.
-    
-    Create the data directory and write UTF-8 CSV with a reproducible canonical header.
+
+    Create the data directory and write UTF-8 CSV with a reproducible
+    canonical header.
     Never infer the schema from a potentially malformed first record.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1588,10 +1605,12 @@ def verify_csv(
     fields: tuple[str, ...],
     expected: Sequence[Mapping[str, object]],
 ) -> None:
-    """Compare a published Towers CSV with independently computed reference rows.
-    
+    """Compare a published Towers CSV with independently computed
+    reference rows.
+
     Check field order and numerical values for every admissions or grid record.
-    Reject stale publication artifacts while preserving the original model assumptions.
+    Reject stale publication artifacts while preserving the original
+    model assumptions.
     """
     with path.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
@@ -1622,7 +1641,8 @@ def verify_csv(
                 close(number, float(value), f'{path.name}: {field}')
 
 
-# Typed predicates for verify_known_results: preserve the original checks and call
+# Typed predicates for verify_known_results: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_verify_known_results_pre_01: Final[
@@ -1654,9 +1674,11 @@ def verify_known_results(
     admissions: Sequence[AdmissionRow], grid: Sequence[GridRow],
 ) -> None:
     """Check published joint-tail benchmarks and historical BASIC-grid outputs.
-    
-    Verify the reference admission numbers rather than trusting a self-consistent CSV.
-    Keep analytic Gaussian quadrature separate from the documented discrete approximation.
+
+    Verify the reference admission numbers rather than trusting a
+    self-consistent CSV.
+    Keep analytic Gaussian quadrature separate from the documented
+    discrete approximation.
     """
     expected_joint = (
         0.006276274020528095,
@@ -1753,10 +1775,13 @@ def verify_known_results(
 )
 @deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def main() -> None:
-    """Execute deterministic Towers recomputation, checks, and optional CSV updates.
-    
-    The command-line write mode is explicit so verification does not silently rewrite data.
-    Exit unsuccessfully when a numerical benchmark or publication artifact is inconsistent.
+    """Execute deterministic Towers recomputation, checks, and optional
+    CSV updates.
+
+    The command-line write mode is explicit so verification does not
+    silently rewrite data.
+    Exit unsuccessfully when a numerical benchmark or publication
+    artifact is inconsistent.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

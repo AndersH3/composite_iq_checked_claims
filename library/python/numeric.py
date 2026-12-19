@@ -21,7 +21,8 @@ from typing import NamedTuple, TypeGuard
 import deal
 
 
-# Typed predicates for finite_real; input and result types mirror its signature.
+# Typed predicates for finite_real; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
 _r72_check_finite_real_post_01: Final[Callable[[object], bool | str]] = (
@@ -140,10 +141,13 @@ _r72_check_finite_real_ensure_15: Final[
 @deal.ensure(_r72_check_finite_real_ensure_14)
 @deal.ensure(_r72_check_finite_real_ensure_15)
 def finite_real(value: object) -> TypeGuard[int | float]:
-    """Recognize only finite Python real numbers within the numerical working range.
-    
-    Reject booleans despite their integer subclass, strings, NaN, and both infinities.
-    Handle integer-to-float overflow without coercing untrusted values into valid evidence.
+    """Recognize only finite Python real numbers within the numerical
+    working range.
+
+    Reject booleans despite their integer subclass, strings, NaN, and
+    both infinities.
+    Handle integer-to-float overflow without coercing untrusted values
+    into valid evidence.
     The object annotation is deliberate: validation accepts arbitrary inputs
     and narrows their type only after inspecting the runtime value.
     TypeGuard exposes the successful narrowing to static analyzers; a false
@@ -162,15 +166,18 @@ def finite_real(value: object) -> TypeGuard[int | float]:
 # crosses the worker's unsigned 32-bit input boundary. Keep the predicate
 # independent of Dask, so graph construction and worker validation can
 # share the same numeric rule without importing scheduler machinery.
-# Typed predicates for valid_seed_values; input and result types mirror its signature.
+# Typed predicates for valid_seed_values; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_valid_seed_values_post_04: Final[Callable[[bool], bool | str]] = (
     lambda result: type(result) is bool
 )
 
 
-# Typed predicates for valid_seed_values; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Typed predicates for valid_seed_values; input and result types mirror
+# its signature.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_valid_seed_values_pre(TypedDict):
     """Exact bound pre argument record for valid_seed_values."""
 

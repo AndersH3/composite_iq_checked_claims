@@ -46,7 +46,8 @@ class SequentialMoments(TypedDict):
 # This named predicate owns the exact covariance-domain decision. Keep the
 # admissible count and observation types explicit: no conversion to float
 # is allowed at either singular endpoint.
-# Typed predicates for admissible_equicorrelation: preserve the original checks and call
+# Typed predicates for admissible_equicorrelation: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_admissible_equicorrelation_pre_01: Final[
@@ -159,7 +160,8 @@ def admissible_equicorrelation(
     return c <= 1 and (n + k - 1) * c >= -1
 
 
-# Typed predicates for equal_initial_scores: preserve the original checks and call
+# Typed predicates for equal_initial_scores: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_equal_initial_scores_pre_01: Final[

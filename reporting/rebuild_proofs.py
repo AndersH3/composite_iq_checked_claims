@@ -163,7 +163,8 @@ REQUIRED_PACKAGES = (
 )
 
 
-# Typed predicates for retained_data; input and result types mirror its signature.
+# Typed predicates for retained_data; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_retained_data_post_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
@@ -286,7 +287,8 @@ def retained_data() -> RetainedData:
     }
 
 
-# Typed predicates for build_document; input and result types mirror its signature.
+# Typed predicates for build_document; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_build_document_pre_01: Final[
     Callable[[tuple[str, str], RetainedData], bool | str]
@@ -384,7 +386,8 @@ def build_document(
     Each report has separate output/intermediate paths. Shared appendices are
     read-only inputs, so parallel builds cannot race on a generated asset.
     Build stdout is new revision evidence; the Dask simulation data is
-    never overwritten by this document-only task. TeX diagnostics fail closed before an artifact is
+    never overwritten by this document-only task. TeX diagnostics fail
+    closed before an artifact is
     described as successfully rebuilt.
     """
     project, stem = document
@@ -562,7 +565,8 @@ def build_document(
     }
 
 
-# Typed predicates for record_revision; input and result types mirror its signature.
+# Typed predicates for record_revision; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_record_revision_pre_01: Final[
     Callable[[object, RetainedData, int], bool | str]
@@ -733,7 +737,8 @@ _r72_check_main_post_07: Final[Callable[[int], bool | str]] = (
 
 
 # Typed predicates for main; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_main_pre(TypedDict):
     """Exact bound pre argument record for main."""
 

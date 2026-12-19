@@ -16,7 +16,8 @@ import deal
 from deal.linter._contract import Category, Contract
 
 
-# Typed predicates for compile_fixed_locations; input and result types mirror its signature.
+# Typed predicates for compile_fixed_locations; input and result types
+# mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
 _check_compile_fixed_locations_pre_01: Final[

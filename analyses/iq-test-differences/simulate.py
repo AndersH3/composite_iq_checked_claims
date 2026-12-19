@@ -1,7 +1,9 @@
-"""Chunked synthetic IQ-gap experiments with worker-local sufficient statistics.
+"""Chunked synthetic IQ-gap experiments with worker-local sufficient
+statistics.
 
 Anders Hellström requested the comparison of independent people and correlated
-scores. NumPy supplies sampling and reduction, SciPy supplies analytic reference
+scores. NumPy supplies sampling and reduction, SciPy supplies analytic
+reference
 values, Dask schedules bounded blocks, and Deal checks callable boundaries.
 No participant data enter this module. The CLI records run-specific provenance.
 """
@@ -62,8 +64,10 @@ MODES = (
     'Block',
     'Conditional',
 )
-# Use distinct clauses for each estimand rather than one large compound predicate.
-# Floating-point tolerances here are for summation, not statistical uncertainty.
+# Use distinct clauses for each estimand rather than one large compound
+# predicate.
+# Floating-point tolerances here are for summation, not statistical
+# uncertainty.
 MOMENT_RTOL = 1e-10
 MOMENT_ATOL = 1e-7
 
@@ -97,7 +101,8 @@ class _IQScenarioRow(TypedDict):
     replicate_means: list[list[float]]
 
 
-# Typed predicates for simulate_block; input and result types mirror its signature.
+# Typed predicates for simulate_block; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_simulate_block_pre_01: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
@@ -324,7 +329,8 @@ def simulate_block(
     rng = np.random.Generator(np.random.PCG64(seed))
     z = rng.standard_normal((n, k))
     if mode == 'Block':
-        # Four within-group pairs have correlation one; six have correlation 1/3.
+        # Four within-group pairs have correlation one; six have
+        # correlation 1/3.
         # The first component uses NumPy's vector division by the fixed
         # positive integer 3; the independent weight is a model constant.
         raw_second: object = cast(
@@ -378,7 +384,8 @@ def simulate_block(
 
 
 # Separate the analytic reference from the random-number implementation.
-# Typed predicates for analytic_means; input and result types mirror its signature.
+# Typed predicates for analytic_means; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_analytic_means_pre_01: Final[
     Callable[[int, float, float, float, str], bool | str]
@@ -565,7 +572,8 @@ def analytic_means(
 
 if __name__ == '__main__':
     # Eight separately seeded replicates of five million rows per scenario.
-    # Explicit worker count and bounded blocks limit memory and scheduler overhead.
+    # Explicit worker count and bounded blocks limit memory and
+    # scheduler overhead.
     import platform
     import time
     from importlib.metadata import version

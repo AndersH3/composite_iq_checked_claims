@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # arbitrary object values at the writer boundary via the standard library.
 ScalarCell = str | int | float | bool | None
 # The public CSV projection retains heterogeneous cells. Table arithmetic
-# must select validated numeric fields instead of assuming every cell is a number.
+# must select validated numeric fields instead of assuming every cell is
+# a number.
 ScalarRow = dict[str, ScalarCell]
 
 
@@ -70,7 +71,8 @@ PROJECTS = frozenset(
 )
 
 
-# Typed predicates for format_number; input and result types mirror its signature.
+# Typed predicates for format_number; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
 _r72_check_format_number_post_04: Final[Callable[[object], bool | str]] = (
@@ -97,8 +99,10 @@ _r72_check_format_number_post_12: Final[Callable[[str], bool | str]] = (
 )
 
 
-# Typed predicates for format_number; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Typed predicates for format_number; input and result types mirror its
+# signature.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_format_number_pre(TypedDict):
     """Exact bound pre argument record for format_number."""
 
@@ -187,7 +191,8 @@ _r75_check_format_number_ensure_15: Final[
 @deal.ensure(_r75_check_format_number_ensure_14)
 @deal.ensure(_r75_check_format_number_ensure_15)
 def format_number(value: int | float | None, digits: int = 6) -> str:
-    """Render a finite scalar, with explicit missing values and TeX-safe powers.
+    """Render a finite scalar, with explicit missing values and TeX-safe
+    powers.
 
     The scalar range excludes nonfinite or astronomically large inputs. A
     scientific display is used for small nonzero values, so rare frequencies
@@ -461,7 +466,8 @@ def write_table(
 
 # The JSON record keeps private metadata and nested structures. CSV inputs
 # are a separate projection, preserving scalar values and insertion order.
-# Typed predicates for public_scalar_rows: preserve the original checks and call
+# Typed predicates for public_scalar_rows: preserve the original checks
+# and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_public_scalar_rows_pre_01: Final[
@@ -700,7 +706,8 @@ def numeric_fields(
     counts, rather than converting every field to float. Missing keys fail
     explicitly; absent optional quantities must be handled by the caller.
     Reject text, Boolean, None and nonfinite values even with Deal disabled.
-    The caller supplies distinct, nonempty public column names in display order.
+    The caller supplies distinct, nonempty public column names in
+    display order.
     """
     if (
         not keys
@@ -845,7 +852,8 @@ def count_fields(
 
 # Preserve the Hoeflin standardized-moment and rare-event tables independently
 # of the generic report publication boundary.
-# Typed predicates for write_hoeflin_tables: preserve the original checks and call
+# Typed predicates for write_hoeflin_tables: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
@@ -1171,7 +1179,8 @@ def write_hoeflin_tables(
 # The Towers output has four-cell event partitions and two distinct
 # conditional denominators. Return the selected narrative records and
 # rare-event count range, rather than repeating their selection.
-# Typed predicates for write_towers_tables: preserve the original checks and call
+# Typed predicates for write_towers_tables: preserve the original checks
+# and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
@@ -1654,7 +1663,8 @@ def write_towers_tables(
 
 # Sequential tables have a distinct finite/limiting-law schema. Keep
 # their serialization separate from the generic publication boundary.
-# Typed predicates for write_sequential_tables: preserve the original checks and call
+# Typed predicates for write_sequential_tables: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.

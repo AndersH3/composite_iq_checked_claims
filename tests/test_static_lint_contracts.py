@@ -113,7 +113,8 @@ _guard_post_returns_none: Final[Callable[[object], bool]] = (
 )
 
 
-# Typed predicates for lint_checker; input and result types mirror its signature.
+# Typed predicates for lint_checker; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_lint_checker_ensure_05: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, LintChecker)
@@ -133,7 +134,8 @@ _r72_check_lint_checker_ensure_05: Final[Callable[[object], bool | str]] = (
 # Deal 4.24.6 incorrectly infers None from load_script in a static post check.
 @deal.ensure(_r72_check_lint_checker_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     lambda: ROOT.joinpath(
         'verification', 'check_contract_coverage.py',
@@ -174,7 +176,7 @@ _r72_check_lint_checker_ensure_05: Final[Callable[[object], bool | str]] = (
 @deal.pre(lambda: ROOT.joinpath('reporting', 'provenance.py').is_file())
 def lint_checker() -> LintChecker:
     """Import the maintained Deal static-lint verification utility into pytest.
-    
+
     Use the real source module so lint regressions cannot hide behind mocks.
     Fixture identity is distinct from the two numerical report verifiers.
     """
@@ -197,7 +199,8 @@ def lint_checker() -> LintChecker:
     return module
 
 
-# Typed predicates for division_probe; input and result types mirror its signature.
+# Typed predicates for division_probe; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_division_probe_ensure_05: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, DivisionProbe)
@@ -213,7 +216,8 @@ _r72_check_division_probe_ensure_05: Final[Callable[[object], bool | str]] = (
 # Use the same runtime module-interface obligation as the lint fixture.
 @deal.ensure(_r72_check_division_probe_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     lambda: ROOT.joinpath(
         'verification', 'check_contract_coverage.py',
@@ -254,7 +258,7 @@ _r72_check_division_probe_ensure_05: Final[Callable[[object], bool | str]] = (
 @deal.pre(lambda: ROOT.joinpath('reporting', 'provenance.py').is_file())
 def division_probe() -> DivisionProbe:
     """Import the positive contracted-division control into pytest.
-    
+
     Use the original arithmetic source rather than duplicating its calculation.
     This fixture verifies that a safe denominator remains lint-accepted.
     """
@@ -275,7 +279,8 @@ def division_probe() -> DivisionProbe:
     return module
 
 
-# Typed predicates for control_reports; input and result types mirror its signature.
+# Typed predicates for control_reports; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_control_reports_pre_02: Final[
     Callable[[LintChecker], bool | str]
@@ -293,7 +298,8 @@ _r72_check_control_reports_post_05: Final[Callable[[object], bool | str]] = (
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_r72_check_control_reports_post_05)
 @deal.has('read', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -312,7 +318,7 @@ def control_reports(
     lint_checker: LintChecker,
 ) -> tuple[LintReport, LintReport]:
     """Run the real Deal linter on positive and deliberately negative controls.
-    
+
     Return complete exit status and diagnostic JSON for both source files.
     The negative control is required to fail for the specified contract reason.
     """
@@ -330,7 +336,8 @@ def control_reports(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -350,8 +357,9 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     control_reports: tuple[LintReport, LintReport],
 ) -> None:
     """Verify the linter's complete positive/negative control acceptance rule.
-    
-    A safe quotient must pass, while the intentionally bad probability must fail.
+
+    A safe quotient must pass, while the intentionally bad probability
+    must fail.
     Do not accept missing, malformed, or ambiguous failure diagnostics.
     """
     # Check the actual dynamically imported module and its canonical source.
@@ -420,7 +428,8 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('io')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -441,8 +450,9 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
     field: str,
     value: object,
 ) -> None:
-    """Reject a diagnostic record with a missing or corrupted expected violation.
-    
+    """Reject a diagnostic record with a missing or corrupted expected
+    violation.
+
     Mutate isolated control reports without altering the real negative fixture.
     The overall acceptance predicate must fail closed on every changed field.
     """
@@ -471,7 +481,8 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -491,8 +502,9 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     tmp_path: Path,
     control_reports: tuple[LintReport, LintReport],
 ) -> None:
-    """Ensure newly introduced unsafe source is detected by the actual Deal linter.
-    
+    """Ensure newly introduced unsafe source is detected by the actual
+    Deal linter.
+
     Construct a disposable example and inspect the returned error diagnostics.
     The positive fixture must not grant a blanket exemption to other code.
     """
@@ -583,7 +595,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'syscall', 'global')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -603,8 +616,9 @@ def test_missing_negative_control_cannot_pass(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Fail the static-lint acceptance gate when its required negative control is absent.
-    
+    """Fail the static-lint acceptance gate when its required negative
+    control is absent.
+
     A passing positive file alone is insufficient to certify the checker.
     This guards against silently disabling the intentional failure assertion.
     """
@@ -618,7 +632,9 @@ def test_missing_negative_control_cannot_pass(
         lint_checker.main()
 
 
-# Typed predicates for test_division_control_checks_its_domain_without_changing_arithmetic; input and result types mirror its signature.
+# Typed predicates for
+# test_division_control_checks_its_domain_without_changing_arithmetic;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_pre_01: Final[
     Callable[[DivisionProbe], bool | str]
@@ -632,7 +648,8 @@ _r72_check_test_division_control_checks_its_domain_without_changing_arithmetic_p
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('io')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_verification_check_contract_coverage_py_file)
 @deal.pre(_guard_pre_verification_check_static_lint_py_file)
 @deal.pre(_guard_pre_tests_fixtures_contract_negative_control_py_file)
@@ -651,7 +668,7 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
     division_probe: DivisionProbe,
 ) -> None:
     """Check the validated positive quotient keeps its exact arithmetic result.
-    
+
     The probe returns one half and must reject invalid denominator inputs.
     Contract refactoring must never change numerical meaning to satisfy lint.
     """

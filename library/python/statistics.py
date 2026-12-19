@@ -81,7 +81,8 @@ class GridRow(TypedDict):
 # Validate and normalize stream identifiers at the statistical boundary.
 # NumPy Integral values are accepted here and converted to exact Python
 # integers; the downstream JSON report projection is deliberately stricter.
-# Typed predicates for sample_identifiers: preserve the original checks and call
+# Typed predicates for sample_identifiers: preserve the original checks
+# and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_sample_identifiers_pre_01: Final[
@@ -186,7 +187,8 @@ def sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
 
 # Sequential reporting uses a single affine IQ scale. Keeping the
 # transformation separate makes the model-independent moment logic clearer.
-# Typed predicates for _sequential_iq_fields: preserve the original checks and call
+# Typed predicates for _sequential_iq_fields: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_sequential_iq_fields_pre_01: Final[
@@ -649,7 +651,8 @@ def moment_estimates(
     }
 
 
-# Typed predicates for moment_result; input and result types mirror its signature.
+# Typed predicates for moment_result; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_moment_result_post_04: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
@@ -707,8 +710,10 @@ _r72_check_moment_result_post_15: Final[
 )
 
 
-# Typed predicates for moment_result; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Typed predicates for moment_result; input and result types mirror its
+# signature.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_moment_result_pre(TypedDict):
     """Exact bound pre argument record for moment_result."""
 
@@ -889,7 +894,8 @@ def moment_result(
 
 # The same selected-denominator calculation applies in both directions.
 # A zero denominator has no conditional probability or confidence interval.
-# Typed predicates for _conditional_wilson: preserve the original checks and call
+# Typed predicates for _conditional_wilson: preserve the original checks
+# and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_conditional_wilson_pre_01: Final[Callable[[int, int], bool | str]] = (
@@ -1218,7 +1224,8 @@ def event_estimates(
     counts: Sequence[object],
     meta: Mapping[str, object],
 ) -> EventEstimates:
-    """Compute event statistics from validated integer cells and real probabilities.
+    """Compute event statistics from validated integer cells and real
+    probabilities.
 
     Validate the partition before any interval or rate calculation. Reuse
     SciPy for Wilson and exact binomial bounds and the common conditional
@@ -1495,7 +1502,8 @@ def event_result(
 
 # This boundary receives sufficient statistics already validated by pool_rows.
 # Reuse MomentSummary for the two-pass merge rather than duplicate its schema.
-# Typed predicates for _pool_moment_group: preserve the original checks and call
+# Typed predicates for _pool_moment_group: preserve the original checks
+# and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_pool_moment_group_pre_01: Final[
@@ -1571,7 +1579,8 @@ _check_pool_moment_group_ensure_04: Final[
     part['counts'][2] for part in group
 )
 
-# Typed predicates for _pool_moment_group; input and result types mirror its signature.
+# Typed predicates for _pool_moment_group; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_pool_moment_group_ensure_09: Final[
     Callable[
@@ -1766,7 +1775,8 @@ def pool_rows(
     project: str,
     rows: Sequence[Mapping[str, object]],
 ) -> list[dict[str, object]]:
-    """Pool complete equal-design replicates without losing between-run variation.
+    """Pool complete equal-design replicates without losing between-run
+    variation.
 
     Validate case keys, stream identities and individual partitions before
     aggregation. Convert integer cells exactly. Moment records produced by
@@ -1910,7 +1920,8 @@ def pool_rows(
                         )
                     tails.append(int(count))
                 c2, c3, rare = tails
-                # Compare exact Python ints, not mixed signed/unsigned NumPy scalars.
+                # Compare exact Python ints, not mixed signed/unsigned
+                # NumPy scalars.
                 if not c2 >= c3 >= rare:
                     raise ValueError(
                         'An individual replicate has invalid nested event counts',

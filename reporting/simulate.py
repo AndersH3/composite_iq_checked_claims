@@ -265,7 +265,8 @@ class GraphConfig(TypedDict):
     """Minimal sampling inputs shared by both lazy Dask graph engines.
 
     Trial and chunk counts are per replicate. Seeds identify distinct
-    pseudorandom replicate roots; the contracts enforce each model's numeric domain.
+    pseudorandom replicate roots; the contracts enforce each model's
+    numeric domain.
     No scheduler, file output, or resolved sample data is required here.
     """
 
@@ -439,7 +440,8 @@ def checked_reference_joint(
     return value
 
 
-# Typed predicates for reference_data; input and result types mirror its signature.
+# Typed predicates for reference_data; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_reference_data_pre_01: Final[Callable[[str], bool | str]] = (
     lambda project: project in PROJECTS
@@ -629,7 +631,8 @@ def reference_data(project: str) -> ReferenceData:
     return {'project': project, 'sources': sources, 'cases': cases}
 
 
-# Typed predicates for graph_hoeflin; input and result types mirror its signature.
+# Typed predicates for graph_hoeflin; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_graph_hoeflin_pre_01: Final[Callable[[object], bool | str]] = (
     lambda config: isinstance(config, dict)
@@ -823,7 +826,8 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
-# Typed predicates for graph_towers; input and result types mirror its signature.
+# Typed predicates for graph_towers; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_graph_towers_pre_01: Final[Callable[[object, Delayed], bool | str]] = (
     lambda config, reference: isinstance(config, dict)
@@ -1024,7 +1028,8 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     return rows
 
 
-# Typed predicates for graph_sequential; input and result types mirror its signature.
+# Typed predicates for graph_sequential; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_graph_sequential_pre_01: Final[Callable[[object], bool | str]] = (
     lambda config: isinstance(config, dict)
@@ -1232,7 +1237,8 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
-# Typed predicates for block_sizes; input and result types mirror its signature.
+# Typed predicates for block_sizes; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_block_sizes_pre_01: Final[Callable[[int, int], bool | str]] = (
     lambda trials, chunk: type(trials) is int and 2 <= trials <= 100_000_000
@@ -1315,7 +1321,8 @@ def block_sizes(trials: int, chunk: int) -> list[int]:
     return [min(chunk, trials - start) for start in range(0, trials, chunk)]
 
 
-# Typed predicates for graph_hoeflin_blocks; input and result types mirror its signature.
+# Typed predicates for graph_hoeflin_blocks; input and result types
+# mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_graph_hoeflin_blocks_pre_01: Final[Callable[[object], bool | str]] = (
     lambda config: isinstance(config, dict)
@@ -1412,7 +1419,8 @@ _check_graph_hoeflin_blocks_ensure_15: Final[
 @deal.ensure(_check_graph_hoeflin_blocks_ensure_14)
 @deal.ensure(_check_graph_hoeflin_blocks_ensure_15)
 def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
-    """Create one Dask worker task per common-random-number block and replicate.
+    """Create one Dask worker task per common-random-number block and
+    replicate.
 
     A block evaluates all eight composite sizes, returns centered moments,
     MSEs and nested exceedance counts. Only scalar statistics cross worker
@@ -1450,7 +1458,8 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
-# Typed predicates for graph_towers_blocks; input and result types mirror its signature.
+# Typed predicates for graph_towers_blocks; input and result types
+# mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_graph_towers_blocks_pre_01: Final[
     Callable[[object, Delayed], bool | str]
@@ -1555,7 +1564,9 @@ _check_graph_towers_blocks_ensure_15: Final[
 def graph_towers_blocks(
     config: GraphConfig, reference: Delayed,
 ) -> list[Delayed]:
-    """Share one lazy cutoff reference and one Gaussian pair across five rules."""
+    """Share one lazy cutoff reference and one Gaussian pair across five
+    rules.
+    """
     # The graph returns task handles, never eagerly resolved result rows.
     rows: list[Delayed] = []
     sizes = block_sizes(config['trials'], config['chunk'])
@@ -1583,7 +1594,8 @@ def graph_towers_blocks(
     return rows
 
 
-# Typed predicates for graph_sequential_blocks; input and result types mirror its signature.
+# Typed predicates for graph_sequential_blocks; input and result types
+# mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_graph_sequential_blocks_pre_01: Final[
     Callable[[object], bool | str]
@@ -1727,7 +1739,8 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
-# Typed predicates for execution_plan; input and result types mirror its signature.
+# Typed predicates for execution_plan; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_execution_plan_pre_01: Final[Callable[[object, int], bool | str]] = (
     lambda config, task_count: isinstance(config, dict)
@@ -1873,7 +1886,8 @@ def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
     }
 
 
-# Typed predicates for analyze_and_write; input and result types mirror its signature.
+# Typed predicates for analyze_and_write; input and result types mirror
+# its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_analyze_and_write_pre_01: Final[
     Callable[
@@ -2107,7 +2121,8 @@ def analyze_and_write(
     return write_assets(project, data)
 
 
-# Typed predicates for build_report; input and result types mirror its signature.
+# Typed predicates for build_report; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_build_report_pre_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
@@ -2189,7 +2204,9 @@ _check_build_report_post_15: Final[Callable[[SimulationPDF], bool | str]] = (
 @deal.post(_check_build_report_post_14)
 @deal.post(_check_build_report_post_15)
 def build_report(result: AssetBuild) -> SimulationPDF:
-    """Run XeLaTeX/BibTeX and Poppler only after Dask has written the assets."""
+    """Run XeLaTeX/BibTeX and Poppler only after Dask has written the
+    assets.
+    """
     project = result['project']
     stem = {
         PROJECTS[0]: 'hoeflin_simulations',
@@ -2262,7 +2279,8 @@ def build_report(result: AssetBuild) -> SimulationPDF:
     }
 
 
-# Typed predicates for finalize_run; input and result types mirror its signature.
+# Typed predicates for finalize_run; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_finalize_run_pre_01: Final[
     Callable[[object, SimulationConfig, int], bool | str]
@@ -2458,7 +2476,8 @@ _r72_check_main_post_09: Final[Callable[[int], bool | str]] = (
 
 
 # Typed predicates for main; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_main_pre(TypedDict):
     """Exact bound pre argument record for main."""
 
@@ -2552,7 +2571,9 @@ _r77_main_frame_05: Final[Callable[[object], bool]] = lambda _: all(
 @deal.pre(_r77_main_frame_04)
 @deal.pre(_r77_main_frame_05)
 def main(argv: list[str] | None = None) -> int:
-    """Execute one shared graph for all three sub-projects, not a case loop of compute calls."""
+    """Execute one shared graph for all three sub-projects, not a case
+    loop of compute calls.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         '--trials',
@@ -2785,7 +2806,8 @@ def main(argv: list[str] | None = None) -> int:
                     diagnostic_context: AbstractContextManager[object]
                     if args.performance_report:
                         # Bind the documented filename on the untyped external
-                        # factory, then invoke the typed zero-argument callable.
+                        # factory, then invoke the typed zero-argument
+                        # callable.
                         # This retains the actual string-only branch and avoids
                         # a direct untyped call in the strict Mypy scan.
                         open_diagnostic: Callable[
@@ -2814,12 +2836,14 @@ def main(argv: list[str] | None = None) -> int:
                             )
                         # The generic Future's payload is not yet a manifest.
                         # The nominal guard establishes the receiver, while
-                        # the method adapter deliberately leaves its result opaque.
+                        # the method adapter deliberately leaves its
+                        # result opaque.
                         receive = cast(
                             Callable[[object], object], methodcaller('result'),
                         )
                         # Widen the checked receiver to object before the
-                        # adapter call; its generic payload type remains unknown.
+                        # adapter call; its generic payload type remains
+                        # unknown.
                         record = receive(cast(object, future))
         else:
             # Bind local execution options without wrapping or rebuilding
@@ -2843,7 +2867,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError('Dask local compute must return a tuple')
             (record,) = cast(tuple[object, ...], raw_record)
     except RemoteException as error:
-        # Dynamic remote exception classes need a stable typed failure boundary.
+        # Dynamic remote exception classes need a stable typed failure
+        # boundary.
         raise RuntimeError(
             'Dask worker task failed; inspect the chained error and build logs',
         ) from error

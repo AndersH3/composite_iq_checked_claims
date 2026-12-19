@@ -106,7 +106,9 @@ _check_digest_post_15: Final[Callable[[str], bool | str]] = lambda result: all(
 @deal.post(_check_digest_post_14)
 @deal.post(_check_digest_post_15)
 def digest(path: Path) -> str:
-    """SHA-256 of exactly the file bytes; no source-version claim is inferred."""
+    """SHA-256 of exactly the file bytes; no source-version claim is
+    inferred.
+    """
     checksum = hashlib.sha256(path.read_bytes()).hexdigest()
     # Runtime remains strict even when the Deal linter substitutes an
     # abstract empty string for an external hashlib call.

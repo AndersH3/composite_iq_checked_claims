@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Audit a minimum of fifteen distinct Deal contracts per named Python function."""
+"""Audit a minimum of fifteen distinct Deal contracts per named Python
+function.
+"""
 from collections.abc import Callable, Collection
 from typing import Final, cast
 import argparse
@@ -91,7 +93,8 @@ class FileAudit(TypedDict):
     duplicated: list[FunctionAudit]
 
 
-# Typed predicates for is_contract; input and result types mirror its signature.
+# Typed predicates for is_contract; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
 _check_is_contract_pre_01: Final[Callable[[object, set[str]], bool | str]] = (
@@ -205,9 +208,11 @@ _check_is_contract_ensure_15: Final[
 @deal.ensure(_check_is_contract_ensure_15)
 def is_contract(node: ast.expr, aliases: set[str]) -> bool:
     """Identify only AST decorators actually imported from the Deal module.
-    
-    Normalize valid import aliases while rejecting unrelated names and syntax nodes.
-    String literals, nested attributes, and comments cannot masquerade as contracts.
+
+    Normalize valid import aliases while rejecting unrelated names and
+    syntax nodes.
+    String literals, nested attributes, and comments cannot masquerade
+    as contracts.
     """
     expression = node.func if isinstance(node, ast.Call) else node
     return (
@@ -220,7 +225,8 @@ def is_contract(node: ast.expr, aliases: set[str]) -> bool:
 
 # Audit a single parsed callable before aggregating file-level totals.
 # Keep the source-only identity algorithm independent of the filesystem.
-# Typed predicates for audit_function; input and result types mirror its signature.
+# Typed predicates for audit_function; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
 _check_audit_function_pre_01: Final[
@@ -559,9 +565,11 @@ _check_audit_file_post_15: Final[
 @deal.post(_check_audit_file_post_15)
 def audit_file(path: Path) -> FileAudit:
     """Audit every named function in a Python module using its parsed AST.
-    
-    Count distinct Deal preconditions, postconditions, effects, and other validators.
-    Expose missing, duplicated, and below-floor contracts without executing source code.
+
+    Count distinct Deal preconditions, postconditions, effects, and
+    other validators.
+    Expose missing, duplicated, and below-floor contracts without
+    executing source code.
     Also audit module and function descriptions without loading the module.
     """
     tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
@@ -652,7 +660,8 @@ def audit_file(path: Path) -> FileAudit:
     }
 
 
-# Typed predicates for python_files; input and result types mirror its signature.
+# Typed predicates for python_files; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
 _check_python_files_pre_01: Final[Callable[[object], bool | str]] = (
@@ -735,7 +744,7 @@ _check_python_files_post_15: Final[Callable[[list[Path]], bool | str]] = (
 @deal.post(_check_python_files_post_15)
 def python_files(root: Path) -> list[Path]:
     """Enumerate every relevant tracked Python file within the repository root.
-    
+
     Use the Git index when present and a constrained local fallback otherwise.
     Reject empty inventories, path escapes, symlinks, and duplicate entries.
     """
@@ -758,7 +767,8 @@ def python_files(root: Path) -> list[Path]:
         )
     except CalledProcessError:
         # Support this computer10 workspace, which was authored through the
-        # GitHub connector rather than a local checkout. CI uses Git's inventory.
+        # GitHub connector rather than a local checkout. CI uses Git's
+        # inventory.
         ignored = {
             '.git',
             '.venv',
@@ -841,9 +851,11 @@ def python_files(root: Path) -> list[Path]:
 )
 def main() -> None:
     """Run the fail-closed repository-wide Deal contract compliance audit.
-    
-    Report per-file and per-function coverage alongside the minimum distinct floor.
-    Return nonzero on missing imports, duplicate contracts, or any below-floor function.
+
+    Report per-file and per-function coverage alongside the minimum
+    distinct floor.
+    Return nonzero on missing imports, duplicate contracts, or any
+    below-floor function.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT)

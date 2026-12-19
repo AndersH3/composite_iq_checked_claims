@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Recompute the report's conditional normal-model results and verify its data."""
+"""Recompute the report's conditional normal-model results and verify
+its data.
+"""
 
 import argparse
 import csv
@@ -183,7 +185,9 @@ _check_variance_factor_ensure_11: Final[
 @deal.ensure(_check_variance_factor_ensure_10)
 @deal.ensure(_check_variance_factor_ensure_11)
 def variance_factor(n: int, rho: float) -> float:
-    """Variance of an equally weighted mean for the nonnegative-correlation model."""
+    """Variance of an equally weighted mean for the
+    nonnegative-correlation model.
+    """
     return rho + (1 - rho) / n
 
 
@@ -578,10 +582,12 @@ _check_valid_rows_ensure_12: Final[Callable[[object, bool], bool | str]] = (
 @deal.ensure(_check_valid_rows_ensure_11)
 @deal.ensure(_check_valid_rows_ensure_12)
 def valid_rows(rows: object) -> bool:
-    """Validate the complete Hoeflin reference-table schema and numerical domain.
-    
+    """Validate the complete Hoeflin reference-table schema and
+    numerical domain.
+
     Require exactly the maintained composite-size rows plus the limiting case.
-    Reject malformed columns, nonfinite values, and inconsistent model labels before publication.
+    Reject malformed columns, nonfinite values, and inconsistent model
+    labels before publication.
     """
     if not isinstance(rows, (list, tuple)):
         return False
@@ -706,9 +712,11 @@ _check_thresholds_post_11: Final[
 @deal.post(_check_thresholds_post_11)
 def thresholds() -> list[tuple[str, float, float]]:
     """Calculate each finite-composite threshold and the infinite-size limit.
-    
-    Reuse the shared Gaussian variance factor for the chosen correlation and tail quantile.
-    Return labeled standardized and IQ-scale cutoffs without Monte Carlo approximation.
+
+    Reuse the shared Gaussian variance factor for the chosen correlation
+    and tail quantile.
+    Return labeled standardized and IQ-scale cutoffs without Monte Carlo
+    approximation.
     """
     rows: list[tuple[str, float, float]] = []
     for n in COUNTS:
@@ -762,9 +770,11 @@ _check_check_close_reason: Final[Callable[[float, float, str], bool]] = (
 @deal.pre(_guard_pre_quantile_in_domain)
 def check_close(actual: float, expected: float, label: str) -> None:
     """Reject any reference number outside the fixed verification tolerance.
-    
-    Compare the independently recomputed model result against its published reference.
-    The labeled exception identifies numerical drift rather than silently updating the report.
+
+    Compare the independently recomputed model result against its
+    published reference.
+    The labeled exception identifies numerical drift rather than
+    silently updating the report.
     """
     if not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-9):
         raise ValueError(f'{label}: got {actual!r}, expected {expected!r}')
@@ -841,10 +851,13 @@ _check_write_csv_ensure_06: Final[
 @deal.pre(_guard_pre_csv_suffix)
 @deal.pre(_guard_pre_root_absolute)
 def write_csv(rows: list[tuple[str, float, float]]) -> None:
-    """Publish the fully validated Hoeflin threshold rows in canonical CSV order.
-    
-    Create the maintained data directory and emit the exact field names expected by the report.
-    Keep numeric values machine-readable instead of deriving evidence from formatted TeX.
+    """Publish the fully validated Hoeflin threshold rows in canonical
+    CSV order.
+
+    Create the maintained data directory and emit the exact field names
+    expected by the report.
+    Keep numeric values machine-readable instead of deriving evidence
+    from formatted TeX.
     """
     CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
     with CSV_PATH.open('w', newline='', encoding='utf-8') as stream:
@@ -880,9 +893,11 @@ _check_verify_csv_ensure_01: Final[
 @deal.pre(_guard_pre_quantile_in_domain)
 def verify_csv(rows: list[tuple[str, float, float]]) -> None:
     """Check that the published Hoeflin CSV reproduces the expected rows.
-    
-    Require the canonical header and compare every stored numeric value with its calculation.
-    Fail on stale or malformed artifacts instead of accepting approximate table shape alone.
+
+    Require the canonical header and compare every stored numeric value
+    with its calculation.
+    Fail on stale or malformed artifacts instead of accepting
+    approximate table shape alone.
     """
     with CSV_PATH.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
@@ -905,7 +920,8 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
         check_close(stored_score, score, f'CSV n={n}, mean SD-16 score')
 
 
-# Typed predicates for verify_source_values: preserve the original checks and call
+# Typed predicates for verify_source_values: preserve the original
+# checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 _check_verify_source_values_ensure_01: Final[
@@ -930,10 +946,13 @@ _check_verify_source_values_ensure_01: Final[
 @deal.pre(_guard_pre_rho_in_unit_interval)
 @deal.pre(_guard_pre_quantile_in_domain)
 def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
-    """Cross-check the XeLaTeX report's displayed constants against computed results.
-    
-    When the optional source exists, inspect its maintained values without rewriting prose.
-    Avoid claiming source verification when the TeX input is absent from a workspace.
+    """Cross-check the XeLaTeX report's displayed constants against
+    computed results.
+
+    When the optional source exists, inspect its maintained values
+    without rewriting prose.
+    Avoid claiming source verification when the TeX input is absent from
+    a workspace.
     """
     if not TEX_PATH.exists():
         print('XeLaTeX source not present; source-value check skipped.')
@@ -991,10 +1010,13 @@ _check_verify_examples_ensure_01: Final[Callable[[None], bool | str]] = (
 @deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
 @deal.pre(lambda: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
 def verify_examples() -> None:
-    """Verify independent Gaussian quantile and finite-composite regression examples.
-    
-    Check the extreme-tail normalization and representative intertest-correlation cases.
-    These regression anchors detect sign, variance-factor, and IQ-scale mistakes.
+    """Verify independent Gaussian quantile and finite-composite
+    regression examples.
+
+    Check the extreme-tail normalization and representative
+    intertest-correlation cases.
+    These regression anchors detect sign, variance-factor, and IQ-scale
+    mistakes.
     """
     check_close(Q, 4.753424308822899, 'upper-tail normal quantile')
     check_close(float(norm.sf(Q)), 1e-6, "quantile's upper-tail probability")
@@ -1052,10 +1074,13 @@ def verify_examples() -> None:
 @deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
 @deal.pre(lambda: finite_real(Q) and 0 < Q <= 10)
 def main() -> None:
-    """Run the Hoeflin reference verifier and optional deterministic CSV regeneration.
-    
-    Parse the explicit write flag and recompute the reference table before comparing artifacts.
-    Preserve a failing exit on invalid model constants or mismatched published data.
+    """Run the Hoeflin reference verifier and optional deterministic CSV
+    regeneration.
+
+    Parse the explicit write flag and recompute the reference table
+    before comparing artifacts.
+    Preserve a failing exit on invalid model constants or mismatched
+    published data.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

@@ -127,7 +127,8 @@ _guard_pre_analyses_hoeflin_ferguson_data_directory: Final[
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -151,8 +152,9 @@ def test_variance_rejects_invalid_domain(
     n: int | float,
     rho: float,
 ) -> None:
-    """Reject sample-size and correlation values outside the Gaussian variance domain.
-    
+    """Reject sample-size and correlation values outside the Gaussian
+    variance domain.
+
     Parametrized invalid cases must raise Deal's runtime precondition error.
     No numerical threshold may be produced from an inadmissible covariance.
     """
@@ -170,7 +172,8 @@ def test_variance_rejects_invalid_domain(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -193,10 +196,12 @@ def test_threshold_rejects_invalid_quantile(
     hoeflin: HoeflinNumbers,
     quantile: float,
 ) -> None:
-    """Reject invalid quantiles before computing the Hoeflin component threshold.
-    
+    """Reject invalid quantiles before computing the Hoeflin component
+    threshold.
+
     The required positive finite upper-tail cutoff is part of the model domain.
-    Assert a genuine Deal precondition failure rather than a late math exception.
+    Assert a genuine Deal precondition failure rather than a late math
+    exception.
     """
     with pytest.raises(deal.PreContractError):
         hoeflin.mean_threshold(3, 0.6, quantile)
@@ -209,7 +214,8 @@ def test_threshold_rejects_invalid_quantile(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -233,9 +239,11 @@ def test_variance_between_independent_and_identical_limits(
     n: int,
     rho: float,
 ) -> None:
-    """Bound composite variance between independent and completely shared limits.
-    
-    For the maintained nonnegative-correlation model, the factor must be finite and ordered.
+    """Bound composite variance between independent and completely
+    shared limits.
+
+    For the maintained nonnegative-correlation model, the factor must be
+    finite and ordered.
     Check the exact interpolation law over the parametrized sample counts.
     """
     factor = hoeflin.variance_factor(n, rho)
@@ -252,7 +260,8 @@ def test_variance_between_independent_and_identical_limits(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -278,9 +287,11 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
     rho: float,
 ) -> None:
     """Check monotonic improvement as an equal-weight battery gains more tests.
-    
-    At fixed admissible correlation and tail quantile, the threshold cannot increase.
-    This regression guards the composite variance denominator and square-root direction.
+
+    At fixed admissible correlation and tail quantile, the threshold
+    cannot increase.
+    This regression guards the composite variance denominator and
+    square-root direction.
     """
     assert hoeflin.mean_threshold(n + extra, rho, 4.753424308822899) <= (
         hoeflin.mean_threshold(n, rho, 4.753424308822899) + 2e-14
@@ -296,7 +307,8 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -321,9 +333,10 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     quantile: float,
 ) -> None:
     """Verify that a single standardized result has unit variance.
-    
+
     Intertest correlation is irrelevant when the battery contains one score.
-    Its mean threshold must therefore equal the requested standard-normal quantile.
+    Its mean threshold must therefore equal the requested
+    standard-normal quantile.
     """
     assert hoeflin.variance_factor(1, rho) == scalar_approx(1.0, abs=2e-15)
     assert hoeflin.mean_threshold(1, rho, quantile) == scalar_approx(
@@ -331,7 +344,9 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     )
 
 
-# Typed predicates for test_corrected_hundred_test_threshold_and_stored_table; input and result types mirror its signature.
+# Typed predicates for
+# test_corrected_hundred_test_threshold_and_stored_table; input and
+# result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: (
     Final[Callable[[HoeflinNumbers], bool | str]]
@@ -345,7 +360,8 @@ _r72_check_test_corrected_hundred_test_threshold_and_stored_table_pre_01: (
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -368,9 +384,11 @@ def test_corrected_hundred_test_threshold_and_stored_table(
     hoeflin: HoeflinNumbers,
 ) -> None:
     """Reproduce the corrected hundred-test Hoeflin threshold and report table.
-    
-    Independently calculate the extreme Gaussian tail and IQ-scale transformation.
-    Reject stale data rows, mistaken independent-sample scaling, or roundoff drift.
+
+    Independently calculate the extreme Gaussian tail and IQ-scale
+    transformation.
+    Reject stale data rows, mistaken independent-sample scaling, or
+    roundoff drift.
     """
     z = hoeflin.mean_threshold(100, 0.6, float(norm.isf(1e-6)))
     assert z == scalar_approx(3.69423953831691, abs=2e-13)
@@ -397,7 +415,8 @@ def test_corrected_hundred_test_threshold_and_stored_table(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -423,9 +442,10 @@ def test_union_rejects_impossible_probabilities(
     joint: float,
 ) -> None:
     """Reject impossible marginals and intersections for two selection events.
-    
+
     Require a feasible joint mass relative to both component probabilities.
-    Deal preconditions must fail before inclusion-exclusion returns invalid evidence.
+    Deal preconditions must fail before inclusion-exclusion returns
+    invalid evidence.
     """
     with pytest.raises(deal.PreContractError):
         towers.probability_union(p_a, p_b, joint)
@@ -447,7 +467,8 @@ def test_union_rejects_impossible_probabilities(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -472,7 +493,7 @@ def test_conditional_rejects_invalid_domain(
     marginal: float,
 ) -> None:
     """Reject undefined or impossible conditional admission probabilities.
-    
+
     The conditioning marginal must be positive and its joint event feasible.
     Verify that invalid denominators trigger the established runtime contract.
     """
@@ -487,7 +508,8 @@ def test_conditional_rejects_invalid_domain(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -512,8 +534,9 @@ def test_union_matches_independent_finite_set_counting(
     b: set[int],
 ) -> None:
     """Verify inclusion-exclusion using explicit finite-set cardinalities.
-    
-    Exact intersections and unions on a finite universe provide an independent oracle.
+
+    Exact intersections and unions on a finite universe provide an
+    independent oracle.
     Compare the numerical probability formula against combinatorial counting.
     """
     # Dyadic probabilities avoid ambiguity at floating Frechet boundaries.
@@ -541,7 +564,8 @@ def test_union_matches_independent_finite_set_counting(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -567,9 +591,10 @@ def test_joint_tail_rejects_invalid_domain(
     rho: float,
 ) -> None:
     """Reject nonfinite cutoffs and inadmissible Gaussian correlations.
-    
+
     Strict covariance positivity is required for the quadrature's denominator.
-    Ensure invalid inputs fail Deal checks instead of generating spurious tails.
+    Ensure invalid inputs fail Deal checks instead of generating
+    spurious tails.
     """
     with pytest.raises(deal.PreContractError):
         towers.joint_tail(a, b, rho)
@@ -585,7 +610,8 @@ def test_joint_tail_rejects_invalid_domain(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -609,9 +635,11 @@ def test_independent_gaussian_tail_factorizes(
     a: float,
     b: float,
 ) -> None:
-    """Verify that zero correlation yields a product of two Gaussian upper tails.
-    
-    The SciPy survival functions serve as an independent closed-form comparison.
+    """Verify that zero correlation yields a product of two Gaussian
+    upper tails.
+
+    The SciPy survival functions serve as an independent closed-form
+    comparison.
     This catches a sign or quadrant error in bivariate integration.
     """
     assert towers.joint_tail(a, b, 0.0) == scalar_approx(
@@ -630,7 +658,8 @@ def test_independent_gaussian_tail_factorizes(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -656,7 +685,7 @@ def test_joint_tail_is_symmetric_and_bounded(
     rho: float,
 ) -> None:
     """Check exchangeability and Fréchet bounds for Gaussian joint exceedance.
-    
+
     Swapping the cutoffs must preserve probability at fixed correlation.
     The joint mass remains between zero and the smaller marginal survival mass.
     """
@@ -677,7 +706,8 @@ def test_joint_tail_is_symmetric_and_bounded(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -702,16 +732,19 @@ def test_admission_reference_overlaps(
     p_b: float,
     expected: float,
 ) -> None:
-    """Compare selected Towers admission overlaps to independent numeric anchors.
-    
+    """Compare selected Towers admission overlaps to independent numeric
+    anchors.
+
     Translate each marginal probability into its normal survival cutoff.
-    Evaluate the maintained positive-correlation bivariate probability accurately.
+    Evaluate the maintained positive-correlation bivariate probability
+    accurately.
     """
     result = towers.joint_tail(float(norm.isf(p_a)), float(norm.isf(p_b)), 0.7)
     assert result == scalar_approx(expected, abs=1e-14)
 
 
-# Typed predicates for test_higher_correlation_increases_mixed_overlap; input and result types mirror its signature.
+# Typed predicates for test_higher_correlation_increases_mixed_overlap;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[
     Callable[[TowersNumbers], bool | str]
@@ -723,7 +756,8 @@ _r72_check_test_higher_correlation_increases_mixed_overlap_pre_01: Final[
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -746,7 +780,7 @@ def test_higher_correlation_increases_mixed_overlap(
     towers: TowersNumbers,
 ) -> None:
     """Test the expected positive dependence of Gaussian exceedance events.
-    
+
     Hold both selection thresholds fixed while increasing the correlation.
     Guard against a reversed Plackett derivative or integration orientation.
     """
@@ -755,7 +789,8 @@ def test_higher_correlation_increases_mixed_overlap(
     assert all(left < right for left, right in pairwise(results))
 
 
-# Typed predicates for test_towers_reference_csvs; input and result types mirror its signature.
+# Typed predicates for test_towers_reference_csvs; input and result
+# types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_test_towers_reference_csvs_pre_01: Final[
     Callable[[TowersNumbers], bool | str]
@@ -767,7 +802,8 @@ _r72_check_test_towers_reference_csvs_pre_01: Final[
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -789,10 +825,13 @@ _r72_check_test_towers_reference_csvs_pre_01: Final[
 def test_towers_reference_csvs(
     towers: TowersNumbers,
 ) -> None:
-    """Verify that published Towers admission and grid CSVs match recalculation.
-    
-    The analytic tail and historical BASIC grid are independent reference forms.
-    Reject altered field order, stale rows, and unexplained numeric differences.
+    """Verify that published Towers admission and grid CSVs match
+    recalculation.
+
+    The analytic tail and historical BASIC grid are independent
+    reference forms.
+    Reject altered field order, stale rows, and unexplained numeric
+    differences.
     """
     admissions, grid = towers.admission_rows(), towers.basic_grid()
     # Independent table-level provenance and arithmetic laws: these
@@ -878,7 +917,8 @@ def test_towers_reference_csvs(
 @deal.has(
     'stdout', 'stderr', 'read', 'write', 'import', 'global', 'random', 'time',
 )
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -903,9 +943,10 @@ def test_deal_generated_contract_cases(
     kernel: str,
 ) -> None:
     """Exercise Deal-generated inputs on both maintained report validators.
-    
+
     Check contracted Hoeflin variance and Towers event probability functions.
-    Prevent successful random cases from masking invalid-domain precondition handling.
+    Prevent successful random cases from masking invalid-domain
+    precondition handling.
     """
     # Exercise deal's own generator/introspection as well as direct Hypothesis.
     function: Callable[..., float]
@@ -961,7 +1002,8 @@ def test_deal_generated_contract_cases(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -991,7 +1033,9 @@ def test_legacy_finite_number_guards_reject_invalid_types(
     assert towers.finite_real(value) is expected
 
 
-# Typed predicates for test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input and result types mirror its signature.
+# Typed predicates for
+# test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input
+# and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure_02: Final[
     Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]
@@ -1011,7 +1055,8 @@ _r72_check_test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows_ensure
 )
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'global', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )
@@ -1075,7 +1120,8 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('read', 'write', 'import')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(
     _guard_pre_analyses_hoeflin_ferguson_scripts_verify_calculations_py_file,
 )

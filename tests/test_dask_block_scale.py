@@ -609,7 +609,9 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
         )
 
 
-# Typed predicates for test_dry_run_reports_scaling_without_touching_published_results; input and result types mirror its signature.
+# Typed predicates for
+# test_dry_run_reports_scaling_without_touching_published_results; input
+# and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_test_dry_run_reports_scaling_without_touching_published_results_pre_01: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]

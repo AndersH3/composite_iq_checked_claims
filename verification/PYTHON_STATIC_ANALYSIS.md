@@ -3786,6 +3786,67 @@ artifact, analyzer rule, dependency pin, or inventory was changed.
 The random.org catalog hash remains
 `1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
 
+## R94 R57 console validation; R95 explanatory-text reflow
+
+The supplied R57 console identifies source revision
+`3894809cc5e9b90932beeffc6b12b86b4c22291a` after the clean
+fast-forward on computer10. Both 134-test runs passed (34.50 and
+34.05 seconds), all mandatory positive and negative gates passed,
+and make check exited zero after 434.04 seconds, maximum RSS
+875800 KiB, zero swaps. The console reports R57 validation PASS.
+However, the separately uploaded archive is a duplicate of R56,
+identical SHA-256
+`884ad43d1abb845713e99a25ea269513f1e2de2c7d3e068244a8534e6d752de7`.
+Do not substitute its diagnostics for R57. The actual R57 Flake8
+and annotated BasedPyright counts require the correct
+`python-analysis-r57.tar.gz` archive. R56 remains the last fully
+archived measured baseline; R57 has successful console evidence.
+
+R95 reflows 160 overlength full-line comments and 91 docstrings in
+20 maintained Python files, following PEP 8's prose-wrapping guidance
+(https://peps.python.org/pep-0008/). Keep the wording, paragraph
+boundaries and explanatory content; remove whitespace-only blank
+lines' trailing whitespace within the modified docstrings. Do not
+reflow comments inside executable string literals, analyzer
+directives, or the two unchanged byte-identical control fixtures.
+Unlike R94, this cycle intentionally changes docstring whitespace;
+the CLI help descriptions sourced from module docstrings may wrap
+differently, but their words remain the same.
+
+For each of the 27 files, compare the old/new full Python 3.13 AST
+including type comments after normalizing whitespace in real
+module, class, and function docstrings only. Require identical
+ASTs under this comparison, identical ordered comment words,
+and successful compilation. Every non-docstring constant,
+contract, executable expression, signature, and identifier is
+unchanged. The actual Deal/Vaa contract audit remains at 27 files,
+158 named functions, 2521 distinct contracts, minimum 15 per
+applicable function, and no audit violations.
+
+Re-run all five pinned Flake8 component implementations with the
+same settings and 27-file inventory as R94. The original revision
+reproduces 615 local findings; the revised candidate has 275:
+E501 244, C901 10, E402 9, E131 6, W293 4, E302 2. Thus the
+same-tool local reduction is 340/615 (55.28%), with zero new
+diagnostic categories and no increase in any category. E501
+decreases from 526 to 244, and W293 from 62 to four. The remaining
+38 fixture line-length findings, four fixture blank-line findings,
+six fixture indentation findings and two fixture blank-line-count
+findings are intentionally not changed. Pyflakes remains clean,
+all quote and trailing-comma findings remain zero, and no analyzer
+rule or dependency pin is changed. The target for R58 is at most
+307 Flake8 findings against the provisional local 615 baseline,
+preferably 275, with all mandatory gates passing and the exact
+three annotated negative-fixture findings alone. The actual
+consecutive reduction must be recalculated using the correct
+R57 and R58 archives. The pinned full toolchain must still run
+on computer10; local verification is not a full integration run.
+
+No numerical formulas, source inventory, publication artifacts
+or seed values have been changed. The ordered random.org seed
+catalog retains SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

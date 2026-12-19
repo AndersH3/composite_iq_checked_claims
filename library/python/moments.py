@@ -1,7 +1,8 @@
 """Canonical centered-moment reduction shared by Dask and IQ-gap studies.
 
 NumPy calculates block means and centered variances; the parallel
-Chan and two-pass merges retain between-block and between-replicate variation. Inputs and outputs carry the
+Chan and two-pass merges retain between-block and between-replicate
+variation. Inputs and outputs carry the
 original Deal contracts, including the worker transport allowance.
 No model-specific sampling or file I/O belongs in this module.
 
@@ -42,7 +43,8 @@ class MomentSummary(TypedDict):
 
 # Result-only invariants use post; ensure is reserved for relations to
 # the actual input arguments, including optional arrays and thresholds.
-# Typed predicates for partial_moment; input and result types mirror its signature.
+# Typed predicates for partial_moment; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_partial_moment_post_09: Final[
     Callable[[MomentSummary], bool | str]
@@ -70,8 +72,10 @@ _r72_check_partial_moment_post_14: Final[
 )
 
 
-# Typed predicates for partial_moment; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Typed predicates for partial_moment; input and result types mirror its
+# signature.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_partial_moment_pre(TypedDict):
     """Exact bound pre argument record for partial_moment."""
 
@@ -202,7 +206,8 @@ def partial_moment(
     }
 
 
-# Typed predicates for merge_moments; input and result types mirror its signature.
+# Typed predicates for merge_moments; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_merge_moments_post_10: Final[
     Callable[[MomentSummary], bool | str]
@@ -229,8 +234,10 @@ _r72_check_merge_moments_post_14: Final[
 )
 
 
-# Typed predicates for merge_moments; input and result types mirror its signature.
-# Deal binds defaults and keyword arguments into the exact short-signature record.
+# Typed predicates for merge_moments; input and result types mirror its
+# signature.
+# Deal binds defaults and keyword arguments into the exact
+# short-signature record.
 class _R75Bound_merge_moments_pre(TypedDict):
     """Exact bound pre argument record for merge_moments."""
 

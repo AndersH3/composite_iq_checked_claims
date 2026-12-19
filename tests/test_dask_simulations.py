@@ -1,4 +1,5 @@
-"""Independent checks of Dask report moments, event rates and artifact boundaries.
+"""Independent checks of Dask report moments, event rates and artifact
+boundaries.
 
 The fixtures use deliberately different replicate centres and denominators so
 incorrect averaging or conditional-rate bookkeeping cannot pass by symmetry.
@@ -127,7 +128,8 @@ _guard_pre_asset_root_matches: Final[Callable[[object], bool]] = (
 )
 
 
-# Typed predicates for moment_meta; input and result types mirror its signature.
+# Typed predicates for moment_meta; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_moment_meta_post_04: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
@@ -147,7 +149,8 @@ _check_moment_meta_post_05: Final[
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(lambda: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3)
 @deal.pre(lambda: ROOT.joinpath('reporting', 'block_simulations.py').is_file())
 @deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
@@ -157,7 +160,9 @@ _check_moment_meta_post_05: Final[
 @deal.pre(lambda: callable(statistics.pool_rows))
 @deal.pre(lambda: callable(assets.write_assets))
 def moment_meta() -> dict[str, str | int | float]:
-    """Supply standardized-composite metadata independently of the simulator."""
+    """Supply standardized-composite metadata independently of the
+    simulator.
+    """
     return {
         'project': HOEFLIN,
         'n_samples': 3,
@@ -194,7 +199,8 @@ _check_event_meta_post_05: Final[
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(lambda: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3)
 @deal.pre(lambda: ROOT.joinpath('reporting', 'block_simulations.py').is_file())
 @deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
@@ -204,7 +210,9 @@ _check_event_meta_post_05: Final[
 @deal.pre(lambda: callable(statistics.pool_rows))
 @deal.pre(lambda: callable(assets.write_assets))
 def event_meta() -> dict[str, str | int | float]:
-    """Use unequal marginal probabilities to reveal denominator substitutions."""
+    """Use unequal marginal probabilities to reveal denominator
+    substitutions.
+    """
     return {
         'project': TOWERS,
         'n_samples': 1000,
@@ -220,7 +228,9 @@ def event_meta() -> dict[str, str | int | float]:
     }
 
 
-# Typed predicates for test_moment_pool_matches_combined_sample_not_average_of_variances; input and result types mirror its signature.
+# Typed predicates for
+# test_moment_pool_matches_combined_sample_not_average_of_variances;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
@@ -251,7 +261,8 @@ _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03:
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -263,7 +274,9 @@ _check_test_moment_pool_matches_combined_sample_not_average_of_variances_pre_03:
 def test_moment_pool_matches_combined_sample_not_average_of_variances(
     moment_meta: dict[str, str | int | float],
 ) -> None:
-    """Between-replicate displacement contributes to pooled unbiased variance."""
+    """Between-replicate displacement contributes to pooled unbiased
+    variance.
+    """
     first = statistics.moment_result(moment_meta, -1.0, 1.0, 0.2)
     second_meta = dict(moment_meta, n_samples=2, replicate=1, seed=17)
     second = statistics.moment_result(second_meta, 5.0, 8.0, 0.7)
@@ -327,7 +340,9 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     assert minimum['mse'] == second['mse']
 
 
-# Typed predicates for test_pool_rejects_duplicate_or_incompatible_replicates; input and result types mirror its signature.
+# Typed predicates for
+# test_pool_rejects_duplicate_or_incompatible_replicates; input and
+# result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[
     Callable[[dict[str, str | int | float], str], bool | str]
@@ -363,7 +378,8 @@ _check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -376,7 +392,9 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
     moment_meta: dict[str, str | int | float],
     damage: str,
 ) -> None:
-    """One stream cannot be counted twice, and incompatible targets cannot pool."""
+    """One stream cannot be counted twice, and incompatible targets
+    cannot pool.
+    """
     first = statistics.moment_result(moment_meta, 0.0, 1.0)
     second = copy.deepcopy(first)
     if damage == 'duplicate_seed':
@@ -398,7 +416,8 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
         statistics.pool_rows(HOEFLIN, [first, second])
 
 
-# Typed predicates for test_invalid_moments_are_rejected; input and result types mirror its signature.
+# Typed predicates for test_invalid_moments_are_rejected; input and
+# result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_invalid_moments_are_rejected_pre_04: Final[
     Callable[[dict[str, str | int | float], str, float], bool | str]
@@ -415,7 +434,8 @@ _check_test_invalid_moments_are_rejected_pre_04: Final[
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -429,7 +449,9 @@ def test_invalid_moments_are_rejected(
     field: str,
     value: float,
 ) -> None:
-    """Nonfinite observations and negative variances/MSEs are not report data."""
+    """Nonfinite observations and negative variances/MSEs are not report
+    data.
+    """
     arguments = {'mean': 0.0, 'variance': 1.0, 'mse': 0.1}
     arguments[field] = value
     with pytest.raises((ValueError, deal.PreContractError)):
@@ -441,7 +463,9 @@ def test_invalid_moments_are_rejected(
         )
 
 
-# Typed predicates for test_conditional_intervals_use_observed_marginal_denominators; input and result types mirror its signature.
+# Typed predicates for
+# test_conditional_intervals_use_observed_marginal_denominators; input
+# and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_conditional_intervals_use_observed_marginal_denominators_pre_01: (
     Final[Callable[[dict[str, str | int | float]], bool | str]]
@@ -472,7 +496,8 @@ _check_test_conditional_intervals_use_observed_marginal_denominators_pre_03: (
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -579,7 +604,8 @@ def test_conditional_intervals_use_observed_marginal_denominators(
         assert isinstance(lower, float) and lower < 1
 
 
-# Typed predicates for test_event_partition_corruption_is_rejected; input and result types mirror its signature.
+# Typed predicates for test_event_partition_corruption_is_rejected;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_event_partition_corruption_is_rejected_pre_04: Final[
     Callable[[dict[str, str | int | float], object], bool | str]
@@ -605,7 +631,8 @@ _check_test_event_partition_corruption_is_rejected_pre_04: Final[
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -618,12 +645,16 @@ def test_event_partition_corruption_is_rejected(
     event_meta: dict[str, str | int | float],
     counts: tuple[int, int, int, int],
 ) -> None:
-    """Cells must be integer nonnegative counts partitioning the sample exactly."""
+    """Cells must be integer nonnegative counts partitioning the sample
+    exactly.
+    """
     with pytest.raises((ValueError, deal.PreContractError)):
         statistics.event_result(event_meta, counts)
 
 
-# Typed predicates for test_zero_events_retain_upper_uncertainty_and_undefined_conditionals; input and result types mirror its signature.
+# Typed predicates for
+# test_zero_events_retain_upper_uncertainty_and_undefined_conditionals;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
@@ -657,7 +688,8 @@ _check_test_zero_events_retain_upper_uncertainty_and_undefined_conditionals_pre_
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -706,7 +738,9 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
         assert row[direction + '_high'] is None
 
 
-# Typed predicates for test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced; input and result types mirror its signature.
+# Typed predicates for
+# test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
@@ -737,7 +771,8 @@ _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -749,7 +784,9 @@ _check_test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced_pre_
 def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     moment_meta: dict[str, str | int | float],
 ) -> None:
-    """A more extreme threshold cannot have more exceedances than a lower one."""
+    """A more extreme threshold cannot have more exceedances than a
+    lower one.
+    """
     # Exact integer bounds must not accept Boolean or overflowing unsigned
     # counts, while ordinary NumPy integral reductions remain admissible.
     expected = statistics.moment_result(
@@ -862,7 +899,9 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
             sample_identifiers(missing)
 
 
-# Typed predicates for test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input and result types mirror its signature.
+# Typed predicates for
+# test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input
+# and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_02: (
     Final[Callable[[float], bool | str]]
@@ -893,7 +932,8 @@ _check_test_nonfinite_numbers_cannot_be_formatted_as_report_evidence_pre_04: (
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -910,7 +950,9 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
         assets.format_number(value)
 
 
-# Typed predicates for test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema; input and result types mirror its signature.
+# Typed predicates for
+# test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_pre_04: Final[
     Callable[[object, int | None | tuple[str, ...]], bool | str]
@@ -930,7 +972,8 @@ _check_test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema_p
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read', 'write')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -943,7 +986,9 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     tmp_path: Path,
     invalid_key: int | None | tuple[str, ...],
 ) -> None:
-    """Preserve scalar CSV records and reject invalid keys or differing schemas."""
+    """Preserve scalar CSV records and reject invalid keys or differing
+    schemas.
+    """
     destination = tmp_path.joinpath('numeric.csv')
     rows = [{'count': 0, 'rate': 0.0}, {'count': 3, 'rate': 0.125}]
     untouched = copy.deepcopy(rows)
@@ -1029,7 +1074,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
         )
 
 
-# Typed predicates for small_config; input and result types mirror its signature.
+# Typed predicates for small_config; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_small_config_post_04: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
@@ -1049,7 +1095,8 @@ _check_small_config_post_05: Final[Callable[[GraphConfig], bool | str]] = (
 @deal.post(_guard_post_protected_history)
 @deal.post(_guard_post_reference_inputs)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(lambda: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3)
 @deal.pre(lambda: ROOT.joinpath('reporting', 'block_simulations.py').is_file())
 @deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
@@ -1063,7 +1110,9 @@ def small_config() -> GraphConfig:
     return {'trials': 2000, 'chunk': 500, 'seeds': [20261114]}
 
 
-# Typed predicates for test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale; input and result types mirror its signature.
+# Typed predicates for
+# test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pre_04: Final[
     Callable[[GraphConfig, str, Path], bool | str]
@@ -1083,7 +1132,8 @@ _check_test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale_pr
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -1097,7 +1147,9 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     project: str,
     tmp_path: Path,
 ) -> None:
-    """Fixed seeds/chunks reproduce rows; whole-vector SDs use the stated scale."""
+    """Fixed seeds/chunks reproduce rows; whole-vector SDs use the
+    stated scale.
+    """
     from reporting import simulate
     from dask.delayed import Delayed
 
@@ -1303,7 +1355,8 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             tmp_path.joinpath('means.tex').read_text(encoding='utf-8')
         )
         assert (pooled, replicas, small_config) == before
-        # Unknown law tags must not silently vanish from the finite/limit views.
+        # Unknown law tags must not silently vanish from the
+        # finite/limit views.
         malformed = copy.deepcopy(pooled)
         malformed[0]['mode'] = 'unknown-law'
         scratch = tmp_path.joinpath('invalid-sequential')
@@ -1317,8 +1370,10 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 
 # Separate the actual Dask execution boundary from consumers of its resolved
 # records. Pytest supplies the records to tests as a normal fixture argument;
-# the static Deal evaluator need not approximate the lazy graph as an empty list.
-# Typed predicates for towers_rows; input and result types mirror its signature.
+# the static Deal evaluator need not approximate the lazy graph as an
+# empty list.
+# Typed predicates for towers_rows; input and result types mirror its
+# signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
 _check_towers_rows_pre_02: Final[Callable[[object], bool | str]] = (
@@ -1494,7 +1549,9 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     return checked
 
 
-# Typed predicates for test_small_towers_graph_counts_every_pair_once_in_all_five_cases; input and result types mirror its signature.
+# Typed predicates for
+# test_small_towers_graph_counts_every_pair_once_in_all_five_cases;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: Final[
     Callable[[object, Path, list[dict[str, object]]], bool | str]
@@ -1513,7 +1570,8 @@ _check_test_small_towers_graph_counts_every_pair_once_in_all_five_cases_pre_03: 
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -1527,7 +1585,9 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     tmp_path: Path,
     towers_rows: list[dict[str, object]],
 ) -> None:
-    """All reference cutoffs stay lazy and classification preserves partitions."""
+    """All reference cutoffs stay lazy and classification preserves
+    partitions.
+    """
     from reporting import simulate
 
     # Supply real lazy cutoffs and a single malformed label projection.
@@ -1699,7 +1759,9 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     assert (pooled, replicas) == before
 
 
-# Typed predicates for test_invalid_dask_simulation_domains_are_rejected; input and result types mirror its signature.
+# Typed predicates for
+# test_invalid_dask_simulation_domains_are_rejected; input and result
+# types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[
     Callable[[GraphConfig, object], bool | str]
@@ -1719,7 +1781,8 @@ _check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -1745,7 +1808,9 @@ def test_invalid_dask_simulation_domains_are_rejected(
         simulate.graph_hoeflin(damaged)
 
 
-# Typed predicates for test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel; input and result types mirror its signature.
+# Typed predicates for
+# test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel;
+# input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_pre_04: Final[
     Callable[
@@ -1768,7 +1833,8 @@ _check_test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel_p
 @deal.post(_guard_post_reference_inputs)
 @deal.post(_guard_post_returns_none)
 @deal.has('network', 'read')
-# Independently guard source ownership, input integrity and required test infrastructure.
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
 @deal.pre(_guard_pre_three_distinct_projects)
 @deal.pre(_guard_pre_reporting_block_simulations_py_file)
 @deal.pre(_guard_pre_reporting_simulate_py_file)
@@ -1782,7 +1848,9 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
     event_meta: dict[str, str | int | float],
     project: str,
 ) -> None:
-    """Valid-looking totals must not conceal impossible individual replicates."""
+    """Valid-looking totals must not conceal impossible individual
+    replicates.
+    """
     if project == TOWERS:
         first = statistics.event_result(event_meta, (600, 100, 200, 100))
         second = statistics.event_result(
@@ -1798,7 +1866,8 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
         second = statistics.moment_result(
             dict(moment_meta, replicate=1, seed=17), 0.0, 1.0,
         )
-        # The pooled counts satisfy count2 >= count3, but the first row does not.
+        # The pooled counts satisfy count2 >= count3, but the first row
+        # does not.
         first['count3'] = 1
         second['count2'] = 1
         # Mixed signed/unsigned comparisons can round at the binary64
@@ -1825,7 +1894,8 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
 
 # Regression for the retained campaign: no new random draws are needed
 # to verify that its generated report text agrees with its observed counts.
-# Typed predicates for test_hoeflin_retained_rare_count_range; input and result types mirror its signature.
+# Typed predicates for test_hoeflin_retained_rare_count_range; input and
+# result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
 _check_test_hoeflin_retained_rare_count_range_pre_01: Final[
