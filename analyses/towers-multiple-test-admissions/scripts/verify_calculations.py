@@ -1814,7 +1814,9 @@ def main() -> None:
     )
     first = admissions[0]
     print(
-        f"Equal top-2% tests: joint={first['joint']:.10f}, union={first['union']:.10f}, conditional={first['conditional_b_given_a']:.8f}",
+        f"Equal top-2% tests: joint={first['joint']:.10f}, "
+        f"union={first['union']:.10f}, "
+        f"conditional={first['conditional_b_given_a']:.8f}",
     )
     print(
         'Mixed cutoffs: P(low pass | high pass)=%.8f'

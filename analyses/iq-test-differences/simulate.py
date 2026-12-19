@@ -829,7 +829,8 @@ if __name__ == '__main__':
     dump(output / 'summary.json', metadata)
     lines = [
         f"{row['label']} & {row['means'][0]:.5f} & {row['analytic'][0]:.5f} & "
-        f"{row['mcse'][0]:.5f} & {row['means'][1]:.5f} & {row['analytic'][1]:.5f} & "
+        f"{row['mcse'][0]:.5f} & {row['means'][1]:.5f} & "
+        f"{row['analytic'][1]:.5f} & "
         f"{row['mcse'][1]:.5f} & {'PASS' if row['passed'] else 'FAIL'} "
         + r'\\'
         for row in rows
@@ -838,8 +839,10 @@ if __name__ == '__main__':
         '\n'.join(lines) + '\n', encoding='utf-8',
     )
     (output / 'run.tex').write_text(
-        f'Executed {total:,} rows per scenario in {args.replicates} replicates; '
-        f'block size {args.block:,}, {args.workers} threads; ordered root seeds and '
+        f'Executed {total:,} rows per scenario in '
+        f'{args.replicates} replicates; '
+        f'block size {args.block:,}, {args.workers} threads; '
+        'ordered root seeds and '
         'catalog SHA-256 are recorded in the generated summary.json.\n',
         encoding='utf-8',
     )

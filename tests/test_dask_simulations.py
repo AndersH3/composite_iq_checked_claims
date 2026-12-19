@@ -1182,7 +1182,8 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     # construction, rather than resolve an invalid summary on a worker.
     with patch.object(simulate, '_ARRAY_MEAN', return_value=object()):
         with pytest.raises(
-            TypeError, match='Dask reductions must return public Array objects',
+            TypeError,
+            match='Dask reductions must return public Array objects',
         ):
             builder(small_config)
     first_graph = builder(small_config)
@@ -1740,7 +1741,8 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         encoding='utf-8',
     )
     assert (
-        f"For Rare, {rare['both']} joint passes occur among {rare['marginal_a']}"
+        f"For Rare, {rare['both']} joint passes occur among "
+        f"{rare['marginal_a']}"
         in discussion
     )
     macros = directory.joinpath('macros.tex').read_text(encoding='utf-8')

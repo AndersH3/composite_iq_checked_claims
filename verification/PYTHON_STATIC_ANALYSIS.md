@@ -3921,6 +3921,63 @@ inventory, numeric model, seed value or published artifact has
 changed. The random.org seed catalog retains SHA-256
 `1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
 
+## R96 measured R59 validation; R97 final maintained-code line wrapping
+
+R59 (clean source revision `8a7d91c53481c8befcc5cf8fa1201317de951cc8`,
+computer10) confirms exactly 89 Flake8 diagnostic records: E501 58,
+C901 10, E402 9, E131 6, W293 4, E302 2. This is a measured
+186/275 (67.64%) reduction from R58, and exactly matches the local
+component prediction. Fifty records are in the byte-identical
+control fixtures and 39 in maintained code. Both 134-test runs
+passed (34.48 and 34.14 seconds). All mandatory positive and
+negative gates passed. Full make check exited zero in 432.26
+seconds, maximum RSS 872292 KiB and zero swaps. Annotated
+BasedPyright again reports exactly the three deliberate fixture
+errors (line 69), no warnings/information, 27 files (9.349 s);
+raw upstream BasedPyright reports 2335 errors (9.333 s). R59 is
+the fully successful archived baseline. Advisory Ruff decreased
+from 1959 to 1910, Prospector from 1768 to 1741, Pylint from 1767
+to 1753 (score 6.59/10). These are independent analyzer counts,
+not a claim of a 50% reduction in every analyzer.
+
+R97 wraps all 20 remaining non-fixture E501 lines across nine
+maintained Python files, including f-string fragments (retain all
+replacement fields, conversions, formatting and output), annotated
+Callable types, lambda bodies, numerical field selection, and
+multi-argument calls. Retain Python's implicit concatenation and
+parenthesized line continuation. The entire Python 3.13 AST,
+including type comments, is byte-for-byte identical in its
+location-independent serialization for each of the 27 files.
+All comments and docstrings are unchanged, all source files
+compile, and both fixtures are byte-identical. The actual
+Deal/Vaa audit reports 27 files, 158 named functions, 2521
+distinct contracts, and a minimum of 15 per applicable function,
+with zero audit violations.
+
+Run the same pinned five local Flake8 component implementations
+on the complete 27-file inventory, reproducing the R59 archived
+histogram exactly before edits. The revised count is 69, comprising
+50 fixture findings and 19 maintained-code findings (C901 10,
+E402 9). E501 is now zero outside the fixtures; the 38 remaining
+E501 records are fixture-only. The maintained-code reduction is
+20/39 (51.28%); the all-inventory reduction is 20/89 (22.47%).
+Do not use a fixture-inclusive 50% target below the immutable
+50-finding floor. No new categories or increases, and Pyflakes,
+quote and trailing-comma component checks remain clean.
+
+The R60 target is at most 19 non-fixture Flake8 findings (69 total)
+with all mandatory gates and 134 tests passing and exactly the
+three annotated negative-fixture findings. The remaining
+maintained Flake8 findings involve intentional import ordering
+around standalone execution bootstraps and real complexity.
+Future changes should improve these interfaces or choose another
+advisory metric without suppressing warnings or weakening the
+contract checks. The complete pinned integration validation
+remains to be run on computer10. No changed analyzer rules,
+dependency pins, source inventory, model formulas, seed values
+or published artifacts. The random.org catalog hash remains
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

@@ -983,10 +983,10 @@ _check_write_hoeflin_tables_ensure_05: Final[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: r'\input{simulation-data/rare.tex}' in directory.joinpath(
-    'tails.tex',
-).read_text(
-    encoding='utf-8',
+] = (
+    lambda directory, pooled, replicas, config, result:
+    r'\input{simulation-data/rare.tex}'
+    in directory.joinpath('tails.tex').read_text(encoding='utf-8')
 )
 
 
@@ -1047,7 +1047,9 @@ def write_hoeflin_tables(
                     float(numeric_fields(row, ('theory_sd',))['theory_sd']),
                 ),
                 format_number(
-                    float(numeric_fields(row, ('observed_sd',))['observed_sd']),
+                    float(
+                        numeric_fields(row, ('observed_sd',))['observed_sd'],
+                    ),
                 ),
                 format_number(
                     float(numeric_fields(row, ('theory_mse',))['theory_mse']),
@@ -1287,10 +1289,10 @@ _check_write_towers_tables_ensure_04: Final[
         ],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, result: r'\input{simulation-data/reverse-conditionals.tex}' in directory.joinpath(
-    'conditionals.tex',
-).read_text(
-    encoding='utf-8',
+] = (
+    lambda directory, pooled, replicas, result:
+    r'\input{simulation-data/reverse-conditionals.tex}'
+    in directory.joinpath('conditionals.tex').read_text(encoding='utf-8')
 )
 
 _check_write_towers_tables_ensure_05: Final[
@@ -1588,7 +1590,9 @@ def write_towers_tables(
                 ),
                 format_number(
                     float(
-                        numeric_fields(calibrated, ('union_low',))['union_low'],
+                        numeric_fields(calibrated, ('union_low',))[
+                            'union_low'
+                        ],
                     ),
                 ),
                 format_number(
@@ -1791,10 +1795,10 @@ _check_write_sequential_tables_ensure_04: Final[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: r'\input{simulation-data/population-means.tex}' in directory.joinpath(
-    'means.tex',
-).read_text(
-    encoding='utf-8',
+] = (
+    lambda directory, pooled, replicas, config, result:
+    r'\input{simulation-data/population-means.tex}'
+    in directory.joinpath('means.tex').read_text(encoding='utf-8')
 )
 
 _check_write_sequential_tables_ensure_05: Final[
@@ -1802,10 +1806,10 @@ _check_write_sequential_tables_ensure_05: Final[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: r'\input{simulation-data/population-sds.tex}' in directory.joinpath(
-    'sds.tex',
-).read_text(
-    encoding='utf-8',
+] = (
+    lambda directory, pooled, replicas, config, result:
+    r'\input{simulation-data/population-sds.tex}'
+    in directory.joinpath('sds.tex').read_text(encoding='utf-8')
 )
 
 
@@ -2022,7 +2026,8 @@ def write_sequential_tables(
                     3,
                 ),
                 format_number(
-                    float(numeric_fields(selected, ('mean_iq',))['mean_iq']), 4,
+                    float(numeric_fields(selected, ('mean_iq',))['mean_iq']),
+                    4,
                 ),
                 format_number(
                     float(numeric_fields(selected, ('sd_iq',))['sd_iq']), 4,

@@ -572,7 +572,9 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                 'class Bound(TypedDict):\n    value: float\n'
                 'bound_positive: Final[Callable[[Bound], bool]] = lambda '
                 "_: _['value'] > 0\n"
-                f'@deal.pre({validator})\ndef checked({signature}) -> float:\n    return value\n'
+                f'@deal.pre({validator})\n'
+                f'def checked({signature}) -> float:\n'
+                '    return value\n'
                 '@deal.raises()\ndef caller() -> float:\n'
                 f'    return checked({argument})\n',
                 encoding='utf-8',

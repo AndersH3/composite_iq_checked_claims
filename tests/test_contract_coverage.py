@@ -221,7 +221,8 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
         {'contracts'},
     )
     assert not is_deal(
-        ast.parse('post(lambda result: True)', mode='eval').body, {'contracts'},
+        ast.parse('post(lambda result: True)', mode='eval').body,
+        {'contracts'},
     )
     assert not is_deal(
         ast.parse('contracts.wrapped.post(lambda x: True)', mode='eval').body,

@@ -955,7 +955,8 @@ _check_conditional_wilson_ensure_03: Final[
 
 _check_conditional_wilson_ensure_04: Final[
     Callable[
-        [int, int, tuple[float | None, float | None, float | None]], bool | str,
+        [int, int, tuple[float | None, float | None, float | None]],
+        bool | str,
     ]
 ] = lambda both, selected, result: selected == 0 or (
     result[1] is not None
@@ -965,7 +966,8 @@ _check_conditional_wilson_ensure_04: Final[
 
 _check_conditional_wilson_ensure_05: Final[
     Callable[
-        [int, int, tuple[float | None, float | None, float | None]], bool | str,
+        [int, int, tuple[float | None, float | None, float | None]],
+        bool | str,
     ]
 ] = lambda both, selected, result: selected == 0 or (
     result[0] is not None

@@ -97,7 +97,8 @@ _guard_post_reference_inputs: Final[Callable[[object], bool]] = (
 @deal.pre(lambda: simulate.DEFAULT_TRIALS >= 5_000_000)
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(
-    lambda: len(block_simulations.COUNTS) == len(set(block_simulations.COUNTS)),
+    lambda: len(block_simulations.COUNTS)
+    == len(set(block_simulations.COUNTS)),
 )
 @deal.pre(
     lambda: all(type(n) is int and n > 0 for n in block_simulations.COUNTS),

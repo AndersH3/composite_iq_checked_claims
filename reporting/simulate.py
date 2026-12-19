@@ -597,7 +597,8 @@ def reference_data(project: str) -> ReferenceData:
         )
         cutoff = optimize.brentq(objective, 1.5, 3.0, xtol=1e-13)
         for index, ((name, p_a, p_b), label) in enumerate(
-            zip(checked_cases, ('E2', 'E0.1', 'Rare', 'Mixed'), strict=True), 1,
+            zip(checked_cases, ('E2', 'E0.1', 'Rare', 'Mixed'), strict=True),
+            1,
         ):
             a, b = float(stats.norm.isf(p_a)), float(stats.norm.isf(p_b))
             cases.append(
@@ -2680,7 +2681,8 @@ def main(argv: list[str] | None = None) -> int:
             import_module('bokeh.models')
         except ImportError as error:
             parser.error(
-                f'Dask dashboard/performance reporting requires Bokeh: {error}. '
+                'Dask dashboard/performance reporting requires Bokeh: '
+                f'{error}. '
                 'Install the matching dask[diagnostics] extra in this '
                 'environment.',
             )
