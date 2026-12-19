@@ -97,7 +97,7 @@ _check_simulate_block_pre_08: Final[Callable[[int, int, int, float, float, float
 )
 
 _check_simulate_block_pre_09: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
-    lambda seed, n, k, rho, mu, sigma, mode: rho >= -np.divide(1, k - 1)
+    lambda seed, n, k, rho, mu, sigma, mode: k >= 2 and rho >= -1.0 / (k - 1)
 )
 
 _check_simulate_block_pre_10: Final[Callable[[int, int, int, float, float, float, str], bool | str]] = (
@@ -225,7 +225,7 @@ def simulate_block(seed: int, n: int, k: int, rho: float, mu: float,
         # The first component uses NumPy's vector division by the fixed
         # positive integer 3; the independent weight is a model constant.
         raw_second: object = cast(object, np.divide(z[:, 0], 3) + BLOCK_RESIDUAL_WEIGHT * z[:, 1])
-        if not isinstance(raw_second, np.ndarray) or raw_second.dtype != np.dtype(np.float64):
+        if not isinstance(raw_second, np.ndarray) or cast(object, raw_second.dtype) != np.dtype(np.float64):
             raise TypeError("Block cross-group scores must be a binary64 array")
         # The runtime dtype check establishes the array's scalar type.
         second = cast(FloatArray, raw_second)
@@ -273,7 +273,7 @@ _check_analytic_means_pre_04: Final[Callable[[int, float, float, float, str], bo
 )
 
 _check_analytic_means_pre_05: Final[Callable[[int, float, float, float, str], bool | str]] = (
-    lambda k, rho, mu, sigma, mode: rho >= -np.divide(1, k - 1)
+    lambda k, rho, mu, sigma, mode: k >= 2 and rho >= -1.0 / (k - 1)
 )
 
 _check_analytic_means_pre_06: Final[Callable[[int, float, float, float, str], bool | str]] = (
@@ -456,15 +456,23 @@ if __name__ == "__main__":
         tasks: list[Delayed] = []
         for seed in seeds:
             for j in range(blocks):
-                # SeedSequence still emits exactly one uint64 word from the
-                # original root/tag/scenario/block address. Inspect the
-                # scalar returned by NumPy before converting it to Python int.
-                seed_word: object = cast(object, np.random.SeedSequence(
-                    (seed, 1004, index, j)).generate_state(1, dtype=np.uint64)[0])
-                if not isinstance(seed_word, np.uint64):
+                # Preserve the exact root/tag/scenario/block address and
+                # uint64 request. NumPy's tolist converts the one word to
+                # a Python integer without a floating-point conversion.
+                state = np.random.SeedSequence((seed, 1004, index, j)).generate_state(1, dtype=np.uint64)
+                if state.shape != (1,) or cast(object, state.dtype) != np.dtype(np.uint64):
+                    raise TypeError("IQ substream state must be one native uint64")
+                raw_words: object = cast(object, state.tolist())
+                if not isinstance(raw_words, list):
+                    raise TypeError("IQ substream state must contain one word")
+                words = cast(Sequence[object], raw_words)
+                if len(words) != 1:
+                    raise ValueError("IQ substream state must contain exactly one word")
+                seed_word = words[0]
+                if type(seed_word) is not int or not 0 <= seed_word < 2**64:
                     raise TypeError("IQ substream seed must be an unsigned 64-bit word")
                 raw_task: object = cast(object, delayed(simulate_block, pure=False)(
-                    int(seed_word), args.block, k, rho, 100.0, 15.0, mode))
+                    seed_word, args.block, k, rho, 100.0, 15.0, mode))
                 if not isinstance(raw_task, Delayed):
                     raise TypeError("IQ simulation block must be a Delayed task")
                 tasks.append(raw_task)

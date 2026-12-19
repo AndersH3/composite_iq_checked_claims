@@ -529,7 +529,17 @@ def main(argv: list[str] | None = None) -> int:
     if not all(isinstance(item, Delayed) for item in raw_builds):
         raise TypeError("Dask document graph must contain Delayed nodes")
     builds = cast(list[Delayed], raw_builds)
-    graph_tasks = len(HighLevelGraph.merge(*(item.dask for item in builds))) + 1
+    # Retain the actual graph objects and the public variadic merge.
+    # Validate high-level and low-level mapping graphs before combining
+    # them. No graph is copied, flattened, or executed to count tasks.
+    graph_parts = tuple(cast(object, item.dask) for item in builds)
+    if not all(isinstance(graph, (HighLevelGraph, Mapping)) for graph in graph_parts):
+        raise TypeError("Dask document task graphs must be mappings")
+    merge_graphs = cast(Callable[..., object], HighLevelGraph.merge)
+    merged_graph = merge_graphs(*graph_parts)
+    if not isinstance(merged_graph, HighLevelGraph):
+        raise TypeError("Dask graph merge must return a HighLevelGraph")
+    graph_tasks = len(merged_graph) + 1
     raw_terminal: object = cast(object, delayed(record_revision)(builds, retained, graph_tasks))
     if not isinstance(raw_terminal, Delayed):
         raise TypeError("Dask revision task must be Delayed")

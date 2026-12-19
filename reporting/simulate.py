@@ -18,7 +18,7 @@ import argparse
 import csv
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
-from operator import getitem
+from operator import getitem, methodcaller
 from importlib import import_module
 import importlib.metadata
 import json
@@ -141,9 +141,33 @@ SEQUENTIAL_MODEL_COEFFICIENTS: Final[tuple[SequentialInitialCoefficients, ...]] 
 # implementation. Its inferred legacy chunks type also excludes supported
 # integer and tuple chunk sizes. Do not bind the public factory to a legacy
 # class or import the private expression backend to satisfy a type checker.
-_NEW_GENERATOR: Callable[[int], object] = da.random.default_rng
-_SCALAR_ARRAY: Callable[[Delayed], da.Array] = partial(
-    da.from_delayed, shape=(), dtype=float
+_NEW_GENERATOR: Final[Callable[[int], object]] = cast(
+    Callable[[int], object], da.random.default_rng
+)
+_SCALAR_ARRAY: Final[Callable[[Delayed], object]] = cast(
+    Callable[[Delayed], object], partial(da.from_delayed, shape=(), dtype=float)
+)
+
+# The installed Dask Array methods have incomplete annotations, and the two
+# backends can publish different inferred return classes. Standard-library
+# methodcaller invokes the very same public bound method with the same
+# positional/keyword arguments. Its adapters advertise opaque results, not
+# a guessed Array type. Each graph checks the real lazy input/result class;
+# no method executes or materializes samples while constructing the graph.
+_ARRAY_MEAN: Final[Callable[[da.Array], object]] = cast(
+    Callable[[da.Array], object], methodcaller("mean")
+)
+_ARRAY_SAMPLE_VAR: Final[Callable[[da.Array], object]] = cast(
+    Callable[[da.Array], object], methodcaller("var", ddof=1)
+)
+_ARRAY_SUM: Final[Callable[[da.Array], object]] = cast(
+    Callable[[da.Array], object], methodcaller("sum")
+)
+_ARRAY_ROW_MEAN: Final[Callable[[da.Array], object]] = cast(
+    Callable[[da.Array], object], methodcaller("mean", axis=1)
+)
+_ARRAY_ROW_SUM: Final[Callable[[da.Array], object]] = cast(
+    Callable[[da.Array], object], methodcaller("sum", axis=1)
 )
 
 
@@ -553,6 +577,8 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     if not isinstance(threshold_task, Delayed):
         raise TypeError("Dask threshold must be a Delayed node")
     rare_threshold = _SCALAR_ARRAY(threshold_task)
+    if not isinstance(rare_threshold, da.Array):
+        raise TypeError("Dask threshold must be a public Array object")
     for replicate, seed in enumerate(config["seeds"], 1):
         generator = _NEW_GENERATOR(seed)
         if not isinstance(generator, _NormalGenerator) or not callable(generator.standard_normal):
@@ -567,17 +593,32 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
             count = battery.battery_size
             # Only the scalar coefficients were precomputed. The vector
             # divisions remain lazy Dask elementwise operations.
-            mean_score = math.sqrt(.6) * latent + battery.residual_weight * residual
+            mean_score: object = cast(object, math.sqrt(.6) * latent + battery.residual_weight * residual)
+            if not isinstance(mean_score, da.Array):
+                raise TypeError("Dask mean score must be a public Array object")
+            estimate_numerator: object = cast(object, math.sqrt(.6) * mean_score)
+            if not isinstance(estimate_numerator, da.Array):
+                raise TypeError("Dask estimate numerator must be a public Array object")
             raw_composite: object = cast(object, da.divide(mean_score, battery.sd))
-            raw_estimate: object = cast(object, da.divide(math.sqrt(.6) * mean_score, battery.variance))
+            raw_estimate: object = cast(object, da.divide(estimate_numerator, battery.variance))
             if not isinstance(raw_composite, da.Array) or not isinstance(raw_estimate, da.Array):
                 raise TypeError("Dask vector division must return public Array objects")
             composite, estimate = raw_composite, raw_estimate
             meta = {"project": PROJECTS[0], "replicate": replicate, "seed": seed, "n_samples": n,
                     "n": count, "theory_mean": 0.0, "theory_variance": 1.0,
                     "theory_sd": battery.sd, "theory_mse": battery.mse}
-            counts = ((composite > 2).sum(), (composite > 3).sum(), (composite > rare_threshold).sum())
-            raw_row: object = cast(object, delayed(moment_result)(meta, composite.mean(), composite.var(ddof=1), ((estimate - latent) ** 2).mean(), counts))
+            raw_masks = (cast(object, composite > 2), cast(object, composite > 3),
+                         cast(object, composite > rare_threshold))
+            if not all(isinstance(mask, da.Array) for mask in raw_masks):
+                raise TypeError("Dask exceedance masks must be public Array objects")
+            counts = tuple(_ARRAY_SUM(mask) for mask in cast(tuple[da.Array, ...], raw_masks))
+            squared_error: object = cast(object, (estimate - latent) ** 2)
+            if not isinstance(squared_error, da.Array):
+                raise TypeError("Dask squared error must be a public Array object")
+            moments = (_ARRAY_MEAN(composite), _ARRAY_SAMPLE_VAR(composite), _ARRAY_MEAN(squared_error))
+            if not all(isinstance(value, da.Array) for value in (*moments, *counts)):
+                raise TypeError("Dask reductions must return public Array objects")
+            raw_row: object = cast(object, delayed(moment_result)(meta, *moments, counts))
             if not isinstance(raw_row, Delayed):
                 raise TypeError("Dask summary must be a Delayed node")
             rows.append(raw_row)
@@ -694,9 +735,18 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
                 raise TypeError("Dask reference thresholds must be Delayed nodes")
             a = _SCALAR_ARRAY(cutoff_a)
             b = _SCALAR_ARRAY(cutoff_b)
-            above_a, above_b = x > a, y > b
-            counts = ((~above_a & ~above_b).sum(), (above_a & ~above_b).sum(),
-                      (~above_a & above_b).sum(), (above_a & above_b).sum())
+            if not isinstance(a, da.Array) or not isinstance(b, da.Array):
+                raise TypeError("Dask thresholds must be public Array objects")
+            above_a, above_b = cast(object, x > a), cast(object, y > b)
+            if not isinstance(above_a, da.Array) or not isinstance(above_b, da.Array):
+                raise TypeError("Dask admissions must be public Array objects")
+            raw_cells = (cast(object, ~above_a & ~above_b), cast(object, above_a & ~above_b),
+                         cast(object, ~above_a & above_b), cast(object, above_a & above_b))
+            if not all(isinstance(cell, da.Array) for cell in raw_cells):
+                raise TypeError("Dask event masks must be public Array objects")
+            counts = tuple(_ARRAY_SUM(cell) for cell in cast(tuple[da.Array, ...], raw_cells))
+            if not all(isinstance(value, da.Array) for value in counts):
+                raise TypeError("Dask event counts must be public Array objects")
             # The graph-stage record contains immediate identifiers and
             # delayed reference projections, not just scalar str/int values.
             # Dask resolves the nested mapping before event_result executes.
@@ -813,13 +863,28 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
                 raise TypeError("Dask standard_normal must return public Array objects")
             # The ordered case records include the posterior factor and
             # theoretical moments, independent of these random arrays.
-            posterior = initial.posterior_mean + initial.posterior_sd * latent
+            posterior: object = cast(object, initial.posterior_mean + initial.posterior_sd * latent)
+            if not isinstance(posterior, da.Array):
+                raise TypeError("Dask posterior factor must be a public Array object")
             for case in initial.cases:
                 k = case.k
                 total = r + k
                 if k:
-                    raw_population: object = cast(object, math.sqrt(.6) * latent + math.sqrt(.4) * population_noise[:, :total].mean(axis=1))
-                    raw_conditional: object = cast(object, da.divide(r * STANDARDIZED_INITIAL_SCORE + k * math.sqrt(.6) * posterior + math.sqrt(.4) * future_noise[:, :k].sum(axis=1), total))
+                    population_slice: object = cast(object, population_noise[:, :total])
+                    future_slice: object = cast(object, future_noise[:, :k])
+                    if not isinstance(population_slice, da.Array) or not isinstance(future_slice, da.Array):
+                        raise TypeError("Dask score slices must be public Array objects")
+                    population_mean = _ARRAY_ROW_MEAN(population_slice)
+                    future_sum = _ARRAY_ROW_SUM(future_slice)
+                    if not isinstance(population_mean, da.Array) or not isinstance(future_sum, da.Array):
+                        raise TypeError("Dask row reductions must be public Array objects")
+                    raw_population: object = cast(object, math.sqrt(.6) * latent + math.sqrt(.4) * population_mean)
+                    conditional_numerator: object = cast(
+                        object, r * STANDARDIZED_INITIAL_SCORE + k * math.sqrt(.6) * posterior + math.sqrt(.4) * future_sum
+                    )
+                    if not isinstance(conditional_numerator, da.Array):
+                        raise TypeError("Dask conditional numerator must be a public Array object")
+                    raw_conditional: object = cast(object, da.divide(conditional_numerator, total))
                 else:
                     raw_population = cast(object, math.sqrt(.6) * latent)
                     raw_conditional = cast(object, math.sqrt(.6) * posterior)
@@ -833,7 +898,10 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
                     meta = {"project": PROJECTS[2], "replicate": replicate, "seed": seed + 2000 + 100 * r,
                             "n_samples": n, "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    raw_row: object = cast(object, delayed(moment_result)(meta, values.mean(), values.var(ddof=1)))
+                    moments = (_ARRAY_MEAN(values), _ARRAY_SAMPLE_VAR(values))
+                    if not all(isinstance(value, da.Array) for value in moments):
+                        raise TypeError("Dask reductions must return public Array objects")
+                    raw_row: object = cast(object, delayed(moment_result)(meta, *moments))
                     if not isinstance(raw_row, Delayed):
                         raise TypeError("Dask summary must be a Delayed node")
                     rows.append(raw_row)
@@ -1813,7 +1881,17 @@ def main(argv: list[str] | None = None) -> int:
             raise TypeError("Dask PDF graph must contain Delayed nodes")
         terminals = cast(list[Delayed], raw_builds)
     # One shared graph shares each random block across all experimental cases.
-    task_count = len(HighLevelGraph.merge(*(terminal.dask for terminal in terminals))) + 1
+    # Retain the actual graph objects and the public variadic merge.
+    # Validate high-level and low-level mapping graphs before combining
+    # them. No graph is copied, flattened, or executed to count tasks.
+    graph_parts = tuple(cast(object, terminal.dask) for terminal in terminals)
+    if not all(isinstance(graph, (HighLevelGraph, Mapping)) for graph in graph_parts):
+        raise TypeError("Dask simulation task graphs must be mappings")
+    merge_graphs = cast(Callable[..., object], HighLevelGraph.merge)
+    merged_graph = merge_graphs(*graph_parts)
+    if not isinstance(merged_graph, HighLevelGraph):
+        raise TypeError("Dask graph merge must return a HighLevelGraph")
+    task_count = len(merged_graph) + 1
     if args.plan:
         print(json.dumps(execution_plan(config, task_count), indent=2))
         return 0
@@ -1877,12 +1955,14 @@ def main(argv: list[str] | None = None) -> int:
                         # exactly one Delayed input and must return one Future.
                         # Validate the dynamic boundary before dereferencing;
                         # never interpret a list or coroutine as a manifest.
-                        future: object = cast(object, client.compute(terminal))
+                        submit = cast(Callable[[object], object], methodcaller("compute", terminal))
+                        future = submit(client)
                         if not isinstance(future, Future):
                             raise RuntimeError(
                                 "Dask did not return a single distributed Future"
                             )
-                        record = cast(object, future.result())
+                        receive = cast(Callable[[Future], object], methodcaller("result"))
+                        record = receive(future)
         else:
             # Bind local execution options without wrapping or rebuilding
             # the graph. A one-input compute returns one result in a tuple;

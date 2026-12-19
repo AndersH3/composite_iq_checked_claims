@@ -12,6 +12,7 @@ from pathlib import Path
 from fractions import Fraction
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
+from operator import methodcaller
 from typing import Final, TypedDict, cast
 from unittest.mock import Mock, patch
 
@@ -193,8 +194,8 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     # Array class. Check the actual public lazy arrays, independently
     # retaining the sample variance and one shared compute call.
     reduce_mean = cast(Callable[[], object], combined.mean)
-    reduce_variance = cast(Callable[[], object], partial(combined.var, ddof=1))
-    mean_array, variance_array = reduce_mean(), reduce_variance()
+    reduce_variance = cast(Callable[[da.Array], object], methodcaller("var", ddof=1))
+    mean_array, variance_array = reduce_mean(), reduce_variance(combined)
     assert isinstance(mean_array, da.Array)
     assert isinstance(variance_array, da.Array)
     raw_moments = execute(mean_array, variance_array)
@@ -614,7 +615,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         counts=(np.int64(2), np.uint64(1), np.int64(0)),
     ) == expected
     for counts in ((1, 2, 0), (2, 1, 2), (4, 0, 0),
-                   (True, 0, 0), (np.uint64(2**64 - 1), 0, 0)):
+                   (True, 0, 0), (cast(object, np.uint64(2**64 - 1)), 0, 0)):
         with pytest.raises((ValueError, deal.PreContractError)):
             statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
     with pytest.raises((ValueError, deal.PreContractError)):
@@ -860,8 +861,13 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     assert invalid_draw.call_count == (2 if project == HOEFLIN else 3)
     # Dask's elementwise division must return an actual lazy Array, not
     # an eager or opaque placeholder that would fail later in reductions.
-    with patch.object(simulate.da, "divide", return_value=object()):
+    with patch.object(da, "divide", return_value=object()):
         with pytest.raises(TypeError, match="public Array objects"):
+            builder(small_config)
+    # An opaque result from the reduction operation must also fail during
+    # construction, rather than resolve an invalid summary on a worker.
+    with patch.object(simulate, "_ARRAY_MEAN", return_value=object()):
+        with pytest.raises(TypeError, match="Dask reductions must return public Array objects"):
             builder(small_config)
     first_graph = builder(small_config)
     assert first_graph and all(isinstance(row, Delayed) for row in first_graph)

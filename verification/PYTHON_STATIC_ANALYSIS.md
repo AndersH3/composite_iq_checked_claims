@@ -3420,6 +3420,82 @@ No source inventory, dependency pin, analysis rule, negative fixture,
 report asset, proof or seed catalog changed. Run full R52; do not
 accept a new green baseline without measured counts and all gates.
 
+## R89 measured R52 reduction; R90 checked lazy reductions
+
+Computer10 R52 checked 225d7cb5645abc4bd64509dc6c8edc64e794e2e1.
+Deal lint completed (all 26 positive files and exact DEL012 negative),
+contract audit retained 27 files, 158 named functions, 2521 distinct
+contracts and minimum 15. All 134/134 statistical tests passed (35.19 s
+separately, 34.86 s in make check), including the repaired distributed
+scheduler boundary and all new scalar coefficient checks.
+
+Annotated BasedPyright scanned the same 27 files with 71 errors, no
+warnings or information (9.384 s), a reduction of 87 from R49's 158
+(55.06%). Raw independent upstream: 2402 (9.646 s), down 87 from 2489.
+The provisional annotated count meets the <=79 target. However, the
+ordinary strict Mypy core, Deal Mypy core and compatibility core gates
+all failed on the same five independent errors in two files: four
+untyped calls to Dask Array mean/var in reporting/simulate.py
+(580, 836), and one non-reexported module attribute simulate.da in
+tests/test_dask_simulations.py:863. The three analysis-specific Mypy
+scans and all remaining mandatory analyzer gates passed. Full make
+check exited 2, elapsed 437.62 s, maximum RSS 916788 KiB, zero swaps.
+R52 is not a new fully validated baseline despite reaching the
+numerical reduction target; R49 remains the last green count of 158.
+
+R90 binds the actual documented Dask reduction calls through the
+standard-library operator.methodcaller, with exactly the existing
+method names and arguments (mean, var(ddof=1), sum, mean(axis=1),
+sum(axis=1)). The callable result type is object, not an assumed
+Array. Before reduction, inspect actual lazy array intermediates,
+masks and slices; before any summary submission, require public
+Dask Array results. Preserve the existing vector ufuncs, RNG
+draws, threshold dependencies, estimator formulas, and count order.
+The test patches the independently imported dask.array module
+rather than reaching through a non-reexported reporting attribute.
+It also exercises rejection of malformed reduction results. Use the
+same standard-library binding for the actual distributed compute
+and Future.result methods, retaining the single-Future guard. For
+both manifest graph counts, validate the real mapping graph inputs
+and HighLevelGraph merge output; use the original graph objects and
+the same public merge and count. No flattening or execution of Dask
+graphs is introduced.
+
+The IQ seed path validates the one-word shape/native uint64 dtype,
+then uses ndarray.tolist and checks the exact Python integer range,
+avoiding a partially typed NumPy scalar class alias. Preserve every
+SeedSequence address, byte snapshot and first-eight default. Express
+the two equicorrelation lower-bound predicates using scalar division
+with an explicit k>=2 guard. Their interval and accepted domain are
+unchanged; the guard rejects an invalid count independently rather
+than dividing by zero. Preserve every distinct contract and all
+exception contracts. No analyzer rules, stubs, pins, negative
+controls, source inventory, report outputs or formal proof files
+were changed.
+
+On available Python 3.13/NumPy, a NumPy-backed Array surrogate
+returned exactly the same 74 sample summary rows and 268 reduction
+method signatures (names, shapes, positional and keyword arguments)
+as R89. Both malformed reduction controls rejected opaque returns.
+All 99 allowed integer battery-size correlation bounds matched the
+previous NumPy expression bit-for-bit and 495 endpoint/neighbor
+comparisons matched. All 2000 sampled root/scenario/block addresses
+produced exactly the prior Python integer child seed. The graph
+merge surrogate preserved count/deduplication and rejected invalid
+inputs/returns in both entry points. The 27-file source-only
+contract audit and compilation passed with 158 named functions and
+2521 distinct contracts, minimum 15; signatures and decorator ASTs
+are unchanged. These local surrogates are not tests of the pinned
+Dask/Deal/Mypy implementations.
+
+R90 intersects 37 of R52's 71 annotated diagnostic locations by
+changed source line (52.11%); lines touched do not establish the
+number of eliminated errors. Target <=35 against the measured but
+not-yet-green R52 count, while the mandatory green acceptance
+threshold against R49 remains <=79. Run the complete R53 validation
+on computer10, including all five former Mypy errors and every
+negative control, before accepting any new baseline.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
