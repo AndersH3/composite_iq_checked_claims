@@ -5,6 +5,7 @@
 # transport permission avoids Deal's process-wide socket monkeypatch.
 import argparse
 import csv
+from functools import partial
 import io
 import math
 from pathlib import Path
@@ -252,12 +253,20 @@ _r75_check_close_pre_01: Final[Callable[[_R75Bound_close_pre], bool | str]] = (
 )
 )
 
-# Preserve every named argument and the two default tolerances. Deal
-# forwards arguments by name or position; only the protected public
-# function requires keyword-only tolerances, not the internal predicate.
-_check_close_reason: Final[Callable[[float, float, str, float, float], bool]] = (
-    lambda actual, expected, label, atol=5e-14, rtol=2e-12:
+# Mypy cannot contextually infer the optional-argument lambda from a
+# required-argument Callable. Type the full explicit five-argument
+# comparison first, then use the standard-library keyword binding to
+# restore the exact keyword-only signature and defaults of the original
+# exception validator. Deal forwards the caller's actual arguments;
+# keyword overrides replace the bound defaults, including zero tolerances.
+_check_close_mismatch: Final[Callable[[float, float, str, float, float], bool]] = (
+    lambda actual, expected, label, atol, rtol:
              not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol)
+)
+# These are the checked lambda's two named float arguments; partial
+# retains the actual callable, not a substitute or a short validator.
+_check_close_reason: Final[Callable[..., bool]] = partial(
+    cast(Callable[..., bool], _check_close_mismatch), atol=5e-14, rtol=2e-12
 )
 
 @deal.pre(_r75_check_close_pre_01)

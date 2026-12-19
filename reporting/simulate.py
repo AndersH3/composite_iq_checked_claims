@@ -35,7 +35,7 @@ from typing import Literal, NamedTuple, Protocol, TypedDict, runtime_checkable
 import dask.base as dask_base
 from dask.highlevelgraph import HighLevelGraph
 import dask.array as da
-from dask.delayed import Delayed, delayed
+from dask.delayed import Delayed
 from dask.multiprocessing import RemoteException
 import deal
 from scipy import optimize, stats
@@ -55,6 +55,19 @@ from reporting.block_simulations import (
 # is incomplete in the pinned release. Resolve the real results only at
 # the checked tuple/schema boundary, never by asserting their contents.
 compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
+
+# Access the canonical module rather than its identically named package
+# attribute: dask.delayed is both a submodule and the public curry object.
+# The pinned factory wraps supplied functions in callable Delayed leaves.
+# Keep the exact factory identity and arguments; the Python call checks
+# the returned wrapper's callability and each graph checks its actual
+# resulting task. No result schema or concrete task type is asserted here.
+_raw_delayed_factory: object = cast(object, getattr(import_module("dask.delayed"), "delayed"))
+if not callable(_raw_delayed_factory):
+    raise TypeError("Dask delayed factory must be callable")
+delayed: Final[Callable[..., Callable[..., object]]] = cast(
+    Callable[..., Callable[..., object]], _raw_delayed_factory
+)
 
 PROJECTS = ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means")
 # Snapshot the ordered catalog and its content hash together. No network
@@ -581,7 +594,7 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     # The graph returns task handles, never eagerly resolved result rows.
     rows: list[Delayed] = []
     n, chunk = config["trials"], config["chunk"]
-    threshold_task: object = cast(object, delayed(stats.norm.isf)(1e-6))
+    threshold_task: object = delayed(stats.norm.isf)(1e-6)
     if not isinstance(threshold_task, Delayed):
         raise TypeError("Dask threshold must be a Delayed node")
     rare_threshold = _SCALAR_ARRAY(threshold_task)
@@ -626,7 +639,7 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
             moments = (_ARRAY_MEAN(composite), _ARRAY_SAMPLE_VAR(composite), _ARRAY_MEAN(squared_error))
             if not all(isinstance(value, da.Array) for value in (*moments, *counts)):
                 raise TypeError("Dask reductions must return public Array objects")
-            raw_row: object = cast(object, delayed(moment_result)(meta, *moments, counts))
+            raw_row: object = delayed(moment_result)(meta, *moments, counts)
             if not isinstance(raw_row, Delayed):
                 raise TypeError("Dask summary must be a Delayed node")
             rows.append(raw_row)
@@ -711,8 +724,8 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     # Explicit pure delayed projections replace dynamic Delayed indexing.
     # Neither the reference integration nor its item lookups execute here.
     # Use the same shared reference dependency for every case and replicate.
-    select: Callable[[Delayed, str | int], Delayed] = delayed(getitem, pure=True)
-    raw_cases: object = cast(object, select(reference, "cases"))
+    select: Callable[[Delayed, str | int], object] = delayed(getitem, pure=True)
+    raw_cases: object = select(reference, "cases")
     if not isinstance(raw_cases, Delayed):
         raise TypeError("Dask reference cases must be a Delayed node")
     cases = raw_cases
@@ -731,14 +744,14 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
             raise TypeError("Dask correlation must return a public Array")
         y = raw_y
         for index in range(5):
-            raw_case: object = cast(object, select(cases, index))
+            raw_case: object = select(cases, index)
             if not isinstance(raw_case, Delayed):
                 raise TypeError("Dask reference case must be a Delayed node")
             case = raw_case
             # Scalar thresholds remain lazy graph dependencies of every event
             # classification; reading/integrating references is a Dask task.
-            cutoff_a: object = cast(object, select(case, "cutoff_a"))
-            cutoff_b: object = cast(object, select(case, "cutoff_b"))
+            cutoff_a: object = select(case, "cutoff_a")
+            cutoff_b: object = select(case, "cutoff_b")
             if not isinstance(cutoff_a, Delayed) or not isinstance(cutoff_b, Delayed):
                 raise TypeError("Dask reference thresholds must be Delayed nodes")
             a = _SCALAR_ARRAY(cutoff_a)
@@ -762,12 +775,15 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
                 "project": PROJECTS[1], "replicate": replicate,
                 "seed": seed + 1000, "n_samples": n,
             }
-            meta.update({
-                key: cast(object, select(case, key))
+            projections = {
+                key: select(case, key)
                 for key in ("case_index", "label", "p_a", "p_b",
                             "theory_joint", "cutoff_a", "cutoff_b")
-            })
-            raw_row: object = cast(object, delayed(event_result)(meta, counts))
+            }
+            if not all(isinstance(value, Delayed) for value in projections.values()):
+                raise TypeError("Dask case projections must be Delayed nodes")
+            meta.update(projections)
+            raw_row: object = delayed(event_result)(meta, counts)
             if not isinstance(raw_row, Delayed):
                 raise TypeError("Dask summary must be a Delayed node")
             rows.append(raw_row)
@@ -909,7 +925,7 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
                     moments = (_ARRAY_MEAN(values), _ARRAY_SAMPLE_VAR(values))
                     if not all(isinstance(value, da.Array) for value in moments):
                         raise TypeError("Dask reductions must return public Array objects")
-                    raw_row: object = cast(object, delayed(moment_result)(meta, *moments))
+                    raw_row: object = delayed(moment_result)(meta, *moments)
                     if not isinstance(raw_row, Delayed):
                         raise TypeError("Dask summary must be a Delayed node")
                     rows.append(raw_row)
@@ -1090,7 +1106,7 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
                     "n_samples": config["trials"], "n": count, "theory_mean": 0.0,
                     "theory_variance": 1.0, "theory_sd": battery.sd,
                     "theory_mse": battery.mse}
-            raw_row: object = cast(object, delayed(finish_moment)(meta, blocks, count))
+            raw_row: object = delayed(finish_moment)(meta, blocks, count)
             if not isinstance(raw_row, Delayed):
                 raise TypeError("Dask summary must be a Delayed node")
             rows.append(raw_row)
@@ -1184,7 +1200,7 @@ def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed
         meta = {"project": PROJECTS[1], "replicate": replicate,
                 "seed": seed + 1000, "n_samples": config["trials"]}
         for index in range(1, 6):
-            raw_row: object = cast(object, delayed(finish_event)(meta, blocks, index, reference))
+            raw_row: object = delayed(finish_event)(meta, blocks, index, reference)
             if not isinstance(raw_row, Delayed):
                 raise TypeError("Dask summary must be a Delayed node")
             rows.append(raw_row)
@@ -1292,7 +1308,7 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
                             "seed": block_seed, "n_samples": config["trials"],
                             "r": r, "k": k, "mode": mode + ("_limit" if k == 0 else ""),
                             "theory_mean": mean, "theory_variance": variance}
-                    raw_row: object = cast(object, delayed(finish_moment)(meta, blocks, (k, mode)))
+                    raw_row: object = delayed(finish_moment)(meta, blocks, (k, mode))
                     if not isinstance(raw_row, Delayed):
                         raise TypeError("Dask summary must be a Delayed node")
                     rows.append(raw_row)
@@ -1903,7 +1919,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.plan:
         print(json.dumps(execution_plan(config, task_count), indent=2))
         return 0
-    raw_terminal: object = cast(object, delayed(finalize_run)(terminals, config, task_count))
+    raw_terminal: object = delayed(finalize_run)(terminals, config, task_count)
     if not isinstance(raw_terminal, Delayed):
         raise TypeError("Dask finalizer must be a Delayed node")
     terminal = raw_terminal
@@ -1976,7 +1992,9 @@ def main(argv: list[str] | None = None) -> int:
                         # The nominal guard establishes the receiver, while
                         # the method adapter deliberately leaves its result opaque.
                         receive = cast(Callable[[object], object], methodcaller("result"))
-                        record = receive(future)
+                        # Widen the checked receiver to object before the
+                        # adapter call; its generic payload type remains unknown.
+                        record = receive(cast(object, future))
         else:
             # Bind local execution options without wrapping or rebuilding
             # the graph. A one-input compute returns one result in a tuple;

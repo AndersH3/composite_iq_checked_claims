@@ -17,13 +17,14 @@ from json import JSONDecodeError
 import csv
 from collections.abc import Callable, Mapping, Sized
 from functools import partial
+from importlib import import_module
 from typing import Final, cast
 from unittest.mock import MagicMock, Mock, patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
 import dask.base as dask_base
-from dask.delayed import Delayed, delayed
+from dask.delayed import Delayed
 import deal
 import numpy as np
 import pytest
@@ -38,6 +39,19 @@ from library.python.numeric import RANDOM_SEED_PATH, parse_random_seeds, valid_s
 # is incomplete in the pinned release. Resolve the real results only at
 # the checked tuple/schema boundary, never by asserting their contents.
 compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
+
+# Access the canonical module rather than its identically named package
+# attribute: dask.delayed is both a submodule and the public curry object.
+# The pinned factory wraps supplied functions in callable Delayed leaves.
+# Keep the exact factory identity and arguments; the Python call checks
+# the returned wrapper's callability and each graph checks its actual
+# resulting task. No result schema or concrete task type is asserted here.
+_raw_delayed_factory: object = cast(object, getattr(import_module("dask.delayed"), "delayed"))
+if not callable(_raw_delayed_factory):
+    raise TypeError("Dask delayed factory must be callable")
+delayed: Final[Callable[..., Callable[..., object]]] = cast(
+    Callable[..., Callable[..., object]], _raw_delayed_factory
+)
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -74,6 +88,9 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     # Legacy worker imports must resolve to the canonical contracted functions.
     assert block_simulations.partial_moment is moments.partial_moment
     assert block_simulations.merge_moments is moments.merge_moments
+    # Production and the independent test use the original public factory,
+    # not a replacement scheduler or task-building wrapper.
+    assert simulate.delayed is delayed
     partials = [block_simulations.partial_moment(values) for values in (left, right)]
     merged = block_simulations.merge_moments(partials)
     combined = np.concatenate((left, right))
@@ -191,7 +208,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
         "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES]),
         "workers": 4, "engine": "blocks", "scheduler": "processes",
     }
-    raw_reference: object = cast(object, delayed(simulate.reference_data)("towers-multiple-test-admissions"))
+    raw_reference: object = delayed(simulate.reference_data)("towers-multiple-test-admissions")
     assert isinstance(raw_reference, Delayed)
     ref = raw_reference
     graphs = [simulate.graph_hoeflin_blocks(config),
@@ -200,7 +217,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
     # The terminal counts the same completed rows, not the number of graph
     # layers. Keep their dependencies in one list and verify the graph's
     # size without accepting arbitrary untyped attributes.
-    raw_terminal: object = cast(object, delayed(len)([row for group in graphs for row in group]))
+    raw_terminal: object = delayed(len)([row for group in graphs for row in group])
     assert isinstance(raw_terminal, Delayed)
     graph: object = cast(object, raw_terminal.dask)
     assert isinstance(graph, Sized)
@@ -334,7 +351,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     config: simulate.GraphConfig = {
         "trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]],
     }
-    raw_reference: object = cast(object, delayed(simulate.reference_data)("towers-multiple-test-admissions"))
+    raw_reference: object = delayed(simulate.reference_data)("towers-multiple-test-admissions")
     assert isinstance(raw_reference, Delayed)
     ref = raw_reference
     groups = [simulate.graph_hoeflin_blocks(config),

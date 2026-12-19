@@ -11,6 +11,7 @@ import argparse
 import csv
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
+from importlib import import_module
 from importlib.metadata import version
 import json
 from json import JSONDecodeError
@@ -23,7 +24,7 @@ from subprocess import CalledProcessError, TimeoutExpired
 
 import dask.base as dask_base
 from dask.highlevelgraph import HighLevelGraph
-from dask.delayed import Delayed, delayed
+from dask.delayed import Delayed
 from dask.multiprocessing import RemoteException
 import deal
 
@@ -33,6 +34,19 @@ from reporting.provenance import InputDigest as InputDigest, digest, dump
 # is incomplete in the pinned release. Resolve the real results only at
 # the checked tuple/schema boundary, never by asserting their contents.
 compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
+
+# Access the canonical module rather than its identically named package
+# attribute: dask.delayed is both a submodule and the public curry object.
+# The pinned factory wraps supplied functions in callable Delayed leaves.
+# Keep the exact factory identity and arguments; the Python call checks
+# the returned wrapper's callability and each graph checks its actual
+# resulting task. No result schema or concrete task type is asserted here.
+_raw_delayed_factory: object = cast(object, getattr(import_module("dask.delayed"), "delayed"))
+if not callable(_raw_delayed_factory):
+    raise TypeError("Dask delayed factory must be callable")
+delayed: Final[Callable[..., Callable[..., object]]] = cast(
+    Callable[..., Callable[..., object]], _raw_delayed_factory
+)
 ROOT = Path(__file__).resolve().parents[1]
 BOOK_MANIFEST = ROOT.joinpath("library", "latex", "books.txt")
 # The structural audit validates both book types per project; this consumer
@@ -524,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
     # Select simulation books by their canonical declared style, not filenames.
     documents = tuple((project, stem) for project, stem, style in BOOK_ROWS
                       if not args.simulations_only or style == "simulation_style")
-    raw_retained: object = cast(object, delayed(retained_data)())
+    raw_retained: object = delayed(retained_data)()
     if not isinstance(raw_retained, Delayed):
         raise TypeError("Dask retained-data task must be Delayed")
     retained = raw_retained
@@ -545,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
     if not isinstance(merged_graph, HighLevelGraph):
         raise TypeError("Dask graph merge must return a HighLevelGraph")
     graph_tasks = len(merged_graph) + 1
-    raw_terminal: object = cast(object, delayed(record_revision)(builds, retained, graph_tasks))
+    raw_terminal: object = delayed(record_revision)(builds, retained, graph_tasks)
     if not isinstance(raw_terminal, Delayed):
         raise TypeError("Dask revision task must be Delayed")
     terminal = raw_terminal

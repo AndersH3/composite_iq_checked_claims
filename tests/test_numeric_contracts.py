@@ -570,6 +570,23 @@ def test_towers_reference_csvs(
     towers.verify_csv(towers.ROOT / "data/followup_grid.csv", towers.GRID_FIELDS, grid)
     towers.verify_known_results(admissions, grid)
 
+    # The explicit reason validator must allow the documented ValueError
+    # with omitted tolerances, rather than producing an argument-binding
+    # or ReasonContractError from the validator itself.
+    with pytest.raises(ValueError, match="default-tolerance mismatch"):
+        towers.close(1.0, 1.1, "default-tolerance mismatch")
+    # Reach the same exception reason with both keyword-only tolerances
+    # overridden by verify_known_results, without invalidating the grid
+    # schema or writing new reference data.
+    bad_grid = [row.copy() for row in grid]
+    bad_grid[0]["published_joint"] += 0.001
+    bad_grid[0]["grid_minus_published"] = (
+        bad_grid[0]["grid_joint"] - bad_grid[0]["published_joint"]
+    )
+    assert towers.valid_grid(bad_grid)
+    with pytest.raises(ValueError, match="near-reproduction of published BASIC result"):
+        towers.verify_known_results(admissions, bad_grid)
+
 
 @pytest.mark.parametrize("kernel", ["variance", "conditional"])
 @deal.pre(_guard_pre_protected_history)

@@ -12,12 +12,13 @@ from pathlib import Path
 from fractions import Fraction
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
-from operator import methodcaller
+from importlib import import_module
+from operator import getitem, methodcaller
 from typing import Final, TypedDict, cast
 from unittest.mock import Mock, patch
 
 import dask.base as dask_base
-from dask.delayed import Delayed, delayed
+from dask.delayed import Delayed
 import dask.array as da
 import deal
 
@@ -35,6 +36,19 @@ from reporting.simulate import GraphConfig
 # is incomplete in the pinned release. Resolve the real results only at
 # the checked tuple/schema boundary, never by asserting their contents.
 compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
+
+# Access the canonical module rather than its identically named package
+# attribute: dask.delayed is both a submodule and the public curry object.
+# The pinned factory wraps supplied functions in callable Delayed leaves.
+# Keep the exact factory identity and arguments; the Python call checks
+# the returned wrapper's callability and each graph checks its actual
+# resulting task. No result schema or concrete task type is asserted here.
+_raw_delayed_factory: object = cast(object, getattr(import_module("dask.delayed"), "delayed"))
+if not callable(_raw_delayed_factory):
+    raise TypeError("Dask delayed factory must be callable")
+delayed: Final[Callable[..., Callable[..., object]]] = cast(
+    Callable[..., Callable[..., object]], _raw_delayed_factory
+)
 
 
 HOEFLIN = "hoeflin-ferguson"
@@ -393,7 +407,7 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     assert row["conditional_a_given_b"] == scalar_approx(1 / 3)
     # Keep both original SciPy method arguments on the independent
     # reference DAG. Check the lazy receiver and returned task explicitly.
-    binomial: object = cast(object, delayed(binomtest)(100, 200))
+    binomial: object = delayed(binomtest)(100, 200)
     assert isinstance(binomial, Delayed)
     interval_task = cast(Callable[[Delayed], object], methodcaller(
         "proportion_ci", confidence_level=0.95, method="wilson"
@@ -1115,7 +1129,7 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     No published simulation files are written.
     """
     from reporting import simulate
-    raw_reference: object = cast(object, delayed(simulate.reference_data)(TOWERS))
+    raw_reference: object = delayed(simulate.reference_data)(TOWERS)
     assert isinstance(raw_reference, Delayed)
     reference = raw_reference
     graph = simulate.graph_towers(small_config, reference)
@@ -1174,6 +1188,28 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     small_config: GraphConfig, tmp_path: Path, towers_rows: list[dict[str, object]],
 ) -> None:
     """All reference cutoffs stay lazy and classification preserves partitions."""
+    from reporting import simulate
+    # Supply real lazy cutoffs and a single malformed label projection.
+    # A wrong metadata node must fail during graph construction, before
+    # execution or a summary graph can conceal the malformed dependency.
+    reference = delayed(simulate.reference_data)(TOWERS)
+    assert isinstance(reference, Delayed)
+    select = delayed(getitem, pure=True)
+    cases = select(reference, "cases")
+    case = select(cases, 0)
+    projections = [
+        select(case, key) for key in ("case_index", "label", "p_a", "p_b",
+                                     "theory_joint", "cutoff_a", "cutoff_b")
+    ]
+    projections[1] = object()
+    broken_select = Mock(side_effect=[
+        cases, case, select(case, "cutoff_a"), select(case, "cutoff_b"),
+        *projections,
+    ])
+    with patch.object(simulate, "delayed", return_value=broken_select):
+        with pytest.raises(TypeError, match="case projections must be Delayed"):
+            simulate.graph_towers(small_config, reference)
+    assert broken_select.call_count == 11
     rows = towers_rows
     assert {row["case_index"] for row in rows} == {1, 2, 3, 4, 5}
     assert len(rows) == 5

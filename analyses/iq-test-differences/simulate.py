@@ -10,13 +10,14 @@ import argparse
 import math
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
+from importlib import import_module
 from typing import cast
 from pathlib import Path
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
 
 import dask.base as dask_base
-from dask.delayed import Delayed, delayed
+from dask.delayed import Delayed
 import deal
 import numpy as np
 from scipy.integrate import quad
@@ -30,6 +31,19 @@ from reporting.provenance import digest, dump
 # is incomplete in the pinned release. Resolve the real results only at
 # the checked tuple/schema boundary, never by asserting their contents.
 compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
+
+# Access the canonical module rather than its identically named package
+# attribute: dask.delayed is both a submodule and the public curry object.
+# The pinned factory wraps supplied functions in callable Delayed leaves.
+# Keep the exact factory identity and arguments; the Python call checks
+# the returned wrapper's callability and each graph checks its actual
+# resulting task. No result schema or concrete task type is asserted here.
+_raw_delayed_factory: object = cast(object, getattr(import_module("dask.delayed"), "delayed"))
+if not callable(_raw_delayed_factory):
+    raise TypeError("Dask delayed factory must be callable")
+delayed: Final[Callable[..., Callable[..., object]]] = cast(
+    Callable[..., Callable[..., object]], _raw_delayed_factory
+)
 
 MODES = ("Gaussian", "Shared mixture", "Smooth mixture", "Block", "Conditional")
 # Use distinct clauses for each estimand rather than one large compound predicate.
@@ -483,8 +497,8 @@ if __name__ == "__main__":
                 seed_word = words[0]
                 if type(seed_word) is not int or not 0 <= seed_word < 2**64:
                     raise TypeError("IQ substream seed must be an unsigned 64-bit word")
-                raw_task: object = cast(object, delayed(simulate_block, pure=False)(
-                    seed_word, args.block, k, rho, 100.0, 15.0, mode))
+                raw_task: object = delayed(simulate_block, pure=False)(
+                    seed_word, args.block, k, rho, 100.0, 15.0, mode)
                 if not isinstance(raw_task, Delayed):
                     raise TypeError("IQ simulation block must be a Delayed task")
                 tasks.append(raw_task)

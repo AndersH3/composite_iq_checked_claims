@@ -59,6 +59,8 @@ class TowersNumbers(Protocol):
     GRID_FIELDS: tuple[str, ...]
     probability_union: Callable[[float, float, float], float]
     conditional_probability: Callable[[float, float], float]
+    # The test uses the three required arguments and the default tolerances.
+    close: Callable[[float, float, str], None]
     joint_tail: Callable[[float, float, float], float]
     admission_rows: Callable[[], list[AdmissionRow]]
     basic_grid: Callable[[], list[GridRow]]
@@ -427,6 +429,7 @@ def towers() -> TowersNumbers:
                 module.admission_rows,
                 module.probability_union,
                 module.conditional_probability,
+                module.close,
                 module.basic_grid,
                 module.verify_csv,
                 module.verify_known_results,

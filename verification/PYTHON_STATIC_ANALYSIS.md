@@ -3578,6 +3578,96 @@ diagnostics. Analyzer settings, source inventory, package versions,
 published outputs and the random.org seed catalog remain unchanged.
 The decisive verification is the full R54 validation on computer10.
 
+## R91 measured R54 reduction; R92 final production typing boundaries
+
+R54 (clean source revision `31fc0c2fa7bcfb1dd3d9814f7587cb7e3c968a92`,
+computer10) found 9 annotated BasedPyright errors, no warnings or
+information diagnostics, in the unchanged 27-file inventory (9.255
+seconds). The raw upstream scan found 2341 errors (9.286 seconds).
+The consecutive reduction from R53's 37 is 28/37 (75.68%), achieving
+the <=18 target, and the cumulative reduction from the last fully
+successful R49's 158 is 149/158 (94.30%). The 134 tests passed both
+before make and within make (34.63 and 34.28 seconds). The positive
+Deal lint corpus (26 files), the independent DEL012 negative control,
+all three strict core Mypy scans, and the remaining mandatory
+positive/negative controls passed except the Towers-specific Mypy
+scan and its two Deal variants. Their single shared diagnostic is
+"Cannot infer type of lambda" in the R91 typed close reason lambda
+at line 259. The full make check exited 2 after 434.35 seconds,
+maximum RSS 877440 KiB, zero swaps. R54 cannot yet become a green
+baseline.
+
+The remaining annotated diagnostics are five partially unknown
+imports of Dask's decorated delayed factory, one partially unknown
+generic Future argument to the checked result adapter, and three
+deliberate negative-fixture diagnostics. Keep the latter fixture and
+its detection rules entirely unchanged. R92 targets all six
+non-fixture locations (6/9, 66.67% edit scope, not a measured
+elimination count).
+
+Inspect the pinned Dask 2026.8.0 public delayed implementation: it
+uses a curry decorator, returns a callable DelayedLeaf for wrapped
+functions, and exposes a package attribute also named delayed.
+Import the canonical module explicitly so its identically named
+package attribute cannot be mistaken for the module. Validate the
+actual factory is callable, bind that exact object, and retain the
+documented two-stage callable invocation. The returned task remains
+opaque until its existing nominal Delayed checks; a noncallable
+wrapper fails at the actual Python call. This is a checked external
+interface, not a stub or an assertion about a computed result.
+Retain the five module-local bindings so no scheduler dependency is
+inserted into the scheduler-independent numerical library and no
+source inventory changes. The test checks that the independent
+test factory and production alias are the same real object.
+Validate all seven lazy Towers metadata projections before the
+summary graph can consume them; test rejection of a single invalid
+label with real lazy cutoff dependencies and no graph execution.
+The distributed Future nominal check remains active; widen the
+checked receiver to object for the existing result-method adapter,
+without asserting an asynchronous payload type.
+
+R54 demonstrated that the optional-argument lambda cannot be
+contextually typed by a required-argument Callable in Mypy. Give
+the mismatch predicate five required, contextually typed arguments,
+then use functools.partial with the same two keyword defaults.
+The bound callable's inspected signature is exactly the original
+reason signature, including keyword-only tolerances and defaults.
+Deal forwards the actual caller's arguments and partial allows
+their keyword overrides. Preserve the public close signature, its
+math.isclose comparison, default tolerances, error reason,
+exception type and all other contracts. Extend the existing Towers
+reference test to exercise an actual default-tolerance failure and
+the explicit tolerance failure through a schema-valid corrupted
+historical-grid record; require the intended labeled ValueError,
+not a validator binding failure.
+
+For local validation, obtain and Git-blob-verify 32 Python source
+files from Deal's 4.24.6 tag and Vaa's version-0.2.1 source commit
+d934e073966cacc1810419bed0ed8e5dca83fac8 in a disposable dependency
+directory. Run the actual Deal/Vaa runtime (Python 3.13, NumPy
+2.2.4 and SciPy 1.15.3). The bound reason signature exactly matches
+close's argument signature, and 150 successful/failing close
+calls with default or explicit keyword tolerances agreed with
+math.isclose and raised the correct exception on mismatches.
+The real Towers calculations and verify_known_results passed; the
+schema-valid corrupted grid was rejected at the intended custom
+tolerance check. Using a NumPy-backed Dask surrogate with the
+actual Deal contracts, both prior and revised builders produced
+148 identical terminal identities and 281 identical delayed
+factory call signatures across their six graph builders. The
+malformed label control failed after exactly 11 select calls.
+The actual contracted source audit and Python compilation passed:
+27 files, 158 named functions, 2521 distinct contracts, minimum
+15. All function signatures and decorator ASTs remain unchanged.
+The pinned Dask/Distributed and Mypy/BasedPyright toolchains
+remain unavailable locally; the surrogate is not a Dask test.
+The R55 provisional target is <=4 annotated errors, ideally the
+three deliberate fixture diagnostics alone, with all mandatory
+gates passing. R49 remains the last green baseline until the full
+validation succeeds. Analyzer rules, source inventory, negative
+controls, random.org seed catalog, and publication artifacts remain
+unchanged.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
