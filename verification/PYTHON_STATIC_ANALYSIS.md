@@ -3375,6 +3375,51 @@ pinned environment remains on computer10; run the full R51
 validation there before accepting a new green baseline. No
 publication data, Rocq proof files or random seed inputs were changed.
 
+## R88 measured R51 lint/listed tests; R89 scheduler factory boundary
+
+Computer10 R51 checked e356c3d94a69847b73105e475a17d41e7326129f.
+Deal lint completed successfully: all 26 positive files clean
+(return code 0), deliberate negative fixture unchanged (the exact
+DEL012 at line 91, return -1), no isolated failures. The immutable
+coefficient refactor therefore resolved all 14 R50 DEL021 findings.
+The statistical regression suite then ran 134 tests: 133 passed and
+one failed in 35.31 s, exit 1. The failure was
+test_dry_run_reports_scaling_without_touching_published_results:
+the Mock installed at dask.distributed.LocalCluster was also used as
+the second argument of isinstance, which must be a runtime class.
+The R51 archive has no extended analysis logs, so neither a Mypy
+result nor a BasedPyright count can be inferred. R49 remains the last
+fully green baseline (158 annotated errors, 2489 raw upstream); the
+next target is <=79 annotated errors with every mandatory gate passed.
+
+R89 separates the reexported Dask constructor binding from the
+canonical public distributed.LocalCluster runtime class. This retains
+both nominal checks: on the constructed object and on the synchronous
+context entry result, while allowing an independent replacement of
+the constructor in tests. Import both bindings only in the distributed
+execution branch; planning still neither starts workers nor requires
+Bokeh. The test mocks now specify the actual LocalCluster class rather
+than pretending any arbitrary object satisfies it. Two additional
+negative paths independently reject a malformed constructor result and
+a malformed context entry result. The latter must still call the
+cluster exit; neither may create a client, submit work or overwrite
+the published manifest. Retain the existing invalid-Future,
+invalid-manifest, valid-manifest and optional diagnostic lifecycle
+assertions and resource/None dashboard checks.
+
+Local source-only audit under Python 3.13: all 27 files compile,
+158 named functions, 2521 distinct-counted Deal contracts, minimum
+15; no audit findings. All signatures and decorator ASTs remain
+identical. The exact edited distributed-branch AST, executed with an
+isolated nominal class and standard-library mocks rather than Dask,
+passed six cases: malformed construction, malformed entry, invalid
+Future, invalid payload, valid payload and nested diagnostic
+lifecycle. This does not substitute for running the full pinned
+computer10 test and analyzer suite against the actual library.
+No source inventory, dependency pin, analysis rule, negative fixture,
+report asset, proof or seed catalog changed. Run full R52; do not
+accept a new green baseline without measured counts and all gates.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

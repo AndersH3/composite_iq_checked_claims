@@ -1831,7 +1831,11 @@ def main(argv: list[str] | None = None) -> int:
             # Dask computations: all reductions and file writes are DAG nodes.
             from contextlib import AbstractContextManager, nullcontext
             from dask.distributed import Client, Future, LocalCluster, performance_report
+            from distributed import LocalCluster as LocalClusterType
 
+            # Dask reexports the public distributed constructor. Keep its
+            # callable binding separate from the canonical runtime class so
+            # substituting a factory cannot change what counts as a cluster.
             # Narrow the three unannotated external constructors to the
             # actual synchronous call signatures used by this CLI. Binding
             # options does not start workers or enter any context.
@@ -1844,15 +1848,15 @@ def main(argv: list[str] | None = None) -> int:
                 processes=True, memory_limit=args.memory_limit,
                 dashboard_address=args.dashboard_address,
             )
-            open_client: Callable[[LocalCluster], Client] = Client
+            open_client: Callable[[LocalClusterType], Client] = Client
             # Keep the same lifetime nesting and wait for the terminal
             # result before closing diagnostics, client and cluster.
             cluster_handle = open_cluster()
-            if not isinstance(cluster_handle, LocalCluster):
+            if not isinstance(cluster_handle, LocalClusterType):
                 raise TypeError("Dask cluster factory must return a LocalCluster")
             with cluster_handle as entered_cluster:
                 cluster: object = cast(object, entered_cluster)
-                if not isinstance(cluster, LocalCluster):
+                if not isinstance(cluster, LocalClusterType):
                     raise TypeError("Dask cluster context must enter a LocalCluster")
                 with open_client(cluster) as client:
                     diagnostic_context: AbstractContextManager[object]

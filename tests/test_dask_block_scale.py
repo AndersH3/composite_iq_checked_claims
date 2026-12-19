@@ -557,10 +557,12 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         assert plan_config["scheduler"] == "distributed"
     assert manifest.read_bytes() == original_manifest
 
-    # Use the actual public Future class as the mock specification.
-    # MagicMock context managers stand in for the cluster and client;
-    # graph construction is real, but no terminal task is submitted.
+    # Use the actual public Future and LocalCluster classes as the
+    # nominal mock specifications. Patch the Dask reexported constructor,
+    # not the canonical distributed class used for runtime validation.
+    # Graph construction is real; no workers or terminal task are started.
     from dask.distributed import Future
+    from distributed import LocalCluster
 
     arguments = [
         "--scheduler", "distributed", "--trials", "12",
@@ -572,19 +574,45 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     compute_call = Mock(return_value=[])
     result_call = Mock(return_value=["not a manifest"])
     future = Mock(spec=Future, result=result_call)
-    cluster = Mock()
+    cluster = Mock(spec=LocalCluster)
     client = Mock(compute=compute_call)
     cluster_enter = Mock(return_value=cluster)
     client_enter = Mock(return_value=client)
     cluster_exit = Mock(return_value=False)
     client_exit = Mock(return_value=False)
-    cluster_context = MagicMock(__enter__=cluster_enter, __exit__=cluster_exit)
+    cluster_context = MagicMock(spec=LocalCluster, __enter__=cluster_enter, __exit__=cluster_exit)
     client_context = MagicMock(__enter__=client_enter, __exit__=client_exit)
     cluster_constructor = Mock(return_value=cluster_context)
     client_constructor = Mock(return_value=client_context)
     with patch("dask.distributed.LocalCluster", new=cluster_constructor), patch(
         "dask.distributed.Client", new=client_constructor
     ):
+        # An invalid constructor result is rejected before entering a
+        # context or constructing a client; an invalid entered value still
+        # unwinds the cluster context. Neither is allowed to submit work.
+        cluster_constructor.return_value = object()
+        with pytest.raises(TypeError, match="cluster factory must return a LocalCluster"):
+            simulate.main(arguments)
+        cluster_enter.assert_not_called()
+        cluster_exit.assert_not_called()
+        client_constructor.assert_not_called()
+        compute_call.assert_not_called()
+
+        cluster_constructor.return_value = cluster_context
+        cluster_enter.return_value = object()
+        with pytest.raises(TypeError, match="cluster context must enter a LocalCluster"):
+            simulate.main(arguments)
+        cluster_enter.assert_called_once_with()
+        cluster_exit.assert_called_once()
+        client_constructor.assert_not_called()
+        compute_call.assert_not_called()
+        assert manifest.read_bytes() == original_manifest
+
+        # Isolate the subsequent lifecycle counts without losing the
+        # existing malformed-Future, invalid-manifest and success controls.
+        cluster_enter.reset_mock()
+        cluster_exit.reset_mock()
+        cluster_enter.return_value = cluster
         with pytest.raises(RuntimeError, match="single distributed Future"):
             simulate.main(arguments)
         compute_call.assert_called_once()
