@@ -3496,6 +3496,88 @@ threshold against R49 remains <=79. Run the complete R53 validation
 on computer10, including all five former Mypy errors and every
 negative control, before accepting any new baseline.
 
+## R90 measured R53 reduction; R91 typed external and contract boundaries
+
+R53 (clean source revision `35f2445f4e42e6f22af3fc664db00eb58ade5eef`,
+computer10) completed all analyzer scans. The annotated scan found 37
+errors, zero warnings or information diagnostics, across the same 27
+Python sources (8.964 seconds); the raw upstream scan found 2368 errors
+(9.084 seconds). The reduction from provisional R52's 71 is 34/71
+(47.89%, two errors short of the <=35 target); the reduction from the
+last fully successful R49's 158 is 121/158 (76.58%). R53 passed 134
+runtime tests both before and within make check (34.52 seconds within
+make), the 26-file positive Deal lint corpus and the independent
+DEL012 negative control, Pyflakes, Pylint-errors, Ruff correctness,
+Bandit-high and all specialized Mypy and Deal interface controls.
+However, strict core Mypy, Deal Mypy and corrected Deal core all found
+the same remaining error: missing generic Future type arguments in
+reporting/simulate.py:1964:50. These are overlapping reports of one
+error, not three. The full make check exited 2 after 431.40 seconds
+(maximum RSS 878560 KiB, zero swaps). R53 is not a green baseline.
+
+R91 retains the existing nominal distributed Future check and invokes
+its real result method on the already validated receiver. Neither the
+Future payload nor the cluster context's enter result is assumed to
+satisfy the manifest or LocalCluster schema. The existing checks
+remain authoritative, with the same scheduler lifetime and arguments.
+Bind the real public base.compute and from_delayed functions before
+partial application, keeping results opaque until the existing checks.
+Use the same SciPy proportion_ci method and arguments in the
+independent test DAG; validate its actual lazy receiver and result.
+No execution options, task dependency or numerical estimator changed.
+The five compute bindings remain module-local to retain the exact
+27-file analyzer inventory and avoid adding scheduler imports to
+the otherwise scheduler-independent shared numerical library.
+
+Use the concrete integer and (integer, string) block-key schemas in
+the two module-level count predicates instead of an unbound type
+variable. Compare keys while traversing the tiny per-block case maps;
+each valid mapping contributes exactly its selected case, and a
+missing key independently fails. Preserve the generic public
+finalizer signature and all fifteen distinct contracts. Extend its
+existing test to cover both key schemas, missing selected keys,
+inconsistent sample totals, and an independently corrupted returned
+rare count with otherwise valid nested counts.
+
+Extract the Towers close exception-reason predicate with a typed
+full argument list, retaining both default tolerance values and
+keyword acceptance. Only the private validator can accept its
+tolerance arguments positionally; the protected function's public
+keyword-only signature is unchanged. Keep the same math.isclose
+semantics. The IQ analytic-array predicates compare one-element
+slices in the original floating dtype and use a zero-dimensional
+view for the preexisting scalar math.isclose, preserving the
+independent three-element shape contract. The sequential negative
+tests call the actual contracted function with precisely the original
+invalid tuples; no inspect.BoundArguments Any values cross the
+call boundary. Use NumPy's own uint64 maximum for the overflowing
+count fixture (unchanged integer value).
+
+Local Python 3.13 source compilation and the repository's source-only
+audit passed: 27 Python files, 158 named functions, 2521 distinct
+contracts, minimum 15, no missing/duplicate/undocumented or
+below-floor entries. All function signatures and direct decorator
+counts match R90; only the Towers reason decorator intentionally
+refers to a named validator. In NumPy 2.2.4/SciPy, 40840 IQ predicate
+comparisons across float16, float32, float64 and longdouble agreed;
+30 IQ analytic rows matched byte-for-byte; 150 Towers reason
+comparisons with default/explicit tolerances agreed; 480 valid-key
+count/rare checks agreed and 160 missing-key controls rejected.
+The real block worker and finalizer bodies agreed for both schemas
+and the deterministic rare-count predicate rejected the corrupted
+result. A local context/Future surrogate preserved receiver identity,
+payload and lifetime. These checks did not run the unavailable pinned
+Deal/Dask/Mypy/BasedPyright stack and are not a substitute for it.
+
+R91 intersects 29/37 R53 annotated diagnostic locations by source
+line (78.38%); this is an edit-scope measure, not an observed reduction.
+The R54 provisional target is <=18, and the mandatory last-green
+acceptance threshold remains <=79 with every gate passing. Preserve
+the deliberate negative fixture unchanged, even when it contributes
+diagnostics. Analyzer settings, source inventory, package versions,
+published outputs and the random.org seed catalog remain unchanged.
+The decisive verification is the full R54 validation on computer10.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

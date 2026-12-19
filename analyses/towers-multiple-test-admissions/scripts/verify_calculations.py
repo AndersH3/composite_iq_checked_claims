@@ -252,11 +252,18 @@ _r75_check_close_pre_01: Final[Callable[[_R75Bound_close_pre], bool | str]] = (
 )
 )
 
+# Preserve every named argument and the two default tolerances. Deal
+# forwards arguments by name or position; only the protected public
+# function requires keyword-only tolerances, not the internal predicate.
+_check_close_reason: Final[Callable[[float, float, str, float, float], bool]] = (
+    lambda actual, expected, label, atol=5e-14, rtol=2e-12:
+             not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol)
+)
+
 @deal.pre(_r75_check_close_pre_01)
 @deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
-@deal.reason(ValueError, lambda actual, expected, label, *, atol=5e-14, rtol=2e-12:
-             not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol))
+@deal.reason(ValueError, _check_close_reason)
 @deal.has("network")
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_guard_pre_root_absolute)

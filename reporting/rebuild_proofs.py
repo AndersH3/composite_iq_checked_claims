@@ -21,13 +21,18 @@ import re
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
-from dask.base import compute
+import dask.base as dask_base
 from dask.highlevelgraph import HighLevelGraph
 from dask.delayed import Delayed, delayed
 from dask.multiprocessing import RemoteException
 import deal
 
 from reporting.provenance import InputDigest as InputDigest, digest, dump
+
+# Keep Dask's public compute function; its inferred variadic interface
+# is incomplete in the pinned release. Resolve the real results only at
+# the checked tuple/schema boundary, never by asserting their contents.
+compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
 ROOT = Path(__file__).resolve().parents[1]
 BOOK_MANIFEST = ROOT.joinpath("library", "latex", "books.txt")
 # The structural audit validates both book types per project; this consumer

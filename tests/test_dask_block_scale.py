@@ -22,7 +22,7 @@ from unittest.mock import MagicMock, Mock, patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
-from dask.base import compute
+import dask.base as dask_base
 from dask.delayed import Delayed, delayed
 import deal
 import numpy as np
@@ -33,6 +33,11 @@ from conftest import protected_history_intact, reference_inputs_intact
 from reporting import block_simulations, simulate
 from library.python import moments
 from library.python.numeric import RANDOM_SEED_PATH, parse_random_seeds, valid_seed_values
+
+# Keep Dask's public compute function; its inferred variadic interface
+# is incomplete in the pinned release. Resolve the real results only at
+# the checked tuple/schema boundary, never by asserting their contents.
+compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -137,6 +142,30 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     assert finalized["count_rare"] == first[2]["counts"][2] + third[2]["counts"][2]
     with pytest.raises((ValueError, deal.PreContractError)):
         block_simulations.finish_moment(dict(meta, n_samples=2001), [first, third], 2)
+
+    # Exercise the other concrete key schema with exactly the same
+    # summaries and one unrelated row per block. The generic finalizer
+    # must not include adjacent keys or silently accept a missing key.
+    selected = (2, "population")
+    other = (3, "population")
+    pair_first = {selected: first[2], other: first[3]}
+    pair_third = {selected: third[2], other: third[3]}
+    assert block_simulations.finish_moment(meta, [pair_first, pair_third], selected) == finalized
+    with pytest.raises(deal.PreContractError):
+        block_simulations.finish_moment(meta, [pair_first, {other: third[3]}], selected)
+    with pytest.raises((ValueError, deal.PreContractError)):
+        block_simulations.finish_moment(dict(meta, n_samples=2001),
+                                        [pair_first, pair_third], selected)
+    # A separately corrupted returned rare count must fail its ensure even
+    # when the total size, case selection and other counts remain correct.
+    exact_meta = dict(meta, n_samples=5)
+    exact_parts = [{selected: part} for part in parts]
+    exact_finalized = block_simulations.finish_moment(exact_meta, exact_parts, selected)
+    assert exact_finalized["count_rare"] == 5
+    corrupt_finalized = dict(exact_finalized, count_rare=4)
+    with patch.object(block_simulations, "moment_result", return_value=corrupt_finalized):
+        with pytest.raises(deal.PostContractError):
+            block_simulations.finish_moment(exact_meta, exact_parts, selected)
 
 
 @deal.pre(lambda: protected_history_intact())

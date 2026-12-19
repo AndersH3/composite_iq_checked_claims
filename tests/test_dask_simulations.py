@@ -16,7 +16,7 @@ from operator import methodcaller
 from typing import Final, TypedDict, cast
 from unittest.mock import Mock, patch
 
-from dask.base import compute
+import dask.base as dask_base
 from dask.delayed import Delayed, delayed
 import dask.array as da
 import deal
@@ -30,6 +30,11 @@ from conftest import ROOT, protected_history_intact, reference_inputs_intact
 from reporting import assets, statistics
 from library.python.statistics import event_estimates, moment_estimates, sample_identifiers
 from reporting.simulate import GraphConfig
+
+# Keep Dask's public compute function; its inferred variadic interface
+# is incomplete in the pinned release. Resolve the real results only at
+# the checked tuple/schema boundary, never by asserting their contents.
+compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
 
 
 HOEFLIN = "hoeflin-ferguson"
@@ -386,9 +391,14 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     assert row["union"] == scalar_approx(0.4)
     assert row["conditional_b_given_a"] == scalar_approx(0.5)
     assert row["conditional_a_given_b"] == scalar_approx(1 / 3)
-    reference: object = cast(object, delayed(binomtest)(100, 200).proportion_ci(
-        confidence_level=0.95, method="wilson"
+    # Keep both original SciPy method arguments on the independent
+    # reference DAG. Check the lazy receiver and returned task explicitly.
+    binomial: object = cast(object, delayed(binomtest)(100, 200))
+    assert isinstance(binomial, Delayed)
+    interval_task = cast(Callable[[Delayed], object], methodcaller(
+        "proportion_ci", confidence_level=0.95, method="wilson"
     ))
+    reference = interval_task(binomial)
     assert isinstance(reference, Delayed)
     execute = cast(Callable[[object], object], partial(
         compute, scheduler="single-threaded"
@@ -615,7 +625,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         counts=(np.int64(2), np.uint64(1), np.int64(0)),
     ) == expected
     for counts in ((1, 2, 0), (2, 1, 2), (4, 0, 0),
-                   (True, 0, 0), (cast(object, np.uint64(2**64 - 1)), 0, 0)):
+                   (True, 0, 0), (cast(object, np.uint64(np.iinfo(np.uint64).max)), 0, 0)):
         with pytest.raises((ValueError, deal.PreContractError)):
             statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
     with pytest.raises((ValueError, deal.PreContractError)):

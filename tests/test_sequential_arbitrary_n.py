@@ -7,7 +7,6 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
 from fractions import Fraction as F
-from inspect import signature
 
 from collections.abc import Callable, Sequence
 from typing import Final, cast
@@ -178,9 +177,10 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
             (n, k, a, -F(1, n + k - 1) - F(1, 100)),
             (1_000_000, k, a, c),
         )
+        # Deliberately exercise the untyped external caller boundary. The
+        # exact same invalid argument tuples reach the real contracted
+        # function; they are not converted into the declared domain.
+        invoke_invalid = cast(Callable[..., object], equal_initial_scores)
         for args in bad_inputs:
             with pytest.raises(deal.PreContractError):
-                # Binding models the untyped external call boundary without
-                # asserting that invalid arguments satisfy the public signature.
-                bound = signature(equal_initial_scores).bind(*args)
-                equal_initial_scores(*bound.args, **bound.kwargs)
+                invoke_invalid(*args)

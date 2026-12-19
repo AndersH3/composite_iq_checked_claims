@@ -15,7 +15,7 @@ from pathlib import Path
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
 
-from dask.base import compute
+import dask.base as dask_base
 from dask.delayed import Delayed, delayed
 import deal
 import numpy as np
@@ -25,6 +25,11 @@ from scipy.stats import foldnorm, norm
 from library.python.moments import FloatArray, MomentSummary, merge_moments, partial_moment
 from library.python.numeric import RANDOM_SEED_PATH, parse_random_seeds
 from reporting.provenance import digest, dump
+
+# Keep Dask's public compute function; its inferred variadic interface
+# is incomplete in the pinned release. Resolve the real results only at
+# the checked tuple/schema boundary, never by asserting their contents.
+compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
 
 MODES = ("Gaussian", "Shared mixture", "Smooth mixture", "Block", "Conditional")
 # Use distinct clauses for each estimand rather than one large compound predicate.
@@ -318,12 +323,17 @@ _check_analytic_means_post_15: Final[Callable[[FloatArray], bool | str]] = (
     lambda result: bool(np.isfinite(result).all())
 )
 
+# Keep comparisons in the array's existing floating dtype. Indexed
+# one-element slices avoid NumPy's incompletely typed scalar extraction;
+# all() reduces the exact same inequalities to a Python truth value.
+# The independent shape postcondition requires exactly three elements.
 _check_analytic_means_post_16: Final[Callable[[FloatArray], bool | str]] = (
-    lambda result: 0 <= result[0] <= result[1] + MOMENT_ATOL
+    lambda result: bool((result[:1] >= 0).all()
+                        and (result[:1] <= result[1:2] + MOMENT_ATOL).all())
 )
 
 _check_analytic_means_post_17: Final[Callable[[FloatArray], bool | str]] = (
-    lambda result: abs(result[2]) <= result[0] + MOMENT_ATOL
+    lambda result: bool((np.abs(result[2:3]) <= result[:1] + MOMENT_ATOL).all())
 )
 
 _check_analytic_means_ensure_18: Final[Callable[[int, float, float, float, str, FloatArray], bool | str]] = (
@@ -344,7 +354,9 @@ _check_analytic_means_ensure_21: Final[Callable[[int, float, float, float, str, 
 
 _check_analytic_means_ensure_22: Final[Callable[[int, float, float, float, str, FloatArray], bool | str]] = (
     lambda k, rho, mu, sigma, mode, result:
-             mode != "Conditional" or math.isclose(result[2], (1 - rho) * (145 - mu))
+             mode != "Conditional" or math.isclose(
+                 float(result[2:3].reshape(())), (1 - rho) * (145 - mu)
+             )
 )
 
 @deal.pre(_check_analytic_means_pre_01)

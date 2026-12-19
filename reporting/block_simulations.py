@@ -392,8 +392,8 @@ def sequential_block(seed: int, block_index: int, size: int,
 
 # These validators do not index a mapping by the generic MomentKey.
 # Unused arguments accept object; used mappings preserve their known types.
-# The two key-dependent validators remain inline so no false key-type
-# relationship is introduced in the protected generic signature.
+# Key-dependent validators below inspect both concrete key schemas.
+# The protected generic function still couples its key and block types.
 _r78_finish_moment_pre_01: Final[Callable[[Mapping[str, object], object, object], bool | str]] = (
     lambda meta, parts, key: isinstance(meta, dict) and {"n_samples", "project", "theory_mean", "theory_variance"} <= meta.keys()
 )
@@ -450,13 +450,19 @@ _r78_finish_moment_ensure_11: Final[Callable[[Mapping[str, object], object, obje
     lambda meta, parts, key, result: all(result[field] == meta[field] for field in ("replicate", "seed", "project"))
 )
 
-# Explicit argument types match the worker's resolved mapping schema.
-_r86_finish_moment_pre_count: Final[Callable[[Mapping[str, object], Sequence[Mapping[MomentKey, MomentSummary]], MomentKey], bool]] = (
-    lambda meta, parts, key: sum(block[key]["n"] for block in parts) == meta["n_samples"]
+# A module-level lambda cannot bind the function's type variable. Use
+# the two concrete block schemas and compare their actual keys before
+# reading the selected summary. Missing keys fail independently; iterating
+# the tiny per-block case map preserves exactly one selected row per block.
+_r86_finish_moment_pre_count: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, MomentSummary] | Mapping[tuple[int, str], MomentSummary]], int | tuple[int, str]], bool]] = (
+    lambda meta, parts, key: all(key in block for block in parts)
+    and sum(row["n"] for block in parts for case_key, row in block.items()
+            if case_key == key) == meta["n_samples"]
 )
-_r86_finish_moment_ensure_rare: Final[Callable[[Mapping[str, object], Sequence[Mapping[MomentKey, MomentSummary]], MomentKey, dict[str, object]], bool]] = (
-    lambda meta, parts, key, result:
-    result["count_rare"] == sum(block[key]["counts"][2] for block in parts)
+_r86_finish_moment_ensure_rare: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, MomentSummary] | Mapping[tuple[int, str], MomentSummary]], int | tuple[int, str], dict[str, object]], bool]] = (
+    lambda meta, parts, key, result: all(key in block for block in parts)
+    and result["count_rare"] == sum(row["counts"][2] for block in parts
+                                  for case_key, row in block.items() if case_key == key)
 )
 
 

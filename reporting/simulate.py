@@ -32,7 +32,7 @@ import math
 import time
 from typing import Literal, NamedTuple, Protocol, TypedDict, runtime_checkable
 
-from dask.base import compute
+import dask.base as dask_base
 from dask.highlevelgraph import HighLevelGraph
 import dask.array as da
 from dask.delayed import Delayed, delayed
@@ -50,6 +50,11 @@ from reporting.block_simulations import (
     COUNTS, ReferenceCase, ReferenceData,
     hoeflin_block, towers_block, sequential_block, finish_moment, finish_event,
 )
+
+# Keep Dask's public compute function; its inferred variadic interface
+# is incomplete in the pinned release. Resolve the real results only at
+# the checked tuple/schema boundary, never by asserting their contents.
+compute: Final[Callable[..., object]] = cast(Callable[..., object], dask_base.compute)
 
 PROJECTS = ("hoeflin-ferguson", "towers-multiple-test-admissions", "sequential-conditional-means")
 # Snapshot the ordered catalog and its content hash together. No network
@@ -144,8 +149,11 @@ SEQUENTIAL_MODEL_COEFFICIENTS: Final[tuple[SequentialInitialCoefficients, ...]] 
 _NEW_GENERATOR: Final[Callable[[int], object]] = cast(
     Callable[[int], object], da.random.default_rng
 )
-_SCALAR_ARRAY: Final[Callable[[Delayed], object]] = cast(
-    Callable[[Delayed], object], partial(da.from_delayed, shape=(), dtype=float)
+_FROM_DELAYED: Final[Callable[..., object]] = cast(
+    Callable[..., object], da.from_delayed
+)
+_SCALAR_ARRAY: Final[Callable[[Delayed], object]] = partial(
+    _FROM_DELAYED, shape=(), dtype=float
 )
 
 # The installed Dask Array methods have incomplete annotations, and the two
@@ -1932,8 +1940,11 @@ def main(argv: list[str] | None = None) -> int:
             cluster_handle = open_cluster()
             if not isinstance(cluster_handle, LocalClusterType):
                 raise TypeError("Dask cluster factory must return a LocalCluster")
-            with cluster_handle as entered_cluster:
-                cluster: object = cast(object, entered_cluster)
+            # The nominal check above establishes the actual cluster
+            # context object. Its enter result is opaque until the second
+            # nominal check; no asynchronous result is treated as a cluster.
+            cluster_context = cast(AbstractContextManager[object], cluster_handle)
+            with cluster_context as cluster:
                 if not isinstance(cluster, LocalClusterType):
                     raise TypeError("Dask cluster context must enter a LocalCluster")
                 with open_client(cluster) as client:
@@ -1961,7 +1972,10 @@ def main(argv: list[str] | None = None) -> int:
                             raise RuntimeError(
                                 "Dask did not return a single distributed Future"
                             )
-                        receive = cast(Callable[[Future], object], methodcaller("result"))
+                        # The generic Future's payload is not yet a manifest.
+                        # The nominal guard establishes the receiver, while
+                        # the method adapter deliberately leaves its result opaque.
+                        receive = cast(Callable[[object], object], methodcaller("result"))
                         record = receive(future)
         else:
             # Bind local execution options without wrapping or rebuilding
