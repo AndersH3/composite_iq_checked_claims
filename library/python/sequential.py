@@ -50,84 +50,84 @@ class SequentialMoments(TypedDict):
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_admissible_equicorrelation_pre_01: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_01: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = (lambda n, k, a, c: type(n) is int and n >= 1)
 
-_check_admissible_equicorrelation_pre_02: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_02: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = (lambda n, k, a, c: type(k) is int and k >= 1)
 
-_check_admissible_equicorrelation_pre_03: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_03: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = (
     lambda n, k, a, c: type(n) is int and type(k) is int and n + k <= 1_000_000
 )
 
-_check_admissible_equicorrelation_pre_04: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_04: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = lambda n, k, a, c: type(a) in (Fraction, int)
 
-_check_admissible_equicorrelation_pre_05: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_05: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = lambda n, k, a, c: type(c) in (Fraction, int)
 
-_check_admissible_equicorrelation_post_01: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_POST_01: Final[
     Callable[[bool], bool | str]
 ] = (lambda result: type(result) is bool)
 
-_check_admissible_equicorrelation_ensure_01: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_01: Final[
     Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
 ] = (
     lambda n, k, a, c, result: c >= -Fraction(1, n + k - 1) or result is False
 )
 
-_check_admissible_equicorrelation_ensure_02: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_02: Final[
     Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
 ] = (lambda n, k, a, c, result: c != -Fraction(1, n + k - 1) or result is True)
 
-_check_admissible_equicorrelation_ensure_03: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_03: Final[
     Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
 ] = (
     lambda n, k, a, c, result: not -Fraction(1, n + k - 1) < c < 0
     or result is True
 )
 
-_check_admissible_equicorrelation_ensure_04: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_04: Final[
     Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
 ] = (lambda n, k, a, c, result: c != 0 or result is True)
 
-_check_admissible_equicorrelation_ensure_05: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_05: Final[
     Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
 ] = (lambda n, k, a, c, result: not 0 < c < 1 or result is True)
 
-_check_admissible_equicorrelation_ensure_06: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_06: Final[
     Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
 ] = (lambda n, k, a, c, result: c != 1 or result is True)
 
-_check_admissible_equicorrelation_ensure_07: Final[
+_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_07: Final[
     Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
 ] = (lambda n, k, a, c, result: c <= 1 or result is False)
 
 
-@deal.pre(_check_admissible_equicorrelation_pre_01)
-@deal.pre(_check_admissible_equicorrelation_pre_02)
-@deal.pre(_check_admissible_equicorrelation_pre_03)
-@deal.pre(_check_admissible_equicorrelation_pre_04)
-@deal.pre(_check_admissible_equicorrelation_pre_05)
-@deal.post(_check_admissible_equicorrelation_post_01)
+@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_01)
+@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_02)
+@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_03)
+@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_04)
+@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_05)
+@deal.post(_CHECK_ADMISSIBLE_EQUICORRELATION_POST_01)
 @deal.raises()
 @deal.has()
 # Seven disjoint correlation regions partition the exact rational domain.
 # The two endpoints deliberately remain admissible, including the full
 # covariance's singular negative boundary and the diagonal support at one.
-@deal.ensure(_check_admissible_equicorrelation_ensure_01)
-@deal.ensure(_check_admissible_equicorrelation_ensure_02)
-@deal.ensure(_check_admissible_equicorrelation_ensure_03)
-@deal.ensure(_check_admissible_equicorrelation_ensure_04)
-@deal.ensure(_check_admissible_equicorrelation_ensure_05)
-@deal.ensure(_check_admissible_equicorrelation_ensure_06)
-@deal.ensure(_check_admissible_equicorrelation_ensure_07)
+@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_01)
+@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_02)
+@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_03)
+@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_04)
+@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_05)
+@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_06)
+@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_07)
 def admissible_equicorrelation(
     n: int,
     k: int,
@@ -164,29 +164,29 @@ def admissible_equicorrelation(
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_equal_initial_scores_pre_01: Final[
+_CHECK_EQUAL_INITIAL_SCORES_PRE_01: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = (lambda n, k, a, c: type(n) is int and n >= 1)
 
-_check_equal_initial_scores_pre_02: Final[
+_CHECK_EQUAL_INITIAL_SCORES_PRE_02: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = (lambda n, k, a, c: type(k) is int and k >= 1)
 
-_check_equal_initial_scores_pre_03: Final[
+_CHECK_EQUAL_INITIAL_SCORES_PRE_03: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = (
     lambda n, k, a, c: type(n) is int and type(k) is int and n + k <= 1_000_000
 )
 
-_check_equal_initial_scores_pre_04: Final[
+_CHECK_EQUAL_INITIAL_SCORES_PRE_04: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = lambda n, k, a, c: type(a) in (Fraction, int)
 
-_check_equal_initial_scores_pre_05: Final[
+_CHECK_EQUAL_INITIAL_SCORES_PRE_05: Final[
     Callable[[int, int, Fraction | int, Fraction | int], bool | str]
 ] = lambda n, k, a, c: type(c) in (Fraction, int)
 
-_check_equal_initial_scores_ensure_01: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_01: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -201,7 +201,7 @@ _check_equal_initial_scores_ensure_01: Final[
     'conditional_variance',
 }
 
-_check_equal_initial_scores_ensure_02: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_02: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -212,7 +212,7 @@ _check_equal_initial_scores_ensure_02: Final[
     and result['total_count'] == n + k
 )
 
-_check_equal_initial_scores_ensure_03: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_03: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -227,7 +227,7 @@ _check_equal_initial_scores_ensure_03: Final[
     )
 )
 
-_check_equal_initial_scores_ensure_04: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_04: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -237,7 +237,7 @@ _check_equal_initial_scores_ensure_04: Final[
     == n * c * a
 )
 
-_check_equal_initial_scores_ensure_05: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_05: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -247,7 +247,7 @@ _check_equal_initial_scores_ensure_05: Final[
     == n * a + k * result['next_prediction']
 )
 
-_check_equal_initial_scores_ensure_06: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_06: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -259,7 +259,7 @@ _check_equal_initial_scores_ensure_06: Final[
     == n * (1 + (n + k - 1) * c) * a
 )
 
-_check_equal_initial_scores_ensure_07: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_07: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -269,7 +269,7 @@ _check_equal_initial_scores_ensure_07: Final[
     == 1 + (n + k - 1) * c
 )
 
-_check_equal_initial_scores_ensure_08: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_08: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -284,7 +284,7 @@ _check_equal_initial_scores_ensure_08: Final[
     1 + (n + k - 1) * c
 )
 
-_check_equal_initial_scores_ensure_09: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_09: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -295,7 +295,7 @@ _check_equal_initial_scores_ensure_09: Final[
     <= result['population_variance']
 )
 
-_check_equal_initial_scores_ensure_10: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_10: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -304,7 +304,7 @@ _check_equal_initial_scores_ensure_10: Final[
     lambda n, k, a, c, result: c != 1 or result['conditional_variance'] == 0
 )
 
-_check_equal_initial_scores_ensure_11: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_11: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -313,7 +313,7 @@ _check_equal_initial_scores_ensure_11: Final[
     lambda n, k, a, c, result: c != 0 or result['next_prediction'] == 0
 )
 
-_check_equal_initial_scores_ensure_12: Final[
+_CHECK_EQUAL_INITIAL_SCORES_ENSURE_12: Final[
     Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -325,24 +325,24 @@ _check_equal_initial_scores_ensure_12: Final[
 )
 
 
-@deal.pre(_check_equal_initial_scores_pre_01)
-@deal.pre(_check_equal_initial_scores_pre_02)
-@deal.pre(_check_equal_initial_scores_pre_03)
-@deal.pre(_check_equal_initial_scores_pre_04)
-@deal.pre(_check_equal_initial_scores_pre_05)
+@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_01)
+@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_02)
+@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_03)
+@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_04)
+@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_05)
 @deal.pre(admissible_equicorrelation)
-@deal.ensure(_check_equal_initial_scores_ensure_01)
-@deal.ensure(_check_equal_initial_scores_ensure_02)
-@deal.ensure(_check_equal_initial_scores_ensure_03)
-@deal.ensure(_check_equal_initial_scores_ensure_04)
-@deal.ensure(_check_equal_initial_scores_ensure_05)
-@deal.ensure(_check_equal_initial_scores_ensure_06)
-@deal.ensure(_check_equal_initial_scores_ensure_07)
-@deal.ensure(_check_equal_initial_scores_ensure_08)
-@deal.ensure(_check_equal_initial_scores_ensure_09)
-@deal.ensure(_check_equal_initial_scores_ensure_10)
-@deal.ensure(_check_equal_initial_scores_ensure_11)
-@deal.ensure(_check_equal_initial_scores_ensure_12)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_01)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_02)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_03)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_04)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_05)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_06)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_07)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_08)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_09)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_10)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_11)
+@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_12)
 @deal.raises()
 @deal.has()
 def equal_initial_scores(

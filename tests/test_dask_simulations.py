@@ -84,46 +84,46 @@ class GraphConfigOverride(TypedDict, total=False):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_post_protected_history: Final[Callable[[object], bool]] = (
+_GUARD_POST_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
     lambda result: protected_history_intact()
 )
-_guard_post_reference_inputs: Final[Callable[[object], bool]] = (
+_GUARD_POST_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
     lambda result: reference_inputs_intact()
 )
-_guard_post_returns_none: Final[Callable[[object], bool]] = (
+_GUARD_POST_RETURNS_NONE: Final[Callable[[object], bool]] = (
     lambda result: result is None
 )
-_guard_pre_three_distinct_projects: Final[Callable[[object], bool]] = (
+_GUARD_PRE_THREE_DISTINCT_PROJECTS: Final[Callable[[object], bool]] = (
     lambda _: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3
 )
-_guard_pre_reporting_block_simulations_py_file: Final[
+_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE: Final[
     Callable[[object], bool]
 ] = lambda _: ROOT.joinpath('reporting', 'block_simulations.py').is_file()
-_guard_pre_reporting_simulate_py_file: Final[Callable[[object], bool]] = (
+_GUARD_PRE_REPORTING_SIMULATE_PY_FILE: Final[Callable[[object], bool]] = (
     lambda _: ROOT.joinpath('reporting', 'simulate.py').is_file()
 )
-_guard_pre_reporting_assets_py_file: Final[Callable[[object], bool]] = (
+_GUARD_PRE_REPORTING_ASSETS_PY_FILE: Final[Callable[[object], bool]] = (
     lambda _: ROOT.joinpath('reporting', 'assets.py').is_file()
 )
-_guard_pre_statistics_moment_result_callable: Final[
+_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE: Final[
     Callable[[object], bool]
 ] = lambda _: callable(statistics.moment_result)
-_guard_pre_statistics_event_result_callable: Final[
+_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE: Final[
     Callable[[object], bool]
 ] = lambda _: callable(statistics.event_result)
-_guard_pre_statistics_pool_rows_callable: Final[Callable[[object], bool]] = (
+_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE: Final[Callable[[object], bool]] = (
     lambda _: callable(statistics.pool_rows)
 )
-_guard_pre_assets_write_assets_callable: Final[Callable[[object], bool]] = (
+_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE: Final[Callable[[object], bool]] = (
     lambda _: callable(assets.write_assets)
 )
-_guard_pre_protected_history: Final[Callable[[object], bool]] = (
+_GUARD_PRE_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
     lambda _: protected_history_intact()
 )
-_guard_pre_reference_inputs: Final[Callable[[object], bool]] = (
+_GUARD_PRE_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
     lambda _: reference_inputs_intact()
 )
-_guard_pre_asset_root_matches: Final[Callable[[object], bool]] = (
+_GUARD_PRE_ASSET_ROOT_MATCHES: Final[Callable[[object], bool]] = (
     lambda _: assets.ROOT == ROOT
 )
 
@@ -131,12 +131,12 @@ _guard_pre_asset_root_matches: Final[Callable[[object], bool]] = (
 # Typed predicates for moment_meta; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_moment_meta_post_04: Final[Callable[[object], bool | str]] = (
+_CHECK_MOMENT_META_POST_04: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
     and cast(Mapping[object, object], result)['project'] == HOEFLIN
 )
 
-_check_moment_meta_post_05: Final[
+_CHECK_MOMENT_META_POST_05: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = (lambda result: result['n_samples'] == 3 and result['n'] == 2)
 
@@ -144,10 +144,10 @@ _check_moment_meta_post_05: Final[
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(_check_moment_meta_post_04)
-@deal.post(_check_moment_meta_post_05)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_CHECK_MOMENT_META_POST_04)
+@deal.post(_CHECK_MOMENT_META_POST_05)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
@@ -178,12 +178,12 @@ def moment_meta() -> dict[str, str | int | float]:
 
 # Typed predicates for event_meta; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_event_meta_post_04: Final[Callable[[object], bool | str]] = (
+_CHECK_EVENT_META_POST_04: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
     and cast(Mapping[object, object], result)['project'] == TOWERS
 )
 
-_check_event_meta_post_05: Final[
+_CHECK_EVENT_META_POST_05: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = (
     lambda result: result['n_samples'] == 1000
@@ -194,10 +194,10 @@ _check_event_meta_post_05: Final[
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(_check_event_meta_post_04)
-@deal.post(_check_event_meta_post_05)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_CHECK_EVENT_META_POST_04)
+@deal.post(_CHECK_EVENT_META_POST_05)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
@@ -232,15 +232,15 @@ def event_meta() -> dict[str, str | int | float]:
 # test_moment_pool_matches_combined_sample_not_average_of_variances;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_moment_pool_combined_variance_pre_01: Final[
+_CHECK_TEST_MOMENT_POOL_COMBINED_VARIANCE_PRE_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: protected_history_intact()
 
-_check_test_moment_pool_combined_variance_pre_02: Final[
+_CHECK_TEST_MOMENT_POOL_COMBINED_VARIANCE_PRE_02: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: reference_inputs_intact()
 
-_check_test_moment_pool_combined_variance_pre_03: Final[
+_CHECK_TEST_MOMENT_POOL_COMBINED_VARIANCE_PRE_03: Final[
     Callable[[object], bool | str]
 ] = (
     lambda moment_meta: isinstance(moment_meta, dict)
@@ -249,28 +249,28 @@ _check_test_moment_pool_combined_variance_pre_03: Final[
 
 
 @deal.pre(
-    _check_test_moment_pool_combined_variance_pre_01,
+    _CHECK_TEST_MOMENT_POOL_COMBINED_VARIANCE_PRE_01,
 )
 @deal.pre(
-    _check_test_moment_pool_combined_variance_pre_02,
+    _CHECK_TEST_MOMENT_POOL_COMBINED_VARIANCE_PRE_02,
 )
 @deal.pre(
-    _check_test_moment_pool_combined_variance_pre_03,
+    _CHECK_TEST_MOMENT_POOL_COMBINED_VARIANCE_PRE_03,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_moment_pool_matches_combined_sample_not_average_of_variances(
     moment_meta: dict[str, str | int | float],
 ) -> None:
@@ -344,7 +344,7 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
 # test_pool_rejects_duplicate_or_incompatible_replicates; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[
+_CHECK_TEST_POOL_REJECTS_DUPLICATE_OR_INCOMPATIBLE_REPLICATES_PRE_04: Final[
     Callable[[dict[str, str | int | float], str], bool | str]
 ] = lambda moment_meta, damage: damage in {
     'duplicate',
@@ -371,23 +371,23 @@ _check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04: Final[
         'one_size',
     ],
 )
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_pool_rejects_duplicate_or_incompatible_replicates_pre_04)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
+@deal.pre(_CHECK_TEST_POOL_REJECTS_DUPLICATE_OR_INCOMPATIBLE_REPLICATES_PRE_04)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_pool_rejects_duplicate_or_incompatible_replicates(
     moment_meta: dict[str, str | int | float],
     damage: str,
@@ -419,7 +419,7 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
 # Typed predicates for test_invalid_moments_are_rejected; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_invalid_moments_are_rejected_pre_04: Final[
+_CHECK_TEST_INVALID_MOMENTS_ARE_REJECTED_PRE_04: Final[
     Callable[[dict[str, str | int | float], str, float], bool | str]
 ] = lambda moment_meta, field, value: field in {'mean', 'variance', 'mse'}
 
@@ -427,23 +427,23 @@ _check_test_invalid_moments_are_rejected_pre_04: Final[
 @pytest.mark.parametrize(
     'field,value', [('mean', float('nan')), ('variance', -0.1), ('mse', -0.1)],
 )
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_invalid_moments_are_rejected_pre_04)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
+@deal.pre(_CHECK_TEST_INVALID_MOMENTS_ARE_REJECTED_PRE_04)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_invalid_moments_are_rejected(
     moment_meta: dict[str, str | int | float],
     field: str,
@@ -467,15 +467,15 @@ def test_invalid_moments_are_rejected(
 # test_conditional_intervals_use_observed_marginal_denominators; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_conditional_observed_denominators_pre_01: (
+_CHECK_TEST_CONDITIONAL_OBSERVED_DENOMINATORS_PRE_01: (
     Final[Callable[[dict[str, str | int | float]], bool | str]]
 ) = (lambda event_meta: protected_history_intact())
 
-_check_test_conditional_observed_denominators_pre_02: (
+_CHECK_TEST_CONDITIONAL_OBSERVED_DENOMINATORS_PRE_02: (
     Final[Callable[[dict[str, str | int | float]], bool | str]]
 ) = (lambda event_meta: reference_inputs_intact())
 
-_check_test_conditional_observed_denominators_pre_03: (
+_CHECK_TEST_CONDITIONAL_OBSERVED_DENOMINATORS_PRE_03: (
     Final[Callable[[object], bool | str]]
 ) = (
     lambda event_meta: isinstance(event_meta, dict)
@@ -484,28 +484,28 @@ _check_test_conditional_observed_denominators_pre_03: (
 
 
 @deal.pre(
-    _check_test_conditional_observed_denominators_pre_01,
+    _CHECK_TEST_CONDITIONAL_OBSERVED_DENOMINATORS_PRE_01,
 )
 @deal.pre(
-    _check_test_conditional_observed_denominators_pre_02,
+    _CHECK_TEST_CONDITIONAL_OBSERVED_DENOMINATORS_PRE_02,
 )
 @deal.pre(
-    _check_test_conditional_observed_denominators_pre_03,
+    _CHECK_TEST_CONDITIONAL_OBSERVED_DENOMINATORS_PRE_03,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_conditional_intervals_use_observed_marginal_denominators(
     event_meta: dict[str, str | int | float],
 ) -> None:
@@ -607,7 +607,7 @@ def test_conditional_intervals_use_observed_marginal_denominators(
 # Typed predicates for test_event_partition_corruption_is_rejected;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_event_partition_corruption_is_rejected_pre_04: Final[
+_CHECK_TEST_EVENT_PARTITION_CORRUPTION_IS_REJECTED_PRE_04: Final[
     Callable[[dict[str, str | int | float], object], bool | str]
 ] = (
     lambda event_meta, counts: isinstance(counts, tuple)
@@ -624,23 +624,23 @@ _check_test_event_partition_corruption_is_rejected_pre_04: Final[
         (600, 100, 200, True),
     ],
 )
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_event_partition_corruption_is_rejected_pre_04)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
+@deal.pre(_CHECK_TEST_EVENT_PARTITION_CORRUPTION_IS_REJECTED_PRE_04)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_event_partition_corruption_is_rejected(
     event_meta: dict[str, str | int | float],
     counts: tuple[int, int, int, int],
@@ -656,17 +656,17 @@ def test_event_partition_corruption_is_rejected(
 # test_zero_events_retain_upper_uncertainty_and_undefined_conditionals;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_zero_events_uncertainty_pre_01: Final[
+_CHECK_TEST_ZERO_EVENTS_UNCERTAINTY_PRE_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda event_meta: protected_history_intact()
 
-_check_test_zero_events_uncertainty_pre_02: Final[
+_CHECK_TEST_ZERO_EVENTS_UNCERTAINTY_PRE_02: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda event_meta: reference_inputs_intact()
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_test_zero_events_uncertainty_pre_03: Final[
+_CHECK_TEST_ZERO_EVENTS_UNCERTAINTY_PRE_03: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = (
     lambda event_meta: isinstance(cast(object, event_meta), dict)
@@ -676,28 +676,28 @@ _check_test_zero_events_uncertainty_pre_03: Final[
 
 
 @deal.pre(
-    _check_test_zero_events_uncertainty_pre_01,
+    _CHECK_TEST_ZERO_EVENTS_UNCERTAINTY_PRE_01,
 )
 @deal.pre(
-    _check_test_zero_events_uncertainty_pre_02,
+    _CHECK_TEST_ZERO_EVENTS_UNCERTAINTY_PRE_02,
 )
 @deal.pre(
-    _check_test_zero_events_uncertainty_pre_03,
+    _CHECK_TEST_ZERO_EVENTS_UNCERTAINTY_PRE_03,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
     event_meta: dict[str, str | int | float],
 ) -> None:
@@ -742,15 +742,15 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
 # test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_hoeflin_nested_tail_domains_pre_01: Final[
+_CHECK_TEST_HOEFLIN_NESTED_TAIL_DOMAINS_PRE_01: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: protected_history_intact()
 
-_check_test_hoeflin_nested_tail_domains_pre_02: Final[
+_CHECK_TEST_HOEFLIN_NESTED_TAIL_DOMAINS_PRE_02: Final[
     Callable[[dict[str, str | int | float]], bool | str]
 ] = lambda moment_meta: reference_inputs_intact()
 
-_check_test_hoeflin_nested_tail_domains_pre_03: Final[
+_CHECK_TEST_HOEFLIN_NESTED_TAIL_DOMAINS_PRE_03: Final[
     Callable[[object], bool | str]
 ] = (
     lambda moment_meta: isinstance(moment_meta, dict)
@@ -759,28 +759,28 @@ _check_test_hoeflin_nested_tail_domains_pre_03: Final[
 
 
 @deal.pre(
-    _check_test_hoeflin_nested_tail_domains_pre_01,
+    _CHECK_TEST_HOEFLIN_NESTED_TAIL_DOMAINS_PRE_01,
 )
 @deal.pre(
-    _check_test_hoeflin_nested_tail_domains_pre_02,
+    _CHECK_TEST_HOEFLIN_NESTED_TAIL_DOMAINS_PRE_02,
 )
 @deal.pre(
-    _check_test_hoeflin_nested_tail_domains_pre_03,
+    _CHECK_TEST_HOEFLIN_NESTED_TAIL_DOMAINS_PRE_03,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     moment_meta: dict[str, str | int | float],
 ) -> None:
@@ -903,15 +903,15 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
 # test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_reject_nonfinite_report_evidence_pre_02: (
+_CHECK_TEST_REJECT_NONFINITE_REPORT_EVIDENCE_PRE_02: (
     Final[Callable[[float], bool | str]]
 ) = (lambda value: protected_history_intact())
 
-_check_test_reject_nonfinite_report_evidence_pre_03: (
+_CHECK_TEST_REJECT_NONFINITE_REPORT_EVIDENCE_PRE_03: (
     Final[Callable[[float], bool | str]]
 ) = (lambda value: reference_inputs_intact())
 
-_check_test_reject_nonfinite_report_evidence_pre_04: (
+_CHECK_TEST_REJECT_NONFINITE_REPORT_EVIDENCE_PRE_04: (
     Final[Callable[[float], bool | str]]
 ) = lambda value: isinstance(
     value, float,
@@ -920,28 +920,28 @@ _check_test_reject_nonfinite_report_evidence_pre_04: (
 
 @pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
 @deal.pre(
-    _check_test_reject_nonfinite_report_evidence_pre_02,
+    _CHECK_TEST_REJECT_NONFINITE_REPORT_EVIDENCE_PRE_02,
 )
 @deal.pre(
-    _check_test_reject_nonfinite_report_evidence_pre_03,
+    _CHECK_TEST_REJECT_NONFINITE_REPORT_EVIDENCE_PRE_03,
 )
 @deal.pre(
-    _check_test_reject_nonfinite_report_evidence_pre_04,
+    _CHECK_TEST_REJECT_NONFINITE_REPORT_EVIDENCE_PRE_04,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
     value: float,
 ) -> None:
@@ -954,7 +954,7 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
 # test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_csv_numeric_rows_schema_pre_04: Final[
+_CHECK_TEST_CSV_NUMERIC_ROWS_SCHEMA_PRE_04: Final[
     Callable[[object, int | None | tuple[str, ...]], bool | str]
 ] = (
     lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
@@ -963,25 +963,25 @@ _check_test_csv_numeric_rows_schema_pre_04: Final[
 
 
 @pytest.mark.parametrize('invalid_key', [1, None, ('column',)])
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
 @deal.pre(
-    _check_test_csv_numeric_rows_schema_pre_04,
+    _CHECK_TEST_CSV_NUMERIC_ROWS_SCHEMA_PRE_04,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read', 'write')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     tmp_path: Path,
     invalid_key: int | None | tuple[str, ...],
@@ -1077,12 +1077,12 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
 # Typed predicates for small_config; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_small_config_post_04: Final[Callable[[object], bool | str]] = (
+_CHECK_SMALL_CONFIG_POST_04: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
     and cast(Mapping[object, object], result)['trials'] == 2000
 )
 
-_check_small_config_post_05: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_SMALL_CONFIG_POST_05: Final[Callable[[GraphConfig], bool | str]] = (
     lambda result: result['chunk'] == 500 and len(result['seeds']) == 1
 )
 
@@ -1090,10 +1090,10 @@ _check_small_config_post_05: Final[Callable[[GraphConfig], bool | str]] = (
 @pytest.fixture
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(_check_small_config_post_04)
-@deal.post(_check_small_config_post_05)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_CHECK_SMALL_CONFIG_POST_04)
+@deal.post(_CHECK_SMALL_CONFIG_POST_05)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
@@ -1114,7 +1114,7 @@ def small_config() -> GraphConfig:
 # test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_dask_lazy_reproducible_moments_pre_04: Final[
+_CHECK_TEST_DASK_LAZY_REPRODUCIBLE_MOMENTS_PRE_04: Final[
     Callable[[GraphConfig, str, Path], bool | str]
 ] = lambda small_config, project, tmp_path: project in {
     HOEFLIN,
@@ -1123,25 +1123,25 @@ _check_test_dask_lazy_reproducible_moments_pre_04: Final[
 
 
 @pytest.mark.parametrize('project', [HOEFLIN, SEQUENTIAL])
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
 @deal.pre(
-    _check_test_dask_lazy_reproducible_moments_pre_04,
+    _CHECK_TEST_DASK_LAZY_REPRODUCIBLE_MOMENTS_PRE_04,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     small_config: GraphConfig,
     project: str,
@@ -1377,46 +1377,46 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_towers_rows_pre_02: Final[Callable[[object], bool | str]] = (
+_CHECK_TOWERS_ROWS_PRE_02: Final[Callable[[object], bool | str]] = (
     lambda small_config: isinstance(small_config, dict)
 )
 
-_check_towers_rows_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_TOWERS_ROWS_PRE_03: Final[Callable[[GraphConfig], bool | str]] = (
     lambda small_config: {'trials', 'chunk', 'seeds'} <= small_config.keys()
 )
 
-_check_towers_rows_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_TOWERS_ROWS_PRE_04: Final[Callable[[GraphConfig], bool | str]] = (
     lambda small_config: small_config['trials'] == 2000
 )
 
-_check_towers_rows_pre_05: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_TOWERS_ROWS_PRE_05: Final[Callable[[GraphConfig], bool | str]] = (
     lambda small_config: 0 < small_config['chunk'] <= small_config['trials']
 )
 
-_check_towers_rows_pre_06: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_TOWERS_ROWS_PRE_06: Final[Callable[[GraphConfig], bool | str]] = (
     lambda small_config: len(small_config['seeds']) == 1
 )
 
-_check_towers_rows_pre_07: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_TOWERS_ROWS_PRE_07: Final[Callable[[GraphConfig], bool | str]] = (
     lambda small_config: protected_history_intact()
 )
 
-_check_towers_rows_pre_08: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_TOWERS_ROWS_PRE_08: Final[Callable[[GraphConfig], bool | str]] = (
     lambda small_config: reference_inputs_intact()
 )
 
-_check_towers_rows_post_09: Final[
+_CHECK_TOWERS_ROWS_POST_09: Final[
     Callable[[object], bool | str]
 ] = lambda result: isinstance(result, list) and (
     not cast(Sequence[object], result)
     or len(cast(Sequence[object], result)) == 5
 )
 
-_check_towers_rows_post_10: Final[Callable[[Sequence[object]], bool | str]] = (
+_CHECK_TOWERS_ROWS_POST_10: Final[Callable[[Sequence[object]], bool | str]] = (
     lambda result: all(isinstance(row, dict) for row in result)
 )
 
-_check_towers_rows_post_11: Final[
+_CHECK_TOWERS_ROWS_POST_11: Final[
     Callable[[list[dict[str, object]]], bool | str]
 ] = lambda result: not result or {row['case_index'] for row in result} == {
     1,
@@ -1426,27 +1426,27 @@ _check_towers_rows_post_11: Final[
     5,
 }
 
-_check_towers_rows_post_12: Final[
+_CHECK_TOWERS_ROWS_POST_12: Final[
     Callable[[list[dict[str, object]]], bool | str]
 ] = lambda result: all(row['project'] == TOWERS for row in result)
 
-_check_towers_rows_ensure_13: Final[
+_CHECK_TOWERS_ROWS_ENSURE_13: Final[
     Callable[[GraphConfig, list[dict[str, object]]], bool | str]
 ] = lambda small_config, result: all(
     row['n_samples'] == small_config['trials'] for row in result
 )
 
-_check_towers_rows_post_14: Final[
+_CHECK_TOWERS_ROWS_POST_14: Final[
     Callable[[list[dict[str, object]]], bool | str]
 ] = lambda result: all(row['replicate'] == 1 for row in result)
 
-_check_towers_rows_ensure_15: Final[
+_CHECK_TOWERS_ROWS_ENSURE_15: Final[
     Callable[[GraphConfig, list[dict[str, object]]], bool | str]
 ] = lambda small_config, result: all(
     row['seed'] == small_config['seeds'][0] + 1000 for row in result
 )
 
-_check_towers_rows_post_16: Final[
+_CHECK_TOWERS_ROWS_POST_16: Final[
     Callable[[list[dict[str, object]]], bool | str]
 ] = lambda result: all(
     type(row[key]) is int
@@ -1454,7 +1454,7 @@ _check_towers_rows_post_16: Final[
     for key in ('neither', 'a_only', 'b_only', 'both')
 )
 
-_check_towers_rows_post_17: Final[
+_CHECK_TOWERS_ROWS_POST_17: Final[
     Callable[[list[dict[str, object]]], bool | str]
 ] = lambda result: all(
     sum(
@@ -1473,28 +1473,28 @@ _check_towers_rows_post_17: Final[
 
 
 @pytest.fixture
-@deal.pre(_check_towers_rows_pre_02)
-@deal.pre(_check_towers_rows_pre_03)
-@deal.pre(_check_towers_rows_pre_04)
-@deal.pre(_check_towers_rows_pre_05)
-@deal.pre(_check_towers_rows_pre_06)
-@deal.pre(_check_towers_rows_pre_07)
-@deal.pre(_check_towers_rows_pre_08)
+@deal.pre(_CHECK_TOWERS_ROWS_PRE_02)
+@deal.pre(_CHECK_TOWERS_ROWS_PRE_03)
+@deal.pre(_CHECK_TOWERS_ROWS_PRE_04)
+@deal.pre(_CHECK_TOWERS_ROWS_PRE_05)
+@deal.pre(_CHECK_TOWERS_ROWS_PRE_06)
+@deal.pre(_CHECK_TOWERS_ROWS_PRE_07)
+@deal.pre(_CHECK_TOWERS_ROWS_PRE_08)
 # Deal's static evaluator treats the dynamically populated graph as [].
 # The explicit runtime checks below reject empty or incomplete results
 # unconditionally (including when Python assertions are disabled).
-@deal.post(_check_towers_rows_post_09)
-@deal.post(_check_towers_rows_post_10)
-@deal.post(_check_towers_rows_post_11)
-@deal.post(_check_towers_rows_post_12)
-@deal.ensure(_check_towers_rows_ensure_13)
-@deal.post(_check_towers_rows_post_14)
-@deal.ensure(_check_towers_rows_ensure_15)
+@deal.post(_CHECK_TOWERS_ROWS_POST_09)
+@deal.post(_CHECK_TOWERS_ROWS_POST_10)
+@deal.post(_CHECK_TOWERS_ROWS_POST_11)
+@deal.post(_CHECK_TOWERS_ROWS_POST_12)
+@deal.ensure(_CHECK_TOWERS_ROWS_ENSURE_13)
+@deal.post(_CHECK_TOWERS_ROWS_POST_14)
+@deal.ensure(_CHECK_TOWERS_ROWS_ENSURE_15)
 # Separate exact integer representation from partition conservation.
-@deal.post(_check_towers_rows_post_16)
-@deal.post(_check_towers_rows_post_17)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_CHECK_TOWERS_ROWS_POST_16)
+@deal.post(_CHECK_TOWERS_ROWS_POST_17)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     """Resolve the five Towers reference-engine cases once for runtime tests.
@@ -1554,7 +1554,7 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
 # test_small_towers_graph_counts_every_pair_once_in_all_five_cases;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_towers_graph_unique_pairs_pre_03: Final[
+_CHECK_TEST_TOWERS_GRAPH_UNIQUE_PAIRS_PRE_03: Final[
     Callable[[object, Path, list[dict[str, object]]], bool | str]
 ] = (
     lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict)
@@ -1562,25 +1562,25 @@ _check_test_towers_graph_unique_pairs_pre_03: Final[
 )
 
 
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
 @deal.pre(
-    _check_test_towers_graph_unique_pairs_pre_03,
+    _CHECK_TEST_TOWERS_GRAPH_UNIQUE_PAIRS_PRE_03,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     small_config: GraphConfig,
     tmp_path: Path,
@@ -1765,7 +1765,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
 # test_invalid_dask_simulation_domains_are_rejected; input and result
 # types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[
+_CHECK_TEST_INVALID_DASK_SIMULATION_DOMAINS_ARE_REJECTED_PRE_04: Final[
     Callable[[GraphConfig, object], bool | str]
 ] = (
     lambda small_config, change: isinstance(change, dict)
@@ -1776,23 +1776,23 @@ _check_test_invalid_dask_simulation_domains_are_rejected_pre_04: Final[
 @pytest.mark.parametrize(
     'change', [{'trials': 1}, {'chunk': 0}, {'seeds': [1, 1]}],
 )
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_invalid_dask_simulation_domains_are_rejected_pre_04)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
+@deal.pre(_CHECK_TEST_INVALID_DASK_SIMULATION_DOMAINS_ARE_REJECTED_PRE_04)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_invalid_dask_simulation_domains_are_rejected(
     small_config: GraphConfig,
     change: GraphConfigOverride,
@@ -1814,7 +1814,7 @@ def test_invalid_dask_simulation_domains_are_rejected(
 # test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_test_pool_rejects_hidden_corruption_pre_04: Final[
+_CHECK_TEST_POOL_REJECTS_HIDDEN_CORRUPTION_PRE_04: Final[
     Callable[
         [dict[str, str | int | float], dict[str, str | int | float], str],
         bool | str,
@@ -1826,25 +1826,25 @@ _check_test_pool_rejects_hidden_corruption_pre_04: Final[
 
 
 @pytest.mark.parametrize('project', [HOEFLIN, TOWERS])
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
 @deal.pre(
-    _check_test_pool_rejects_hidden_corruption_pre_04,
+    _CHECK_TEST_POOL_REJECTS_HIDDEN_CORRUPTION_PRE_04,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_guard_pre_three_distinct_projects)
-@deal.pre(_guard_pre_reporting_block_simulations_py_file)
-@deal.pre(_guard_pre_reporting_simulate_py_file)
-@deal.pre(_guard_pre_reporting_assets_py_file)
-@deal.pre(_guard_pre_statistics_moment_result_callable)
-@deal.pre(_guard_pre_statistics_event_result_callable)
-@deal.pre(_guard_pre_statistics_pool_rows_callable)
-@deal.pre(_guard_pre_assets_write_assets_callable)
+@deal.pre(_GUARD_PRE_THREE_DISTINCT_PROJECTS)
+@deal.pre(_GUARD_PRE_REPORTING_BLOCK_SIMULATIONS_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
+@deal.pre(_GUARD_PRE_REPORTING_ASSETS_PY_FILE)
+@deal.pre(_GUARD_PRE_STATISTICS_MOMENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_EVENT_RESULT_CALLABLE)
+@deal.pre(_GUARD_PRE_STATISTICS_POOL_ROWS_CALLABLE)
+@deal.pre(_GUARD_PRE_ASSETS_WRITE_ASSETS_CALLABLE)
 def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
     moment_meta: dict[str, str | int | float],
     event_meta: dict[str, str | int | float],
@@ -1900,62 +1900,62 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_test_hoeflin_retained_rare_count_range_pre_01: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_01: Final[
     Callable[[object, pytest.MonkeyPatch], bool | str]
 ] = lambda tmp_path, monkeypatch: isinstance(tmp_path, Path)
 
-_check_test_hoeflin_retained_rare_count_range_pre_02: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_02: Final[
     Callable[[Path, pytest.MonkeyPatch], bool | str]
 ] = lambda tmp_path, monkeypatch: tmp_path.is_dir()
 
-_check_test_hoeflin_retained_rare_count_range_pre_03: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_03: Final[
     Callable[[Path, pytest.MonkeyPatch], bool | str]
 ] = lambda tmp_path, monkeypatch: not any(tmp_path.iterdir())
 
-_check_test_hoeflin_retained_rare_count_range_pre_04: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_04: Final[
     Callable[[Path, pytest.MonkeyPatch], bool | str]
 ] = lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT)
 
-_check_test_hoeflin_retained_rare_count_range_pre_08: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_08: Final[
     Callable[[Path, pytest.MonkeyPatch], bool | str]
 ] = lambda tmp_path, monkeypatch: ROOT.joinpath(
     'analyses', HOEFLIN, 'simulation-data', 'summary.json',
 ).is_file()
 
-_check_test_hoeflin_retained_rare_count_range_pre_09: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_09: Final[
     Callable[[Path, pytest.MonkeyPatch], bool | str]
 ] = lambda tmp_path, monkeypatch: ROOT.joinpath(
     'analyses', HOEFLIN, 'simulation-data', 'moments.csv',
 ).is_file()
 
-_check_test_hoeflin_retained_rare_count_range_ensure_14: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_ENSURE_14: Final[
     Callable[[Path, pytest.MonkeyPatch, None], bool | str]
 ] = lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
     'analyses', HOEFLIN, 'simulation-data', 'results-discussion.tex',
 ).is_file()
 
-_check_test_hoeflin_retained_rare_count_range_ensure_15: Final[
+_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_ENSURE_15: Final[
     Callable[[Path, pytest.MonkeyPatch, None], bool | str]
 ] = lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
     'analyses', HOEFLIN, 'simulation-data', 'macros.tex',
 ).is_file()
 
 
-@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_01)
-@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_02)
-@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_03)
-@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_04)
-@deal.pre(_guard_pre_asset_root_matches)
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
-@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_08)
-@deal.pre(_check_test_hoeflin_retained_rare_count_range_pre_09)
-@deal.post(_guard_post_returns_none)
+@deal.pre(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_01)
+@deal.pre(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_02)
+@deal.pre(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_03)
+@deal.pre(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_04)
+@deal.pre(_GUARD_PRE_ASSET_ROOT_MATCHES)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
+@deal.pre(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_08)
+@deal.pre(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_PRE_09)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('network', 'read', 'write', 'global')
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
-@deal.ensure(_check_test_hoeflin_retained_rare_count_range_ensure_14)
-@deal.ensure(_check_test_hoeflin_retained_rare_count_range_ensure_15)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.ensure(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_ENSURE_14)
+@deal.ensure(_CHECK_TEST_HOEFLIN_RETAINED_RARE_COUNT_RANGE_ENSURE_15)
 def test_hoeflin_retained_rare_count_range(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

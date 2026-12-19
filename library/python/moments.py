@@ -46,24 +46,24 @@ class MomentSummary(TypedDict):
 # Typed predicates for partial_moment; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_partial_moment_post_09: Final[
+_R72_CHECK_PARTIAL_MOMENT_POST_09: Final[
     Callable[[MomentSummary], bool | str]
 ] = lambda result: math.isfinite(result['mean']) and math.isfinite(
     result['m2'],
 )
 
-_r72_check_partial_moment_post_10: Final[
+_R72_CHECK_PARTIAL_MOMENT_POST_10: Final[
     Callable[[MomentSummary], bool | str]
 ] = (lambda result: result['m2'] >= 0 and result['mse_sum'] >= 0)
 
-_r72_check_partial_moment_post_11: Final[
+_R72_CHECK_PARTIAL_MOMENT_POST_11: Final[
     Callable[[Mapping[str, object]], bool | str]
 ] = (
     lambda result: isinstance(result['counts'], tuple)
     and len(cast(Sequence[object], result['counts'])) == 3
 )
 
-_r72_check_partial_moment_post_14: Final[
+_R72_CHECK_PARTIAL_MOMENT_POST_14: Final[
     Callable[[MomentSummary], bool | str]
 ] = (
     lambda result: result['counts'][0]
@@ -84,25 +84,25 @@ class _R75Bound_partial_moment_pre(TypedDict):
     rare_threshold: float | None
 
 
-_r75_check_partial_moment_pre_01: Final[
+_R75_CHECK_PARTIAL_MOMENT_PRE_01: Final[
     Callable[[Mapping[str, object]], bool | str]
 ] = lambda _: (isinstance(_['values'], np.ndarray))
 
-_r75_check_partial_moment_pre_02: Final[
+_R75_CHECK_PARTIAL_MOMENT_PRE_02: Final[
     Callable[[_R75Bound_partial_moment_pre], bool | str]
 ] = lambda _: (_['values'].ndim == 1 and _['values'].size >= 1)
 
-_r75_check_partial_moment_pre_03: Final[
+_R75_CHECK_PARTIAL_MOMENT_PRE_03: Final[
     Callable[[_R75Bound_partial_moment_pre], bool | str]
 ] = lambda _: (np.issubdtype(_['values'].dtype, np.floating))
 
-_r75_check_partial_moment_pre_04: Final[
+_R75_CHECK_PARTIAL_MOMENT_PRE_04: Final[
     Callable[[_R75Bound_partial_moment_pre], bool | str]
 ] = lambda _: (_['values'].size <= 2_000_000)
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_r75_check_partial_moment_pre_05: Final[
+_R75_CHECK_PARTIAL_MOMENT_PRE_05: Final[
     Callable[[_R75Bound_partial_moment_pre], bool | str]
 ] = lambda _: (
     _['mse'] is None
@@ -110,11 +110,11 @@ _r75_check_partial_moment_pre_05: Final[
     and _['mse'].shape == _['values'].shape
 )
 
-_r75_check_partial_moment_pre_06: Final[
+_R75_CHECK_PARTIAL_MOMENT_PRE_06: Final[
     Callable[[_R75Bound_partial_moment_pre], bool | str]
 ] = lambda _: (_['mse'] is None or np.issubdtype(_['mse'].dtype, np.floating))
 
-_r75_check_partial_moment_pre_07: Final[
+_R75_CHECK_PARTIAL_MOMENT_PRE_07: Final[
     Callable[[_R75Bound_partial_moment_pre], bool | str]
 ] = lambda _: (
     _['rare_threshold'] is None
@@ -133,11 +133,11 @@ class _R75Bound_partial_moment_ensure(TypedDict):
     result: MomentSummary
 
 
-_r75_check_partial_moment_ensure_08: Final[
+_R75_CHECK_PARTIAL_MOMENT_ENSURE_08: Final[
     Callable[[_R75Bound_partial_moment_ensure], bool | str]
 ] = lambda _: (_['result']['n'] == _['values'].size)
 
-_r75_check_partial_moment_ensure_12: Final[
+_R75_CHECK_PARTIAL_MOMENT_ENSURE_12: Final[
     Callable[[_R75Bound_partial_moment_ensure], bool | str]
 ] = lambda _: (
     all(
@@ -146,32 +146,32 @@ _r75_check_partial_moment_ensure_12: Final[
     )
 )
 
-_r75_check_partial_moment_ensure_13: Final[
+_R75_CHECK_PARTIAL_MOMENT_ENSURE_13: Final[
     Callable[[_R75Bound_partial_moment_ensure], bool | str]
 ] = lambda _: (
     _['rare_threshold'] is not None or _['result']['counts'] == (0, 0, 0)
 )
 
-_r75_check_partial_moment_ensure_15: Final[
+_R75_CHECK_PARTIAL_MOMENT_ENSURE_15: Final[
     Callable[[_R75Bound_partial_moment_ensure], bool | str]
 ] = lambda _: (_['mse'] is not None or _['result']['mse_sum'] == 0)
 
 
-@deal.pre(_r75_check_partial_moment_pre_01)
-@deal.pre(_r75_check_partial_moment_pre_02)
-@deal.pre(_r75_check_partial_moment_pre_03)
-@deal.pre(_r75_check_partial_moment_pre_04)
-@deal.pre(_r75_check_partial_moment_pre_05)
-@deal.pre(_r75_check_partial_moment_pre_06)
-@deal.pre(_r75_check_partial_moment_pre_07)
-@deal.ensure(_r75_check_partial_moment_ensure_08)
-@deal.post(_r72_check_partial_moment_post_09)
-@deal.post(_r72_check_partial_moment_post_10)
-@deal.post(_r72_check_partial_moment_post_11)
-@deal.ensure(_r75_check_partial_moment_ensure_12)
-@deal.ensure(_r75_check_partial_moment_ensure_13)
-@deal.post(_r72_check_partial_moment_post_14)
-@deal.ensure(_r75_check_partial_moment_ensure_15)
+@deal.pre(_R75_CHECK_PARTIAL_MOMENT_PRE_01)
+@deal.pre(_R75_CHECK_PARTIAL_MOMENT_PRE_02)
+@deal.pre(_R75_CHECK_PARTIAL_MOMENT_PRE_03)
+@deal.pre(_R75_CHECK_PARTIAL_MOMENT_PRE_04)
+@deal.pre(_R75_CHECK_PARTIAL_MOMENT_PRE_05)
+@deal.pre(_R75_CHECK_PARTIAL_MOMENT_PRE_06)
+@deal.pre(_R75_CHECK_PARTIAL_MOMENT_PRE_07)
+@deal.ensure(_R75_CHECK_PARTIAL_MOMENT_ENSURE_08)
+@deal.post(_R72_CHECK_PARTIAL_MOMENT_POST_09)
+@deal.post(_R72_CHECK_PARTIAL_MOMENT_POST_10)
+@deal.post(_R72_CHECK_PARTIAL_MOMENT_POST_11)
+@deal.ensure(_R75_CHECK_PARTIAL_MOMENT_ENSURE_12)
+@deal.ensure(_R75_CHECK_PARTIAL_MOMENT_ENSURE_13)
+@deal.post(_R72_CHECK_PARTIAL_MOMENT_POST_14)
+@deal.ensure(_R75_CHECK_PARTIAL_MOMENT_ENSURE_15)
 @deal.raises(ValueError, TypeError, OverflowError)
 @deal.has('network')
 def partial_moment(
@@ -209,7 +209,7 @@ def partial_moment(
 # Typed predicates for merge_moments; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_merge_moments_post_10: Final[
+_R72_CHECK_MERGE_MOMENTS_POST_10: Final[
     Callable[[MomentSummary], bool | str]
 ] = (
     lambda result: result['n'] > 0
@@ -217,13 +217,13 @@ _r72_check_merge_moments_post_10: Final[
     and result['mse_sum'] >= 0
 )
 
-_r72_check_merge_moments_post_11: Final[
+_R72_CHECK_MERGE_MOMENTS_POST_11: Final[
     Callable[[MomentSummary], bool | str]
 ] = lambda result: math.isfinite(result['mean']) and math.isfinite(
     result['m2'],
 )
 
-_r72_check_merge_moments_post_14: Final[
+_R72_CHECK_MERGE_MOMENTS_POST_14: Final[
     Callable[[MomentSummary], bool | str]
 ] = (
     lambda result: 0
@@ -245,17 +245,17 @@ class _R75Bound_merge_moments_pre(TypedDict):
     method: str
 
 
-_r75_check_merge_moments_pre_01: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_01: Final[
     Callable[[_R75Bound_merge_moments_pre], bool | str]
 ] = lambda _: (_['method'] in ('chan', 'two_pass'))
 
-_r75_check_merge_moments_pre_02: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_02: Final[
     Callable[[Mapping[str, object]], bool | str]
 ] = lambda _: (
     isinstance(_['parts'], list) and bool(cast(Sequence[object], _['parts']))
 )
 
-_r75_check_merge_moments_pre_03: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_03: Final[
     Callable[[_R75Bound_merge_moments_pre], bool | str]
 ] = lambda _: (
     all(
@@ -265,13 +265,13 @@ _r75_check_merge_moments_pre_03: Final[
     )
 )
 
-_r75_check_merge_moments_pre_04: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_04: Final[
     Callable[[_R75Bound_merge_moments_pre], bool | str]
 ] = lambda _: (
     all(type(item['n']) is int and item['n'] > 0 for item in _['parts'])
 )
 
-_r75_check_merge_moments_pre_05: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_05: Final[
     Callable[[_R75Bound_merge_moments_pre], bool | str]
 ] = lambda _: (
     all(
@@ -282,17 +282,17 @@ _r75_check_merge_moments_pre_05: Final[
     )
 )
 
-_r75_check_merge_moments_pre_06: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_06: Final[
     Callable[[_R75Bound_merge_moments_pre], bool | str]
 ] = lambda _: (
     all(item['m2'] >= 0 and item['mse_sum'] >= 0 for item in _['parts'])
 )
 
-_r75_check_merge_moments_pre_07: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_07: Final[
     Callable[[_R75Bound_merge_moments_pre], bool | str]
 ] = lambda _: (all(len(item['counts']) == 3 for item in _['parts']))
 
-_r75_check_merge_moments_pre_08: Final[
+_R75_CHECK_MERGE_MOMENTS_PRE_08: Final[
     Callable[[_R75Bound_merge_moments_pre], bool | str]
 ] = lambda _: (
     all(
@@ -310,18 +310,18 @@ class _R75Bound_merge_moments_ensure(TypedDict):
     result: MomentSummary
 
 
-_r75_check_merge_moments_ensure_09: Final[
+_R75_CHECK_MERGE_MOMENTS_ENSURE_09: Final[
     Callable[[_R75Bound_merge_moments_ensure], bool | str]
 ] = lambda _: (_['result']['n'] == sum(item['n'] for item in _['parts']))
 
-_r75_check_merge_moments_ensure_12: Final[
+_R75_CHECK_MERGE_MOMENTS_ENSURE_12: Final[
     Callable[[_R75Bound_merge_moments_ensure], bool | str]
 ] = lambda _: (
     _['result']['counts']
     == tuple(sum(item['counts'][i] for item in _['parts']) for i in range(3))
 )
 
-_r75_check_merge_moments_ensure_13: Final[
+_R75_CHECK_MERGE_MOMENTS_ENSURE_13: Final[
     Callable[[_R75Bound_merge_moments_ensure], bool | str]
 ] = lambda _: (
     math.isclose(
@@ -332,7 +332,7 @@ _r75_check_merge_moments_ensure_13: Final[
     )
 )
 
-_r75_check_merge_moments_ensure_15: Final[
+_R75_CHECK_MERGE_MOMENTS_ENSURE_15: Final[
     Callable[[_R75Bound_merge_moments_ensure], bool | str]
 ] = lambda _: (
     _['method'] != 'two_pass'
@@ -342,21 +342,21 @@ _r75_check_merge_moments_ensure_15: Final[
 )
 
 
-@deal.pre(_r75_check_merge_moments_pre_01)
-@deal.pre(_r75_check_merge_moments_pre_02)
-@deal.pre(_r75_check_merge_moments_pre_03)
-@deal.pre(_r75_check_merge_moments_pre_04)
-@deal.pre(_r75_check_merge_moments_pre_05)
-@deal.pre(_r75_check_merge_moments_pre_06)
-@deal.pre(_r75_check_merge_moments_pre_07)
-@deal.pre(_r75_check_merge_moments_pre_08)
-@deal.ensure(_r75_check_merge_moments_ensure_09)
-@deal.post(_r72_check_merge_moments_post_10)
-@deal.post(_r72_check_merge_moments_post_11)
-@deal.ensure(_r75_check_merge_moments_ensure_12)
-@deal.ensure(_r75_check_merge_moments_ensure_13)
-@deal.post(_r72_check_merge_moments_post_14)
-@deal.ensure(_r75_check_merge_moments_ensure_15)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_01)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_02)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_03)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_04)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_05)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_06)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_07)
+@deal.pre(_R75_CHECK_MERGE_MOMENTS_PRE_08)
+@deal.ensure(_R75_CHECK_MERGE_MOMENTS_ENSURE_09)
+@deal.post(_R72_CHECK_MERGE_MOMENTS_POST_10)
+@deal.post(_R72_CHECK_MERGE_MOMENTS_POST_11)
+@deal.ensure(_R75_CHECK_MERGE_MOMENTS_ENSURE_12)
+@deal.ensure(_R75_CHECK_MERGE_MOMENTS_ENSURE_13)
+@deal.post(_R72_CHECK_MERGE_MOMENTS_POST_14)
+@deal.ensure(_R75_CHECK_MERGE_MOMENTS_ENSURE_15)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
 @deal.has('network')
 def merge_moments(

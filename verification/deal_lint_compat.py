@@ -20,107 +20,107 @@ from deal.linter._contract import Category, Contract
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_compile_fixed_locations_pre_01: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_01: Final[
     Callable[[object], bool | str]
 ] = lambda contract: isinstance(contract, Contract)
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_compile_fixed_locations_pre_02: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_02: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(cast(object, contract.category), Category)
 
-_check_compile_fixed_locations_pre_03: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_03: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(cast(object, contract.args), tuple)
 
-_check_compile_fixed_locations_pre_04: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_04: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(cast(object, contract.kwargs), tuple)
 
-_check_compile_fixed_locations_pre_05: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_05: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(cast(object, contract.context), dict)
 
-_check_compile_fixed_locations_pre_06: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_06: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(
     cast(object, contract.func_args), ast.arguments,
 )
 
-_check_compile_fixed_locations_pre_07: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_07: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(cast(object, contract.line), int)
 
-_check_compile_fixed_locations_pre_08: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_08: Final[
     Callable[[Contract], bool | str]
 ] = (lambda contract: contract.line >= 0)
 
-_check_compile_fixed_locations_pre_09: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_09: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(cast(object, contract.module), ast.Module)
 
-_check_compile_fixed_locations_pre_10: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_10: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: isinstance(cast(object, contract.module.body), list)
 
-_check_compile_fixed_locations_pre_11: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_PRE_11: Final[
     Callable[[Contract], bool | str]
 ] = lambda contract: bool(contract.module.body)
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_check_compile_fixed_locations_post_12: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_12: Final[
     Callable[[object], bool | str]
 ] = lambda result: isinstance(result, CodeType)
 
-_check_compile_fixed_locations_post_13: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_13: Final[
     Callable[[CodeType], bool | str]
 ] = (lambda result: result.co_filename == '<ast>')
 
-_check_compile_fixed_locations_post_14: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_14: Final[
     Callable[[CodeType], bool | str]
 ] = (lambda result: result.co_name == '<module>')
 
-_check_compile_fixed_locations_post_15: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_15: Final[
     Callable[[CodeType], bool | str]
 ] = (lambda result: result.co_argcount == 0)
 
-_check_compile_fixed_locations_post_16: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_16: Final[
     Callable[[CodeType], bool | str]
 ] = (lambda result: result.co_posonlyargcount == 0)
 
-_check_compile_fixed_locations_post_17: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_17: Final[
     Callable[[CodeType], bool | str]
 ] = (lambda result: result.co_kwonlyargcount == 0)
 
-_check_compile_fixed_locations_post_18: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_18: Final[
     Callable[[CodeType], bool | str]
 ] = (lambda result: result.co_nlocals == 0)
 
-_check_compile_fixed_locations_post_19: Final[
+_CHECK_COMPILE_FIXED_LOCATIONS_POST_19: Final[
     Callable[[CodeType], bool | str]
 ] = lambda result: bool(result.co_code)
 
 
-@deal.pre(_check_compile_fixed_locations_pre_01)
-@deal.pre(_check_compile_fixed_locations_pre_02)
-@deal.pre(_check_compile_fixed_locations_pre_03)
-@deal.pre(_check_compile_fixed_locations_pre_04)
-@deal.pre(_check_compile_fixed_locations_pre_05)
-@deal.pre(_check_compile_fixed_locations_pre_06)
-@deal.pre(_check_compile_fixed_locations_pre_07)
-@deal.pre(_check_compile_fixed_locations_pre_08)
-@deal.pre(_check_compile_fixed_locations_pre_09)
-@deal.pre(_check_compile_fixed_locations_pre_10)
-@deal.pre(_check_compile_fixed_locations_pre_11)
-@deal.post(_check_compile_fixed_locations_post_12)
-@deal.post(_check_compile_fixed_locations_post_13)
-@deal.post(_check_compile_fixed_locations_post_14)
-@deal.post(_check_compile_fixed_locations_post_15)
-@deal.post(_check_compile_fixed_locations_post_16)
-@deal.post(_check_compile_fixed_locations_post_17)
-@deal.post(_check_compile_fixed_locations_post_18)
-@deal.post(_check_compile_fixed_locations_post_19)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_01)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_02)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_03)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_04)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_05)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_06)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_07)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_08)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_09)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_10)
+@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_11)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_12)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_13)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_14)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_15)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_16)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_17)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_18)
+@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_19)
 @deal.raises(SyntaxError, ValueError, TypeError)
 @deal.has('import')
 def compile_fixed_locations(contract: Contract) -> CodeType:

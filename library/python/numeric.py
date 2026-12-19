@@ -25,11 +25,11 @@ import deal
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_r72_check_finite_real_post_01: Final[Callable[[object], bool | str]] = (
+_R72_CHECK_FINITE_REAL_POST_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
-_r72_check_finite_real_ensure_04: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_04: Final[
     Callable[[object, bool], bool | str]
 ] = (
     lambda value, result: not result
@@ -37,21 +37,21 @@ _r72_check_finite_real_ensure_04: Final[
     and not isinstance(value, bool)
 )
 
-_r72_check_finite_real_ensure_05: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_05: Final[
     Callable[[object, bool], bool | str]
 ] = lambda value, result: not result or (
     isinstance(value, (int, float)) and -math.inf < value < math.inf
 )
 
-_r72_check_finite_real_ensure_06: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_06: Final[
     Callable[[object, bool], bool | str]
 ] = (lambda value, result: not isinstance(value, bool) or result is False)
 
-_r72_check_finite_real_ensure_07: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_07: Final[
     Callable[[object, bool], bool | str]
 ] = (lambda value, result: isinstance(value, (int, float)) or result is False)
 
-_r72_check_finite_real_ensure_08: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_08: Final[
     Callable[[object, bool], bool | str]
 ] = (
     lambda value, result: not isinstance(value, float)
@@ -59,7 +59,7 @@ _r72_check_finite_real_ensure_08: Final[
     or result is False
 )
 
-_r72_check_finite_real_ensure_09: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_09: Final[
     Callable[[object, bool], bool | str]
 ] = (
     lambda value, result: not isinstance(value, float)
@@ -67,7 +67,7 @@ _r72_check_finite_real_ensure_09: Final[
     or result is False
 )
 
-_r72_check_finite_real_ensure_10: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_10: Final[
     Callable[[object, bool], bool | str]
 ] = (
     lambda value, result: not isinstance(value, float)
@@ -75,7 +75,7 @@ _r72_check_finite_real_ensure_10: Final[
     or result is False
 )
 
-_r72_check_finite_real_ensure_11: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_11: Final[
     Callable[[object, bool], bool | str]
 ] = lambda value, result: not isinstance(
     value, float,
@@ -83,7 +83,7 @@ _r72_check_finite_real_ensure_11: Final[
     value,
 )
 
-_r72_check_finite_real_ensure_12: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_12: Final[
     Callable[[object, bool], bool | str]
 ] = (
     lambda value, result: not (
@@ -94,7 +94,7 @@ _r72_check_finite_real_ensure_12: Final[
     or result is True
 )
 
-_r72_check_finite_real_ensure_13: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_13: Final[
     Callable[[object, bool], bool | str]
 ] = (
     lambda value, result: not (
@@ -105,11 +105,11 @@ _r72_check_finite_real_ensure_13: Final[
     or result is False
 )
 
-_r72_check_finite_real_ensure_14: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_14: Final[
     Callable[[object, bool], bool | str]
 ] = (lambda value, result: not isinstance(value, complex) or result is False)
 
-_r72_check_finite_real_ensure_15: Final[
+_R72_CHECK_FINITE_REAL_ENSURE_15: Final[
     Callable[[object, bool], bool | str]
 ] = (
     lambda value, result: not isinstance(value, (str, bytes, bytearray))
@@ -117,29 +117,29 @@ _r72_check_finite_real_ensure_15: Final[
 )
 
 
-@deal.post(_r72_check_finite_real_post_01)
+@deal.post(_R72_CHECK_FINITE_REAL_POST_01)
 @deal.has()
 @deal.raises()
-@deal.ensure(_r72_check_finite_real_ensure_04)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_04)
 # A successful result implies a numeric input; check this locally rather
 # than depending on another decorator to narrow an arbitrary object.
-@deal.ensure(_r72_check_finite_real_ensure_05)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_05)
 # Explicitly guard each non-finite input category, including the Boolean
 # subclass of int, without strengthening finite numeric input preconditions.
-@deal.ensure(_r72_check_finite_real_ensure_06)
-@deal.ensure(_r72_check_finite_real_ensure_07)
-@deal.ensure(_r72_check_finite_real_ensure_08)
-@deal.ensure(_r72_check_finite_real_ensure_09)
-@deal.ensure(_r72_check_finite_real_ensure_10)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_06)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_07)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_08)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_09)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_10)
 # A finite float is accepted exactly; numeric integer boundaries are
 # independently specified so Python's float-conversion overflow cannot
 # silently turn a large integer into a valid report observation.
-@deal.ensure(_r72_check_finite_real_ensure_11)
-@deal.ensure(_r72_check_finite_real_ensure_12)
-@deal.ensure(_r72_check_finite_real_ensure_13)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_11)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_12)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_13)
 # Distinct unsupported input families must never be coerced into a real.
-@deal.ensure(_r72_check_finite_real_ensure_14)
-@deal.ensure(_r72_check_finite_real_ensure_15)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_14)
+@deal.ensure(_R72_CHECK_FINITE_REAL_ENSURE_15)
 def finite_real(value: object) -> TypeGuard[int | float]:
     """Recognize only finite Python real numbers within the numerical
     working range.
@@ -169,7 +169,7 @@ def finite_real(value: object) -> TypeGuard[int | float]:
 # Typed predicates for valid_seed_values; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_valid_seed_values_post_04: Final[Callable[[bool], bool | str]] = (
+_R72_CHECK_VALID_SEED_VALUES_POST_04: Final[Callable[[bool], bool | str]] = (
     lambda result: type(result) is bool
 )
 
@@ -185,15 +185,15 @@ class _R75Bound_valid_seed_values_pre(TypedDict):
     offset: int
 
 
-_r75_check_valid_seed_values_pre_01: Final[
+_R75_CHECK_VALID_SEED_VALUES_PRE_01: Final[
     Callable[[Mapping[str, object]], bool | str]
 ] = lambda _: (isinstance(_['seeds'], Collection))
 
-_r75_check_valid_seed_values_pre_02: Final[
+_R75_CHECK_VALID_SEED_VALUES_PRE_02: Final[
     Callable[[_R75Bound_valid_seed_values_pre], bool | str]
 ] = lambda _: (type(_['offset']) is int)
 
-_r75_check_valid_seed_values_pre_03: Final[
+_R75_CHECK_VALID_SEED_VALUES_PRE_03: Final[
     Callable[[_R75Bound_valid_seed_values_pre], bool | str]
 ] = lambda _: (0 <= _['offset'] < 2**32)
 
@@ -206,11 +206,11 @@ class _R75Bound_valid_seed_values_ensure(TypedDict):
     result: bool
 
 
-_r75_check_valid_seed_values_ensure_07: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_07: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (len(_['seeds']) != 0 or _['result'] is True)
 
-_r75_check_valid_seed_values_ensure_08: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_08: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     len(_['seeds']) == 0
@@ -221,20 +221,20 @@ _r75_check_valid_seed_values_ensure_08: Final[
     or _['result'] is True
 )
 
-_r75_check_valid_seed_values_ensure_09: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_09: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     not any(type(seed) is bool for seed in _['seeds']) or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_10: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_10: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     not any(isinstance(seed, float) for seed in _['seeds'])
     or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_11: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_11: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     not any(
@@ -244,14 +244,14 @@ _r75_check_valid_seed_values_ensure_11: Final[
     or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_12: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_12: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     not any(isinstance(seed, (str, bytes, bytearray)) for seed in _['seeds'])
     or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_13: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_13: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     not any(
@@ -261,14 +261,14 @@ _r75_check_valid_seed_values_ensure_13: Final[
     or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_14: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_14: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     not any(type(seed) is int and seed < 0 for seed in _['seeds'])
     or _['result'] is False
 )
 
-_r75_check_valid_seed_values_ensure_15: Final[
+_R75_CHECK_VALID_SEED_VALUES_ENSURE_15: Final[
     Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
 ] = lambda _: (
     not any(
@@ -279,25 +279,25 @@ _r75_check_valid_seed_values_ensure_15: Final[
 )
 
 
-@deal.pre(_r75_check_valid_seed_values_pre_01)
-@deal.pre(_r75_check_valid_seed_values_pre_02)
-@deal.pre(_r75_check_valid_seed_values_pre_03)
-@deal.post(_r72_check_valid_seed_values_post_04)
+@deal.pre(_R75_CHECK_VALID_SEED_VALUES_PRE_01)
+@deal.pre(_R75_CHECK_VALID_SEED_VALUES_PRE_02)
+@deal.pre(_R75_CHECK_VALID_SEED_VALUES_PRE_03)
+@deal.post(_R72_CHECK_VALID_SEED_VALUES_POST_04)
 @deal.raises()
 @deal.has()
 # Deal supplies result by keyword; the required keyword-only parameter
 # retains omitted, positional and keyword offset call styles.
 # Acceptance and rejection domains are checked independently; empty
 # collections are vacuously valid here (replicate count is a graph rule).
-@deal.ensure(_r75_check_valid_seed_values_ensure_07)
-@deal.ensure(_r75_check_valid_seed_values_ensure_08)
-@deal.ensure(_r75_check_valid_seed_values_ensure_09)
-@deal.ensure(_r75_check_valid_seed_values_ensure_10)
-@deal.ensure(_r75_check_valid_seed_values_ensure_11)
-@deal.ensure(_r75_check_valid_seed_values_ensure_12)
-@deal.ensure(_r75_check_valid_seed_values_ensure_13)
-@deal.ensure(_r75_check_valid_seed_values_ensure_14)
-@deal.ensure(_r75_check_valid_seed_values_ensure_15)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_07)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_08)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_09)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_10)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_11)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_12)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_13)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_14)
+@deal.ensure(_R75_CHECK_VALID_SEED_VALUES_ENSURE_15)
 def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     """Check whether all base and shifted seeds fit the worker's uint32 domain.
 
@@ -336,67 +336,67 @@ class RandomSeedCatalog(NamedTuple):
 # Inspect the raw input and the concrete result independently. The header
 # identifies the supplied source; no claim about cryptographic randomness
 # or statistical independence follows from the file or its digest.
-_seed_catalog_input: Final[Callable[[object], bool]] = lambda raw: isinstance(
+_SEED_CATALOG_INPUT: Final[Callable[[object], bool]] = lambda raw: isinstance(
     raw, bytes,
 )
-_seed_catalog_record: Final[Callable[[object], bool]] = (
+_SEED_CATALOG_RECORD: Final[Callable[[object], bool]] = (
     lambda result: isinstance(result, RandomSeedCatalog)
 )
-_seed_catalog_count: Final[Callable[[RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_COUNT: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: len(result.seeds) == RANDOM_SEED_COUNT
 )
-_seed_catalog_integer: Final[Callable[[RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_INTEGER: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: all(type(seed) is int for seed in result.seeds)
 )
-_seed_catalog_unique: Final[Callable[[RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_UNIQUE: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: len(set(result.seeds)) == len(result.seeds)
 )
-_seed_catalog_lower: Final[Callable[[RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_LOWER: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: all(seed >= 0 for seed in result.seeds)
 )
-_seed_catalog_upper: Final[Callable[[RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_UPPER: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: all(
         seed < 2**32 - _MAX_SEED_OFFSET for seed in result.seeds
     )
 )
-_seed_catalog_hash_width: Final[Callable[[RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_HASH_WIDTH: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: len(result.sha256) == 64
 )
-_seed_catalog_hash_digits: Final[Callable[[RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_HASH_DIGITS: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: all(digit in '0123456789abcdef' for digit in result.sha256)
 )
-_seed_catalog_ascii: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_ASCII: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
     lambda raw, result: raw.isascii()
 )
-_seed_catalog_header: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_HEADER: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
     lambda raw, result: raw.decode('ascii').splitlines()[0]
     == RANDOM_SEED_HEADER
 )
-_seed_catalog_order: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
+_SEED_CATALOG_ORDER: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
     lambda raw, result: result.seeds
     == tuple(
         int(token)
         for token in ' '.join(raw.decode('ascii').splitlines()[1:]).split()
     )
 )
-_seed_catalog_content_hash: Final[
+_SEED_CATALOG_CONTENT_HASH: Final[
     Callable[[bytes, RandomSeedCatalog], bool]
 ] = (lambda raw, result: result.sha256 == hashlib.sha256(raw).hexdigest())
 
 
-@deal.pre(_seed_catalog_input)
-@deal.post(_seed_catalog_record)
-@deal.post(_seed_catalog_count)
-@deal.post(_seed_catalog_integer)
-@deal.post(_seed_catalog_unique)
-@deal.post(_seed_catalog_lower)
-@deal.post(_seed_catalog_upper)
-@deal.post(_seed_catalog_hash_width)
-@deal.post(_seed_catalog_hash_digits)
-@deal.ensure(_seed_catalog_ascii)
-@deal.ensure(_seed_catalog_header)
-@deal.ensure(_seed_catalog_order)
-@deal.ensure(_seed_catalog_content_hash)
+@deal.pre(_SEED_CATALOG_INPUT)
+@deal.post(_SEED_CATALOG_RECORD)
+@deal.post(_SEED_CATALOG_COUNT)
+@deal.post(_SEED_CATALOG_INTEGER)
+@deal.post(_SEED_CATALOG_UNIQUE)
+@deal.post(_SEED_CATALOG_LOWER)
+@deal.post(_SEED_CATALOG_UPPER)
+@deal.post(_SEED_CATALOG_HASH_WIDTH)
+@deal.post(_SEED_CATALOG_HASH_DIGITS)
+@deal.ensure(_SEED_CATALOG_ASCII)
+@deal.ensure(_SEED_CATALOG_HEADER)
+@deal.ensure(_SEED_CATALOG_ORDER)
+@deal.ensure(_SEED_CATALOG_CONTENT_HASH)
 @deal.raises(ValueError)
 @deal.has('network')
 def parse_random_seeds(raw: bytes) -> RandomSeedCatalog:

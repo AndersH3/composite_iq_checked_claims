@@ -4049,6 +4049,105 @@ nor publication artifacts changed. The random.org catalog
 retains SHA-256
 `1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
 
+## R98 measured R61 validation; R99 independent five-metric reduction policy
+
+R61 (clean revision `764687531a338cb78389377e521b5bd128dd4b29`,
+computer10; evidence archive SHA-256
+`0913d4a52ba45f18b697f9bb5671079e60f2025051ff237f2ebc8ee35276b5ab`)
+passed all mandatory gates and both 134-test runs (34.08 and
+34.15 seconds). Full make check exited zero in 434.14 seconds,
+maximum RSS 872976 KiB, zero swaps. Annotated BasedPyright
+reports exactly three deliberate fixture errors, zero warnings
+or information, 27 files (9.271 s); raw upstream BasedPyright
+remains 2335 (9.217 s). Flake8 reports 59 total records,
+50 fixture style records and nine maintained C901 records.
+R60 to R61 maintained Flake8 falls 19 to 9 (52.63%);
+total falls 69 to 59 (14.49%). Ruff is 1894, Prospector 1721,
+Pylint 1748 (6.60/10). These independent categories did not
+all meet the 50% reduction target.
+
+The requester now explicitly requires each of five independent
+metrics to halve per cycle. For R61's baseline the R62 targets
+are maintained Flake8 <=4, total Flake8 <=29, Ruff <=947,
+Prospector <=860 and Pylint <=874. Preserve the fixed input
+inventory, enabled rules and required negative-control behavior.
+The requester authorized incidental style formatting in the
+two fixtures, provided their complete location-independent
+Python AST and deliberate failures remain unchanged. This is
+a change from the earlier byte-identical fixture policy for
+formatting only, not permission to repair deliberate failures.
+
+R99 extracts three per-case reference-array graph stages from
+the Hoeflin, Towers and Sequential builders. Immutable typed
+case records carry the existing stream identifiers, model
+coefficients and lazy arrays/references. The original per-case
+executable AST statement sequence is unchanged, except returning
+the former appended Delayed task(s) to the caller. Existing
+generators, draw order, seeds, sizes, case order, Dask operations,
+error messages and terminal task functions are retained.
+Each new boundary has distinct Deal input-model and lazy graph
+contracts. Checks use shape/chunk metadata, not sample
+materialization. Extract the report display diagnostics into
+a pure typed stage, preserving its operation order and field
+defaults. Consolidate two duplicated rejection branches in
+moment_estimates using short-circuit assignment expressions:
+types are checked before the same single conversion and exact
+bounds checks, with no condition removed.
+
+Normalize 1285 private immutable predicate constant identifiers
+across 22 maintained Python files to uppercase using exact NAME
+tokens. Check collisions, dynamic string references and local
+bindings; require exact complete AST equivalence after
+applying the inverse one-to-one identifier mapping. Against
+R61's machine-readable/logged messages, the rename corresponds
+to 1054 Prospector invalid-name findings and 1238 Pylint
+invalid-name findings. The projected residual counts before
+other diagnostic effects are 667 and 510, respectively; these
+are projections, not actual pinned analyzer measurements.
+
+Format both negative fixtures with exact location-independent
+Python AST equivalence (including all docstring literal values
+and predicate expressions). A real Deal runtime check still
+raises the expected PostContractError for negative_probability.
+The real pinned five Flake8 component implementations report
+four C901 findings and no other findings across all 27 files:
+maintained 9 to 4 (55.56%), total 59 to 4 (93.22%). All files
+parse and compile; actual Deal/Vaa structural audit passes,
+162 named functions, 2591 distinct contracts, minimum 15.
+No analyzer configuration, dependency pin, source inventory
+or scientific artifact is changed.
+
+With actual Deal 4.24.6, NumPy 2.2.4 and SciPy 1.15.3,
+129 moment-estimator inputs produce identical normal results or
+exceptions compared with R98. Use the three original retained
+summary records retrieved from the exact R98 revision to
+regenerate each report's assets in temporary directories;
+the R98 and R99 writers produce byte-identical results for
+10 Hoeflin, 14 Towers and 17 Sequential files, including
+macros and discussion text. Dask is not installed in the
+scratch interpreter; the full pinned Dask integration,
+negative static-lint controls and strict type/analyzer gates
+still require computer10 validation. The seed catalog retains
+SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
+Ruff's dominant remaining class is E731 (1292 R61 records,
+1241 outside the fixtures). Correct uppercase naming does not
+resolve that rule. The new meaningful case/diagnostic contract
+predicates may initially add E731 records; R99 does not claim
+a 50% Ruff reduction or satisfaction of all five targets.
+A principled next stage is grouping typed callable validators
+into immutable named policy records or using genuinely reusable
+standard-library predicates where applicable. Before large-scale
+migration, prove exact runtime callable and contract-expression
+equivalence and extend the actual Deal linter and duplicate
+audit to inspect the grouped validators with both positive and
+negative controls. Do not replace lambdas by hundreds of
+under-contracted named functions, introduce artificial wrappers,
+or suppress E731/S101 to satisfy the numeric target.
+Full R62 measurements determine which independent targets have
+actually been met.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

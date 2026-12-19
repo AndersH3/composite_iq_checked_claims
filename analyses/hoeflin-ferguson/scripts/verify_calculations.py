@@ -50,49 +50,49 @@ class _VerifierArguments(argparse.Namespace):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_post_returns_none: Final[Callable[[object], bool]] = (
+_GUARD_POST_RETURNS_NONE: Final[Callable[[object], bool]] = (
     lambda result: result is None
 )
-_guard_pre_root_absolute: Final[Callable[[object], bool]] = (
+_GUARD_PRE_ROOT_ABSOLUTE: Final[Callable[[object], bool]] = (
     lambda _: ROOT.is_absolute()
 )
-_guard_pre_root_exists: Final[Callable[[object], bool]] = (
+_GUARD_PRE_ROOT_EXISTS: Final[Callable[[object], bool]] = (
     lambda _: ROOT.is_dir()
 )
-_guard_pre_counts_begin_one: Final[Callable[[object], bool]] = (
+_GUARD_PRE_COUNTS_BEGIN_ONE: Final[Callable[[object], bool]] = (
     lambda _: COUNTS[0] == 1
 )
-_guard_pre_counts_end_thousand: Final[Callable[[object], bool]] = (
+_GUARD_PRE_COUNTS_END_THOUSAND: Final[Callable[[object], bool]] = (
     lambda _: COUNTS[-1] == 1000
 )
-_guard_pre_eight_counts: Final[Callable[[object], bool]] = (
+_GUARD_PRE_EIGHT_COUNTS: Final[Callable[[object], bool]] = (
     lambda _: len(COUNTS) == 8
 )
-_guard_pre_counts_sorted: Final[Callable[[object], bool]] = (
+_GUARD_PRE_COUNTS_SORTED: Final[Callable[[object], bool]] = (
     lambda _: tuple(sorted(COUNTS)) == COUNTS
 )
-_guard_pre_counts_unique: Final[Callable[[object], bool]] = lambda _: len(
+_GUARD_PRE_COUNTS_UNIQUE: Final[Callable[[object], bool]] = lambda _: len(
     set(COUNTS),
 ) == len(COUNTS)
-_guard_pre_counts_positive_integers: Final[Callable[[object], bool]] = (
+_GUARD_PRE_COUNTS_POSITIVE_INTEGERS: Final[Callable[[object], bool]] = (
     lambda _: all(type(n) is int and n >= 1 for n in COUNTS)
 )
-_guard_pre_rho_in_unit_interval: Final[Callable[[object], bool]] = (
+_GUARD_PRE_RHO_IN_UNIT_INTERVAL: Final[Callable[[object], bool]] = (
     lambda _: finite_real(RHO) and 0 <= RHO <= 1
 )
-_guard_pre_quantile_in_domain: Final[Callable[[object], bool]] = (
+_GUARD_PRE_QUANTILE_IN_DOMAIN: Final[Callable[[object], bool]] = (
     lambda _: finite_real(Q) and 0 < Q <= 10
 )
-_guard_pre_fields_exact: Final[Callable[[object], bool]] = (
+_GUARD_PRE_FIELDS_EXACT: Final[Callable[[object], bool]] = (
     lambda _: FIELDS == ('tests', 'mean_z', 'mean_score_sd16')
 )
-_guard_pre_three_fields: Final[Callable[[object], bool]] = (
+_GUARD_PRE_THREE_FIELDS: Final[Callable[[object], bool]] = (
     lambda _: len(FIELDS) == 3
 )
-_guard_pre_fields_unique: Final[Callable[[object], bool]] = lambda _: len(
+_GUARD_PRE_FIELDS_UNIQUE: Final[Callable[[object], bool]] = lambda _: len(
     set(FIELDS),
 ) == len(FIELDS)
-_guard_pre_csv_suffix: Final[Callable[[object], bool]] = (
+_GUARD_PRE_CSV_SUFFIX: Final[Callable[[object], bool]] = (
     lambda _: CSV_PATH.suffix == '.csv'
 )
 
@@ -100,7 +100,7 @@ _guard_pre_csv_suffix: Final[Callable[[object], bool]] = (
 # Typed predicates for variance_factor: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_variance_factor_pre_01: Final[Callable[[object, float], bool | str]] = (
+_CHECK_VARIANCE_FACTOR_PRE_01: Final[Callable[[object, float], bool | str]] = (
     lambda n, rho: isinstance(n, int)
     and not isinstance(n, bool)
     and 1 <= n <= 1_000_000
@@ -108,87 +108,87 @@ _check_variance_factor_pre_01: Final[Callable[[object, float], bool | str]] = (
     and 0 <= rho <= 1
 )
 
-_check_variance_factor_post_01: Final[Callable[[float], bool | str]] = (
+_CHECK_VARIANCE_FACTOR_POST_01: Final[Callable[[float], bool | str]] = (
     lambda result: finite_real(result) and 0 < result <= 1
 )
 
-_check_variance_factor_ensure_01: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_01: Final[
     Callable[[int, float, float], bool | str]
 ] = lambda n, rho, result: math.isclose(
     n * result, 1 + (n - 1) * rho, rel_tol=8e-15, abs_tol=1e-15,
 )
 
-_check_variance_factor_ensure_02: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_02: Final[
     Callable[[int, float, float], bool | str]
 ] = lambda n, rho, result: rho != 0 or math.isclose(
     result, 1 / n, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_03: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_03: Final[
     Callable[[int, float, float], bool | str]
 ] = lambda n, rho, result: rho != 1 or math.isclose(
     result, 1, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_04: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_04: Final[
     Callable[[int, float, float], bool | str]
 ] = lambda n, rho, result: n != 1 or math.isclose(
     result, 1, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_05: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_05: Final[
     Callable[[int, float, float], bool | str]
 ] = (lambda n, rho, result: result + 2e-15 >= rho)
 
-_check_variance_factor_ensure_06: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_06: Final[
     Callable[[int, float, float], bool | str]
 ] = (lambda n, rho, result: result + 2e-15 >= 1 / n)
 
-_check_variance_factor_ensure_07: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_07: Final[
     Callable[[int, float, float], bool | str]
 ] = (lambda n, rho, result: result >= (1 - rho) / n)
 
-_check_variance_factor_ensure_08: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_08: Final[
     Callable[[int, float, float], bool | str]
 ] = (lambda n, rho, result: result <= rho + 1 / n)
 
-_check_variance_factor_ensure_09: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_09: Final[
     Callable[[int, float, float], bool | str]
 ] = lambda n, rho, result: math.isclose(
     result, (rho * (n - 1) + 1) / n, rel_tol=2e-14, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_10: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_10: Final[
     Callable[[int, float, float], bool | str]
 ] = lambda n, rho, result: math.isclose(
     result, (1 - rho) / n + rho, rel_tol=0, abs_tol=2e-15,
 )
 
-_check_variance_factor_ensure_11: Final[
+_CHECK_VARIANCE_FACTOR_ENSURE_11: Final[
     Callable[[int, float, float], bool | str]
 ] = lambda n, rho, result: math.isclose(
     result - rho, (1 - rho) / n, rel_tol=2e-12, abs_tol=2e-15,
 )
 
 
-@deal.pre(_check_variance_factor_pre_01)
-@deal.post(_check_variance_factor_post_01)
-@deal.ensure(_check_variance_factor_ensure_01)
+@deal.pre(_CHECK_VARIANCE_FACTOR_PRE_01)
+@deal.post(_CHECK_VARIANCE_FACTOR_POST_01)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_01)
 @deal.has()
 @deal.raises()
 # Independently specify no correlation, perfect correlation, singleton basis,
 # and the two lower variance bounds implied by the equicorrelation model.
-@deal.ensure(_check_variance_factor_ensure_02)
-@deal.ensure(_check_variance_factor_ensure_03)
-@deal.ensure(_check_variance_factor_ensure_04)
-@deal.ensure(_check_variance_factor_ensure_05)
-@deal.ensure(_check_variance_factor_ensure_06)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_02)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_03)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_04)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_05)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_06)
 # Independent algebraic, extremal-domain and table-integrity laws.
-@deal.ensure(_check_variance_factor_ensure_07)
-@deal.ensure(_check_variance_factor_ensure_08)
-@deal.ensure(_check_variance_factor_ensure_09)
-@deal.ensure(_check_variance_factor_ensure_10)
-@deal.ensure(_check_variance_factor_ensure_11)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_07)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_08)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_09)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_10)
+@deal.ensure(_CHECK_VARIANCE_FACTOR_ENSURE_11)
 def variance_factor(n: int, rho: float) -> float:
     """Variance of an equally weighted mean for the
     nonnegative-correlation model.
@@ -199,7 +199,7 @@ def variance_factor(n: int, rho: float) -> float:
 # Typed predicates for mean_threshold: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_mean_threshold_pre_01: Final[
+_CHECK_MEAN_THRESHOLD_PRE_01: Final[
     Callable[[object, float, float], bool | str]
 ] = (
     lambda n, rho, quantile: isinstance(n, int)
@@ -211,47 +211,47 @@ _check_mean_threshold_pre_01: Final[
     and 0 <= quantile <= 10
 )
 
-_check_mean_threshold_post_01: Final[Callable[[float], bool | str]] = (
+_CHECK_MEAN_THRESHOLD_POST_01: Final[Callable[[float], bool | str]] = (
     lambda result: finite_real(result) and result >= 0
 )
 
-_check_mean_threshold_ensure_01: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_01: Final[
     Callable[[int, float, float, float], bool | str]
 ] = (lambda n, rho, quantile, result: result <= quantile)
 
-_check_mean_threshold_ensure_02: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_02: Final[
     Callable[[int, float, float, float], bool | str]
 ] = (lambda n, rho, quantile, result: quantile != 0 or result == 0)
 
-_check_mean_threshold_ensure_03: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_03: Final[
     Callable[[int, float, float, float], bool | str]
 ] = lambda n, rho, quantile, result: n != 1 or math.isclose(
     result, quantile, rel_tol=0, abs_tol=2e-14,
 )
 
-_check_mean_threshold_ensure_04: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_04: Final[
     Callable[[int, float, float, float], bool | str]
 ] = lambda n, rho, quantile, result: rho != 1 or math.isclose(
     result, quantile, rel_tol=0, abs_tol=2e-14,
 )
 
-_check_mean_threshold_ensure_05: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_05: Final[
     Callable[[int, float, float, float], bool | str]
 ] = lambda n, rho, quantile, result: rho != 0 or math.isclose(
     result, quantile / math.sqrt(n), rel_tol=5e-15, abs_tol=2e-14,
 )
 
-_check_mean_threshold_ensure_06: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_06: Final[
     Callable[[int, float, float, float], bool | str]
 ] = lambda n, rho, quantile, result: result + 2e-14 >= quantile / math.sqrt(n)
 
-_check_mean_threshold_ensure_07: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_07: Final[
     Callable[[int, float, float, float], bool | str]
 ] = lambda n, rho, quantile, result: result + 2e-14 >= quantile * math.sqrt(
     rho,
 )
 
-_check_mean_threshold_ensure_08: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_08: Final[
     Callable[[int, float, float, float], bool | str]
 ] = lambda n, rho, quantile, result: math.isclose(
     result**2,
@@ -260,18 +260,18 @@ _check_mean_threshold_ensure_08: Final[
     abs_tol=1e-12,
 )
 
-_check_mean_threshold_ensure_09: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_09: Final[
     Callable[[int, float, float, float], bool | str]
 ] = (lambda n, rho, quantile, result: result <= quantile + 2e-14)
 
-_check_mean_threshold_ensure_10: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_10: Final[
     Callable[[int, float, float, float], bool | str]
 ] = (
     lambda n, rho, quantile, result: quantile == 0
     or 0 <= result / quantile <= 1 + 1e-13
 )
 
-_check_mean_threshold_ensure_11: Final[
+_CHECK_MEAN_THRESHOLD_ENSURE_11: Final[
     Callable[[int, float, float, float], bool | str]
 ] = lambda n, rho, quantile, result: math.isclose(
     result,
@@ -281,24 +281,24 @@ _check_mean_threshold_ensure_11: Final[
 )
 
 
-@deal.pre(_check_mean_threshold_pre_01)
-@deal.post(_check_mean_threshold_post_01)
-@deal.ensure(_check_mean_threshold_ensure_01)
+@deal.pre(_CHECK_MEAN_THRESHOLD_PRE_01)
+@deal.post(_CHECK_MEAN_THRESHOLD_POST_01)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_01)
 @deal.has()
 @deal.raises()
 # The component threshold must reduce correctly at zero, singleton, perfect
 # and zero correlation, and never undershoot the independent-score bound.
-@deal.ensure(_check_mean_threshold_ensure_02)
-@deal.ensure(_check_mean_threshold_ensure_03)
-@deal.ensure(_check_mean_threshold_ensure_04)
-@deal.ensure(_check_mean_threshold_ensure_05)
-@deal.ensure(_check_mean_threshold_ensure_06)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_02)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_03)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_04)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_05)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_06)
 # Independent algebraic, extremal-domain and table-integrity laws.
-@deal.ensure(_check_mean_threshold_ensure_07)
-@deal.ensure(_check_mean_threshold_ensure_08)
-@deal.ensure(_check_mean_threshold_ensure_09)
-@deal.ensure(_check_mean_threshold_ensure_10)
-@deal.ensure(_check_mean_threshold_ensure_11)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_07)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_08)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_09)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_10)
+@deal.ensure(_CHECK_MEAN_THRESHOLD_ENSURE_11)
 def mean_threshold(n: int, rho: float, quantile: float) -> float:
     """Convert a positive composite quantile to a required component mean."""
     return quantile * math.sqrt(variance_factor(n, rho))
@@ -307,56 +307,56 @@ def mean_threshold(n: int, rho: float, quantile: float) -> float:
 # Typed predicates for _positive_ratio: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_positive_ratio_pre_01: Final[Callable[[float, float], bool | str]] = (
+_CHECK_POSITIVE_RATIO_PRE_01: Final[Callable[[float, float], bool | str]] = (
     lambda numerator, denominator: finite_real(numerator)
 )
 
-_check_positive_ratio_pre_02: Final[Callable[[float, float], bool | str]] = (
+_CHECK_POSITIVE_RATIO_PRE_02: Final[Callable[[float, float], bool | str]] = (
     lambda numerator, denominator: abs(numerator) <= 1e100
     and finite_real(denominator)
     and (1e-100 <= denominator <= 1e100)
 )
 
-_check_positive_ratio_post_01: Final[Callable[[float], bool | str]] = (
+_CHECK_POSITIVE_RATIO_POST_01: Final[Callable[[float], bool | str]] = (
     lambda result: finite_real(result)
 )
 
-_check_positive_ratio_ensure_01: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_01: Final[
     Callable[[float, float, float], bool | str]
 ] = (lambda numerator, denominator, result: numerator != 0 or result == 0)
 
-_check_positive_ratio_ensure_02: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_02: Final[
     Callable[[float, float, float], bool | str]
 ] = (
     lambda numerator, denominator, result: denominator != 1
     or result == numerator
 )
 
-_check_positive_ratio_ensure_03: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_03: Final[
     Callable[[float, float, float], bool | str]
 ] = (lambda numerator, denominator, result: numerator <= 0 or result >= 0)
 
-_check_positive_ratio_ensure_04: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_04: Final[
     Callable[[float, float, float], bool | str]
 ] = (lambda numerator, denominator, result: numerator >= 0 or result <= 0)
 
-_check_positive_ratio_ensure_05: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_05: Final[
     Callable[[float, float, float], bool | str]
 ] = lambda numerator, denominator, result: math.isclose(
     result * denominator, numerator, rel_tol=8e-15, abs_tol=1e-15,
 )
 
-_check_positive_ratio_ensure_06: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_06: Final[
     Callable[[float, float, float], bool | str]
 ] = (lambda numerator, denominator, result: -1e201 <= result <= 1e201)
 
-_check_positive_ratio_ensure_07: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_07: Final[
     Callable[[float, float, float], bool | str]
 ] = lambda numerator, denominator, result: math.isclose(
     abs(result) * denominator, abs(numerator), rel_tol=1e-12, abs_tol=1e-15,
 )
 
-_check_positive_ratio_ensure_08: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_08: Final[
     Callable[[float, float, float], bool | str]
 ] = lambda numerator, denominator, result: result == 0 or math.copysign(
     1, result,
@@ -364,13 +364,13 @@ _check_positive_ratio_ensure_08: Final[
     1, numerator,
 )
 
-_check_positive_ratio_ensure_09: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_09: Final[
     Callable[[float, float, float], bool | str]
 ] = lambda numerator, denominator, result: math.isclose(
     result, numerator / denominator, rel_tol=0, abs_tol=0,
 )
 
-_check_positive_ratio_ensure_10: Final[
+_CHECK_POSITIVE_RATIO_ENSURE_10: Final[
     Callable[[float, float, float], bool | str]
 ] = (
     lambda numerator, denominator, result: denominator <= 1
@@ -378,24 +378,24 @@ _check_positive_ratio_ensure_10: Final[
 )
 
 
-@deal.pre(_check_positive_ratio_pre_01)
-@deal.pre(_check_positive_ratio_pre_02)
-@deal.post(_check_positive_ratio_post_01)
+@deal.pre(_CHECK_POSITIVE_RATIO_PRE_01)
+@deal.pre(_CHECK_POSITIVE_RATIO_PRE_02)
+@deal.post(_CHECK_POSITIVE_RATIO_POST_01)
 @deal.has()
 @deal.raises()
 # Check exact zero and unit denominators, quotient sign preservation
 # and numerical recovery of the numerator on the declared finite domain.
-@deal.ensure(_check_positive_ratio_ensure_01)
-@deal.ensure(_check_positive_ratio_ensure_02)
-@deal.ensure(_check_positive_ratio_ensure_03)
-@deal.ensure(_check_positive_ratio_ensure_04)
-@deal.ensure(_check_positive_ratio_ensure_05)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_01)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_02)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_03)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_04)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_05)
 # Independent algebraic, extremal-domain and table-integrity laws.
-@deal.ensure(_check_positive_ratio_ensure_06)
-@deal.ensure(_check_positive_ratio_ensure_07)
-@deal.ensure(_check_positive_ratio_ensure_08)
-@deal.ensure(_check_positive_ratio_ensure_09)
-@deal.ensure(_check_positive_ratio_ensure_10)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_06)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_07)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_08)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_09)
+@deal.ensure(_CHECK_POSITIVE_RATIO_ENSURE_10)
 def _positive_ratio(numerator: float, denominator: float) -> float:
     """A finite scalar quotient on the documented numerical working range."""
     return numerator / denominator
@@ -405,13 +405,13 @@ def _positive_ratio(numerator: float, denominator: float) -> float:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_check_valid_rows_post_01: Final[Callable[[object], bool | str]] = (
+_CHECK_VALID_ROWS_POST_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
 # After a concrete list/tuple guard, the read-only sequence contains
 # arbitrary objects. Shape, label and finite-real obligations are unchanged.
-_check_valid_rows_ensure_01: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_01: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -419,7 +419,7 @@ _check_valid_rows_ensure_01: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_02: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_02: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -436,11 +436,11 @@ _check_valid_rows_ensure_02: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_03: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_03: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or isinstance(rows, (list, tuple))
 )
 
-_check_valid_rows_ensure_04: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_04: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -452,7 +452,7 @@ _check_valid_rows_ensure_04: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_05: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_05: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -466,7 +466,7 @@ _check_valid_rows_ensure_05: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_06: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_06: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -480,7 +480,7 @@ _check_valid_rows_ensure_06: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_07: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_07: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -495,7 +495,7 @@ _check_valid_rows_ensure_07: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_08: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_08: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -506,7 +506,7 @@ _check_valid_rows_ensure_08: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_09: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_09: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -517,7 +517,7 @@ _check_valid_rows_ensure_09: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_10: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_10: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -537,7 +537,7 @@ _check_valid_rows_ensure_10: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_11: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_11: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -551,7 +551,7 @@ _check_valid_rows_ensure_11: Final[Callable[[object, bool], bool | str]] = (
     )
 )
 
-_check_valid_rows_ensure_12: Final[Callable[[object, bool], bool | str]] = (
+_CHECK_VALID_ROWS_ENSURE_12: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result
     or (
         isinstance(rows, (list, tuple))
@@ -567,25 +567,25 @@ _check_valid_rows_ensure_12: Final[Callable[[object, bool], bool | str]] = (
 )
 
 
-@deal.post(_check_valid_rows_post_01)
+@deal.post(_CHECK_VALID_ROWS_POST_01)
 @deal.has()
 @deal.raises()
 # Every implication narrows its own arbitrary object before inspecting it.
 # A false result still accepts malformed inputs; a true result must satisfy
 # the same individual schema and arithmetic obligations as before.
-@deal.ensure(_check_valid_rows_ensure_01)
-@deal.ensure(_check_valid_rows_ensure_02)
-@deal.ensure(_check_valid_rows_ensure_03)
-@deal.ensure(_check_valid_rows_ensure_04)
-@deal.ensure(_check_valid_rows_ensure_05)
-@deal.ensure(_check_valid_rows_ensure_06)
-@deal.ensure(_check_valid_rows_ensure_07)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_01)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_02)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_03)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_04)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_05)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_06)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_07)
 # Retain independent endpoint, uniqueness, and affine-scale assertions.
-@deal.ensure(_check_valid_rows_ensure_08)
-@deal.ensure(_check_valid_rows_ensure_09)
-@deal.ensure(_check_valid_rows_ensure_10)
-@deal.ensure(_check_valid_rows_ensure_11)
-@deal.ensure(_check_valid_rows_ensure_12)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_08)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_09)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_10)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_11)
+@deal.ensure(_CHECK_VALID_ROWS_ENSURE_12)
 def valid_rows(rows: object) -> bool:
     """Validate the complete Hoeflin reference-table schema and
     numerical domain.
@@ -621,33 +621,33 @@ def valid_rows(rows: object) -> bool:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_check_thresholds_post_01: Final[Callable[[object], bool | str]] = (
+_CHECK_THRESHOLDS_POST_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, list)
 )
 
-_check_thresholds_post_02: Final[
+_CHECK_THRESHOLDS_POST_02: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = (lambda result: not result or len(result) == len(COUNTS) + 1)
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_thresholds_post_03: Final[
+_CHECK_THRESHOLDS_POST_03: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: all(
     isinstance(cast(object, row), tuple) and len(row) == 3 for row in result
 )
 
-_check_thresholds_post_04: Final[
+_CHECK_THRESHOLDS_POST_04: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: all(0 <= row[1] <= Q + 2e-14 for row in result)
 
-_check_thresholds_post_05: Final[
+_CHECK_THRESHOLDS_POST_05: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: all(
     abs(row[2] - (100 + 16 * row[1])) <= 1e-12 for row in result
 )
 
-_check_thresholds_post_06: Final[
+_CHECK_THRESHOLDS_POST_06: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: not result or abs(
     result[-1][1] - Q * math.sqrt(RHO),
@@ -655,7 +655,7 @@ _check_thresholds_post_06: Final[
     1e-14, 2e-14 * max(abs(result[-1][1]), abs(Q * math.sqrt(RHO))),
 )
 
-_check_thresholds_post_07: Final[
+_CHECK_THRESHOLDS_POST_07: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: not result or [row[0] for row in result] == [
     str(n) for n in COUNTS
@@ -663,30 +663,30 @@ _check_thresholds_post_07: Final[
     'infinity',
 ]
 
-_check_thresholds_post_08: Final[
+_CHECK_THRESHOLDS_POST_08: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: all(
     result[i][1] + 1e-14 >= result[i + 1][1] for i in range(len(result) - 1)
 )
 
-_check_thresholds_post_09: Final[
+_CHECK_THRESHOLDS_POST_09: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: all(
     result[i][2] + 1e-12 >= result[i + 1][2] for i in range(len(result) - 1)
 )
 
-_check_thresholds_post_10: Final[
+_CHECK_THRESHOLDS_POST_10: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = lambda result: not result or abs(result[0][1] - Q) <= max(
     1e-12, 1e-12 * max(abs(result[0][1]), abs(Q)),
 )
 
-_check_thresholds_post_11: Final[
+_CHECK_THRESHOLDS_POST_11: Final[
     Callable[[list[tuple[str, float, float]]], bool | str]
 ] = (lambda result: not result or result[-1][2] == 100 + 16 * result[-1][1])
 
 
-@deal.post(_check_thresholds_post_01)
+@deal.post(_CHECK_THRESHOLDS_POST_01)
 @deal.has()
 @deal.raises(ValueError)
 @deal.pre(
@@ -702,19 +702,19 @@ _check_thresholds_post_11: Final[
 )
 # Every threshold-table entry preserves the expected label, independent
 # positive-scale bounds and exact IQ = 100 + 16 z conversion.
-@deal.post(_check_thresholds_post_02)
-@deal.post(_check_thresholds_post_03)
-@deal.post(_check_thresholds_post_04)
-@deal.post(_check_thresholds_post_05)
+@deal.post(_CHECK_THRESHOLDS_POST_02)
+@deal.post(_CHECK_THRESHOLDS_POST_03)
+@deal.post(_CHECK_THRESHOLDS_POST_04)
+@deal.post(_CHECK_THRESHOLDS_POST_05)
 # The nonnegative power is equivalent to sqrt(RHO) at the guarded
 # covariance-domain boundary; it avoids a Deal 4.24.6 AST compiler bug.
-@deal.post(_check_thresholds_post_06)
+@deal.post(_CHECK_THRESHOLDS_POST_06)
 # Independent algebraic, extremal-domain and table-integrity laws.
-@deal.post(_check_thresholds_post_07)
-@deal.post(_check_thresholds_post_08)
-@deal.post(_check_thresholds_post_09)
-@deal.post(_check_thresholds_post_10)
-@deal.post(_check_thresholds_post_11)
+@deal.post(_CHECK_THRESHOLDS_POST_07)
+@deal.post(_CHECK_THRESHOLDS_POST_08)
+@deal.post(_CHECK_THRESHOLDS_POST_09)
+@deal.post(_CHECK_THRESHOLDS_POST_10)
+@deal.post(_CHECK_THRESHOLDS_POST_11)
 def thresholds() -> list[tuple[str, float, float]]:
     """Calculate each finite-composite threshold and the infinite-size limit.
 
@@ -741,7 +741,7 @@ def thresholds() -> list[tuple[str, float, float]]:
 # Typed predicates for check_close: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_check_close_pre_01: Final[
+_CHECK_CHECK_CLOSE_PRE_01: Final[
     Callable[[float, float, object], bool | str]
 ] = (
     lambda actual, expected, label: finite_real(actual)
@@ -750,29 +750,29 @@ _check_check_close_pre_01: Final[
 )
 
 # Keep the mismatch condition independently typed, including the labeled error.
-_check_check_close_reason: Final[Callable[[float, float, str], bool]] = (
+_CHECK_CHECK_CLOSE_REASON: Final[Callable[[float, float, str], bool]] = (
     lambda actual, expected, label: not math.isclose(
         actual, expected, rel_tol=0, abs_tol=1e-9,
     )
 )
 
 
-@deal.pre(_check_check_close_pre_01)
-@deal.post(_guard_post_returns_none)
+@deal.pre(_CHECK_CHECK_CLOSE_PRE_01)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.raises(ValueError)
-@deal.reason(ValueError, _check_check_close_reason)
+@deal.reason(ValueError, _CHECK_CHECK_CLOSE_REASON)
 @deal.has()
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(_guard_pre_root_absolute)
-@deal.pre(_guard_pre_root_exists)
-@deal.pre(_guard_pre_counts_begin_one)
-@deal.pre(_guard_pre_counts_end_thousand)
-@deal.pre(_guard_pre_eight_counts)
-@deal.pre(_guard_pre_counts_sorted)
-@deal.pre(_guard_pre_counts_unique)
-@deal.pre(_guard_pre_counts_positive_integers)
-@deal.pre(_guard_pre_rho_in_unit_interval)
-@deal.pre(_guard_pre_quantile_in_domain)
+@deal.pre(_GUARD_PRE_ROOT_ABSOLUTE)
+@deal.pre(_GUARD_PRE_ROOT_EXISTS)
+@deal.pre(_GUARD_PRE_COUNTS_BEGIN_ONE)
+@deal.pre(_GUARD_PRE_COUNTS_END_THOUSAND)
+@deal.pre(_GUARD_PRE_EIGHT_COUNTS)
+@deal.pre(_GUARD_PRE_COUNTS_SORTED)
+@deal.pre(_GUARD_PRE_COUNTS_UNIQUE)
+@deal.pre(_GUARD_PRE_COUNTS_POSITIVE_INTEGERS)
+@deal.pre(_GUARD_PRE_RHO_IN_UNIT_INTERVAL)
+@deal.pre(_GUARD_PRE_QUANTILE_IN_DOMAIN)
 def check_close(actual: float, expected: float, label: str) -> None:
     """Reject any reference number outside the fixed verification tolerance.
 
@@ -788,11 +788,11 @@ def check_close(actual: float, expected: float, label: str) -> None:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_csv_ensure_01: Final[
+_CHECK_WRITE_CSV_ENSURE_01: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = lambda rows, result: CSV_PATH.is_file()
 
-_check_write_csv_ensure_02: Final[
+_CHECK_WRITE_CSV_ENSURE_02: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = lambda rows, result: CSV_PATH.read_text(encoding='utf-8').splitlines()[
     0
@@ -800,14 +800,14 @@ _check_write_csv_ensure_02: Final[
     FIELDS,
 )
 
-_check_write_csv_ensure_03: Final[
+_CHECK_WRITE_CSV_ENSURE_03: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = (
     lambda rows, result: len(CSV_PATH.read_text(encoding='utf-8').splitlines())
     == len(rows) + 1
 )
 
-_check_write_csv_ensure_04: Final[
+_CHECK_WRITE_CSV_ENSURE_04: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = lambda rows, result: [
     line.split(',')[0]
@@ -816,7 +816,7 @@ _check_write_csv_ensure_04: Final[
     name for name, _, _ in rows
 ]
 
-_check_write_csv_ensure_05: Final[
+_CHECK_WRITE_CSV_ENSURE_05: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = lambda rows, result: [
     line.split(',')[1]
@@ -825,7 +825,7 @@ _check_write_csv_ensure_05: Final[
     f'{z:.12f}' for _, z, _ in rows
 ]
 
-_check_write_csv_ensure_06: Final[
+_CHECK_WRITE_CSV_ENSURE_06: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = lambda rows, result: [
     line.split(',')[2]
@@ -836,25 +836,25 @@ _check_write_csv_ensure_06: Final[
 
 
 @deal.pre(valid_rows)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('read', 'write')
 @deal.raises(OSError, csv.Error)
-@deal.ensure(_check_write_csv_ensure_01)
+@deal.ensure(_CHECK_WRITE_CSV_ENSURE_01)
 # Preserve the actual on-disk source table: exact column names,
 # complete row count, source labels, and the declared twelve-decimal
 # formatting of each separately calculated z and IQ-score field.
 # Since this is a writer, these properties are checked after I/O.
-@deal.ensure(_check_write_csv_ensure_02)
-@deal.ensure(_check_write_csv_ensure_03)
-@deal.ensure(_check_write_csv_ensure_04)
-@deal.ensure(_check_write_csv_ensure_05)
-@deal.ensure(_check_write_csv_ensure_06)
+@deal.ensure(_CHECK_WRITE_CSV_ENSURE_02)
+@deal.ensure(_CHECK_WRITE_CSV_ENSURE_03)
+@deal.ensure(_CHECK_WRITE_CSV_ENSURE_04)
+@deal.ensure(_CHECK_WRITE_CSV_ENSURE_05)
+@deal.ensure(_CHECK_WRITE_CSV_ENSURE_06)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(_guard_pre_fields_exact)
-@deal.pre(_guard_pre_three_fields)
-@deal.pre(_guard_pre_fields_unique)
-@deal.pre(_guard_pre_csv_suffix)
-@deal.pre(_guard_pre_root_absolute)
+@deal.pre(_GUARD_PRE_FIELDS_EXACT)
+@deal.pre(_GUARD_PRE_THREE_FIELDS)
+@deal.pre(_GUARD_PRE_FIELDS_UNIQUE)
+@deal.pre(_GUARD_PRE_CSV_SUFFIX)
+@deal.pre(_GUARD_PRE_ROOT_ABSOLUTE)
 def write_csv(rows: list[tuple[str, float, float]]) -> None:
     """Publish the fully validated Hoeflin threshold rows in canonical
     CSV order.
@@ -875,27 +875,27 @@ def write_csv(rows: list[tuple[str, float, float]]) -> None:
 # Typed predicates for verify_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_verify_csv_ensure_01: Final[
+_CHECK_VERIFY_CSV_ENSURE_01: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = lambda rows, result: valid_rows(rows)
 
 
 @deal.pre(valid_rows)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('read')
 @deal.raises(OSError, ValueError, csv.Error)
-@deal.ensure(_check_verify_csv_ensure_01)
+@deal.ensure(_CHECK_VERIFY_CSV_ENSURE_01)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(_guard_pre_root_absolute)
-@deal.pre(_guard_pre_root_exists)
-@deal.pre(_guard_pre_counts_begin_one)
-@deal.pre(_guard_pre_counts_end_thousand)
-@deal.pre(_guard_pre_eight_counts)
-@deal.pre(_guard_pre_counts_sorted)
-@deal.pre(_guard_pre_counts_unique)
-@deal.pre(_guard_pre_counts_positive_integers)
-@deal.pre(_guard_pre_rho_in_unit_interval)
-@deal.pre(_guard_pre_quantile_in_domain)
+@deal.pre(_GUARD_PRE_ROOT_ABSOLUTE)
+@deal.pre(_GUARD_PRE_ROOT_EXISTS)
+@deal.pre(_GUARD_PRE_COUNTS_BEGIN_ONE)
+@deal.pre(_GUARD_PRE_COUNTS_END_THOUSAND)
+@deal.pre(_GUARD_PRE_EIGHT_COUNTS)
+@deal.pre(_GUARD_PRE_COUNTS_SORTED)
+@deal.pre(_GUARD_PRE_COUNTS_UNIQUE)
+@deal.pre(_GUARD_PRE_COUNTS_POSITIVE_INTEGERS)
+@deal.pre(_GUARD_PRE_RHO_IN_UNIT_INTERVAL)
+@deal.pre(_GUARD_PRE_QUANTILE_IN_DOMAIN)
 def verify_csv(rows: list[tuple[str, float, float]]) -> None:
     """Check that the published Hoeflin CSV reproduces the expected rows.
 
@@ -929,27 +929,27 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_verify_source_values_ensure_01: Final[
+_CHECK_VERIFY_SOURCE_VALUES_ENSURE_01: Final[
     Callable[[list[tuple[str, float, float]], None], bool | str]
 ] = lambda rows, result: valid_rows(rows)
 
 
 @deal.pre(valid_rows)
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('read', 'stdout')
 @deal.raises(OSError, ValueError)
-@deal.ensure(_check_verify_source_values_ensure_01)
+@deal.ensure(_CHECK_VERIFY_SOURCE_VALUES_ENSURE_01)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(_guard_pre_root_absolute)
-@deal.pre(_guard_pre_root_exists)
-@deal.pre(_guard_pre_counts_begin_one)
-@deal.pre(_guard_pre_counts_end_thousand)
-@deal.pre(_guard_pre_eight_counts)
-@deal.pre(_guard_pre_counts_sorted)
-@deal.pre(_guard_pre_counts_unique)
-@deal.pre(_guard_pre_counts_positive_integers)
-@deal.pre(_guard_pre_rho_in_unit_interval)
-@deal.pre(_guard_pre_quantile_in_domain)
+@deal.pre(_GUARD_PRE_ROOT_ABSOLUTE)
+@deal.pre(_GUARD_PRE_ROOT_EXISTS)
+@deal.pre(_GUARD_PRE_COUNTS_BEGIN_ONE)
+@deal.pre(_GUARD_PRE_COUNTS_END_THOUSAND)
+@deal.pre(_GUARD_PRE_EIGHT_COUNTS)
+@deal.pre(_GUARD_PRE_COUNTS_SORTED)
+@deal.pre(_GUARD_PRE_COUNTS_UNIQUE)
+@deal.pre(_GUARD_PRE_COUNTS_POSITIVE_INTEGERS)
+@deal.pre(_GUARD_PRE_RHO_IN_UNIT_INTERVAL)
+@deal.pre(_GUARD_PRE_QUANTILE_IN_DOMAIN)
 def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
     """Cross-check the XeLaTeX report's displayed constants against
     computed results.
@@ -993,14 +993,14 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 # Typed predicates for verify_examples: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_verify_examples_ensure_01: Final[Callable[[None], bool | str]] = (
+_CHECK_VERIFY_EXAMPLES_ENSURE_01: Final[Callable[[None], bool | str]] = (
     lambda result: math.isclose(Q, 4.753424308822899, rel_tol=0, abs_tol=1e-9)
 )
 
 
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.raises(ValueError)
-@deal.ensure(_check_verify_examples_ensure_01)
+@deal.ensure(_CHECK_VERIFY_EXAMPLES_ENSURE_01)
 @deal.pre(lambda: finite_real(Q) and 0 < Q <= 10)
 @deal.pre(lambda: finite_real(RHO) and 0 < RHO < 1)
 # Independent domain, reference-model and data-integrity obligations.
@@ -1058,7 +1058,7 @@ def verify_examples() -> None:
     )
 
 
-@deal.post(_guard_post_returns_none)
+@deal.post(_GUARD_POST_RETURNS_NONE)
 @deal.has('read', 'write', 'stdout', 'stderr', 'syscall')
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))

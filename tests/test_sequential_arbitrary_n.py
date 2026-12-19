@@ -30,16 +30,16 @@ from library.python.sequential import (
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_pre_protected_history: Final[Callable[[object], bool]] = (
+_GUARD_PRE_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
     lambda _: protected_history_intact()
 )
-_guard_pre_reference_inputs: Final[Callable[[object], bool]] = (
+_GUARD_PRE_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
     lambda _: reference_inputs_intact()
 )
-_guard_post_protected_history: Final[Callable[[object], bool]] = (
+_GUARD_POST_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
     lambda result: protected_history_intact()
 )
-_guard_post_reference_inputs: Final[Callable[[object], bool]] = (
+_GUARD_POST_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
     lambda result: reference_inputs_intact()
 )
 
@@ -48,62 +48,62 @@ _guard_post_reference_inputs: Final[Callable[[object], bool]] = (
 # test_general_n_exact_values_and_gaussian_schur_complement; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_general_n_schur_complement_pre_02: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_02: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = (
     lambda n, k, a, c, expected: type(n) is int and n >= 1
 )
 
-_r72_check_test_general_n_schur_complement_pre_03: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_03: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = (
     lambda n, k, a, c, expected: type(k) is int and k >= 1
 )
 
-_r72_check_test_general_n_schur_complement_pre_04: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_04: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = (
     lambda n, k, a, c, expected: type(a) is F
 )
 
-_r72_check_test_general_n_schur_complement_pre_05: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_05: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = (
     lambda n, k, a, c, expected: type(c) is F
 )
 
-_r72_check_test_general_n_schur_complement_pre_06: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_06: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = (
     lambda n, k, a, c, expected: -F(1, n + k - 1) <= c <= 1
 )
 
-_r72_check_test_general_n_schur_complement_pre_07: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_07: (
     Final[Callable[[int, int, F, F, object], bool | str]]
 ) = (
     lambda n, k, a, c, expected: isinstance(expected, tuple)
     and len(cast(Sequence[object], expected)) == 4
 )
 
-_r72_check_test_general_n_schur_complement_pre_08: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_08: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = lambda n, k, a, c, expected: all(
     type(value) is F for value in expected
 )
 
-_r72_check_test_general_n_schur_complement_pre_09: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_09: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = (
     lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0
 )
 
-_r72_check_test_general_n_schur_complement_pre_10: (
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_10: (
     Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]]
 ) = (
     lambda n, k, a, c, expected: expected[3] <= expected[2]
 )
 
-_r72_check_test_general_n_schur_complement_ensure_13: Final[
+_R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_ENSURE_13: Final[
     Callable[[int, int, F, F, tuple[F, F, F, F], None], bool | str]
 ] = (
     lambda n, k, a, c, expected, result: result is None
@@ -142,39 +142,39 @@ _r72_check_test_general_n_schur_complement_ensure_13: Final[
     ],
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_02,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_02,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_03,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_03,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_04,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_04,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_05,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_05,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_06,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_06,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_07,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_07,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_08,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_08,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_09,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_09,
 )
 @deal.pre(
-    _r72_check_test_general_n_schur_complement_pre_10,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_PRE_10,
 )
-@deal.pre(_guard_pre_protected_history)
-@deal.pre(_guard_pre_reference_inputs)
+@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+@deal.pre(_GUARD_PRE_REFERENCE_INPUTS)
 @deal.ensure(
-    _r72_check_test_general_n_schur_complement_ensure_13,
+    _R72_CHECK_TEST_GENERAL_N_SCHUR_COMPLEMENT_ENSURE_13,
 )
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.raises(AssertionError, LinAlgError)
 @deal.has('read', 'import')
 def test_general_n_exact_values_and_gaussian_schur_complement(

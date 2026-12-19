@@ -76,11 +76,11 @@ raise SystemExit(main(sys.argv[1:]))
 # Typed predicates for lint_paths; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_lint_paths_pre_01: Final[Callable[[object, list[Path]], bool | str]] = (
+_CHECK_LINT_PATHS_PRE_01: Final[Callable[[object, list[Path]], bool | str]] = (
     lambda root, paths: isinstance(root, Path)
 )
 
-_check_lint_paths_pre_02: Final[Callable[[Path, object], bool | str]] = (
+_CHECK_LINT_PATHS_PRE_02: Final[Callable[[Path, object], bool | str]] = (
     lambda root, paths: root.is_dir()
     and isinstance(paths, list)
     and bool(cast(Sequence[object], paths))
@@ -95,7 +95,7 @@ _check_lint_paths_pre_02: Final[Callable[[Path, object], bool | str]] = (
     )
 )
 
-_check_lint_paths_post_03: Final[Callable[[object], bool | str]] = (
+_CHECK_LINT_PATHS_POST_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
     and isinstance(cast(Mapping[object, object], result)['returncode'], int)
     and isinstance(cast(Mapping[object, object], result)['stdout'], str)
@@ -104,13 +104,13 @@ _check_lint_paths_post_03: Final[Callable[[object], bool | str]] = (
     and bool(cast(Mapping[object, object], result)['paths'])
 )
 
-_check_lint_paths_ensure_06: Final[
+_CHECK_LINT_PATHS_ENSURE_06: Final[
     Callable[[Path, list[Path], LintReport], bool | str]
 ] = lambda root, paths, result: result['paths'] == [
     str(path.relative_to(root)) for path in paths
 ]
 
-_check_lint_paths_ensure_07: Final[
+_CHECK_LINT_PATHS_ENSURE_07: Final[
     Callable[[Path, list[Path], LintReport], bool | str]
 ] = lambda root, paths, result: result['argv'] == [
     sys.executable,
@@ -121,33 +121,33 @@ _check_lint_paths_ensure_07: Final[
     *result['paths'],
 ]
 
-_check_lint_paths_ensure_08: Final[
+_CHECK_LINT_PATHS_ENSURE_08: Final[
     Callable[[Path, list[Path], LintReport], bool | str]
 ] = lambda root, paths, result: all(
     isinstance(item, dict) for item in result['diagnostics']
 )
 
-_check_lint_paths_pre_09: Final[Callable[[Path, list[Path]], bool | str]] = (
+_CHECK_LINT_PATHS_PRE_09: Final[Callable[[Path, list[Path]], bool | str]] = (
     lambda root, paths: root.is_absolute()
 )
 
-_check_lint_paths_pre_10: Final[Callable[[Path, list[Path]], bool | str]] = (
+_CHECK_LINT_PATHS_PRE_10: Final[Callable[[Path, list[Path]], bool | str]] = (
     lambda root, paths: all(path.is_absolute() for path in paths)
 )
 
-_check_lint_paths_pre_11: Final[Callable[[Path, list[Path]], bool | str]] = (
+_CHECK_LINT_PATHS_PRE_11: Final[Callable[[Path, list[Path]], bool | str]] = (
     lambda root, paths: len(paths) == len(set(paths))
 )
 
-_check_lint_paths_ensure_12: Final[
+_CHECK_LINT_PATHS_ENSURE_12: Final[
     Callable[[Path, list[Path], LintReport], bool | str]
 ] = (lambda root, paths, result: result['returncode'] >= 0)
 
-_check_lint_paths_ensure_13: Final[
+_CHECK_LINT_PATHS_ENSURE_13: Final[
     Callable[[Path, list[Path], LintReport], bool | str]
 ] = (lambda root, paths, result: result['argv'][0] == sys.executable)
 
-_check_lint_paths_ensure_14: Final[
+_CHECK_LINT_PATHS_ENSURE_14: Final[
     Callable[[Path, list[Path], LintReport], bool | str]
 ] = lambda root, paths, result: result['argv'][1:5] == [
     '-c',
@@ -156,26 +156,26 @@ _check_lint_paths_ensure_14: Final[
     '--json',
 ]
 
-_check_lint_paths_ensure_15: Final[
+_CHECK_LINT_PATHS_ENSURE_15: Final[
     Callable[[Path, list[Path], LintReport], bool | str]
 ] = lambda root, paths, result: len(result['argv']) == 5 + len(paths)
 
 
-@deal.pre(_check_lint_paths_pre_01)
-@deal.pre(_check_lint_paths_pre_02)
-@deal.post(_check_lint_paths_post_03)
+@deal.pre(_CHECK_LINT_PATHS_PRE_01)
+@deal.pre(_CHECK_LINT_PATHS_PRE_02)
+@deal.post(_CHECK_LINT_PATHS_POST_03)
 @deal.raises(OSError, ValueError, JSONDecodeError, TimeoutExpired)
 @deal.has('read', 'syscall')
-@deal.ensure(_check_lint_paths_ensure_06)
-@deal.ensure(_check_lint_paths_ensure_07)
-@deal.ensure(_check_lint_paths_ensure_08)
-@deal.pre(_check_lint_paths_pre_09)
-@deal.pre(_check_lint_paths_pre_10)
-@deal.pre(_check_lint_paths_pre_11)
-@deal.ensure(_check_lint_paths_ensure_12)
-@deal.ensure(_check_lint_paths_ensure_13)
-@deal.ensure(_check_lint_paths_ensure_14)
-@deal.ensure(_check_lint_paths_ensure_15)
+@deal.ensure(_CHECK_LINT_PATHS_ENSURE_06)
+@deal.ensure(_CHECK_LINT_PATHS_ENSURE_07)
+@deal.ensure(_CHECK_LINT_PATHS_ENSURE_08)
+@deal.pre(_CHECK_LINT_PATHS_PRE_09)
+@deal.pre(_CHECK_LINT_PATHS_PRE_10)
+@deal.pre(_CHECK_LINT_PATHS_PRE_11)
+@deal.ensure(_CHECK_LINT_PATHS_ENSURE_12)
+@deal.ensure(_CHECK_LINT_PATHS_ENSURE_13)
+@deal.ensure(_CHECK_LINT_PATHS_ENSURE_14)
+@deal.ensure(_CHECK_LINT_PATHS_ENSURE_15)
 def lint_paths(root: Path, paths: list[Path]) -> LintReport:
     """Run the complete Deal linter with normalized synthetic AST locations.
 
@@ -241,13 +241,13 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
 # Typed predicates for accepted; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_accepted_pre_01: Final[Callable[[object, LintReport], bool | str]] = (
+_CHECK_ACCEPTED_PRE_01: Final[Callable[[object, LintReport], bool | str]] = (
     lambda positive, negative: isinstance(positive, dict)
 )
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_accepted_pre_02: Final[
+_CHECK_ACCEPTED_PRE_02: Final[
     Callable[[LintReport, LintReport], bool | str]
 ] = lambda positive, negative: isinstance(
     cast(object, negative), dict,
@@ -260,18 +260,18 @@ _check_accepted_pre_02: Final[
 )
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_check_accepted_post_03: Final[Callable[[object], bool | str]] = (
+_CHECK_ACCEPTED_POST_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
-_check_accepted_ensure_06: Final[
+_CHECK_ACCEPTED_ENSURE_06: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = (
     lambda positive, negative, result: not result
     or positive['returncode'] == 0
 )
 
-_check_accepted_ensure_07: Final[
+_CHECK_ACCEPTED_ENSURE_07: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = lambda positive, negative, result: not result or (
     positive['stdout'] == ''
@@ -279,14 +279,14 @@ _check_accepted_ensure_07: Final[
     and positive['diagnostics'] == []
 )
 
-_check_accepted_ensure_08: Final[
+_CHECK_ACCEPTED_ENSURE_08: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = (
     lambda positive, negative, result: not result
     or negative['returncode'] == 1
 )
 
-_check_accepted_ensure_09: Final[
+_CHECK_ACCEPTED_ENSURE_09: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = lambda positive, negative, result: not result or (
     negative['stderr'] == '' and len(negative['diagnostics']) == 1
@@ -294,7 +294,7 @@ _check_accepted_ensure_09: Final[
 
 # The exact dict and content-class guards precede the read-only mapping
 # projections, so no decoded field is assumed to have a particular type.
-_check_accepted_ensure_10: Final[
+_CHECK_ACCEPTED_ENSURE_10: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = lambda positive, negative, result: not result or (
     len(negative['diagnostics']) == 1
@@ -307,7 +307,7 @@ _check_accepted_ensure_10: Final[
     == '-1'
 )
 
-_check_accepted_ensure_11: Final[
+_CHECK_ACCEPTED_ENSURE_11: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = lambda positive, negative, result: not result or (
     len(negative['diagnostics']) == 1
@@ -316,7 +316,7 @@ _check_accepted_ensure_11: Final[
     == 'post contract error'
 )
 
-_check_accepted_ensure_12: Final[
+_CHECK_ACCEPTED_ENSURE_12: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = lambda positive, negative, result: not result or (
     len(negative['diagnostics']) == 1
@@ -334,14 +334,14 @@ _check_accepted_ensure_12: Final[
     == 'return -1'
 )
 
-_check_accepted_ensure_13: Final[
+_CHECK_ACCEPTED_ENSURE_13: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = (
     lambda positive, negative, result: not result
     or negative['stdout'].strip() != ''
 )
 
-_check_accepted_ensure_14: Final[
+_CHECK_ACCEPTED_ENSURE_14: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = lambda positive, negative, result: not result or (
     len(negative['diagnostics']) == 1
@@ -354,7 +354,7 @@ _check_accepted_ensure_14: Final[
     )
 )
 
-_check_accepted_ensure_15: Final[
+_CHECK_ACCEPTED_ENSURE_15: Final[
     Callable[[LintReport, LintReport, bool], bool | str]
 ] = lambda positive, negative, result: not result or (
     len(negative['diagnostics']) == 1
@@ -364,23 +364,23 @@ _check_accepted_ensure_15: Final[
 )
 
 
-@deal.pre(_check_accepted_pre_01)
-@deal.pre(_check_accepted_pre_02)
-@deal.post(_check_accepted_post_03)
+@deal.pre(_CHECK_ACCEPTED_PRE_01)
+@deal.pre(_CHECK_ACCEPTED_PRE_02)
+@deal.post(_CHECK_ACCEPTED_POST_03)
 @deal.raises()
 @deal.has()
-@deal.ensure(_check_accepted_ensure_06)
-@deal.ensure(_check_accepted_ensure_07)
-@deal.ensure(_check_accepted_ensure_08)
-@deal.ensure(_check_accepted_ensure_09)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_06)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_07)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_08)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_09)
 # Each diagnostic assertion checks the untrusted JSON element locally;
 # no assertion relies on type narrowing performed by another decorator.
-@deal.ensure(_check_accepted_ensure_10)
-@deal.ensure(_check_accepted_ensure_11)
-@deal.ensure(_check_accepted_ensure_12)
-@deal.ensure(_check_accepted_ensure_13)
-@deal.ensure(_check_accepted_ensure_14)
-@deal.ensure(_check_accepted_ensure_15)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_10)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_11)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_12)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_13)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_14)
+@deal.ensure(_CHECK_ACCEPTED_ENSURE_15)
 def accepted(positive: LintReport, negative: LintReport) -> bool:
     """Fail closed unless every source passed and the exact control failed.
 

@@ -104,71 +104,71 @@ class _IQScenarioRow(TypedDict):
 # Typed predicates for simulate_block; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_simulate_block_pre_01: Final[
+_CHECK_SIMULATE_BLOCK_PRE_01: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: type(seed) is int)
 
-_check_simulate_block_pre_02: Final[
+_CHECK_SIMULATE_BLOCK_PRE_02: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: 0 <= seed < 2**64)
 
-_check_simulate_block_pre_03: Final[
+_CHECK_SIMULATE_BLOCK_PRE_03: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: type(n) is int)
 
-_check_simulate_block_pre_04: Final[
+_CHECK_SIMULATE_BLOCK_PRE_04: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: 2 <= n <= 1_000_000)
 
-_check_simulate_block_pre_05: Final[
+_CHECK_SIMULATE_BLOCK_PRE_05: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: type(k) is int)
 
-_check_simulate_block_pre_06: Final[
+_CHECK_SIMULATE_BLOCK_PRE_06: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: 2 <= k <= 100)
 
-_check_simulate_block_pre_07: Final[
+_CHECK_SIMULATE_BLOCK_PRE_07: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = lambda seed, n, k, rho, mu, sigma, mode: type(rho) in (float, int)
 
-_check_simulate_block_pre_08: Final[
+_CHECK_SIMULATE_BLOCK_PRE_08: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: -1 <= rho <= 1)
 
-_check_simulate_block_pre_09: Final[
+_CHECK_SIMULATE_BLOCK_PRE_09: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = lambda seed, n, k, rho, mu, sigma, mode: k >= 2 and rho >= -1.0 / (k - 1)
 
-_check_simulate_block_pre_10: Final[
+_CHECK_SIMULATE_BLOCK_PRE_10: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = lambda seed, n, k, rho, mu, sigma, mode: type(mu) in (float, int)
 
-_check_simulate_block_pre_11: Final[
+_CHECK_SIMULATE_BLOCK_PRE_11: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: abs(mu) <= 1000)
 
-_check_simulate_block_pre_12: Final[
+_CHECK_SIMULATE_BLOCK_PRE_12: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = lambda seed, n, k, rho, mu, sigma, mode: type(sigma) in (float, int)
 
-_check_simulate_block_pre_13: Final[
+_CHECK_SIMULATE_BLOCK_PRE_13: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: 0 < sigma <= 100)
 
-_check_simulate_block_pre_14: Final[
+_CHECK_SIMULATE_BLOCK_PRE_14: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: mode in MODES)
 
-_check_simulate_block_pre_15: Final[
+_CHECK_SIMULATE_BLOCK_PRE_15: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: mode == 'Gaussian' or rho == 0.6)
 
-_check_simulate_block_pre_16: Final[
+_CHECK_SIMULATE_BLOCK_PRE_16: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (lambda seed, n, k, rho, mu, sigma, mode: mode != 'Conditional' or k == 2)
 
-_check_simulate_block_pre_17: Final[
+_CHECK_SIMULATE_BLOCK_PRE_17: Final[
     Callable[[int, int, int, float, float, float, str], bool | str]
 ] = (
     lambda seed, n, k, rho, mu, sigma, mode: mode
@@ -176,30 +176,30 @@ _check_simulate_block_pre_17: Final[
     or k == 5
 )
 
-_check_simulate_block_post_18: Final[Callable[[object], bool | str]] = (
+_CHECK_SIMULATE_BLOCK_POST_18: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, tuple)
     and len(cast(Sequence[object], result)) == 3
 )
 
-_check_simulate_block_post_19: Final[
+_CHECK_SIMULATE_BLOCK_POST_19: Final[
     Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]
 ] = lambda result: all(
     math.isfinite(row['mean']) and math.isfinite(row['m2']) for row in result
 )
 
-_check_simulate_block_post_20: Final[
+_CHECK_SIMULATE_BLOCK_POST_20: Final[
     Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]
 ] = lambda result: all(row['m2'] >= 0 for row in result)
 
-_check_simulate_block_post_21: Final[
+_CHECK_SIMULATE_BLOCK_POST_21: Final[
     Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]
 ] = (lambda result: 0 <= result[0]['mean'] <= result[1]['mean'] + MOMENT_ATOL)
 
-_check_simulate_block_post_22: Final[
+_CHECK_SIMULATE_BLOCK_POST_22: Final[
     Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]
 ] = (lambda result: abs(result[2]['mean']) <= result[0]['mean'] + MOMENT_ATOL)
 
-_check_simulate_block_ensure_23: Final[
+_CHECK_SIMULATE_BLOCK_ENSURE_23: Final[
     Callable[
         [
             int,
@@ -217,15 +217,15 @@ _check_simulate_block_ensure_23: Final[
     row['n'] == n for row in result
 )
 
-_check_simulate_block_post_24: Final[
+_CHECK_SIMULATE_BLOCK_POST_24: Final[
     Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]
 ] = lambda result: all(row['counts'] == (0, 0, 0) for row in result)
 
-_check_simulate_block_post_25: Final[
+_CHECK_SIMULATE_BLOCK_POST_25: Final[
     Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]
 ] = lambda result: all(row['mse_sum'] == 0 for row in result)
 
-_check_simulate_block_ensure_26: Final[
+_CHECK_SIMULATE_BLOCK_ENSURE_26: Final[
     Callable[
         [
             int,
@@ -244,7 +244,7 @@ _check_simulate_block_ensure_26: Final[
     or result[0] == result[1]
 )
 
-_check_simulate_block_ensure_27: Final[
+_CHECK_SIMULATE_BLOCK_ENSURE_27: Final[
     Callable[
         [
             int,
@@ -263,7 +263,7 @@ _check_simulate_block_ensure_27: Final[
     or result[0] == result[1]
 )
 
-_check_simulate_block_ensure_28: Final[
+_CHECK_SIMULATE_BLOCK_ENSURE_28: Final[
     Callable[
         [
             int,
@@ -284,34 +284,34 @@ _check_simulate_block_ensure_28: Final[
 )
 
 
-@deal.pre(_check_simulate_block_pre_01)
-@deal.pre(_check_simulate_block_pre_02)
-@deal.pre(_check_simulate_block_pre_03)
-@deal.pre(_check_simulate_block_pre_04)
-@deal.pre(_check_simulate_block_pre_05)
-@deal.pre(_check_simulate_block_pre_06)
-@deal.pre(_check_simulate_block_pre_07)
-@deal.pre(_check_simulate_block_pre_08)
-@deal.pre(_check_simulate_block_pre_09)
-@deal.pre(_check_simulate_block_pre_10)
-@deal.pre(_check_simulate_block_pre_11)
-@deal.pre(_check_simulate_block_pre_12)
-@deal.pre(_check_simulate_block_pre_13)
-@deal.pre(_check_simulate_block_pre_14)
-@deal.pre(_check_simulate_block_pre_15)
-@deal.pre(_check_simulate_block_pre_16)
-@deal.pre(_check_simulate_block_pre_17)
-@deal.post(_check_simulate_block_post_18)
-@deal.post(_check_simulate_block_post_19)
-@deal.post(_check_simulate_block_post_20)
-@deal.post(_check_simulate_block_post_21)
-@deal.post(_check_simulate_block_post_22)
-@deal.ensure(_check_simulate_block_ensure_23)
-@deal.post(_check_simulate_block_post_24)
-@deal.post(_check_simulate_block_post_25)
-@deal.ensure(_check_simulate_block_ensure_26)
-@deal.ensure(_check_simulate_block_ensure_27)
-@deal.ensure(_check_simulate_block_ensure_28)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_01)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_02)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_03)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_04)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_05)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_06)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_07)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_08)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_09)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_10)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_11)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_12)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_13)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_14)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_15)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_16)
+@deal.pre(_CHECK_SIMULATE_BLOCK_PRE_17)
+@deal.post(_CHECK_SIMULATE_BLOCK_POST_18)
+@deal.post(_CHECK_SIMULATE_BLOCK_POST_19)
+@deal.post(_CHECK_SIMULATE_BLOCK_POST_20)
+@deal.post(_CHECK_SIMULATE_BLOCK_POST_21)
+@deal.post(_CHECK_SIMULATE_BLOCK_POST_22)
+@deal.ensure(_CHECK_SIMULATE_BLOCK_ENSURE_23)
+@deal.post(_CHECK_SIMULATE_BLOCK_POST_24)
+@deal.post(_CHECK_SIMULATE_BLOCK_POST_25)
+@deal.ensure(_CHECK_SIMULATE_BLOCK_ENSURE_26)
+@deal.ensure(_CHECK_SIMULATE_BLOCK_ENSURE_27)
+@deal.ensure(_CHECK_SIMULATE_BLOCK_ENSURE_28)
 @deal.raises(ValueError, TypeError, OverflowError, MemoryError)
 @deal.has('network', 'random', 'import')
 def simulate_block(
@@ -387,55 +387,55 @@ def simulate_block(
 # Typed predicates for analytic_means; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_analytic_means_pre_01: Final[
+_CHECK_ANALYTIC_MEANS_PRE_01: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: type(k) is int)
 
-_check_analytic_means_pre_02: Final[
+_CHECK_ANALYTIC_MEANS_PRE_02: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: 2 <= k <= 100)
 
-_check_analytic_means_pre_03: Final[
+_CHECK_ANALYTIC_MEANS_PRE_03: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = lambda k, rho, mu, sigma, mode: type(rho) in (float, int)
 
-_check_analytic_means_pre_04: Final[
+_CHECK_ANALYTIC_MEANS_PRE_04: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: -1 <= rho <= 1)
 
-_check_analytic_means_pre_05: Final[
+_CHECK_ANALYTIC_MEANS_PRE_05: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = lambda k, rho, mu, sigma, mode: k >= 2 and rho >= -1.0 / (k - 1)
 
-_check_analytic_means_pre_06: Final[
+_CHECK_ANALYTIC_MEANS_PRE_06: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = lambda k, rho, mu, sigma, mode: type(mu) in (float, int)
 
-_check_analytic_means_pre_07: Final[
+_CHECK_ANALYTIC_MEANS_PRE_07: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: abs(mu) <= 1000)
 
-_check_analytic_means_pre_08: Final[
+_CHECK_ANALYTIC_MEANS_PRE_08: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = lambda k, rho, mu, sigma, mode: type(sigma) in (float, int)
 
-_check_analytic_means_pre_09: Final[
+_CHECK_ANALYTIC_MEANS_PRE_09: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: 0 < sigma <= 100)
 
-_check_analytic_means_pre_10: Final[
+_CHECK_ANALYTIC_MEANS_PRE_10: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: mode in MODES)
 
-_check_analytic_means_pre_11: Final[
+_CHECK_ANALYTIC_MEANS_PRE_11: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: mode == 'Gaussian' or rho == 0.6)
 
-_check_analytic_means_pre_12: Final[
+_CHECK_ANALYTIC_MEANS_PRE_12: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (lambda k, rho, mu, sigma, mode: mode != 'Conditional' or k == 2)
 
-_check_analytic_means_pre_13: Final[
+_CHECK_ANALYTIC_MEANS_PRE_13: Final[
     Callable[[int, float, float, float, str], bool | str]
 ] = (
     lambda k, rho, mu, sigma, mode: mode in ('Gaussian', 'Conditional')
@@ -444,12 +444,12 @@ _check_analytic_means_pre_13: Final[
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_analytic_means_post_14: Final[Callable[[FloatArray], bool | str]] = (
+_CHECK_ANALYTIC_MEANS_POST_14: Final[Callable[[FloatArray], bool | str]] = (
     lambda result: isinstance(cast(object, result), np.ndarray)
     and result.shape == (3,)
 )
 
-_check_analytic_means_post_15: Final[Callable[[FloatArray], bool | str]] = (
+_CHECK_ANALYTIC_MEANS_POST_15: Final[Callable[[FloatArray], bool | str]] = (
     lambda result: bool(np.isfinite(result).all())
 )
 
@@ -457,45 +457,45 @@ _check_analytic_means_post_15: Final[Callable[[FloatArray], bool | str]] = (
 # one-element slices avoid NumPy's incompletely typed scalar extraction;
 # all() reduces the exact same inequalities to a Python truth value.
 # The independent shape postcondition requires exactly three elements.
-_check_analytic_means_post_16: Final[Callable[[FloatArray], bool | str]] = (
+_CHECK_ANALYTIC_MEANS_POST_16: Final[Callable[[FloatArray], bool | str]] = (
     lambda result: bool(
         (result[:1] >= 0).all()
         and (result[:1] <= result[1:2] + MOMENT_ATOL).all(),
     )
 )
 
-_check_analytic_means_post_17: Final[Callable[[FloatArray], bool | str]] = (
+_CHECK_ANALYTIC_MEANS_POST_17: Final[Callable[[FloatArray], bool | str]] = (
     lambda result: bool(
         (np.abs(result[2:3]) <= result[:1] + MOMENT_ATOL).all(),
     )
 )
 
-_check_analytic_means_ensure_18: Final[
+_CHECK_ANALYTIC_MEANS_ENSURE_18: Final[
     Callable[[int, float, float, float, str, FloatArray], bool | str]
 ] = (
     lambda k, rho, mu, sigma, mode, result: mode == 'Conditional'
     or result[2] == 0
 )
 
-_check_analytic_means_ensure_19: Final[
+_CHECK_ANALYTIC_MEANS_ENSURE_19: Final[
     Callable[[int, float, float, float, str, FloatArray], bool | str]
 ] = (lambda k, rho, mu, sigma, mode, result: k != 2 or result[0] == result[1])
 
-_check_analytic_means_ensure_20: Final[
+_CHECK_ANALYTIC_MEANS_ENSURE_20: Final[
     Callable[[int, float, float, float, str, FloatArray], bool | str]
 ] = (
     lambda k, rho, mu, sigma, mode, result: mode != 'Block'
     or result[0] == result[1]
 )
 
-_check_analytic_means_ensure_21: Final[
+_CHECK_ANALYTIC_MEANS_ENSURE_21: Final[
     Callable[[int, float, float, float, str, FloatArray], bool | str]
 ] = (
     lambda k, rho, mu, sigma, mode, result: rho != 1
     or np.count_nonzero(result) == 0
 )
 
-_check_analytic_means_ensure_22: Final[
+_CHECK_ANALYTIC_MEANS_ENSURE_22: Final[
     Callable[[int, float, float, float, str, FloatArray], bool | str]
 ] = (
     lambda k, rho, mu, sigma, mode, result: mode != 'Conditional'
@@ -503,28 +503,28 @@ _check_analytic_means_ensure_22: Final[
 )
 
 
-@deal.pre(_check_analytic_means_pre_01)
-@deal.pre(_check_analytic_means_pre_02)
-@deal.pre(_check_analytic_means_pre_03)
-@deal.pre(_check_analytic_means_pre_04)
-@deal.pre(_check_analytic_means_pre_05)
-@deal.pre(_check_analytic_means_pre_06)
-@deal.pre(_check_analytic_means_pre_07)
-@deal.pre(_check_analytic_means_pre_08)
-@deal.pre(_check_analytic_means_pre_09)
-@deal.pre(_check_analytic_means_pre_10)
-@deal.pre(_check_analytic_means_pre_11)
-@deal.pre(_check_analytic_means_pre_12)
-@deal.pre(_check_analytic_means_pre_13)
-@deal.post(_check_analytic_means_post_14)
-@deal.post(_check_analytic_means_post_15)
-@deal.post(_check_analytic_means_post_16)
-@deal.post(_check_analytic_means_post_17)
-@deal.ensure(_check_analytic_means_ensure_18)
-@deal.ensure(_check_analytic_means_ensure_19)
-@deal.ensure(_check_analytic_means_ensure_20)
-@deal.ensure(_check_analytic_means_ensure_21)
-@deal.ensure(_check_analytic_means_ensure_22)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_01)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_02)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_03)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_04)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_05)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_06)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_07)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_08)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_09)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_10)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_11)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_12)
+@deal.pre(_CHECK_ANALYTIC_MEANS_PRE_13)
+@deal.post(_CHECK_ANALYTIC_MEANS_POST_14)
+@deal.post(_CHECK_ANALYTIC_MEANS_POST_15)
+@deal.post(_CHECK_ANALYTIC_MEANS_POST_16)
+@deal.post(_CHECK_ANALYTIC_MEANS_POST_17)
+@deal.ensure(_CHECK_ANALYTIC_MEANS_ENSURE_18)
+@deal.ensure(_CHECK_ANALYTIC_MEANS_ENSURE_19)
+@deal.ensure(_CHECK_ANALYTIC_MEANS_ENSURE_20)
+@deal.ensure(_CHECK_ANALYTIC_MEANS_ENSURE_21)
+@deal.ensure(_CHECK_ANALYTIC_MEANS_ENSURE_22)
 def analytic_means(
     k: int, rho: float, mu: float, sigma: float, mode: str,
 ) -> FloatArray:

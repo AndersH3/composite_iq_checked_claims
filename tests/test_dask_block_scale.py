@@ -68,22 +68,22 @@ delayed: Final[Callable[..., Callable[..., object]]] = cast(
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_guard_post_returns_none: Final[Callable[[object], bool]] = (
+_GUARD_POST_RETURNS_NONE: Final[Callable[[object], bool]] = (
     lambda result: result is None
 )
-_guard_post_protected_history: Final[Callable[[object], bool]] = (
+_GUARD_POST_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
     lambda result: protected_history_intact()
 )
-_guard_post_reference_inputs: Final[Callable[[object], bool]] = (
+_GUARD_POST_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
     lambda result: reference_inputs_intact()
 )
 
 
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(_guard_post_returns_none)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has('network', 'read', 'random', 'import', 'syscall', 'global')
 @deal.raises(
     AssertionError,
@@ -256,9 +256,9 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
-@deal.post(_guard_post_returns_none)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
 @deal.raises(
     AssertionError,
@@ -450,9 +450,9 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
-@deal.post(_guard_post_returns_none)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has('network', 'read', 'import', 'random', 'global', 'syscall')
 @deal.raises(
     AssertionError,
@@ -614,57 +614,57 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 # test_dry_run_reports_scaling_without_touching_published_results; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_test_dry_run_preserves_publications_pre_01: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_01: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = lambda capsys: protected_history_intact()
 
-_r72_check_test_dry_run_preserves_publications_pre_02: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_02: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = lambda capsys: reference_inputs_intact()
 
-_r72_check_test_dry_run_preserves_publications_pre_03: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_03: Final[
     Callable[[object], bool | str]
 ] = (
     lambda capsys: capsys is not None
 )
 
-_r72_check_test_dry_run_preserves_publications_pre_09: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_09: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000
 )
 
-_r72_check_test_dry_run_preserves_publications_pre_10: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_10: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_REPLICATES == 8
 )
 
-_r72_check_test_dry_run_preserves_publications_pre_11: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_11: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_CHUNK == 500_000
 )
 
-_r72_check_test_dry_run_preserves_publications_pre_12: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_12: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: simulate.DEFAULT_TRIALS == 5_000_000
 )
 
-_r72_check_test_dry_run_preserves_publications_pre_13: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_13: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: len(simulate.SEEDS) >= 8
 )
 
-_r72_check_test_dry_run_preserves_publications_pre_14: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_14: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: len(set(simulate.SEEDS[:8])) == 8
 )
 
-_r72_check_test_dry_run_preserves_publications_pre_15: Final[
+_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_15: Final[
     Callable[[pytest.CaptureFixture[str]], bool | str]
 ] = (
     lambda capsys: len(simulate.PROJECTS) == 3
@@ -672,17 +672,17 @@ _r72_check_test_dry_run_preserves_publications_pre_15: Final[
 
 
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_01,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_01,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_02,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_02,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_03,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_03,
 )
-@deal.post(_guard_post_returns_none)
-@deal.post(_guard_post_protected_history)
-@deal.post(_guard_post_reference_inputs)
+@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_GUARD_POST_PROTECTED_HISTORY)
+@deal.post(_GUARD_POST_REFERENCE_INPUTS)
 @deal.has(
     'network',
     'read',
@@ -714,26 +714,26 @@ _r72_check_test_dry_run_preserves_publications_pre_15: Final[
     SystemExit,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_09,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_09,
 )
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_10,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_10,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_11,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_11,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_12,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_12,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_13,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_13,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_14,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_14,
 )
 @deal.pre(
-    _r72_check_test_dry_run_preserves_publications_pre_15,
+    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_15,
 )
 def test_dry_run_reports_scaling_without_touching_published_results(
     capsys: pytest.CaptureFixture[str],

@@ -97,35 +97,35 @@ class FileAudit(TypedDict):
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_is_contract_pre_01: Final[Callable[[object, set[str]], bool | str]] = (
+_CHECK_IS_CONTRACT_PRE_01: Final[Callable[[object, set[str]], bool | str]] = (
     lambda node, aliases: isinstance(node, ast.expr)
 )
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_is_contract_pre_02: Final[Callable[[ast.expr, object], bool | str]] = (
+_CHECK_IS_CONTRACT_PRE_02: Final[Callable[[ast.expr, object], bool | str]] = (
     lambda node, aliases: isinstance(aliases, set)
 )
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_check_is_contract_post_03: Final[Callable[[object], bool | str]] = (
+_CHECK_IS_CONTRACT_POST_03: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
-_check_is_contract_ensure_06: Final[
+_CHECK_IS_CONTRACT_ENSURE_06: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Name)
     or result is False
 )
 
-_check_is_contract_ensure_07: Final[
+_CHECK_IS_CONTRACT_ENSURE_07: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Constant)
     or result is False
 )
 
-_check_is_contract_ensure_08: Final[
+_CHECK_IS_CONTRACT_ENSURE_08: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Call)
@@ -133,7 +133,7 @@ _check_is_contract_ensure_08: Final[
     or result is False
 )
 
-_check_is_contract_ensure_09: Final[
+_CHECK_IS_CONTRACT_ENSURE_09: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Attribute)
@@ -141,7 +141,7 @@ _check_is_contract_ensure_09: Final[
     or result is False
 )
 
-_check_is_contract_ensure_10: Final[
+_CHECK_IS_CONTRACT_ENSURE_10: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not (
@@ -153,59 +153,59 @@ _check_is_contract_ensure_10: Final[
     or result is True
 )
 
-_check_is_contract_ensure_11: Final[
+_CHECK_IS_CONTRACT_ENSURE_11: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Subscript)
     or not result
 )
 
-_check_is_contract_ensure_12: Final[
+_CHECK_IS_CONTRACT_ENSURE_12: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.BinOp) or not result
 )
 
-_check_is_contract_ensure_13: Final[
+_CHECK_IS_CONTRACT_ENSURE_13: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Compare)
     or not result
 )
 
-_check_is_contract_ensure_14: Final[
+_CHECK_IS_CONTRACT_ENSURE_14: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Lambda)
     or not result
 )
 
-_check_is_contract_ensure_15: Final[
+_CHECK_IS_CONTRACT_ENSURE_15: Final[
     Callable[[ast.expr, set[str], bool], bool | str]
 ] = (
     lambda node, aliases, result: not isinstance(node, ast.Dict) or not result
 )
 
 
-@deal.pre(_check_is_contract_pre_01)
-@deal.pre(_check_is_contract_pre_02)
-@deal.post(_check_is_contract_post_03)
+@deal.pre(_CHECK_IS_CONTRACT_PRE_01)
+@deal.pre(_CHECK_IS_CONTRACT_PRE_02)
+@deal.post(_CHECK_IS_CONTRACT_POST_03)
 @deal.raises()
 @deal.has()
 # Protect against distinct ways to spoof a Deal decorator in Python AST:
 # bare names, constants, non-attribute call targets and nested attributes.
 # The positive implication separately protects an explicitly imported
 # direct Deal attribute from being overlooked by a later AST refactor.
-@deal.ensure(_check_is_contract_ensure_06)
-@deal.ensure(_check_is_contract_ensure_07)
-@deal.ensure(_check_is_contract_ensure_08)
-@deal.ensure(_check_is_contract_ensure_09)
-@deal.ensure(_check_is_contract_ensure_10)
-@deal.ensure(_check_is_contract_ensure_11)
-@deal.ensure(_check_is_contract_ensure_12)
-@deal.ensure(_check_is_contract_ensure_13)
-@deal.ensure(_check_is_contract_ensure_14)
-@deal.ensure(_check_is_contract_ensure_15)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_06)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_07)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_08)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_09)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_10)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_11)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_12)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_13)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_14)
+@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_15)
 def is_contract(node: ast.expr, aliases: set[str]) -> bool:
     """Identify only AST decorators actually imported from the Deal module.
 
@@ -229,17 +229,17 @@ def is_contract(node: ast.expr, aliases: set[str]) -> bool:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_audit_function_pre_01: Final[
+_CHECK_AUDIT_FUNCTION_PRE_01: Final[
     Callable[[object, set[str]], bool | str]
 ] = lambda node, aliases: isinstance(
     node, (ast.FunctionDef, ast.AsyncFunctionDef),
 )
 
-_check_audit_function_pre_02: Final[
+_CHECK_AUDIT_FUNCTION_PRE_02: Final[
     Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]
 ] = (lambda node, aliases: node.lineno > 0)
 
-_check_audit_function_pre_03: Final[
+_CHECK_AUDIT_FUNCTION_PRE_03: Final[
     Callable[[ast.FunctionDef | ast.AsyncFunctionDef, object], bool | str]
 ] = lambda node, aliases: isinstance(aliases, set) and all(
     isinstance(a, str) for a in cast(Collection[object], aliases)
@@ -247,13 +247,13 @@ _check_audit_function_pre_03: Final[
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_audit_function_pre_04: Final[
+_CHECK_AUDIT_FUNCTION_PRE_04: Final[
     Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]
 ] = lambda node, aliases: all(
     isinstance(cast(object, d), ast.expr) for d in node.decorator_list
 )
 
-_check_audit_function_post_05: Final[
+_CHECK_AUDIT_FUNCTION_POST_05: Final[
     Callable[[FunctionAudit], bool | str]
 ] = lambda result: set(result) == {
     'name',
@@ -264,7 +264,7 @@ _check_audit_function_post_05: Final[
     'duplicate_contract_count',
 }
 
-_check_audit_function_ensure_06: Final[
+_CHECK_AUDIT_FUNCTION_ENSURE_06: Final[
     Callable[
         [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
         bool | str,
@@ -273,7 +273,7 @@ _check_audit_function_ensure_06: Final[
     lambda node, aliases, result: result['name'] == node.name
 )
 
-_check_audit_function_ensure_07: Final[
+_CHECK_AUDIT_FUNCTION_ENSURE_07: Final[
     Callable[
         [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
         bool | str,
@@ -282,7 +282,7 @@ _check_audit_function_ensure_07: Final[
     lambda node, aliases, result: result['line'] == node.lineno
 )
 
-_check_audit_function_ensure_08: Final[
+_CHECK_AUDIT_FUNCTION_ENSURE_08: Final[
     Callable[
         [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
         bool | str,
@@ -291,7 +291,7 @@ _check_audit_function_ensure_08: Final[
     len((ast.get_docstring(node) or '').split()) >= 6
 )
 
-_check_audit_function_ensure_09: Final[
+_CHECK_AUDIT_FUNCTION_ENSURE_09: Final[
     Callable[
         [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
         bool | str,
@@ -300,23 +300,23 @@ _check_audit_function_ensure_09: Final[
     is_contract(d, aliases) for d in node.decorator_list
 )
 
-_check_audit_function_post_10: Final[Callable[[FunctionAudit], bool | str]] = (
+_CHECK_AUDIT_FUNCTION_POST_10: Final[Callable[[FunctionAudit], bool | str]] = (
     lambda result: 0
     <= result['distinct_contract_count']
     <= result['contract_count']
 )
 
-_check_audit_function_post_11: Final[Callable[[FunctionAudit], bool | str]] = (
+_CHECK_AUDIT_FUNCTION_POST_11: Final[Callable[[FunctionAudit], bool | str]] = (
     lambda result: result['contract_count'] == 0
     or result['distinct_contract_count'] > 0
 )
 
-_check_audit_function_post_12: Final[Callable[[FunctionAudit], bool | str]] = (
+_CHECK_AUDIT_FUNCTION_POST_12: Final[Callable[[FunctionAudit], bool | str]] = (
     lambda result: result['duplicate_contract_count']
     == result['contract_count'] - result['distinct_contract_count']
 )
 
-_check_audit_function_post_13: Final[Callable[[FunctionAudit], bool | str]] = (
+_CHECK_AUDIT_FUNCTION_POST_13: Final[Callable[[FunctionAudit], bool | str]] = (
     lambda result: all(
         type(result[key]) is int
         for key in (
@@ -328,19 +328,19 @@ _check_audit_function_post_13: Final[Callable[[FunctionAudit], bool | str]] = (
 )
 
 
-@deal.pre(_check_audit_function_pre_01)
-@deal.pre(_check_audit_function_pre_02)
-@deal.pre(_check_audit_function_pre_03)
-@deal.pre(_check_audit_function_pre_04)
-@deal.post(_check_audit_function_post_05)
-@deal.ensure(_check_audit_function_ensure_06)
-@deal.ensure(_check_audit_function_ensure_07)
-@deal.ensure(_check_audit_function_ensure_08)
-@deal.ensure(_check_audit_function_ensure_09)
-@deal.post(_check_audit_function_post_10)
-@deal.post(_check_audit_function_post_11)
-@deal.post(_check_audit_function_post_12)
-@deal.post(_check_audit_function_post_13)
+@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_01)
+@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_02)
+@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_03)
+@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_04)
+@deal.post(_CHECK_AUDIT_FUNCTION_POST_05)
+@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_06)
+@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_07)
+@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_08)
+@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_09)
+@deal.post(_CHECK_AUDIT_FUNCTION_POST_10)
+@deal.post(_CHECK_AUDIT_FUNCTION_POST_11)
+@deal.post(_CHECK_AUDIT_FUNCTION_POST_12)
+@deal.post(_CHECK_AUDIT_FUNCTION_POST_13)
 @deal.raises(ValueError, TypeError)
 @deal.has('import')
 def audit_function(
@@ -477,68 +477,68 @@ def audit_function(
 # Typed predicates for audit_file; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_audit_file_pre_01: Final[Callable[[object], bool | str]] = (
+_CHECK_AUDIT_FILE_PRE_01: Final[Callable[[object], bool | str]] = (
     lambda path: isinstance(path, Path)
 )
 
-_check_audit_file_pre_02: Final[Callable[[Path], bool | str]] = (
+_CHECK_AUDIT_FILE_PRE_02: Final[Callable[[Path], bool | str]] = (
     lambda path: path.suffix == '.py'
 )
 
-_check_audit_file_post_03: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_03: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: result['function_count'] >= 0
     and isinstance(cast(object, result['missing']), list)
     and isinstance(cast(object, result['imports_deal']), bool)
     and result['contract_count'] >= 0
 )
 
-_check_audit_file_post_06: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_06: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: result['function_count']
     == len(result['function_contracts'])
 )
 
-_check_audit_file_post_07: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_07: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: result['contract_count']
     == sum(row['contract_count'] for row in result['function_contracts'])
 )
 
-_check_audit_file_post_08: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_08: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: result['minimum_contracts'] == MINIMUM_CONTRACTS
 )
 
-_check_audit_file_post_09: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_09: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: len(result['missing']) <= len(result['insufficient'])
 )
 
-_check_audit_file_post_10: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_10: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: len(result['duplicated']) <= result['function_count']
 )
 
-_check_audit_file_post_11: Final[
+_CHECK_AUDIT_FILE_POST_11: Final[
     Callable[[FileAudit], bool | str]
 ] = lambda result: result['file_distinct_contract_count'] == sum(
     row['distinct_contract_count'] for row in result['function_contracts']
 )
 
-_check_audit_file_post_12: Final[
+_CHECK_AUDIT_FILE_POST_12: Final[
     Callable[[FileAudit], bool | str]
 ] = lambda result: result['insufficient_file'] == (
     result['function_count'] > 0
     and result['file_distinct_contract_count'] < MINIMUM_FILE_CONTRACTS
 )
 
-_check_audit_file_post_13: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_13: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: all(row['line'] > 0 for row in result['function_contracts'])
 )
 
-_check_audit_file_post_14: Final[Callable[[FileAudit], bool | str]] = (
+_CHECK_AUDIT_FILE_POST_14: Final[Callable[[FileAudit], bool | str]] = (
     lambda result: all(
         row['contract_count'] >= row['distinct_contract_count'] >= 0
         for row in result['function_contracts']
     )
 )
 
-_check_audit_file_post_15: Final[
+_CHECK_AUDIT_FILE_POST_15: Final[
     Callable[[FileAudit], bool | str]
 ] = lambda result: len(result['insufficient']) == sum(
     row['distinct_contract_count'] < MINIMUM_CONTRACTS
@@ -546,23 +546,23 @@ _check_audit_file_post_15: Final[
 )
 
 
-@deal.pre(_check_audit_file_pre_01)
-@deal.pre(_check_audit_file_pre_02)
-@deal.post(_check_audit_file_post_03)
+@deal.pre(_CHECK_AUDIT_FILE_PRE_01)
+@deal.pre(_CHECK_AUDIT_FILE_PRE_02)
+@deal.post(_CHECK_AUDIT_FILE_POST_03)
 @deal.raises(OSError, ValueError, SyntaxError, TypeError)
 @deal.has('read', 'import')
 # These invariants protect the audit's quantitative claims rather than merely
 # checking that its dictionary happens to have the expected field types.
-@deal.post(_check_audit_file_post_06)
-@deal.post(_check_audit_file_post_07)
-@deal.post(_check_audit_file_post_08)
-@deal.post(_check_audit_file_post_09)
-@deal.post(_check_audit_file_post_10)
-@deal.post(_check_audit_file_post_11)
-@deal.post(_check_audit_file_post_12)
-@deal.post(_check_audit_file_post_13)
-@deal.post(_check_audit_file_post_14)
-@deal.post(_check_audit_file_post_15)
+@deal.post(_CHECK_AUDIT_FILE_POST_06)
+@deal.post(_CHECK_AUDIT_FILE_POST_07)
+@deal.post(_CHECK_AUDIT_FILE_POST_08)
+@deal.post(_CHECK_AUDIT_FILE_POST_09)
+@deal.post(_CHECK_AUDIT_FILE_POST_10)
+@deal.post(_CHECK_AUDIT_FILE_POST_11)
+@deal.post(_CHECK_AUDIT_FILE_POST_12)
+@deal.post(_CHECK_AUDIT_FILE_POST_13)
+@deal.post(_CHECK_AUDIT_FILE_POST_14)
+@deal.post(_CHECK_AUDIT_FILE_POST_15)
 def audit_file(path: Path) -> FileAudit:
     """Audit every named function in a Python module using its parsed AST.
 
@@ -664,84 +664,84 @@ def audit_file(path: Path) -> FileAudit:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_python_files_pre_01: Final[Callable[[object], bool | str]] = (
+_CHECK_PYTHON_FILES_PRE_01: Final[Callable[[object], bool | str]] = (
     lambda root: isinstance(root, Path)
 )
 
-_check_python_files_pre_02: Final[Callable[[Path], bool | str]] = (
+_CHECK_PYTHON_FILES_PRE_02: Final[Callable[[Path], bool | str]] = (
     lambda root: root.is_dir()
 )
 
-_check_python_files_post_03: Final[Callable[[list[Path]], bool | str]] = (
+_CHECK_PYTHON_FILES_POST_03: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: isinstance(cast(object, result), list)
     and len(result) > 0
     and len(result) == len(set(result))
     and all(p.suffix == '.py' for p in result)
 )
 
-_check_python_files_post_06: Final[Callable[[list[Path]], bool | str]] = (
+_CHECK_PYTHON_FILES_POST_06: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: result == sorted(result)
 )
 
-_check_python_files_ensure_07: Final[
+_CHECK_PYTHON_FILES_ENSURE_07: Final[
     Callable[[Path, list[Path]], bool | str]
 ] = lambda root, result: all(path.is_relative_to(root) for path in result)
 
-_check_python_files_post_08: Final[Callable[[list[Path]], bool | str]] = (
+_CHECK_PYTHON_FILES_POST_08: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(path.is_file() for path in result)
 )
 
-_check_python_files_post_09: Final[Callable[[list[Path]], bool | str]] = (
+_CHECK_PYTHON_FILES_POST_09: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(not path.is_symlink() for path in result)
 )
 
-_check_python_files_ensure_10: Final[
+_CHECK_PYTHON_FILES_ENSURE_10: Final[
     Callable[[Path, list[Path]], bool | str]
 ] = lambda root, result: all(
     '..' not in path.relative_to(root).parts for path in result
 )
 
-_check_python_files_pre_11: Final[Callable[[Path], bool | str]] = (
+_CHECK_PYTHON_FILES_PRE_11: Final[Callable[[Path], bool | str]] = (
     lambda root: root.is_absolute()
 )
 
-_check_python_files_post_12: Final[Callable[[list[Path]], bool | str]] = (
+_CHECK_PYTHON_FILES_POST_12: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(path.is_absolute() for path in result)
 )
 
-_check_python_files_ensure_13: Final[
+_CHECK_PYTHON_FILES_ENSURE_13: Final[
     Callable[[Path, list[Path]], bool | str]
 ] = lambda root, result: all(
     path.resolve().is_relative_to(root.resolve()) for path in result
 )
 
-_check_python_files_post_14: Final[Callable[[list[Path]], bool | str]] = (
+_CHECK_PYTHON_FILES_POST_14: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(path.parent.is_dir() for path in result)
 )
 
-_check_python_files_post_15: Final[Callable[[list[Path]], bool | str]] = (
+_CHECK_PYTHON_FILES_POST_15: Final[Callable[[list[Path]], bool | str]] = (
     lambda result: all(path.resolve().is_file() for path in result)
 )
 
 
-@deal.pre(_check_python_files_pre_01)
-@deal.pre(_check_python_files_pre_02)
-@deal.post(_check_python_files_post_03)
+@deal.pre(_CHECK_PYTHON_FILES_PRE_01)
+@deal.pre(_CHECK_PYTHON_FILES_PRE_02)
+@deal.post(_CHECK_PYTHON_FILES_POST_03)
 @deal.raises(OSError, ValueError, subprocess.SubprocessError)
 @deal.has('read', 'syscall')
 # Enumerated code must be repository-relative, regular, non-symlink
 # Python source and deterministic. A malicious or stale Git index must
 # not silently introduce outside paths or missing files into the audit.
-@deal.post(_check_python_files_post_06)
-@deal.ensure(_check_python_files_ensure_07)
-@deal.post(_check_python_files_post_08)
-@deal.post(_check_python_files_post_09)
-@deal.ensure(_check_python_files_ensure_10)
-@deal.pre(_check_python_files_pre_11)
-@deal.post(_check_python_files_post_12)
-@deal.ensure(_check_python_files_ensure_13)
-@deal.post(_check_python_files_post_14)
-@deal.post(_check_python_files_post_15)
+@deal.post(_CHECK_PYTHON_FILES_POST_06)
+@deal.ensure(_CHECK_PYTHON_FILES_ENSURE_07)
+@deal.post(_CHECK_PYTHON_FILES_POST_08)
+@deal.post(_CHECK_PYTHON_FILES_POST_09)
+@deal.ensure(_CHECK_PYTHON_FILES_ENSURE_10)
+@deal.pre(_CHECK_PYTHON_FILES_PRE_11)
+@deal.post(_CHECK_PYTHON_FILES_POST_12)
+@deal.ensure(_CHECK_PYTHON_FILES_ENSURE_13)
+@deal.post(_CHECK_PYTHON_FILES_POST_14)
+@deal.post(_CHECK_PYTHON_FILES_POST_15)
 def python_files(root: Path) -> list[Path]:
     """Enumerate every relevant tracked Python file within the repository root.
 

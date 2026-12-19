@@ -110,6 +110,18 @@ DEFAULT_CHUNK = 500_000
 DEFAULT_REPLICATES = 8
 
 
+class _ArrayReplicate(NamedTuple):
+    """Immediate identifiers for one replicate of the reference engine.
+
+    Keep the selected root seed distinct from model-specific offsets. This
+    record carries no sample data and cannot trigger graph computation.
+    """
+
+    n: int
+    replicate: int
+    seed: int
+
+
 class HoeflinModelCoefficients(NamedTuple):
     """Immutable scalar coefficients for one fixed Gaussian battery size.
 
@@ -352,43 +364,43 @@ class ExecutionPlan(TypedDict):
 # the latter correctly permits KeyError for arbitrary report column names.
 _ReferenceJoint = Callable[[float, float, float], object]
 
-_check_reference_joint_callable: Final[
+_CHECK_REFERENCE_JOINT_CALLABLE: Final[
     Callable[[object, float, float, float], bool]
 ] = lambda joint_tail, a, b, rho: callable(joint_tail)
-_check_reference_joint_finite_a: Final[
+_CHECK_REFERENCE_JOINT_FINITE_A: Final[
     Callable[[_ReferenceJoint, float, float, float], bool]
 ] = lambda joint_tail, a, b, rho: finite_real(a)
-_check_reference_joint_finite_b: Final[
+_CHECK_REFERENCE_JOINT_FINITE_B: Final[
     Callable[[_ReferenceJoint, float, float, float], bool]
 ] = lambda joint_tail, a, b, rho: finite_real(b)
-_check_reference_joint_finite_rho: Final[
+_CHECK_REFERENCE_JOINT_FINITE_RHO: Final[
     Callable[[_ReferenceJoint, float, float, float], bool]
 ] = lambda joint_tail, a, b, rho: finite_real(rho)
-_check_reference_joint_domain_a: Final[
+_CHECK_REFERENCE_JOINT_DOMAIN_A: Final[
     Callable[[_ReferenceJoint, float, float, float], bool]
 ] = (lambda joint_tail, a, b, rho: -8 <= a <= 8)
-_check_reference_joint_domain_b: Final[
+_CHECK_REFERENCE_JOINT_DOMAIN_B: Final[
     Callable[[_ReferenceJoint, float, float, float], bool]
 ] = (lambda joint_tail, a, b, rho: -8 <= b <= 8)
-_check_reference_joint_domain_rho: Final[
+_CHECK_REFERENCE_JOINT_DOMAIN_RHO: Final[
     Callable[[_ReferenceJoint, float, float, float], bool]
 ] = (lambda joint_tail, a, b, rho: -0.95 <= rho <= 0.95)
-_check_reference_joint_real: Final[Callable[[object], bool]] = (
+_CHECK_REFERENCE_JOINT_REAL: Final[Callable[[object], bool]] = (
     lambda result: isinstance(result, (int, float))
     and not isinstance(result, bool)
 )
-_check_reference_joint_finite: Final[Callable[[int | float], bool]] = (
+_CHECK_REFERENCE_JOINT_FINITE: Final[Callable[[int | float], bool]] = (
     lambda result: math.isfinite(result)
 )
-_check_reference_joint_nonnegative: Final[Callable[[int | float], bool]] = (
+_CHECK_REFERENCE_JOINT_NONNEGATIVE: Final[Callable[[int | float], bool]] = (
     lambda result: result >= 0
 )
-_check_reference_joint_probability: Final[Callable[[int | float], bool]] = (
+_CHECK_REFERENCE_JOINT_PROBABILITY: Final[Callable[[int | float], bool]] = (
     lambda result: result <= 1 + 5e-14
 )
 # The same numerical tolerance and marginal bounds as the maintained
 # reference quadrature protect consumers of the dynamic scalar export.
-_check_reference_joint_lower: Final[
+_CHECK_REFERENCE_JOINT_LOWER: Final[
     Callable[[_ReferenceJoint, float, float, float, int | float], bool]
 ] = (
     lambda joint_tail, a, b, rho, result: max(
@@ -397,7 +409,7 @@ _check_reference_joint_lower: Final[
     - 5e-14
     <= result
 )
-_check_reference_joint_upper: Final[
+_CHECK_REFERENCE_JOINT_UPPER: Final[
     Callable[[_ReferenceJoint, float, float, float, int | float], bool]
 ] = (
     lambda joint_tail, a, b, rho, result: result
@@ -405,19 +417,19 @@ _check_reference_joint_upper: Final[
 )
 
 
-@deal.pre(_check_reference_joint_callable)
-@deal.pre(_check_reference_joint_finite_a)
-@deal.pre(_check_reference_joint_finite_b)
-@deal.pre(_check_reference_joint_finite_rho)
-@deal.pre(_check_reference_joint_domain_a)
-@deal.pre(_check_reference_joint_domain_b)
-@deal.pre(_check_reference_joint_domain_rho)
-@deal.post(_check_reference_joint_real)
-@deal.post(_check_reference_joint_finite)
-@deal.post(_check_reference_joint_nonnegative)
-@deal.post(_check_reference_joint_probability)
-@deal.ensure(_check_reference_joint_lower)
-@deal.ensure(_check_reference_joint_upper)
+@deal.pre(_CHECK_REFERENCE_JOINT_CALLABLE)
+@deal.pre(_CHECK_REFERENCE_JOINT_FINITE_A)
+@deal.pre(_CHECK_REFERENCE_JOINT_FINITE_B)
+@deal.pre(_CHECK_REFERENCE_JOINT_FINITE_RHO)
+@deal.pre(_CHECK_REFERENCE_JOINT_DOMAIN_A)
+@deal.pre(_CHECK_REFERENCE_JOINT_DOMAIN_B)
+@deal.pre(_CHECK_REFERENCE_JOINT_DOMAIN_RHO)
+@deal.post(_CHECK_REFERENCE_JOINT_REAL)
+@deal.post(_CHECK_REFERENCE_JOINT_FINITE)
+@deal.post(_CHECK_REFERENCE_JOINT_NONNEGATIVE)
+@deal.post(_CHECK_REFERENCE_JOINT_PROBABILITY)
+@deal.ensure(_CHECK_REFERENCE_JOINT_LOWER)
+@deal.ensure(_CHECK_REFERENCE_JOINT_UPPER)
 @deal.raises(TypeError, ValueError)
 @deal.has('network')
 def checked_reference_joint(
@@ -449,11 +461,11 @@ def checked_reference_joint(
 # Typed predicates for reference_data; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_reference_data_pre_01: Final[Callable[[str], bool | str]] = (
+_CHECK_REFERENCE_DATA_PRE_01: Final[Callable[[str], bool | str]] = (
     lambda project: project in PROJECTS
 )
 
-_check_reference_data_post_02: Final[
+_CHECK_REFERENCE_DATA_POST_02: Final[
     Callable[[object], bool | str]
 ] = lambda result: isinstance(result, dict) and set(
     cast(Mapping[object, object], result).keys(),
@@ -463,33 +475,33 @@ _check_reference_data_post_02: Final[
     'cases',
 }
 
-_check_reference_data_post_03: Final[
+_CHECK_REFERENCE_DATA_POST_03: Final[
     Callable[[Mapping[str, object]], bool | str]
 ] = lambda result: isinstance(result['cases'], list) and isinstance(
     result['sources'], list,
 )
 
-_check_reference_data_post_04: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_04: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: len(result['cases'])
     == (5 if result['project'] == PROJECTS[1] else 0)
 )
 
-_check_reference_data_post_05: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_05: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: len(result['sources'])
     == (1 if result['project'] == PROJECTS[1] else 0)
 )
 
-_check_reference_data_ensure_06: Final[
+_CHECK_REFERENCE_DATA_ENSURE_06: Final[
     Callable[[str, ReferenceData], bool | str]
 ] = (lambda project, result: result['project'] == project)
 
-_check_reference_data_post_07: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_07: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: all(len(row['sha256']) == 64 for row in result['sources'])
 )
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_check_reference_data_post_08: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_08: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: all(
         isinstance(cast(object, row['path']), str)
         and not row['path'].startswith('/')
@@ -497,51 +509,51 @@ _check_reference_data_post_08: Final[Callable[[ReferenceData], bool | str]] = (
     )
 )
 
-_check_reference_data_post_09: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_09: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: len({row['path'] for row in result['sources']})
     == len(result['sources'])
 )
 
-_check_reference_data_post_10: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_10: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: len({row['case_index'] for row in result['cases']})
     == len(result['cases'])
 )
 
-_check_reference_data_post_13: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_13: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: all(
         0 < case['p_a'] < 1 and 0 < case['p_b'] < 1 for case in result['cases']
     )
 )
 
-_check_reference_data_post_14: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_14: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: all(
         type(case['case_index']) is int and 1 <= case['case_index'] <= 5
         for case in result['cases']
     )
 )
 
-_check_reference_data_post_15: Final[Callable[[ReferenceData], bool | str]] = (
+_CHECK_REFERENCE_DATA_POST_15: Final[Callable[[ReferenceData], bool | str]] = (
     lambda result: all(
         source['path'].endswith('.py') for source in result['sources']
     )
 )
 
 
-@deal.pre(_check_reference_data_pre_01)
-@deal.post(_check_reference_data_post_02)
-@deal.post(_check_reference_data_post_03)
-@deal.post(_check_reference_data_post_04)
-@deal.post(_check_reference_data_post_05)
-@deal.ensure(_check_reference_data_ensure_06)
-@deal.post(_check_reference_data_post_07)
-@deal.post(_check_reference_data_post_08)
-@deal.post(_check_reference_data_post_09)
-@deal.post(_check_reference_data_post_10)
+@deal.pre(_CHECK_REFERENCE_DATA_PRE_01)
+@deal.post(_CHECK_REFERENCE_DATA_POST_02)
+@deal.post(_CHECK_REFERENCE_DATA_POST_03)
+@deal.post(_CHECK_REFERENCE_DATA_POST_04)
+@deal.post(_CHECK_REFERENCE_DATA_POST_05)
+@deal.ensure(_CHECK_REFERENCE_DATA_ENSURE_06)
+@deal.post(_CHECK_REFERENCE_DATA_POST_07)
+@deal.post(_CHECK_REFERENCE_DATA_POST_08)
+@deal.post(_CHECK_REFERENCE_DATA_POST_09)
+@deal.post(_CHECK_REFERENCE_DATA_POST_10)
 @deal.raises(OSError, ValueError, TypeError, ImportError)
 @deal.has('network', 'read', 'import')
-@deal.post(_check_reference_data_post_13)
-@deal.post(_check_reference_data_post_14)
-@deal.post(_check_reference_data_post_15)
+@deal.post(_CHECK_REFERENCE_DATA_POST_13)
+@deal.post(_CHECK_REFERENCE_DATA_POST_14)
+@deal.post(_CHECK_REFERENCE_DATA_POST_15)
 def reference_data(project: str) -> ReferenceData:
     """Compute numerical reference cases without importing a retired simulator.
 
@@ -639,30 +651,240 @@ def reference_data(project: str) -> ReferenceData:
     return {'project': project, 'sources': sources, 'cases': cases}
 
 
+# The Hoeflin case boundary builds a single case,
+# using only existing lazy arrays and immediate model identifiers.
+# Typed predicates inspect graph metadata, never materialized samples.
+class _HoeflinArrayInput(NamedTuple):
+    """Immutable hoeflin case inputs for one lazy array summary."""
+
+    stream: _ArrayReplicate
+    battery: HoeflinModelCoefficients
+    latent: da.Array
+    residual: da.Array
+    rare_threshold: da.Array
+
+
+_HoeflinCasePre = Callable[[_HoeflinArrayInput], bool | str]
+
+_HOEFLIN_CASE_PRE_TRIALS: Final[_HoeflinCasePre] = (
+    lambda request: (
+        2 <= request.stream.n <= 1000000
+    )
+)
+
+_HOEFLIN_CASE_PRE_REPLICATE: Final[_HoeflinCasePre] = (
+    lambda request: (
+        1 <= request.stream.replicate <= len(SEEDS)
+    )
+)
+
+_HOEFLIN_CASE_PRE_SEED: Final[_HoeflinCasePre] = (
+    lambda request: (
+        valid_seed_values((request.stream.seed,))
+    )
+)
+
+_HOEFLIN_CASE_PRE_BATTERY: Final[_HoeflinCasePre] = (
+    lambda request: (
+        request.battery.battery_size in COUNTS
+    )
+)
+
+_HOEFLIN_CASE_PRE_VARIANCE: Final[_HoeflinCasePre] = (
+    lambda request: (
+        request.battery.variance == 0.6 + 0.4 / request.battery.battery_size
+    )
+)
+
+_HOEFLIN_CASE_PRE_WEIGHT: Final[_HoeflinCasePre] = (
+    lambda request: (
+        request.battery.residual_weight
+        == math.sqrt(0.4 / request.battery.battery_size)
+    )
+)
+
+_HOEFLIN_CASE_PRE_SD: Final[_HoeflinCasePre] = (
+    lambda request: (
+        request.battery.sd == math.sqrt(request.battery.variance)
+    )
+)
+
+_HOEFLIN_CASE_PRE_MSE: Final[_HoeflinCasePre] = (
+    lambda request: (
+        request.battery.mse == 1 - 0.6 / request.battery.variance
+    )
+)
+
+_HOEFLIN_CASE_PRE_LATENT: Final[_HoeflinCasePre] = (
+    lambda request: (
+        cast(object, request.latent.shape) == (request.stream.n,)
+    )
+)
+
+_HOEFLIN_CASE_PRE_RESIDUAL: Final[_HoeflinCasePre] = (
+    lambda request: (
+        cast(object, request.residual.shape) == (request.stream.n,)
+    )
+)
+
+_HOEFLIN_CASE_PRE_THRESHOLD: Final[_HoeflinCasePre] = (
+    lambda request: (
+        cast(object, request.rare_threshold.shape) == ()
+    )
+)
+
+_HOEFLIN_CASE_POST_DELAYED: Final[Callable[[object], bool | str]] = (
+    lambda result: (
+        isinstance(result, Delayed)
+    )
+)
+
+_HOEFLIN_CASE_POST_KEY_TYPE: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: (
+        isinstance(result.key, str)
+    )
+)
+
+_HOEFLIN_CASE_POST_KEY_NONEMPTY: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: (
+        bool(result.key)
+    )
+)
+
+_HOEFLIN_CASE_POST_GRAPH: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: (
+        bool(cast(object, result.dask))
+    )
+)
+
+
+@deal.pre(_HOEFLIN_CASE_PRE_TRIALS)
+@deal.pre(_HOEFLIN_CASE_PRE_REPLICATE)
+@deal.pre(_HOEFLIN_CASE_PRE_SEED)
+@deal.pre(_HOEFLIN_CASE_PRE_BATTERY)
+@deal.pre(_HOEFLIN_CASE_PRE_VARIANCE)
+@deal.pre(_HOEFLIN_CASE_PRE_WEIGHT)
+@deal.pre(_HOEFLIN_CASE_PRE_SD)
+@deal.pre(_HOEFLIN_CASE_PRE_MSE)
+@deal.pre(_HOEFLIN_CASE_PRE_LATENT)
+@deal.pre(_HOEFLIN_CASE_PRE_RESIDUAL)
+@deal.pre(_HOEFLIN_CASE_PRE_THRESHOLD)
+@deal.post(_HOEFLIN_CASE_POST_DELAYED)
+@deal.post(_HOEFLIN_CASE_POST_KEY_TYPE)
+@deal.post(_HOEFLIN_CASE_POST_KEY_NONEMPTY)
+@deal.post(_HOEFLIN_CASE_POST_GRAPH)
+@deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+@deal.has('network', 'read', 'import', 'random')
+def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
+    """Construct one Hoeflin battery summary without drawing new samples.
+
+    Reuse the shared latent and residual vectors for the given replicate.
+    Keep the same score, predictor and reduction graph and return a lazy
+    moment_result task. Reject invalid public Dask operation results.
+    """
+    stream, battery, latent, residual, rare_threshold = request
+    n, replicate, seed = stream
+    count = battery.battery_size
+    # Only the scalar coefficients were precomputed. The vector
+    # divisions remain lazy Dask elementwise operations.
+    mean_score: object = cast(
+        object,
+        math.sqrt(0.6) * latent + battery.residual_weight * residual,
+    )
+    if not isinstance(mean_score, da.Array):
+        raise TypeError(
+            'Dask mean score must be a public Array object',
+        )
+    estimate_numerator: object = cast(
+        object, math.sqrt(0.6) * mean_score,
+    )
+    if not isinstance(estimate_numerator, da.Array):
+        raise TypeError(
+            'Dask estimate numerator must be a public Array object',
+        )
+    raw_composite: object = cast(
+        object, da.divide(mean_score, battery.sd),
+    )
+    raw_estimate: object = cast(
+        object, da.divide(estimate_numerator, battery.variance),
+    )
+    if not isinstance(raw_composite, da.Array) or not isinstance(
+        raw_estimate, da.Array,
+    ):
+        raise TypeError(
+            'Dask vector division must return public Array objects',
+        )
+    composite, estimate = raw_composite, raw_estimate
+    meta = {
+        'project': PROJECTS[0],
+        'replicate': replicate,
+        'seed': seed,
+        'n_samples': n,
+        'n': count,
+        'theory_mean': 0.0,
+        'theory_variance': 1.0,
+        'theory_sd': battery.sd,
+        'theory_mse': battery.mse,
+    }
+    raw_masks = (
+        cast(object, composite > 2),
+        cast(object, composite > 3),
+        cast(object, composite > rare_threshold),
+    )
+    if not all(isinstance(mask, da.Array) for mask in raw_masks):
+        raise TypeError(
+            'Dask exceedance masks must be public Array objects',
+        )
+    counts = tuple(
+        _ARRAY_SUM(mask)
+        for mask in cast(tuple[da.Array, ...], raw_masks)
+    )
+    squared_error: object = cast(object, (estimate - latent) ** 2)
+    if not isinstance(squared_error, da.Array):
+        raise TypeError(
+            'Dask squared error must be a public Array object',
+        )
+    moments = (
+        _ARRAY_MEAN(composite),
+        _ARRAY_SAMPLE_VAR(composite),
+        _ARRAY_MEAN(squared_error),
+    )
+    if not all(
+        isinstance(value, da.Array) for value in (*moments, *counts)
+    ):
+        raise TypeError(
+            'Dask reductions must return public Array objects',
+        )
+    raw_row: object = delayed(moment_result)(meta, *moments, counts)
+    if not isinstance(raw_row, Delayed):
+        raise TypeError('Dask summary must be a Delayed node')
+    return raw_row
+
+
 # Typed predicates for graph_hoeflin; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_hoeflin_pre_01: Final[Callable[[object], bool | str]] = (
+_CHECK_GRAPH_HOEFLIN_PRE_01: Final[Callable[[object], bool | str]] = (
     lambda config: isinstance(config, dict)
     and {'trials', 'chunk', 'seeds'}
     <= cast(Mapping[object, object], config).keys()
 )
 
-_check_graph_hoeflin_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_HOEFLIN_PRE_02: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: type(config['trials']) is int
     and 2 <= config['trials'] <= 1_000_000
 )
 
-_check_graph_hoeflin_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_HOEFLIN_PRE_03: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: type(config['chunk']) is int
     and 1 <= config['chunk'] <= config['trials']
 )
 
-_check_graph_hoeflin_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_HOEFLIN_PRE_04: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: len(set(config['seeds'])) == len(config['seeds'])
 )
 
-_check_graph_hoeflin_ensure_05: Final[
+_CHECK_GRAPH_HOEFLIN_ENSURE_05: Final[
     Callable[[GraphConfig, object], bool | str]
 ] = (
     lambda config, result: isinstance(result, list)
@@ -672,56 +894,56 @@ _check_graph_hoeflin_ensure_05: Final[
     )
 )
 
-_check_graph_hoeflin_ensure_06: Final[
+_CHECK_GRAPH_HOEFLIN_ENSURE_06: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len(result) == len(config['seeds']) * len(COUNTS)
 
-_check_graph_hoeflin_pre_09: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_HOEFLIN_PRE_09: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: valid_seed_values(config['seeds'])
 )
 
-_check_graph_hoeflin_pre_10: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_HOEFLIN_PRE_10: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: 1 <= len(config['seeds']) <= len(SEEDS)
 )
 
-_check_graph_hoeflin_ensure_11: Final[
+_CHECK_GRAPH_HOEFLIN_ENSURE_11: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: all(
     isinstance(row.key, str) and bool(row.key) for row in result
 )
 
-_check_graph_hoeflin_ensure_12: Final[
+_CHECK_GRAPH_HOEFLIN_ENSURE_12: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len({row.key for row in result}) == len(result)
 
-_check_graph_hoeflin_ensure_13: Final[
+_CHECK_GRAPH_HOEFLIN_ENSURE_13: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: all(bool(cast(object, row.dask)) for row in result)
 
-_check_graph_hoeflin_ensure_14: Final[
+_CHECK_GRAPH_HOEFLIN_ENSURE_14: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = (lambda config, result: len(result) % len(COUNTS) == 0)
 
-_check_graph_hoeflin_ensure_15: Final[
+_CHECK_GRAPH_HOEFLIN_ENSURE_15: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len(result) >= len(COUNTS)
 
 
-@deal.pre(_check_graph_hoeflin_pre_01)
-@deal.pre(_check_graph_hoeflin_pre_02)
-@deal.pre(_check_graph_hoeflin_pre_03)
-@deal.pre(_check_graph_hoeflin_pre_04)
-@deal.ensure(_check_graph_hoeflin_ensure_05)
-@deal.ensure(_check_graph_hoeflin_ensure_06)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_PRE_01)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_PRE_02)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_PRE_03)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_PRE_04)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_ENSURE_05)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_ENSURE_06)
 @deal.has('network', 'read', 'import', 'random')
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
-@deal.pre(_check_graph_hoeflin_pre_09)
-@deal.pre(_check_graph_hoeflin_pre_10)
-@deal.ensure(_check_graph_hoeflin_ensure_11)
-@deal.ensure(_check_graph_hoeflin_ensure_12)
-@deal.ensure(_check_graph_hoeflin_ensure_13)
-@deal.ensure(_check_graph_hoeflin_ensure_14)
-@deal.ensure(_check_graph_hoeflin_ensure_15)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_PRE_09)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_PRE_10)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_ENSURE_11)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_ENSURE_12)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_ENSURE_13)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_ENSURE_14)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_ENSURE_15)
 def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     """Construct the exact Gaussian aggregate law with common random numbers.
 
@@ -755,109 +977,241 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
             raise TypeError(
                 'Dask standard_normal must return public Array objects',
             )
+        stream = _ArrayReplicate(n, replicate, seed)
         for battery in HOEFLIN_MODEL_COEFFICIENTS:
-            count = battery.battery_size
-            # Only the scalar coefficients were precomputed. The vector
-            # divisions remain lazy Dask elementwise operations.
-            mean_score: object = cast(
-                object,
-                math.sqrt(0.6) * latent + battery.residual_weight * residual,
+            rows.append(
+                _hoeflin_array_case(
+                    _HoeflinArrayInput(
+                        stream, battery, latent, residual, rare_threshold,
+                    ),
+                ),
             )
-            if not isinstance(mean_score, da.Array):
-                raise TypeError(
-                    'Dask mean score must be a public Array object',
-                )
-            estimate_numerator: object = cast(
-                object, math.sqrt(0.6) * mean_score,
-            )
-            if not isinstance(estimate_numerator, da.Array):
-                raise TypeError(
-                    'Dask estimate numerator must be a public Array object',
-                )
-            raw_composite: object = cast(
-                object, da.divide(mean_score, battery.sd),
-            )
-            raw_estimate: object = cast(
-                object, da.divide(estimate_numerator, battery.variance),
-            )
-            if not isinstance(raw_composite, da.Array) or not isinstance(
-                raw_estimate, da.Array,
-            ):
-                raise TypeError(
-                    'Dask vector division must return public Array objects',
-                )
-            composite, estimate = raw_composite, raw_estimate
-            meta = {
-                'project': PROJECTS[0],
-                'replicate': replicate,
-                'seed': seed,
-                'n_samples': n,
-                'n': count,
-                'theory_mean': 0.0,
-                'theory_variance': 1.0,
-                'theory_sd': battery.sd,
-                'theory_mse': battery.mse,
-            }
-            raw_masks = (
-                cast(object, composite > 2),
-                cast(object, composite > 3),
-                cast(object, composite > rare_threshold),
-            )
-            if not all(isinstance(mask, da.Array) for mask in raw_masks):
-                raise TypeError(
-                    'Dask exceedance masks must be public Array objects',
-                )
-            counts = tuple(
-                _ARRAY_SUM(mask)
-                for mask in cast(tuple[da.Array, ...], raw_masks)
-            )
-            squared_error: object = cast(object, (estimate - latent) ** 2)
-            if not isinstance(squared_error, da.Array):
-                raise TypeError(
-                    'Dask squared error must be a public Array object',
-                )
-            moments = (
-                _ARRAY_MEAN(composite),
-                _ARRAY_SAMPLE_VAR(composite),
-                _ARRAY_MEAN(squared_error),
-            )
-            if not all(
-                isinstance(value, da.Array) for value in (*moments, *counts)
-            ):
-                raise TypeError(
-                    'Dask reductions must return public Array objects',
-                )
-            raw_row: object = delayed(moment_result)(meta, *moments, counts)
-            if not isinstance(raw_row, Delayed):
-                raise TypeError('Dask summary must be a Delayed node')
-            rows.append(raw_row)
     return rows
+
+
+# The Towers case boundary builds a single case,
+# using only existing lazy arrays and immediate model identifiers.
+# Typed predicates inspect graph metadata, never materialized samples.
+class _TowersArrayInput(NamedTuple):
+    """Immutable towers case inputs for one lazy array summary."""
+
+    stream: _ArrayReplicate
+    cases: Delayed
+    select: Callable[[Delayed, str | int], object]
+    index: int
+    x: da.Array
+    y: da.Array
+
+
+_TowersCasePre = Callable[[_TowersArrayInput], bool | str]
+
+_TOWERS_CASE_PRE_TRIALS: Final[_TowersCasePre] = (
+    lambda request: (
+        2 <= request.stream.n <= 1000000
+    )
+)
+
+_TOWERS_CASE_PRE_REPLICATE: Final[_TowersCasePre] = (
+    lambda request: (
+        1 <= request.stream.replicate <= len(SEEDS)
+    )
+)
+
+_TOWERS_CASE_PRE_SEED: Final[_TowersCasePre] = (
+    lambda request: (
+        valid_seed_values((request.stream.seed,))
+    )
+)
+
+_TOWERS_CASE_PRE_INDEX: Final[_TowersCasePre] = (
+    lambda request: (
+        0 <= request.index < 5
+    )
+)
+
+_TOWERS_CASE_PRE_CASES: Final[_TowersCasePre] = (
+    lambda request: (
+        bool(cast(object, request.cases.dask))
+    )
+)
+
+_TOWERS_CASE_PRE_CASE_KEY: Final[_TowersCasePre] = (
+    lambda request: (
+        isinstance(request.cases.key, str) and bool(request.cases.key)
+    )
+)
+
+_TOWERS_CASE_PRE_CASE_GRAPH: Final[_TowersCasePre] = (
+    lambda request: (
+        cast(object, request.x.chunks) == cast(object, request.y.chunks)
+    )
+)
+
+_TOWERS_CASE_PRE_SELECT: Final[_TowersCasePre] = (
+    lambda request: (
+        callable(request.select)
+    )
+)
+
+_TOWERS_CASE_PRE_FIRST: Final[_TowersCasePre] = (
+    lambda request: (
+        cast(object, request.x.shape) == (request.stream.n,)
+    )
+)
+
+_TOWERS_CASE_PRE_SECOND: Final[_TowersCasePre] = (
+    lambda request: (
+        cast(object, request.y.shape) == (request.stream.n,)
+    )
+)
+
+_TOWERS_CASE_POST_DELAYED: Final[Callable[[object], bool | str]] = (
+    lambda result: (
+        isinstance(result, Delayed)
+    )
+)
+
+_TOWERS_CASE_POST_KEY_TYPE: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: (
+        isinstance(result.key, str)
+    )
+)
+
+_TOWERS_CASE_POST_KEY_NONEMPTY: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: (
+        bool(result.key)
+    )
+)
+
+_TOWERS_CASE_POST_GRAPH: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: (
+        bool(cast(object, result.dask))
+    )
+)
+
+
+@deal.pre(_TOWERS_CASE_PRE_TRIALS)
+@deal.pre(_TOWERS_CASE_PRE_REPLICATE)
+@deal.pre(_TOWERS_CASE_PRE_SEED)
+@deal.pre(_TOWERS_CASE_PRE_INDEX)
+@deal.pre(_TOWERS_CASE_PRE_CASES)
+@deal.pre(_TOWERS_CASE_PRE_CASE_KEY)
+@deal.pre(_TOWERS_CASE_PRE_CASE_GRAPH)
+@deal.pre(_TOWERS_CASE_PRE_SELECT)
+@deal.pre(_TOWERS_CASE_PRE_FIRST)
+@deal.pre(_TOWERS_CASE_PRE_SECOND)
+@deal.post(_TOWERS_CASE_POST_DELAYED)
+@deal.post(_TOWERS_CASE_POST_KEY_TYPE)
+@deal.post(_TOWERS_CASE_POST_KEY_NONEMPTY)
+@deal.post(_TOWERS_CASE_POST_GRAPH)
+@deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+@deal.has('network', 'read', 'import', 'random')
+def _towers_array_case(request: _TowersArrayInput) -> Delayed:
+    """Construct one disjoint event partition for a shared correlated pair.
+
+    Keep every threshold and analytic case field as a delayed projection.
+    Reuse the existing two arrays and their derived seed metadata; return
+    a lazy event_result task, never a resolved reference or event count.
+    """
+    stream, cases, select, index, x, y = request
+    n, replicate, seed = stream
+    raw_case: object = select(cases, index)
+    if not isinstance(raw_case, Delayed):
+        raise TypeError('Dask reference case must be a Delayed node')
+    case = raw_case
+    # Scalar thresholds remain lazy graph dependencies of every event
+    # classification; reading/integrating references is a Dask task.
+    cutoff_a: object = select(case, 'cutoff_a')
+    cutoff_b: object = select(case, 'cutoff_b')
+    if not isinstance(cutoff_a, Delayed) or not isinstance(
+        cutoff_b, Delayed,
+    ):
+        raise TypeError(
+            'Dask reference thresholds must be Delayed nodes',
+        )
+    a = _SCALAR_ARRAY(cutoff_a)
+    b = _SCALAR_ARRAY(cutoff_b)
+    if not isinstance(a, da.Array) or not isinstance(b, da.Array):
+        raise TypeError('Dask thresholds must be public Array objects')
+    above_a, above_b = cast(object, x > a), cast(object, y > b)
+    if not isinstance(above_a, da.Array) or not isinstance(
+        above_b, da.Array,
+    ):
+        raise TypeError('Dask admissions must be public Array objects')
+    raw_cells = (
+        cast(object, ~above_a & ~above_b),
+        cast(object, above_a & ~above_b),
+        cast(object, ~above_a & above_b),
+        cast(object, above_a & above_b),
+    )
+    if not all(isinstance(cell, da.Array) for cell in raw_cells):
+        raise TypeError(
+            'Dask event masks must be public Array objects',
+        )
+    counts = tuple(
+        _ARRAY_SUM(cell)
+        for cell in cast(tuple[da.Array, ...], raw_cells)
+    )
+    if not all(isinstance(value, da.Array) for value in counts):
+        raise TypeError(
+            'Dask event counts must be public Array objects',
+        )
+    # The graph-stage record contains immediate identifiers and
+    # delayed reference projections, not just scalar str/int values.
+    # Dask resolves the nested mapping before event_result executes.
+    meta: dict[str, object] = {
+        'project': PROJECTS[1],
+        'replicate': replicate,
+        'seed': seed + 1000,
+        'n_samples': n,
+    }
+    projections = {
+        key: select(case, key)
+        for key in (
+            'case_index',
+            'label',
+            'p_a',
+            'p_b',
+            'theory_joint',
+            'cutoff_a',
+            'cutoff_b',
+        )
+    }
+    if not all(
+        isinstance(value, Delayed) for value in projections.values()
+    ):
+        raise TypeError('Dask case projections must be Delayed nodes')
+    meta.update(projections)
+    raw_row: object = delayed(event_result)(meta, counts)
+    if not isinstance(raw_row, Delayed):
+        raise TypeError('Dask summary must be a Delayed node')
+    return raw_row
 
 
 # Typed predicates for graph_towers; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_towers_pre_01: Final[Callable[[object, Delayed], bool | str]] = (
+_CHECK_GRAPH_TOWERS_PRE_01: Final[Callable[[object, Delayed], bool | str]] = (
     lambda config, reference: isinstance(config, dict)
     and {'trials', 'chunk', 'seeds'}
     <= cast(Mapping[object, object], config).keys()
 )
 
-_check_graph_towers_pre_02: Final[
+_CHECK_GRAPH_TOWERS_PRE_02: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = (
     lambda config, reference: type(config['trials']) is int
     and 2 <= config['trials'] <= 1_000_000
 )
 
-_check_graph_towers_pre_03: Final[
+_CHECK_GRAPH_TOWERS_PRE_03: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = (
     lambda config, reference: type(config['chunk']) is int
     and 1 <= config['chunk'] <= config['trials']
 )
 
-_check_graph_towers_pre_04: Final[
+_CHECK_GRAPH_TOWERS_PRE_04: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = lambda config, reference: bool(config['seeds']) and len(
     set(config['seeds']),
@@ -866,64 +1220,64 @@ _check_graph_towers_pre_04: Final[
 )
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_graph_towers_pre_05: Final[
+_CHECK_GRAPH_TOWERS_PRE_05: Final[
     Callable[[GraphConfig, object], bool | str]
 ] = lambda config, reference: isinstance(reference, Delayed)
 
-_check_graph_towers_ensure_06: Final[
+_CHECK_GRAPH_TOWERS_ENSURE_06: Final[
     Callable[[GraphConfig, Delayed, object], bool | str]
 ] = lambda config, reference, result: isinstance(result, list) and all(
     isinstance(item, Delayed) for item in cast(Sequence[object], result)
 )
 
-_check_graph_towers_ensure_07: Final[
+_CHECK_GRAPH_TOWERS_ENSURE_07: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = lambda config, reference, result: len(result) == 5 * len(config['seeds'])
 
-_check_graph_towers_pre_10: Final[
+_CHECK_GRAPH_TOWERS_PRE_10: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = lambda config, reference: valid_seed_values(config['seeds'])
 
-_check_graph_towers_pre_11: Final[
+_CHECK_GRAPH_TOWERS_PRE_11: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = (lambda config, reference: 1 <= len(config['seeds']) <= len(SEEDS))
 
-_check_graph_towers_ensure_12: Final[
+_CHECK_GRAPH_TOWERS_ENSURE_12: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = lambda config, reference, result: all(
     isinstance(row.key, str) and bool(row.key) for row in result
 )
 
-_check_graph_towers_ensure_13: Final[
+_CHECK_GRAPH_TOWERS_ENSURE_13: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = lambda config, reference, result: len({row.key for row in result}) == len(
     result,
 )
 
-_check_graph_towers_ensure_14: Final[
+_CHECK_GRAPH_TOWERS_ENSURE_14: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = (lambda config, reference, result: len(result) % 5 == 0)
 
-_check_graph_towers_ensure_15: Final[
+_CHECK_GRAPH_TOWERS_ENSURE_15: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = lambda config, reference, result: bool(result)
 
 
-@deal.pre(_check_graph_towers_pre_01)
-@deal.pre(_check_graph_towers_pre_02)
-@deal.pre(_check_graph_towers_pre_03)
-@deal.pre(_check_graph_towers_pre_04)
-@deal.pre(_check_graph_towers_pre_05)
-@deal.ensure(_check_graph_towers_ensure_06)
-@deal.ensure(_check_graph_towers_ensure_07)
+@deal.pre(_CHECK_GRAPH_TOWERS_PRE_01)
+@deal.pre(_CHECK_GRAPH_TOWERS_PRE_02)
+@deal.pre(_CHECK_GRAPH_TOWERS_PRE_03)
+@deal.pre(_CHECK_GRAPH_TOWERS_PRE_04)
+@deal.pre(_CHECK_GRAPH_TOWERS_PRE_05)
+@deal.ensure(_CHECK_GRAPH_TOWERS_ENSURE_06)
+@deal.ensure(_CHECK_GRAPH_TOWERS_ENSURE_07)
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has('network', 'read', 'import', 'random')
-@deal.pre(_check_graph_towers_pre_10)
-@deal.pre(_check_graph_towers_pre_11)
-@deal.ensure(_check_graph_towers_ensure_12)
-@deal.ensure(_check_graph_towers_ensure_13)
-@deal.ensure(_check_graph_towers_ensure_14)
-@deal.ensure(_check_graph_towers_ensure_15)
+@deal.pre(_CHECK_GRAPH_TOWERS_PRE_10)
+@deal.pre(_CHECK_GRAPH_TOWERS_PRE_11)
+@deal.ensure(_CHECK_GRAPH_TOWERS_ENSURE_12)
+@deal.ensure(_CHECK_GRAPH_TOWERS_ENSURE_13)
+@deal.ensure(_CHECK_GRAPH_TOWERS_ENSURE_14)
+@deal.ensure(_CHECK_GRAPH_TOWERS_ENSURE_15)
 def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Count disjoint event cells on shared correlated Dask random arrays."""
     # The graph returns task handles, never eagerly resolved result rows.
@@ -961,161 +1315,351 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
         if not isinstance(raw_y, da.Array):
             raise TypeError('Dask correlation must return a public Array')
         y = raw_y
+        stream = _ArrayReplicate(n, replicate, seed)
         for index in range(5):
-            raw_case: object = select(cases, index)
-            if not isinstance(raw_case, Delayed):
-                raise TypeError('Dask reference case must be a Delayed node')
-            case = raw_case
-            # Scalar thresholds remain lazy graph dependencies of every event
-            # classification; reading/integrating references is a Dask task.
-            cutoff_a: object = select(case, 'cutoff_a')
-            cutoff_b: object = select(case, 'cutoff_b')
-            if not isinstance(cutoff_a, Delayed) or not isinstance(
-                cutoff_b, Delayed,
-            ):
-                raise TypeError(
-                    'Dask reference thresholds must be Delayed nodes',
-                )
-            a = _SCALAR_ARRAY(cutoff_a)
-            b = _SCALAR_ARRAY(cutoff_b)
-            if not isinstance(a, da.Array) or not isinstance(b, da.Array):
-                raise TypeError('Dask thresholds must be public Array objects')
-            above_a, above_b = cast(object, x > a), cast(object, y > b)
-            if not isinstance(above_a, da.Array) or not isinstance(
-                above_b, da.Array,
-            ):
-                raise TypeError('Dask admissions must be public Array objects')
-            raw_cells = (
-                cast(object, ~above_a & ~above_b),
-                cast(object, above_a & ~above_b),
-                cast(object, ~above_a & above_b),
-                cast(object, above_a & above_b),
+            rows.append(
+                _towers_array_case(
+                    _TowersArrayInput(stream, cases, select, index, x, y),
+                ),
             )
-            if not all(isinstance(cell, da.Array) for cell in raw_cells):
-                raise TypeError(
-                    'Dask event masks must be public Array objects',
-                )
-            counts = tuple(
-                _ARRAY_SUM(cell)
-                for cell in cast(tuple[da.Array, ...], raw_cells)
+    return rows
+
+
+# The sequential case boundary builds a single case,
+# using only existing lazy arrays and immediate model identifiers.
+# Typed predicates inspect graph metadata, never materialized samples.
+class _SequentialArrayInput(NamedTuple):
+    """Immutable sequential case inputs for one lazy array summary."""
+
+    stream: _ArrayReplicate
+    initial: SequentialInitialCoefficients
+    case: SequentialCaseCoefficients
+    latent: da.Array
+    population_noise: da.Array
+    future_noise: da.Array
+    posterior: da.Array
+
+
+_SequentialCasePre = Callable[[_SequentialArrayInput], bool | str]
+
+_SEQUENTIAL_CASE_PRE_TRIALS: Final[_SequentialCasePre] = (
+    lambda request: (
+        2 <= request.stream.n <= 1000000
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_REPLICATE: Final[_SequentialCasePre] = (
+    lambda request: (
+        1 <= request.stream.replicate <= len(SEEDS)
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_SEED: Final[_SequentialCasePre] = (
+    lambda request: (
+        valid_seed_values((request.stream.seed,))
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_INITIAL: Final[_SequentialCasePre] = (
+    lambda request: (
+        request.initial.r in (1, 2, 3)
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_CASE: Final[_SequentialCasePre] = (
+    lambda request: (
+        request.case in request.initial.cases
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_FUTURE: Final[_SequentialCasePre] = (
+    lambda request: (
+        request.case.k in (1, 2, 10, 0)
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_MEAN: Final[_SequentialCasePre] = (
+    lambda request: (
+        math.isfinite(request.case.mean)
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_POPULATION_VARIANCE: Final[_SequentialCasePre] = (
+    lambda request: (
+        0 < request.case.population_variance <= 1
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_CONDITIONAL_VARIANCE: Final[_SequentialCasePre] = (
+    lambda request: (
+        0 < request.case.conditional_variance
+        <= request.case.population_variance
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_LATENT: Final[_SequentialCasePre] = (
+    lambda request: (
+        cast(object, request.latent.shape) == (request.stream.n,)
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_POPULATION_NOISE: Final[_SequentialCasePre] = (
+    lambda request: (
+        cast(object, request.population_noise.shape) == (
+            request.stream.n, request.initial.r + 10,
+        )
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_FUTURE_NOISE: Final[_SequentialCasePre] = (
+    lambda request: (
+        cast(object, request.future_noise.shape) == (request.stream.n, 10)
+    )
+)
+
+_SEQUENTIAL_CASE_PRE_POSTERIOR: Final[_SequentialCasePre] = (
+    lambda request: (
+        cast(object, request.posterior.shape) == (request.stream.n,)
+    )
+)
+
+_SEQUENTIAL_CASE_POST_ROWS: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, list)
+    and all(
+        isinstance(row, Delayed) for row in cast(Sequence[object], result)
+    )
+)
+
+_SEQUENTIAL_CASE_POST_PAIRED: Final[Callable[[list[Delayed]], bool | str]] = (
+    lambda result: (
+        len(result) == 2
+    )
+)
+
+_SEQUENTIAL_CASE_POST_KEY: Final[Callable[[list[Delayed]], bool | str]] = (
+    lambda result: (
+        all(isinstance(row.key, str) and bool(row.key) for row in result)
+    )
+)
+
+_SEQUENTIAL_CASE_POST_DISTINCT: Final[
+    Callable[[list[Delayed]], bool | str]
+] = (
+    lambda result: (
+        len({row.key for row in result}) == 2
+    )
+)
+
+_SEQUENTIAL_CASE_POST_GRAPH: Final[Callable[[list[Delayed]], bool | str]] = (
+    lambda result: (
+        all(bool(cast(object, row.dask)) for row in result)
+    )
+)
+
+
+@deal.pre(_SEQUENTIAL_CASE_PRE_TRIALS)
+@deal.pre(_SEQUENTIAL_CASE_PRE_REPLICATE)
+@deal.pre(_SEQUENTIAL_CASE_PRE_SEED)
+@deal.pre(_SEQUENTIAL_CASE_PRE_INITIAL)
+@deal.pre(_SEQUENTIAL_CASE_PRE_CASE)
+@deal.pre(_SEQUENTIAL_CASE_PRE_FUTURE)
+@deal.pre(_SEQUENTIAL_CASE_PRE_MEAN)
+@deal.pre(_SEQUENTIAL_CASE_PRE_POPULATION_VARIANCE)
+@deal.pre(_SEQUENTIAL_CASE_PRE_CONDITIONAL_VARIANCE)
+@deal.pre(_SEQUENTIAL_CASE_PRE_LATENT)
+@deal.pre(_SEQUENTIAL_CASE_PRE_POPULATION_NOISE)
+@deal.pre(_SEQUENTIAL_CASE_PRE_FUTURE_NOISE)
+@deal.pre(_SEQUENTIAL_CASE_PRE_POSTERIOR)
+@deal.post(_SEQUENTIAL_CASE_POST_ROWS)
+@deal.post(_SEQUENTIAL_CASE_POST_PAIRED)
+@deal.post(_SEQUENTIAL_CASE_POST_KEY)
+@deal.post(_SEQUENTIAL_CASE_POST_DISTINCT)
+@deal.post(_SEQUENTIAL_CASE_POST_GRAPH)
+@deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+@deal.has('network', 'read', 'import', 'random')
+def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
+    """Construct the population and conditional tasks for one future count.
+
+    Share the original latent, posterior and noise arrays. The zero-count
+    case denotes the limit law; finite cases retain the original slicing,
+    row reductions and division. Return two lazy moment summaries in order.
+    """
+    (
+        stream,
+        initial,
+        case,
+        latent,
+        population_noise,
+        future_noise,
+        posterior,
+    ) = request
+    n, replicate, seed = stream
+    r = initial.r
+    rows: list[Delayed] = []
+    k = case.k
+    total = r + k
+    if k:
+        population_slice: object = cast(
+            object, population_noise[:, :total],
+        )
+        future_slice: object = cast(object, future_noise[:, :k])
+        if not isinstance(
+            population_slice, da.Array,
+        ) or not isinstance(future_slice, da.Array):
+            raise TypeError(
+                'Dask score slices must be public Array objects',
             )
-            if not all(isinstance(value, da.Array) for value in counts):
-                raise TypeError(
-                    'Dask event counts must be public Array objects',
-                )
-            # The graph-stage record contains immediate identifiers and
-            # delayed reference projections, not just scalar str/int values.
-            # Dask resolves the nested mapping before event_result executes.
-            meta: dict[str, object] = {
-                'project': PROJECTS[1],
-                'replicate': replicate,
-                'seed': seed + 1000,
-                'n_samples': n,
-            }
-            projections = {
-                key: select(case, key)
-                for key in (
-                    'case_index',
-                    'label',
-                    'p_a',
-                    'p_b',
-                    'theory_joint',
-                    'cutoff_a',
-                    'cutoff_b',
-                )
-            }
-            if not all(
-                isinstance(value, Delayed) for value in projections.values()
-            ):
-                raise TypeError('Dask case projections must be Delayed nodes')
-            meta.update(projections)
-            raw_row: object = delayed(event_result)(meta, counts)
-            if not isinstance(raw_row, Delayed):
-                raise TypeError('Dask summary must be a Delayed node')
-            rows.append(raw_row)
+        population_mean = _ARRAY_ROW_MEAN(population_slice)
+        future_sum = _ARRAY_ROW_SUM(future_slice)
+        if not isinstance(
+            population_mean, da.Array,
+        ) or not isinstance(future_sum, da.Array):
+            raise TypeError(
+                'Dask row reductions must be public Array objects',
+            )
+        raw_population: object = cast(
+            object,
+            math.sqrt(0.6) * latent
+            + math.sqrt(0.4) * population_mean,
+        )
+        conditional_numerator: object = cast(
+            object,
+            r * STANDARDIZED_INITIAL_SCORE
+            + k * math.sqrt(0.6) * posterior
+            + math.sqrt(0.4) * future_sum,
+        )
+        if not isinstance(conditional_numerator, da.Array):
+            raise TypeError(
+                'Dask conditional numerator must be a public '
+                'Array object',
+            )
+        raw_conditional: object = cast(
+            object, da.divide(conditional_numerator, total),
+        )
+    else:
+        raw_population = cast(object, math.sqrt(0.6) * latent)
+        raw_conditional = cast(object, math.sqrt(0.6) * posterior)
+    if not isinstance(raw_population, da.Array) or not isinstance(
+        raw_conditional, da.Array,
+    ):
+        raise TypeError(
+            'Dask sequential scores must be public Array objects',
+        )
+    population, conditional = raw_population, raw_conditional
+    for mode, values, mean, variance in (
+        ('population', population, 0.0, case.population_variance),
+        (
+            'conditional',
+            conditional,
+            case.mean,
+            case.conditional_variance,
+        ),
+    ):
+        meta = {
+            'project': PROJECTS[2],
+            'replicate': replicate,
+            'seed': seed + 2000 + 100 * r,
+            'n_samples': n,
+            'r': r,
+            'k': k,
+            'mode': mode + ('_limit' if k == 0 else ''),
+            'theory_mean': mean,
+            'theory_variance': variance,
+        }
+        moments = (_ARRAY_MEAN(values), _ARRAY_SAMPLE_VAR(values))
+        if not all(
+            isinstance(value, da.Array) for value in moments
+        ):
+            raise TypeError(
+                'Dask reductions must return public Array objects',
+            )
+        raw_row: object = delayed(moment_result)(meta, *moments)
+        if not isinstance(raw_row, Delayed):
+            raise TypeError('Dask summary must be a Delayed node')
+        rows.append(raw_row)
     return rows
 
 
 # Typed predicates for graph_sequential; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_sequential_pre_01: Final[Callable[[object], bool | str]] = (
+_CHECK_GRAPH_SEQUENTIAL_PRE_01: Final[Callable[[object], bool | str]] = (
     lambda config: isinstance(config, dict)
     and {'trials', 'chunk', 'seeds'}
     <= cast(Mapping[object, object], config).keys()
 )
 
-_check_graph_sequential_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_SEQUENTIAL_PRE_02: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: type(config['trials']) is int
     and 2 <= config['trials'] <= 1_000_000
 )
 
-_check_graph_sequential_pre_03: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_SEQUENTIAL_PRE_03: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: type(config['chunk']) is int
     and 1 <= config['chunk'] <= config['trials']
 )
 
-_check_graph_sequential_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_SEQUENTIAL_PRE_04: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: bool(config['seeds'])
     and len(set(config['seeds'])) == len(config['seeds'])
 )
 
-_check_graph_sequential_ensure_05: Final[
+_CHECK_GRAPH_SEQUENTIAL_ENSURE_05: Final[
     Callable[[GraphConfig, object], bool | str]
 ] = lambda config, result: isinstance(result, list) and all(
     isinstance(item, Delayed) for item in cast(Sequence[object], result)
 )
 
-_check_graph_sequential_ensure_06: Final[
+_CHECK_GRAPH_SEQUENTIAL_ENSURE_06: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len(result) == 24 * len(config['seeds'])
 
-_check_graph_sequential_pre_09: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_SEQUENTIAL_PRE_09: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: valid_seed_values(config['seeds'])
 )
 
-_check_graph_sequential_pre_10: Final[Callable[[GraphConfig], bool | str]] = (
+_CHECK_GRAPH_SEQUENTIAL_PRE_10: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: 1 <= len(config['seeds']) <= len(SEEDS)
 )
 
-_check_graph_sequential_ensure_11: Final[
+_CHECK_GRAPH_SEQUENTIAL_ENSURE_11: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: all(
     isinstance(row.key, str) and bool(row.key) for row in result
 )
 
-_check_graph_sequential_ensure_12: Final[
+_CHECK_GRAPH_SEQUENTIAL_ENSURE_12: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len({row.key for row in result}) == len(result)
 
-_check_graph_sequential_ensure_13: Final[
+_CHECK_GRAPH_SEQUENTIAL_ENSURE_13: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = (lambda config, result: len(result) % 24 == 0)
 
-_check_graph_sequential_ensure_14: Final[
+_CHECK_GRAPH_SEQUENTIAL_ENSURE_14: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: bool(result)
 
-_check_graph_sequential_ensure_15: Final[
+_CHECK_GRAPH_SEQUENTIAL_ENSURE_15: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = (lambda config, result: len(result) >= 24)
 
 
-@deal.pre(_check_graph_sequential_pre_01)
-@deal.pre(_check_graph_sequential_pre_02)
-@deal.pre(_check_graph_sequential_pre_03)
-@deal.pre(_check_graph_sequential_pre_04)
-@deal.ensure(_check_graph_sequential_ensure_05)
-@deal.ensure(_check_graph_sequential_ensure_06)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_PRE_01)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_PRE_02)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_PRE_03)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_PRE_04)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_ENSURE_05)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_ENSURE_06)
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has('network', 'read', 'import', 'random')
-@deal.pre(_check_graph_sequential_pre_09)
-@deal.pre(_check_graph_sequential_pre_10)
-@deal.ensure(_check_graph_sequential_ensure_11)
-@deal.ensure(_check_graph_sequential_ensure_12)
-@deal.ensure(_check_graph_sequential_ensure_13)
-@deal.ensure(_check_graph_sequential_ensure_14)
-@deal.ensure(_check_graph_sequential_ensure_15)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_PRE_09)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_PRE_10)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_ENSURE_11)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_ENSURE_12)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_ENSURE_13)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_ENSURE_14)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_ENSURE_15)
 def graph_sequential(config: GraphConfig) -> list[Delayed]:
     """Generate full finite test/future vectors, plus limiting latent laws.
 
@@ -1161,166 +1705,94 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
                 raise TypeError(
                     'Dask posterior factor must be a public Array object',
                 )
+            stream = _ArrayReplicate(n, replicate, seed)
             for case in initial.cases:
-                k = case.k
-                total = r + k
-                if k:
-                    population_slice: object = cast(
-                        object, population_noise[:, :total],
-                    )
-                    future_slice: object = cast(object, future_noise[:, :k])
-                    if not isinstance(
-                        population_slice, da.Array,
-                    ) or not isinstance(future_slice, da.Array):
-                        raise TypeError(
-                            'Dask score slices must be public Array objects',
-                        )
-                    population_mean = _ARRAY_ROW_MEAN(population_slice)
-                    future_sum = _ARRAY_ROW_SUM(future_slice)
-                    if not isinstance(
-                        population_mean, da.Array,
-                    ) or not isinstance(future_sum, da.Array):
-                        raise TypeError(
-                            'Dask row reductions must be public Array objects',
-                        )
-                    raw_population: object = cast(
-                        object,
-                        math.sqrt(0.6) * latent
-                        + math.sqrt(0.4) * population_mean,
-                    )
-                    conditional_numerator: object = cast(
-                        object,
-                        r * STANDARDIZED_INITIAL_SCORE
-                        + k * math.sqrt(0.6) * posterior
-                        + math.sqrt(0.4) * future_sum,
-                    )
-                    if not isinstance(conditional_numerator, da.Array):
-                        raise TypeError(
-                            'Dask conditional numerator must be a public '
-                            'Array object',
-                        )
-                    raw_conditional: object = cast(
-                        object, da.divide(conditional_numerator, total),
-                    )
-                else:
-                    raw_population = cast(object, math.sqrt(0.6) * latent)
-                    raw_conditional = cast(object, math.sqrt(0.6) * posterior)
-                if not isinstance(raw_population, da.Array) or not isinstance(
-                    raw_conditional, da.Array,
-                ):
-                    raise TypeError(
-                        'Dask sequential scores must be public Array objects',
-                    )
-                population, conditional = raw_population, raw_conditional
-                for mode, values, mean, variance in (
-                    ('population', population, 0.0, case.population_variance),
-                    (
-                        'conditional',
-                        conditional,
-                        case.mean,
-                        case.conditional_variance,
+                rows.extend(
+                    _sequential_array_case(
+                        _SequentialArrayInput(
+                            stream, initial, case, latent, population_noise,
+                            future_noise, posterior,
+                        ),
                     ),
-                ):
-                    meta = {
-                        'project': PROJECTS[2],
-                        'replicate': replicate,
-                        'seed': seed + 2000 + 100 * r,
-                        'n_samples': n,
-                        'r': r,
-                        'k': k,
-                        'mode': mode + ('_limit' if k == 0 else ''),
-                        'theory_mean': mean,
-                        'theory_variance': variance,
-                    }
-                    moments = (_ARRAY_MEAN(values), _ARRAY_SAMPLE_VAR(values))
-                    if not all(
-                        isinstance(value, da.Array) for value in moments
-                    ):
-                        raise TypeError(
-                            'Dask reductions must return public Array objects',
-                        )
-                    raw_row: object = delayed(moment_result)(meta, *moments)
-                    if not isinstance(raw_row, Delayed):
-                        raise TypeError('Dask summary must be a Delayed node')
-                    rows.append(raw_row)
+                )
     return rows
 
 
 # Typed predicates for block_sizes; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_block_sizes_pre_01: Final[Callable[[int, int], bool | str]] = (
+_CHECK_BLOCK_SIZES_PRE_01: Final[Callable[[int, int], bool | str]] = (
     lambda trials, chunk: type(trials) is int and 2 <= trials <= 100_000_000
 )
 
-_check_block_sizes_pre_02: Final[Callable[[int, int], bool | str]] = (
+_CHECK_BLOCK_SIZES_PRE_02: Final[Callable[[int, int], bool | str]] = (
     lambda trials, chunk: type(chunk) is int and 1 <= chunk <= 2_000_000
 )
 
-_check_block_sizes_pre_03: Final[Callable[[int, int], bool | str]] = (
+_CHECK_BLOCK_SIZES_PRE_03: Final[Callable[[int, int], bool | str]] = (
     lambda trials, chunk: (trials + chunk - 1) // chunk <= 1024
 )
 
-_check_block_sizes_post_04: Final[Callable[[list[int]], bool | str]] = (
+_CHECK_BLOCK_SIZES_POST_04: Final[Callable[[list[int]], bool | str]] = (
     lambda result: isinstance(cast(object, result), list) and bool(result)
 )
 
-_check_block_sizes_post_05: Final[Callable[[list[int]], bool | str]] = (
+_CHECK_BLOCK_SIZES_POST_05: Final[Callable[[list[int]], bool | str]] = (
     lambda result: all(type(value) is int and value >= 1 for value in result)
 )
 
-_check_block_sizes_ensure_06: Final[
+_CHECK_BLOCK_SIZES_ENSURE_06: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = (lambda trials, chunk, result: sum(result) == trials)
 
-_check_block_sizes_ensure_07: Final[
+_CHECK_BLOCK_SIZES_ENSURE_07: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = (lambda trials, chunk, result: max(result) <= chunk)
 
-_check_block_sizes_ensure_08: Final[
+_CHECK_BLOCK_SIZES_ENSURE_08: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = (
     lambda trials, chunk, result: len(result) == (trials + chunk - 1) // chunk
 )
 
-_check_block_sizes_ensure_09: Final[
+_CHECK_BLOCK_SIZES_ENSURE_09: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = lambda trials, chunk, result: all(value == chunk for value in result[:-1])
 
-_check_block_sizes_ensure_10: Final[
+_CHECK_BLOCK_SIZES_ENSURE_10: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = lambda trials, chunk, result: result[-1] == trials - chunk * (
     len(result) - 1
 )
 
-_check_block_sizes_ensure_11: Final[
+_CHECK_BLOCK_SIZES_ENSURE_11: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = lambda trials, chunk, result: all(value <= trials for value in result)
 
-_check_block_sizes_ensure_14: Final[
+_CHECK_BLOCK_SIZES_ENSURE_14: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = (lambda trials, chunk, result: 1 <= len(result) <= 1024)
 
-_check_block_sizes_ensure_15: Final[
+_CHECK_BLOCK_SIZES_ENSURE_15: Final[
     Callable[[int, int, list[int]], bool | str]
 ] = (lambda trials, chunk, result: 1 <= result[-1] <= min(trials, chunk))
 
 
-@deal.pre(_check_block_sizes_pre_01)
-@deal.pre(_check_block_sizes_pre_02)
-@deal.pre(_check_block_sizes_pre_03)
-@deal.post(_check_block_sizes_post_04)
-@deal.post(_check_block_sizes_post_05)
-@deal.ensure(_check_block_sizes_ensure_06)
-@deal.ensure(_check_block_sizes_ensure_07)
-@deal.ensure(_check_block_sizes_ensure_08)
-@deal.ensure(_check_block_sizes_ensure_09)
-@deal.ensure(_check_block_sizes_ensure_10)
-@deal.ensure(_check_block_sizes_ensure_11)
+@deal.pre(_CHECK_BLOCK_SIZES_PRE_01)
+@deal.pre(_CHECK_BLOCK_SIZES_PRE_02)
+@deal.pre(_CHECK_BLOCK_SIZES_PRE_03)
+@deal.post(_CHECK_BLOCK_SIZES_POST_04)
+@deal.post(_CHECK_BLOCK_SIZES_POST_05)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_06)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_07)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_08)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_09)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_10)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_11)
 @deal.raises()
 @deal.has('network')
-@deal.ensure(_check_block_sizes_ensure_14)
-@deal.ensure(_check_block_sizes_ensure_15)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_14)
+@deal.ensure(_CHECK_BLOCK_SIZES_ENSURE_15)
 def block_sizes(trials: int, chunk: int) -> list[int]:
     """Partition a single replicate into bounded-size, ordered sample blocks.
 
@@ -1333,44 +1805,44 @@ def block_sizes(trials: int, chunk: int) -> list[int]:
 # Typed predicates for graph_hoeflin_blocks; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_hoeflin_blocks_pre_01: Final[Callable[[object], bool | str]] = (
+_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_01: Final[Callable[[object], bool | str]] = (
     lambda config: isinstance(config, dict)
     and {'trials', 'chunk', 'seeds'}
     <= cast(Mapping[object, object], config).keys()
 )
 
-_check_graph_hoeflin_blocks_pre_02: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_02: Final[
     Callable[[GraphConfig], bool | str]
 ] = (
     lambda config: type(config['trials']) is int
     and 2 <= config['trials'] <= 100_000_000
 )
 
-_check_graph_hoeflin_blocks_pre_03: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_03: Final[
     Callable[[GraphConfig], bool | str]
 ] = (
     lambda config: type(config['chunk']) is int
     and 1 <= config['chunk'] <= 2_000_000
 )
 
-_check_graph_hoeflin_blocks_pre_04: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_04: Final[
     Callable[[GraphConfig], bool | str]
 ] = lambda config: bool(config['seeds']) and len(set(config['seeds'])) == len(
     config['seeds'],
 )
 
-_check_graph_hoeflin_blocks_pre_05: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_05: Final[
     Callable[[GraphConfig], bool | str]
 ] = lambda config: valid_seed_values(config['seeds'])
 
-_check_graph_hoeflin_blocks_pre_06: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_06: Final[
     Callable[[GraphConfig], bool | str]
 ] = (
     lambda config: (config['trials'] + config['chunk'] - 1) // config['chunk']
     <= 1024
 )
 
-_check_graph_hoeflin_blocks_ensure_07: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_07: Final[
     Callable[[GraphConfig, object], bool | str]
 ] = lambda config, result: isinstance(result, list) and len(
     cast(Sequence[object], result),
@@ -1380,41 +1852,41 @@ _check_graph_hoeflin_blocks_ensure_07: Final[
     COUNTS,
 )
 
-_check_graph_hoeflin_blocks_ensure_08: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_08: Final[
     Callable[[GraphConfig, Sequence[object]], bool | str]
 ] = lambda config, result: all(isinstance(row, Delayed) for row in result)
 
-_check_graph_hoeflin_blocks_ensure_09: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_09: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len({row.key for row in result}) == len(result)
 
-_check_graph_hoeflin_blocks_ensure_10: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_10: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: all(row.key for row in result)
 
-_check_graph_hoeflin_blocks_ensure_13: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_13: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len(result) >= len(COUNTS)
 
-_check_graph_hoeflin_blocks_ensure_14: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_14: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: all(isinstance(row.key, str) for row in result)
 
-_check_graph_hoeflin_blocks_ensure_15: Final[
+_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_15: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = (lambda config, result: len(result) % len(COUNTS) == 0)
 
 
-@deal.pre(_check_graph_hoeflin_blocks_pre_01)
-@deal.pre(_check_graph_hoeflin_blocks_pre_02)
-@deal.pre(_check_graph_hoeflin_blocks_pre_03)
-@deal.pre(_check_graph_hoeflin_blocks_pre_04)
-@deal.pre(_check_graph_hoeflin_blocks_pre_05)
-@deal.pre(_check_graph_hoeflin_blocks_pre_06)
-@deal.ensure(_check_graph_hoeflin_blocks_ensure_07)
-@deal.ensure(_check_graph_hoeflin_blocks_ensure_08)
-@deal.ensure(_check_graph_hoeflin_blocks_ensure_09)
-@deal.ensure(_check_graph_hoeflin_blocks_ensure_10)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_01)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_02)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_03)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_04)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_05)
+@deal.pre(_CHECK_GRAPH_HOEFLIN_BLOCKS_PRE_06)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_07)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_08)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_09)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_10)
 @deal.raises(
     ValueError,
     TypeError,
@@ -1424,9 +1896,9 @@ _check_graph_hoeflin_blocks_ensure_15: Final[
     NotImplementedError,
 )
 @deal.has('network', 'import')
-@deal.ensure(_check_graph_hoeflin_blocks_ensure_13)
-@deal.ensure(_check_graph_hoeflin_blocks_ensure_14)
-@deal.ensure(_check_graph_hoeflin_blocks_ensure_15)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_13)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_14)
+@deal.ensure(_CHECK_GRAPH_HOEFLIN_BLOCKS_ENSURE_15)
 def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     """Create one Dask worker task per common-random-number block and
     replicate.
@@ -1470,7 +1942,7 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
 # Typed predicates for graph_towers_blocks; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_towers_blocks_pre_01: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_PRE_01: Final[
     Callable[[object, Delayed], bool | str]
 ] = (
     lambda config, reference: isinstance(config, dict)
@@ -1479,25 +1951,25 @@ _check_graph_towers_blocks_pre_01: Final[
 )
 
 # The runtime class check accepts an arbitrary object before any domain check.
-_check_graph_towers_blocks_pre_02: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_PRE_02: Final[
     Callable[[GraphConfig, object], bool | str]
 ] = lambda config, reference: isinstance(reference, Delayed)
 
-_check_graph_towers_blocks_pre_03: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_PRE_03: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = (
     lambda config, reference: type(config['trials']) is int
     and 2 <= config['trials'] <= 100_000_000
 )
 
-_check_graph_towers_blocks_pre_04: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_PRE_04: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = (
     lambda config, reference: type(config['chunk']) is int
     and 1 <= config['chunk'] <= 2_000_000
 )
 
-_check_graph_towers_blocks_pre_05: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_PRE_05: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = lambda config, reference: bool(config['seeds']) and len(
     set(config['seeds']),
@@ -1505,7 +1977,7 @@ _check_graph_towers_blocks_pre_05: Final[
     config['seeds'],
 )
 
-_check_graph_towers_blocks_pre_06: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_PRE_06: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = (
     lambda config, reference: (config['trials'] + config['chunk'] - 1)
@@ -1513,7 +1985,7 @@ _check_graph_towers_blocks_pre_06: Final[
     <= 1024
 )
 
-_check_graph_towers_blocks_ensure_07: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_07: Final[
     Callable[[GraphConfig, Delayed, object], bool | str]
 ] = lambda config, reference, result: isinstance(result, list) and len(
     cast(Sequence[object], result),
@@ -1521,55 +1993,55 @@ _check_graph_towers_blocks_ensure_07: Final[
     config['seeds'],
 )
 
-_check_graph_towers_blocks_ensure_08: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_08: Final[
     Callable[[GraphConfig, Delayed, Sequence[object]], bool | str]
 ] = lambda config, reference, result: all(
     isinstance(row, Delayed) for row in result
 )
 
-_check_graph_towers_blocks_ensure_09: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_09: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = lambda config, reference, result: len({row.key for row in result}) == len(
     result,
 )
 
-_check_graph_towers_blocks_ensure_10: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_10: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = lambda config, reference, result: all(row.key for row in result)
 
-_check_graph_towers_blocks_pre_13: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_PRE_13: Final[
     Callable[[GraphConfig, Delayed], bool | str]
 ] = lambda config, reference: valid_seed_values(config['seeds'], offset=1000)
 
-_check_graph_towers_blocks_ensure_14: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_14: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = lambda config, reference, result: all(
     isinstance(row.key, str) for row in result
 )
 
-_check_graph_towers_blocks_ensure_15: Final[
+_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_15: Final[
     Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 ] = (lambda config, reference, result: len(result) % 5 == 0)
 
 
-@deal.pre(_check_graph_towers_blocks_pre_01)
-@deal.pre(_check_graph_towers_blocks_pre_02)
-@deal.pre(_check_graph_towers_blocks_pre_03)
-@deal.pre(_check_graph_towers_blocks_pre_04)
-@deal.pre(_check_graph_towers_blocks_pre_05)
-@deal.pre(_check_graph_towers_blocks_pre_06)
-@deal.ensure(_check_graph_towers_blocks_ensure_07)
-@deal.ensure(_check_graph_towers_blocks_ensure_08)
-@deal.ensure(_check_graph_towers_blocks_ensure_09)
-@deal.ensure(_check_graph_towers_blocks_ensure_10)
+@deal.pre(_CHECK_GRAPH_TOWERS_BLOCKS_PRE_01)
+@deal.pre(_CHECK_GRAPH_TOWERS_BLOCKS_PRE_02)
+@deal.pre(_CHECK_GRAPH_TOWERS_BLOCKS_PRE_03)
+@deal.pre(_CHECK_GRAPH_TOWERS_BLOCKS_PRE_04)
+@deal.pre(_CHECK_GRAPH_TOWERS_BLOCKS_PRE_05)
+@deal.pre(_CHECK_GRAPH_TOWERS_BLOCKS_PRE_06)
+@deal.ensure(_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_07)
+@deal.ensure(_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_08)
+@deal.ensure(_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_09)
+@deal.ensure(_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_10)
 @deal.raises(
     ValueError, TypeError, OverflowError, KeyError, NotImplementedError,
 )
 @deal.has('network', 'import')
 # The worker receives seed + 1000, not the unshifted base seed.
-@deal.pre(_check_graph_towers_blocks_pre_13)
-@deal.ensure(_check_graph_towers_blocks_ensure_14)
-@deal.ensure(_check_graph_towers_blocks_ensure_15)
+@deal.pre(_CHECK_GRAPH_TOWERS_BLOCKS_PRE_13)
+@deal.ensure(_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_14)
+@deal.ensure(_CHECK_GRAPH_TOWERS_BLOCKS_ENSURE_15)
 def graph_towers_blocks(
     config: GraphConfig, reference: Delayed,
 ) -> list[Delayed]:
@@ -1606,7 +2078,7 @@ def graph_towers_blocks(
 # Typed predicates for graph_sequential_blocks; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_sequential_blocks_pre_01: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_01: Final[
     Callable[[object], bool | str]
 ] = (
     lambda config: isinstance(config, dict)
@@ -1614,38 +2086,38 @@ _check_graph_sequential_blocks_pre_01: Final[
     <= cast(Mapping[object, object], config).keys()
 )
 
-_check_graph_sequential_blocks_pre_02: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_02: Final[
     Callable[[GraphConfig], bool | str]
 ] = (
     lambda config: type(config['trials']) is int
     and 2 <= config['trials'] <= 100_000_000
 )
 
-_check_graph_sequential_blocks_pre_03: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_03: Final[
     Callable[[GraphConfig], bool | str]
 ] = (
     lambda config: type(config['chunk']) is int
     and 1 <= config['chunk'] <= 2_000_000
 )
 
-_check_graph_sequential_blocks_pre_04: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_04: Final[
     Callable[[GraphConfig], bool | str]
 ] = lambda config: bool(config['seeds']) and len(set(config['seeds'])) == len(
     config['seeds'],
 )
 
-_check_graph_sequential_blocks_pre_05: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_05: Final[
     Callable[[GraphConfig], bool | str]
 ] = lambda config: valid_seed_values(config['seeds'], offset=2300)
 
-_check_graph_sequential_blocks_pre_06: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_06: Final[
     Callable[[GraphConfig], bool | str]
 ] = (
     lambda config: (config['trials'] + config['chunk'] - 1) // config['chunk']
     <= 1024
 )
 
-_check_graph_sequential_blocks_ensure_07: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_07: Final[
     Callable[[GraphConfig, object], bool | str]
 ] = lambda config, result: isinstance(result, list) and len(
     cast(Sequence[object], result),
@@ -1653,42 +2125,42 @@ _check_graph_sequential_blocks_ensure_07: Final[
     config['seeds'],
 )
 
-_check_graph_sequential_blocks_ensure_08: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_08: Final[
     Callable[[GraphConfig, Sequence[object]], bool | str]
 ] = lambda config, result: all(isinstance(row, Delayed) for row in result)
 
-_check_graph_sequential_blocks_ensure_09: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_09: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: len({row.key for row in result}) == len(result)
 
-_check_graph_sequential_blocks_ensure_10: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_10: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: all(row.key for row in result)
 
-_check_graph_sequential_blocks_ensure_13: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_13: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = (lambda config, result: len(result) >= 24)
 
-_check_graph_sequential_blocks_ensure_14: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_14: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = lambda config, result: all(isinstance(row.key, str) for row in result)
 
-_check_graph_sequential_blocks_ensure_15: Final[
+_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_15: Final[
     Callable[[GraphConfig, list[Delayed]], bool | str]
 ] = (lambda config, result: len(result) % 24 == 0)
 
 
-@deal.pre(_check_graph_sequential_blocks_pre_01)
-@deal.pre(_check_graph_sequential_blocks_pre_02)
-@deal.pre(_check_graph_sequential_blocks_pre_03)
-@deal.pre(_check_graph_sequential_blocks_pre_04)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_01)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_02)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_03)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_04)
 # The largest history offset is 2000 + 100 * 3.
-@deal.pre(_check_graph_sequential_blocks_pre_05)
-@deal.pre(_check_graph_sequential_blocks_pre_06)
-@deal.ensure(_check_graph_sequential_blocks_ensure_07)
-@deal.ensure(_check_graph_sequential_blocks_ensure_08)
-@deal.ensure(_check_graph_sequential_blocks_ensure_09)
-@deal.ensure(_check_graph_sequential_blocks_ensure_10)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_05)
+@deal.pre(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_PRE_06)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_07)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_08)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_09)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_10)
 @deal.raises(
     ValueError,
     TypeError,
@@ -1698,9 +2170,9 @@ _check_graph_sequential_blocks_ensure_15: Final[
     NotImplementedError,
 )
 @deal.has('network', 'import')
-@deal.ensure(_check_graph_sequential_blocks_ensure_13)
-@deal.ensure(_check_graph_sequential_blocks_ensure_14)
-@deal.ensure(_check_graph_sequential_blocks_ensure_15)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_13)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_14)
+@deal.ensure(_CHECK_GRAPH_SEQUENTIAL_BLOCKS_ENSURE_15)
 def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     """Generate finite score vectors within each worker, never across workers.
 
@@ -1751,48 +2223,48 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
 # Typed predicates for execution_plan; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_execution_plan_pre_01: Final[Callable[[object, int], bool | str]] = (
+_CHECK_EXECUTION_PLAN_PRE_01: Final[Callable[[object, int], bool | str]] = (
     lambda config, task_count: isinstance(config, dict)
     and {'trials', 'chunk', 'seeds', 'workers', 'engine', 'scheduler'}
     <= cast(Mapping[object, object], config).keys()
 )
 
-_check_execution_plan_pre_02: Final[
+_CHECK_EXECUTION_PLAN_PRE_02: Final[
     Callable[[PlanConfig, int], bool | str]
 ] = (lambda config, task_count: type(task_count) is int and task_count > 0)
 
-_check_execution_plan_pre_03: Final[
+_CHECK_EXECUTION_PLAN_PRE_03: Final[
     Callable[[PlanConfig, int], bool | str]
 ] = (
     lambda config, task_count: type(config['trials']) is int
     and config['trials'] >= 2
 )
 
-_check_execution_plan_pre_04: Final[
+_CHECK_EXECUTION_PLAN_PRE_04: Final[
     Callable[[PlanConfig, int], bool | str]
 ] = (
     lambda config, task_count: type(config['chunk']) is int
     and config['chunk'] >= 1
 )
 
-_check_execution_plan_pre_05: Final[
+_CHECK_EXECUTION_PLAN_PRE_05: Final[
     Callable[[Mapping[str, object], int], bool | str]
 ] = lambda config, task_count: isinstance(config['seeds'], list) and bool(
     cast(object, config['seeds']),
 )
 
-_check_execution_plan_pre_06: Final[
+_CHECK_EXECUTION_PLAN_PRE_06: Final[
     Callable[[PlanConfig, int], bool | str]
 ] = (
     lambda config, task_count: type(config['workers']) is int
     and 1 <= config['workers'] <= 32
 )
 
-_check_execution_plan_pre_07: Final[
+_CHECK_EXECUTION_PLAN_PRE_07: Final[
     Callable[[PlanConfig, int], bool | str]
 ] = lambda config, task_count: config['engine'] in ('blocks', 'arrays')
 
-_check_execution_plan_pre_08: Final[
+_CHECK_EXECUTION_PLAN_PRE_08: Final[
     Callable[[PlanConfig, int], bool | str]
 ] = lambda config, task_count: config['scheduler'] in (
     'processes',
@@ -1800,11 +2272,11 @@ _check_execution_plan_pre_08: Final[
     'single-threaded',
 )
 
-_check_execution_plan_ensure_09: Final[
+_CHECK_EXECUTION_PLAN_ENSURE_09: Final[
     Callable[[PlanConfig, int, ExecutionPlan], bool | str]
 ] = (lambda config, task_count, result: result['graph_tasks'] == task_count)
 
-_check_execution_plan_ensure_10: Final[
+_CHECK_EXECUTION_PLAN_ENSURE_10: Final[
     Callable[[PlanConfig, int, ExecutionPlan], bool | str]
 ] = lambda config, task_count, result: result['samples_per_case'] == config[
     'trials'
@@ -1812,14 +2284,14 @@ _check_execution_plan_ensure_10: Final[
     config['seeds'],
 )
 
-_check_execution_plan_ensure_11: Final[
+_CHECK_EXECUTION_PLAN_ENSURE_11: Final[
     Callable[[PlanConfig, int, ExecutionPlan], bool | str]
 ] = (
     lambda config, task_count, result: result['blocks_per_replicate']
     == (config['trials'] + config['chunk'] - 1) // config['chunk']
 )
 
-_check_execution_plan_ensure_12: Final[
+_CHECK_EXECUTION_PLAN_ENSURE_12: Final[
     Callable[[PlanConfig, int, ExecutionPlan], bool | str]
 ] = lambda config, task_count, result: result[
     'estimated_gaussian_input_bytes_per_sequential_block'
@@ -1829,14 +2301,14 @@ _check_execution_plan_ensure_12: Final[
     13 + 10 + 1
 )
 
-_check_execution_plan_ensure_13: Final[
+_CHECK_EXECUTION_PLAN_ENSURE_13: Final[
     Callable[[PlanConfig, int, ExecutionPlan], bool | str]
 ] = (
     lambda config, task_count, result: result['expected_rare_events_per_case']
     == result['samples_per_case'] / 1_000_000
 )
 
-_check_execution_plan_ensure_14: Final[
+_CHECK_EXECUTION_PLAN_ENSURE_14: Final[
     Callable[[PlanConfig, int, ExecutionPlan], bool | str]
 ] = (
     lambda config, task_count, result: result[
@@ -1845,27 +2317,27 @@ _check_execution_plan_ensure_14: Final[
     > 0
 )
 
-_check_execution_plan_post_15: Final[Callable[[ExecutionPlan], bool | str]] = (
+_CHECK_EXECUTION_PLAN_POST_15: Final[Callable[[ExecutionPlan], bool | str]] = (
     lambda result: result['graph_tasks'] > 0
     and result['blocks_per_replicate'] > 0
 )
 
 
-@deal.pre(_check_execution_plan_pre_01)
-@deal.pre(_check_execution_plan_pre_02)
-@deal.pre(_check_execution_plan_pre_03)
-@deal.pre(_check_execution_plan_pre_04)
-@deal.pre(_check_execution_plan_pre_05)
-@deal.pre(_check_execution_plan_pre_06)
-@deal.pre(_check_execution_plan_pre_07)
-@deal.pre(_check_execution_plan_pre_08)
-@deal.ensure(_check_execution_plan_ensure_09)
-@deal.ensure(_check_execution_plan_ensure_10)
-@deal.ensure(_check_execution_plan_ensure_11)
-@deal.ensure(_check_execution_plan_ensure_12)
-@deal.ensure(_check_execution_plan_ensure_13)
-@deal.ensure(_check_execution_plan_ensure_14)
-@deal.post(_check_execution_plan_post_15)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_01)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_02)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_03)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_04)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_05)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_06)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_07)
+@deal.pre(_CHECK_EXECUTION_PLAN_PRE_08)
+@deal.ensure(_CHECK_EXECUTION_PLAN_ENSURE_09)
+@deal.ensure(_CHECK_EXECUTION_PLAN_ENSURE_10)
+@deal.ensure(_CHECK_EXECUTION_PLAN_ENSURE_11)
+@deal.ensure(_CHECK_EXECUTION_PLAN_ENSURE_12)
+@deal.ensure(_CHECK_EXECUTION_PLAN_ENSURE_13)
+@deal.ensure(_CHECK_EXECUTION_PLAN_ENSURE_14)
+@deal.post(_CHECK_EXECUTION_PLAN_POST_15)
 @deal.raises(ZeroDivisionError)
 @deal.has('network')
 def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
@@ -1899,7 +2371,7 @@ def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
 # Typed predicates for analyze_and_write; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_analyze_and_write_pre_01: Final[
+_CHECK_ANALYZE_AND_WRITE_PRE_01: Final[
     Callable[
         [str, list[dict[str, object]], ReferenceData, SimulationConfig],
         bool | str,
@@ -1908,13 +2380,13 @@ _check_analyze_and_write_pre_01: Final[
     lambda project, rows, reference, config: project in PROJECTS
 )
 
-_check_analyze_and_write_pre_02: Final[
+_CHECK_ANALYZE_AND_WRITE_PRE_02: Final[
     Callable[[str, object, ReferenceData, SimulationConfig], bool | str]
 ] = lambda project, rows, reference, config: isinstance(rows, list) and bool(
     cast(Sequence[object], rows),
 )
 
-_check_analyze_and_write_pre_03: Final[
+_CHECK_ANALYZE_AND_WRITE_PRE_03: Final[
     Callable[
         [str, list[dict[str, object]], object, SimulationConfig], bool | str,
     ]
@@ -1923,7 +2395,7 @@ _check_analyze_and_write_pre_03: Final[
     and cast(Mapping[object, object], reference)['project'] == project
 )
 
-_check_analyze_and_write_ensure_04: Final[
+_CHECK_ANALYZE_AND_WRITE_ENSURE_04: Final[
     Callable[
         [
             str,
@@ -1939,12 +2411,12 @@ _check_analyze_and_write_ensure_04: Final[
     == project
 )
 
-_check_analyze_and_write_post_05: Final[Callable[[object], bool | str]] = (
+_CHECK_ANALYZE_AND_WRITE_POST_05: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
     and bool(cast(Mapping[object, object], result)['files'])
 )
 
-_check_analyze_and_write_pre_08: Final[
+_CHECK_ANALYZE_AND_WRITE_PRE_08: Final[
     Callable[[str, list[dict[str, object]], ReferenceData, object], bool | str]
 ] = (
     lambda project, rows, reference, config: isinstance(config, dict)
@@ -1952,7 +2424,7 @@ _check_analyze_and_write_pre_08: Final[
     <= cast(Mapping[object, object], config).keys()
 )
 
-_check_analyze_and_write_pre_09: Final[
+_CHECK_ANALYZE_AND_WRITE_PRE_09: Final[
     Callable[
         [str, list[dict[str, object]], ReferenceData, SimulationConfig],
         bool | str,
@@ -1962,7 +2434,7 @@ _check_analyze_and_write_pre_09: Final[
     for row in rows
 )
 
-_check_analyze_and_write_pre_10: Final[
+_CHECK_ANALYZE_AND_WRITE_PRE_10: Final[
     Callable[
         [str, list[dict[str, object]], ReferenceData, SimulationConfig],
         bool | str,
@@ -1973,7 +2445,7 @@ _check_analyze_and_write_pre_10: Final[
     config['seeds'],
 )
 
-_check_analyze_and_write_ensure_11: Final[
+_CHECK_ANALYZE_AND_WRITE_ENSURE_11: Final[
     Callable[
         [
             str,
@@ -1988,7 +2460,7 @@ _check_analyze_and_write_ensure_11: Final[
     lambda project, rows, reference, config, result: result['n_rows'] > 0
 )
 
-_check_analyze_and_write_ensure_12: Final[
+_CHECK_ANALYZE_AND_WRITE_ENSURE_12: Final[
     Callable[
         [
             str,
@@ -2005,7 +2477,7 @@ _check_analyze_and_write_ensure_12: Final[
     rows,
 )
 
-_check_analyze_and_write_ensure_13: Final[
+_CHECK_ANALYZE_AND_WRITE_ENSURE_13: Final[
     Callable[
         [
             str,
@@ -2020,7 +2492,7 @@ _check_analyze_and_write_ensure_13: Final[
     lambda project, rows, reference, config, result: len(result['files']) >= 3
 )
 
-_check_analyze_and_write_ensure_14: Final[
+_CHECK_ANALYZE_AND_WRITE_ENSURE_14: Final[
     Callable[
         [
             str,
@@ -2035,7 +2507,7 @@ _check_analyze_and_write_ensure_14: Final[
     Path(path).is_file() for path in result['files']
 )
 
-_check_analyze_and_write_ensure_15: Final[
+_CHECK_ANALYZE_AND_WRITE_ENSURE_15: Final[
     Callable[
         [
             str,
@@ -2054,23 +2526,23 @@ _check_analyze_and_write_ensure_15: Final[
 )
 
 
-@deal.pre(_check_analyze_and_write_pre_01)
-@deal.pre(_check_analyze_and_write_pre_02)
-@deal.pre(_check_analyze_and_write_pre_03)
-@deal.ensure(_check_analyze_and_write_ensure_04)
-@deal.post(_check_analyze_and_write_post_05)
+@deal.pre(_CHECK_ANALYZE_AND_WRITE_PRE_01)
+@deal.pre(_CHECK_ANALYZE_AND_WRITE_PRE_02)
+@deal.pre(_CHECK_ANALYZE_AND_WRITE_PRE_03)
+@deal.ensure(_CHECK_ANALYZE_AND_WRITE_ENSURE_04)
+@deal.post(_CHECK_ANALYZE_AND_WRITE_POST_05)
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, OverflowError, csv.Error,
 )
 @deal.has('network', 'read', 'write')
-@deal.pre(_check_analyze_and_write_pre_08)
-@deal.pre(_check_analyze_and_write_pre_09)
-@deal.pre(_check_analyze_and_write_pre_10)
-@deal.ensure(_check_analyze_and_write_ensure_11)
-@deal.ensure(_check_analyze_and_write_ensure_12)
-@deal.ensure(_check_analyze_and_write_ensure_13)
-@deal.ensure(_check_analyze_and_write_ensure_14)
-@deal.ensure(_check_analyze_and_write_ensure_15)
+@deal.pre(_CHECK_ANALYZE_AND_WRITE_PRE_08)
+@deal.pre(_CHECK_ANALYZE_AND_WRITE_PRE_09)
+@deal.pre(_CHECK_ANALYZE_AND_WRITE_PRE_10)
+@deal.ensure(_CHECK_ANALYZE_AND_WRITE_ENSURE_11)
+@deal.ensure(_CHECK_ANALYZE_AND_WRITE_ENSURE_12)
+@deal.ensure(_CHECK_ANALYZE_AND_WRITE_ENSURE_13)
+@deal.ensure(_CHECK_ANALYZE_AND_WRITE_ENSURE_14)
+@deal.ensure(_CHECK_ANALYZE_AND_WRITE_ENSURE_15)
 def analyze_and_write(
     project: str,
     rows: list[dict[str, object]],
@@ -2135,68 +2607,68 @@ def analyze_and_write(
 # Typed predicates for build_report; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_build_report_pre_01: Final[Callable[[object], bool | str]] = (
+_CHECK_BUILD_REPORT_PRE_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, dict)
     and cast(Mapping[object, object], result)['project'] in PROJECTS
 )
 
-_check_build_report_post_02: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_02: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: isinstance(cast(object, result), dict)
     and result['pdf_pages'] > 0
 )
 
-_check_build_report_post_03: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_03: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: len(result['pdf_sha256']) == 64
 )
 
-_check_build_report_post_04: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_04: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: result['xelatex'] is True
 )
 
-_check_build_report_post_07: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_07: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: result['project'] in PROJECTS
 )
 
-_check_build_report_post_08: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_08: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: result['pdf'].endswith('.pdf')
 )
 
-_check_build_report_post_09: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_09: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: result['pdf'].startswith('analyses/')
 )
 
-_check_build_report_post_10: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_10: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: result['pdf_sha256'].isascii()
 )
 
-_check_build_report_post_11: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_11: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: all(
         character in '0123456789abcdef' for character in result['pdf_sha256']
     )
 )
 
-_check_build_report_post_12: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_12: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: type(result['pdf_pages']) is int
 )
 
-_check_build_report_post_13: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_13: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: Path(ROOT.joinpath(result['pdf'])).is_file()
 )
 
-_check_build_report_post_14: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_14: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: set(result)
     == {'project', 'xelatex', 'pdf_pages', 'pdf_sha256', 'pdf'}
 )
 
-_check_build_report_post_15: Final[Callable[[SimulationPDF], bool | str]] = (
+_CHECK_BUILD_REPORT_POST_15: Final[Callable[[SimulationPDF], bool | str]] = (
     lambda result: result['pdf_pages'] < 200
 )
 
 
-@deal.pre(_check_build_report_pre_01)
-@deal.post(_check_build_report_post_02)
-@deal.post(_check_build_report_post_03)
-@deal.post(_check_build_report_post_04)
+@deal.pre(_CHECK_BUILD_REPORT_PRE_01)
+@deal.post(_CHECK_BUILD_REPORT_POST_02)
+@deal.post(_CHECK_BUILD_REPORT_POST_03)
+@deal.post(_CHECK_BUILD_REPORT_POST_04)
 @deal.raises(
     OSError,
     ValueError,
@@ -2205,15 +2677,15 @@ _check_build_report_post_15: Final[Callable[[SimulationPDF], bool | str]] = (
     TimeoutExpired,
 )
 @deal.has('network', 'read', 'write', 'syscall')
-@deal.post(_check_build_report_post_07)
-@deal.post(_check_build_report_post_08)
-@deal.post(_check_build_report_post_09)
-@deal.post(_check_build_report_post_10)
-@deal.post(_check_build_report_post_11)
-@deal.post(_check_build_report_post_12)
-@deal.post(_check_build_report_post_13)
-@deal.post(_check_build_report_post_14)
-@deal.post(_check_build_report_post_15)
+@deal.post(_CHECK_BUILD_REPORT_POST_07)
+@deal.post(_CHECK_BUILD_REPORT_POST_08)
+@deal.post(_CHECK_BUILD_REPORT_POST_09)
+@deal.post(_CHECK_BUILD_REPORT_POST_10)
+@deal.post(_CHECK_BUILD_REPORT_POST_11)
+@deal.post(_CHECK_BUILD_REPORT_POST_12)
+@deal.post(_CHECK_BUILD_REPORT_POST_13)
+@deal.post(_CHECK_BUILD_REPORT_POST_14)
+@deal.post(_CHECK_BUILD_REPORT_POST_15)
 def build_report(result: AssetBuild) -> SimulationPDF:
     """Run XeLaTeX/BibTeX and Poppler only after Dask has written the
     assets.
@@ -2293,14 +2765,14 @@ def build_report(result: AssetBuild) -> SimulationPDF:
 # Typed predicates for finalize_run; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_finalize_run_pre_01: Final[
+_CHECK_FINALIZE_RUN_PRE_01: Final[
     Callable[[object, SimulationConfig, int], bool | str]
 ] = (
     lambda results, config, task_count: isinstance(results, list)
     and len(cast(Sequence[object], results)) == 3
 )
 
-_check_finalize_run_pre_02: Final[
+_CHECK_FINALIZE_RUN_PRE_02: Final[
     Callable[[list[AssetBuild | SimulationPDF], object, int], bool | str]
 ] = (
     lambda results, config, task_count: isinstance(config, dict)
@@ -2308,15 +2780,15 @@ _check_finalize_run_pre_02: Final[
     and task_count > 0
 )
 
-_check_finalize_run_post_03: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_03: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: result['schema'] == 'dask-simulation-reports-v1'
 )
 
-_check_finalize_run_post_04: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_04: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: len(result['results']) == 3 and bool(result['outputs'])
 )
 
-_check_finalize_run_ensure_05: Final[
+_CHECK_FINALIZE_RUN_ENSURE_05: Final[
     Callable[
         [
             list[AssetBuild | SimulationPDF],
@@ -2331,7 +2803,7 @@ _check_finalize_run_ensure_05: Final[
     and result['results'] == results
 )
 
-_check_finalize_run_ensure_06: Final[
+_CHECK_FINALIZE_RUN_ENSURE_06: Final[
     Callable[
         [
             list[AssetBuild | SimulationPDF],
@@ -2346,37 +2818,37 @@ _check_finalize_run_ensure_06: Final[
     == task_count
 )
 
-_check_finalize_run_post_07: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_07: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: all(
         len(entry['sha256']) == 64
         for entry in result['sources'] + result['outputs']
     )
 )
 
-_check_finalize_run_post_10: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_10: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: result['matplotlib_used'] is False
 )
 
-_check_finalize_run_post_11: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_11: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: len(result['sources']) > 0
 )
 
-_check_finalize_run_post_12: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_12: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: len(result['outputs']) > 0
 )
 
-_check_finalize_run_post_13: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_13: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: all(
         entry['path'] and not entry['path'].startswith('/')
         for entry in result['sources'] + result['outputs']
     )
 )
 
-_check_finalize_run_post_14: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_14: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: result['graph_tasks'] > 0
 )
 
-_check_finalize_run_post_15: Final[Callable[[SimulationRun], bool | str]] = (
+_CHECK_FINALIZE_RUN_POST_15: Final[Callable[[SimulationRun], bool | str]] = (
     lambda result: all(
         set(entry) == {'path', 'sha256'}
         for entry in result['sources'] + result['outputs']
@@ -2384,21 +2856,21 @@ _check_finalize_run_post_15: Final[Callable[[SimulationRun], bool | str]] = (
 )
 
 
-@deal.pre(_check_finalize_run_pre_01)
-@deal.pre(_check_finalize_run_pre_02)
-@deal.post(_check_finalize_run_post_03)
-@deal.post(_check_finalize_run_post_04)
-@deal.ensure(_check_finalize_run_ensure_05)
-@deal.ensure(_check_finalize_run_ensure_06)
-@deal.post(_check_finalize_run_post_07)
+@deal.pre(_CHECK_FINALIZE_RUN_PRE_01)
+@deal.pre(_CHECK_FINALIZE_RUN_PRE_02)
+@deal.post(_CHECK_FINALIZE_RUN_POST_03)
+@deal.post(_CHECK_FINALIZE_RUN_POST_04)
+@deal.ensure(_CHECK_FINALIZE_RUN_ENSURE_05)
+@deal.ensure(_CHECK_FINALIZE_RUN_ENSURE_06)
+@deal.post(_CHECK_FINALIZE_RUN_POST_07)
 @deal.raises(OSError, ValueError, TypeError)
 @deal.has('network', 'read', 'write')
-@deal.post(_check_finalize_run_post_10)
-@deal.post(_check_finalize_run_post_11)
-@deal.post(_check_finalize_run_post_12)
-@deal.post(_check_finalize_run_post_13)
-@deal.post(_check_finalize_run_post_14)
-@deal.post(_check_finalize_run_post_15)
+@deal.post(_CHECK_FINALIZE_RUN_POST_10)
+@deal.post(_CHECK_FINALIZE_RUN_POST_11)
+@deal.post(_CHECK_FINALIZE_RUN_POST_12)
+@deal.post(_CHECK_FINALIZE_RUN_POST_13)
+@deal.post(_CHECK_FINALIZE_RUN_POST_14)
+@deal.post(_CHECK_FINALIZE_RUN_POST_15)
 def finalize_run(
     results: list[AssetBuild | SimulationPDF],
     config: SimulationConfig,
@@ -2471,17 +2943,17 @@ def finalize_run(
 
 # Typed predicates for main; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_main_post_03: Final[Callable[[int], bool | str]] = (
+_R72_CHECK_MAIN_POST_03: Final[Callable[[int], bool | str]] = (
     lambda result: result == 0
 )
 
-_r72_check_main_post_07: Final[Callable[[int], bool | str]] = (
+_R72_CHECK_MAIN_POST_07: Final[Callable[[int], bool | str]] = (
     lambda result: all(
         ROOT.joinpath('analyses', project).is_dir() for project in PROJECTS
     )
 )
 
-_r72_check_main_post_09: Final[Callable[[int], bool | str]] = (
+_R72_CHECK_MAIN_POST_09: Final[Callable[[int], bool | str]] = (
     lambda result: ROOT.is_dir()
 )
 
@@ -2495,7 +2967,7 @@ class _R75Bound_main_pre(TypedDict):
     argv: list[str] | None
 
 
-_r75_check_main_pre_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+_R75_CHECK_MAIN_PRE_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
     lambda _: (
         _['argv'] is None
         or isinstance(cast(object, _['argv']), list)
@@ -2506,15 +2978,15 @@ _r75_check_main_pre_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
     )
 )
 
-_r75_check_main_pre_04: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+_R75_CHECK_MAIN_PRE_04: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
     lambda _: (_['argv'] is None or len(_['argv']) <= 128)
 )
 
-_r75_check_main_pre_05: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+_R75_CHECK_MAIN_PRE_05: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
     lambda _: (_['argv'] is None or all(bool(arg) for arg in _['argv']))
 )
 
-_r75_check_main_pre_06: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+_R75_CHECK_MAIN_PRE_06: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
     lambda _: (_['argv'] is None or all(len(arg) <= 4096 for arg in _['argv']))
 )
 
@@ -2526,19 +2998,19 @@ class _R75Bound_main_ensure(TypedDict):
     result: int
 
 
-_r75_check_main_ensure_08: Final[
+_R75_CHECK_MAIN_ENSURE_08: Final[
     Callable[[_R75Bound_main_ensure], bool | str]
 ] = lambda _: (
     _['argv'] is None or all('\\x00' not in arg for arg in _['argv'])
 )
 
-_r75_check_main_pre_10: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+_R75_CHECK_MAIN_PRE_10: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
     lambda _: (
         _['argv'] is None or not any(arg.isspace() for arg in _['argv'])
     )
 )
 
-_r75_check_main_pre_11: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
+_R75_CHECK_MAIN_PRE_11: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
     lambda _: (
         _['argv'] is None
         or all(isinstance(cast(object, arg), str) for arg in _['argv'])
@@ -2546,41 +3018,41 @@ _r75_check_main_pre_11: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
 )
 
 # Closed CLI frame checks remain independent of the supplied argument list.
-_r77_main_frame_01: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
-_r77_main_frame_02: Final[Callable[[object], bool]] = (
+_R77_MAIN_FRAME_01: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
+_R77_MAIN_FRAME_02: Final[Callable[[object], bool]] = (
     lambda _: isinstance(cast(object, PROJECTS), tuple) and len(PROJECTS) == 3
 )
-_r77_main_frame_03: Final[Callable[[object], bool]] = lambda _: len(
+_R77_MAIN_FRAME_03: Final[Callable[[object], bool]] = lambda _: len(
     set(PROJECTS),
 ) == len(PROJECTS)
-_r77_main_frame_04: Final[Callable[[object], bool]] = (
+_R77_MAIN_FRAME_04: Final[Callable[[object], bool]] = (
     lambda _: ROOT.is_absolute()
 )
-_r77_main_frame_05: Final[Callable[[object], bool]] = lambda _: all(
+_R77_MAIN_FRAME_05: Final[Callable[[object], bool]] = lambda _: all(
     ROOT.joinpath('analyses', project).is_dir() for project in PROJECTS
 )
 
 
-@deal.pre(_r75_check_main_pre_01)
-@deal.pre(_r77_main_frame_01)
-@deal.post(_r72_check_main_post_03)
-@deal.pre(_r75_check_main_pre_04)
-@deal.pre(_r75_check_main_pre_05)
-@deal.pre(_r75_check_main_pre_06)
-@deal.post(_r72_check_main_post_07)
-@deal.ensure(_r75_check_main_ensure_08)
-@deal.post(_r72_check_main_post_09)
-@deal.pre(_r75_check_main_pre_10)
-@deal.pre(_r75_check_main_pre_11)
+@deal.pre(_R75_CHECK_MAIN_PRE_01)
+@deal.pre(_R77_MAIN_FRAME_01)
+@deal.post(_R72_CHECK_MAIN_POST_03)
+@deal.pre(_R75_CHECK_MAIN_PRE_04)
+@deal.pre(_R75_CHECK_MAIN_PRE_05)
+@deal.pre(_R75_CHECK_MAIN_PRE_06)
+@deal.post(_R72_CHECK_MAIN_POST_07)
+@deal.ensure(_R75_CHECK_MAIN_ENSURE_08)
+@deal.post(_R72_CHECK_MAIN_POST_09)
+@deal.pre(_R75_CHECK_MAIN_PRE_10)
+@deal.pre(_R75_CHECK_MAIN_PRE_11)
 # Dask may synthesize worker exceptions; @deal.raises would mask the cause
 # with RaisesContractError. Keep explicit domain and result contracts.
 # Do not apply @deal.has to the *outer* Dask scheduler entrypoint: its
 # socket monkeypatch breaks ssl.SSLSocket when Dask imports distributed.
 # Contracted inner data/report operations retain their own effect scopes.
-@deal.pre(_r77_main_frame_02)
-@deal.pre(_r77_main_frame_03)
-@deal.pre(_r77_main_frame_04)
-@deal.pre(_r77_main_frame_05)
+@deal.pre(_R77_MAIN_FRAME_02)
+@deal.pre(_R77_MAIN_FRAME_03)
+@deal.pre(_R77_MAIN_FRAME_04)
+@deal.pre(_R77_MAIN_FRAME_05)
 def main(argv: list[str] | None = None) -> int:
     """Execute one shared graph for all three sub-projects, not a case
     loop of compute calls.
