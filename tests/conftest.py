@@ -209,13 +209,13 @@ def reference_inputs_intact() -> bool:
 
 # Typed predicates for load_script; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_load_script_pre_01: Final[Callable[[str, str], bool | str]] = (
+_r72_check_load_script_pre_01: Final[Callable[[object, object], bool | str]] = (
     lambda name, relative: isinstance(name, str) and name.isidentifier()
           and isinstance(relative, str) and (ROOT / relative).resolve().is_relative_to(ROOT)
           and (ROOT / relative).is_file() and relative.endswith(".py")
 )
 
-_r72_check_load_script_ensure_02: Final[Callable[[str, str, ModuleType], bool | str]] = (
+_r72_check_load_script_ensure_02: Final[Callable[[str, str, object], bool | str]] = (
     lambda name, relative, result:
              isinstance(result, ModuleType) and result.__name__ == name
              and isinstance(result.__file__, str)

@@ -8,8 +8,8 @@ No model-specific sampling or file I/O belongs in this module.
 Researcher/requester: Anders Hellström.
 AI disclosure: AI-assisted source consolidation; regression checks pending.
 """
-from collections.abc import Callable
-from typing import Final
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final, cast
 import math
 from typing import TypedDict
 
@@ -51,8 +51,8 @@ _r72_check_partial_moment_post_10: Final[Callable[[MomentSummary], bool | str]] 
     lambda result: result["m2"] >= 0 and result["mse_sum"] >= 0
 )
 
-_r72_check_partial_moment_post_11: Final[Callable[[MomentSummary], bool | str]] = (
-    lambda result: isinstance(result["counts"], tuple) and len(result["counts"]) == 3
+_r72_check_partial_moment_post_11: Final[Callable[[Mapping[str, object]], bool | str]] = (
+    lambda result: isinstance(result["counts"], tuple) and len(cast(Sequence[object], result["counts"])) == 3
 )
 
 _r72_check_partial_moment_post_14: Final[Callable[[MomentSummary], bool | str]] = (
@@ -68,7 +68,7 @@ class _R75Bound_partial_moment_pre(TypedDict):
     rare_threshold: float | None
 
 
-_r75_check_partial_moment_pre_01: Final[Callable[[_R75Bound_partial_moment_pre], bool | str]] = (
+_r75_check_partial_moment_pre_01: Final[Callable[[Mapping[str, object]], bool | str]] = (
     lambda _: (isinstance(_['values'], np.ndarray)
 )
 )
@@ -203,7 +203,7 @@ _r75_check_merge_moments_pre_01: Final[Callable[[_R75Bound_merge_moments_pre], b
 )
 )
 
-_r75_check_merge_moments_pre_02: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
+_r75_check_merge_moments_pre_02: Final[Callable[[Mapping[str, object]], bool | str]] = (
     lambda _: (isinstance(_['parts'], list) and bool(_['parts'])
 )
 )

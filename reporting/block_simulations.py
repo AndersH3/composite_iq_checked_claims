@@ -21,7 +21,7 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Final, TypeVar, TypedDict
+from typing import Final, TypeVar, TypedDict, cast
 
 import deal
 import numpy as np
@@ -103,9 +103,9 @@ _check_hoeflin_block_pre_04: Final[Callable[[int, int, int, float], bool | str]]
     lambda seed, block_index, size, rare_threshold: type(rare_threshold) is float and math.isfinite(rare_threshold) and rare_threshold > 3
 )
 
-_check_hoeflin_block_ensure_01: Final[Callable[[int, int, int, float, dict[int, MomentSummary]], bool | str]] = (
+_check_hoeflin_block_ensure_01: Final[Callable[[int, int, int, float, object], bool | str]] = (
     lambda seed, block_index, size, rare_threshold, result:
-             isinstance(result, dict) and set(result) == set(COUNTS)
+             isinstance(result, dict) and set(cast(Mapping[object, object], result)) == set(COUNTS)
 )
 
 _check_hoeflin_block_ensure_02: Final[Callable[[int, int, int, float, dict[int, MomentSummary]], bool | str]] = (
@@ -194,8 +194,8 @@ _check_towers_block_pre_03: Final[Callable[[int, int, int, ReferenceData], bool 
     lambda seed, block_index, size, reference: type(size) is int and 1 <= size <= 2_000_000
 )
 
-_check_towers_block_pre_04: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
-    lambda seed, block_index, size, reference: isinstance(reference, dict) and reference.get("project") == "towers-multiple-test-admissions"
+_check_towers_block_pre_04: Final[Callable[[int, int, int, object], bool | str]] = (
+    lambda seed, block_index, size, reference: isinstance(reference, dict) and cast(Mapping[object, object], reference).get("project") == "towers-multiple-test-admissions"
 )
 
 _check_towers_block_pre_05: Final[Callable[[int, int, int, ReferenceData], bool | str]] = (
@@ -206,9 +206,9 @@ _check_towers_block_pre_06: Final[Callable[[int, int, int, ReferenceData], bool 
     lambda seed, block_index, size, reference: all(0 < case["p_a"] < 1 and 0 < case["p_b"] < 1 for case in reference["cases"])
 )
 
-_check_towers_block_ensure_01: Final[Callable[[int, int, int, ReferenceData, dict[int, EventCounts]], bool | str]] = (
+_check_towers_block_ensure_01: Final[Callable[[int, int, int, ReferenceData, object], bool | str]] = (
     lambda seed, block_index, size, reference, result:
-             isinstance(result, dict) and set(result) == {1, 2, 3, 4, 5}
+             isinstance(result, dict) and set(cast(Mapping[object, object], result)) == {1, 2, 3, 4, 5}
 )
 
 _check_towers_block_post_01: Final[Callable[[dict[int, EventCounts]], bool | str]] = (
@@ -415,8 +415,8 @@ _r78_finish_moment_pre_05: Final[Callable[[Mapping[str, object], object, object]
           and meta["theory_variance"] >= 0
 )
 
-_r78_finish_moment_ensure_06: Final[Callable[[Mapping[str, object], object, object, dict[str, object]], bool | str]] = (
-    lambda meta, parts, key, result: isinstance(result, dict) and result["n_samples"] == meta["n_samples"]
+_r78_finish_moment_ensure_06: Final[Callable[[Mapping[str, object], object, object, object], bool | str]] = (
+    lambda meta, parts, key, result: isinstance(result, dict) and cast(Mapping[object, object], result)["n_samples"] == meta["n_samples"]
 )
 
 _r78_finish_moment_ensure_07: Final[Callable[[object, object, object, dict[str, object]], bool | str]] = (
@@ -506,8 +506,8 @@ _check_finish_event_pre_04: Final[Callable[[Mapping[str, object], Sequence[Mappi
     lambda meta, parts, index, reference: type(index) is int and 1 <= index <= 5
 )
 
-_check_finish_event_pre_05: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
-    lambda meta, parts, index, reference: isinstance(reference, dict) and reference["project"] == meta["project"]
+_check_finish_event_pre_05: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, object], bool | str]] = (
+    lambda meta, parts, index, reference: isinstance(reference, dict) and cast(Mapping[object, object], reference)["project"] == meta["project"]
 )
 
 _check_finish_event_pre_06: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData], bool | str]] = (
@@ -519,8 +519,8 @@ _check_finish_event_pre_07: Final[Callable[[Mapping[str, object], Sequence[Mappi
           sum(sum(int(count) for count in block[index]) for block in parts) == meta["n_samples"]
 )
 
-_check_finish_event_ensure_01: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (
-    lambda meta, parts, index, reference, result: isinstance(result, dict) and result["case_index"] == index
+_check_finish_event_ensure_01: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, object], bool | str]] = (
+    lambda meta, parts, index, reference, result: isinstance(result, dict) and cast(Mapping[object, object], result)["case_index"] == index
 )
 
 _check_finish_event_ensure_02: Final[Callable[[Mapping[str, object], Sequence[Mapping[int, EventCounts]], int, ReferenceData, dict[str, object]], bool | str]] = (

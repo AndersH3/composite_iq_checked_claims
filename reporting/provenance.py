@@ -34,7 +34,8 @@ class InputDigest(TypedDict):
 
 # Typed predicates for digest; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_digest_pre_01: Final[Callable[[Path], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_digest_pre_01: Final[Callable[[object], bool | str]] = (
     lambda path: isinstance(path, Path)
 )
 
@@ -114,7 +115,8 @@ def digest(path: Path) -> str:
 
 # Typed predicates for dump; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_dump_pre_01: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_dump_pre_01: Final[Callable[[object, Mapping[str, object]], bool | str]] = (
     lambda path, value: isinstance(path, Path)
 )
 

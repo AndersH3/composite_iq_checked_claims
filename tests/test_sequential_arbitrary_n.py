@@ -9,8 +9,8 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 from fractions import Fraction as F
 from inspect import signature
 
-from collections.abc import Callable
-from typing import Final
+from collections.abc import Callable, Sequence
+from typing import Final, cast
 import deal
 
 import numpy as np
@@ -55,8 +55,8 @@ _r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_06: Fin
     lambda n, k, a, c, expected: -F(1, n + k - 1) <= c <= 1
 )
 
-_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_07: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (
-    lambda n, k, a, c, expected: isinstance(expected, tuple) and len(expected) == 4
+_r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_07: Final[Callable[[int, int, F, F, object], bool | str]] = (
+    lambda n, k, a, c, expected: isinstance(expected, tuple) and len(cast(Sequence[object], expected)) == 4
 )
 
 _r72_check_test_general_n_exact_values_and_gaussian_schur_complement_pre_08: Final[Callable[[int, int, F, F, tuple[F, F, F, F]], bool | str]] = (

@@ -6,8 +6,8 @@ from pathlib import Path
 from types import ModuleType
 import sys
 
-from collections.abc import Callable
-from typing import Final, Protocol, runtime_checkable
+from collections.abc import Callable, Mapping, Sequence
+from typing import Final, Protocol, cast, runtime_checkable
 import deal
 
 import pytest
@@ -165,8 +165,8 @@ _r72_check_control_reports_pre_02: Final[Callable[[LintChecker], bool | str]] = 
     lambda lint_checker: protected_history_intact()
 )
 
-_r72_check_control_reports_post_05: Final[Callable[[tuple[LintReport, LintReport]], bool | str]] = (
-    lambda result: isinstance(result, tuple) and len(result) == 2
+_r72_check_control_reports_post_05: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(cast(Sequence[object], result)) == 2
 )
 
 @pytest.fixture(scope="module")
@@ -238,6 +238,23 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     assert positive["returncode"] == 0 and positive["diagnostics"] == []
     assert negative["returncode"] == 1
     assert lint_checker.accepted(positive, negative)
+
+    # Change one field at a time in copies of the actual diagnostic.
+    # A matching count and exit code must not conceal an incorrect identity,
+    # value, message or source line, including a non-string content field.
+    actual = negative["diagnostics"][0]
+    assert isinstance(actual, dict)
+    actual_mapping = cast(Mapping[object, object], actual)
+    for field, corrupted in (
+        ("path", "other.py"), ("code", "DEL999"),
+        ("text", "different failure"), ("value", "0"),
+        ("content", None), ("content", "return 0"),
+    ):
+        altered = deepcopy(negative)
+        diagnostic = dict(actual_mapping)
+        diagnostic[field] = corrupted
+        altered["diagnostics"] = [diagnostic]
+        assert not lint_checker.accepted(positive, altered)
 
     # R35 exposed a subprocess-only import failure when Deal evaluated
     # the small_config fixture's integrity postconditions. Exercise the
@@ -345,8 +362,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                       "def reciprocal():\n    return 1.0 / 0.0\n")
     positive = lint_checker.lint_paths(tmp_path, [broken])
     assert positive["returncode"] != 0
-    assert any(isinstance(row, dict) and row.get("code") == "DEL021"
-               and row.get("value") == "ZeroDivisionError"
+    assert any(isinstance(row, dict) and cast(Mapping[object, object], row).get("code") == "DEL021"
+               and cast(Mapping[object, object], row).get("value") == "ZeroDivisionError"
                for row in positive["diagnostics"])
     assert not lint_checker.accepted(positive, control_reports[1])
 
@@ -361,7 +378,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     )
     named_report = lint_checker.lint_paths(tmp_path, [named])
     assert named_report["returncode"] != 0
-    assert any(isinstance(row, dict) and row.get("code") == "DEL012"
+    assert any(isinstance(row, dict) and cast(Mapping[object, object], row).get("code") == "DEL012"
                for row in named_report["diagnostics"])
 
     # Deal's CheckPre is a FuncRule: it analyzes calls inside contracted
@@ -402,10 +419,11 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                 assert len(report["diagnostics"]) == 1, (style, case, report)
                 finding = report["diagnostics"][0]
                 assert isinstance(finding, dict), (style, case, report)
-                assert finding["code"] == "DEL011", (style, case, report)
-                assert finding["value"] == expected_value, (style, case, report)
-                assert finding["path"] == probe.name, (style, case, report)
-                content: object = finding["content"]
+                record = cast(Mapping[object, object], finding)
+                assert record["code"] == "DEL011", (style, case, report)
+                assert record["value"] == expected_value, (style, case, report)
+                assert record["path"] == probe.name, (style, case, report)
+                content: object = record["content"]
                 assert isinstance(content, str), (style, case, report)
                 assert content.strip() == f"return checked({argument})"
 

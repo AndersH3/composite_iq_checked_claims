@@ -13,7 +13,7 @@ import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Final, NotRequired, TypedDict
+from typing import Final, NotRequired, TypedDict, cast
 
 import deal
 
@@ -136,7 +136,7 @@ _r75_check_format_number_ensure_14: Final[Callable[[_R75Bound_format_number_ensu
 )
 
 _r75_check_format_number_ensure_15: Final[Callable[[_R75Bound_format_number_ensure], bool | str]] = (
-    lambda _: (_['value'] is None or isinstance(_['value'], int) or _['value'] == 0 or abs(_['value']) < 0.001 or abs(_['value']) >= 1e7 or "\\times10^{" not in _['result']
+    lambda _: (_['value'] is None or isinstance(_['value'], int) or _['value'] == 0.0 or abs(_['value']) < 0.001 or abs(_['value']) >= 1e7 or "\\times10^{" not in _['result']
 )
 )
 
@@ -166,7 +166,7 @@ def format_number(value: int | float | None, digits: int = 6) -> str:
         return "---"
     if isinstance(value, int):
         return "$" + str(value) + "$"
-    if value == 0:
+    if value == 0.0:
         return "$0$"
     if abs(value) < 0.001 or abs(value) >= 1e7:
         mantissa, exponent = f"{value:.{digits}e}".split("e")
@@ -177,7 +177,7 @@ def format_number(value: int | float | None, digits: int = 6) -> str:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_csv_pre_01: Final[Callable[[Path, Sequence[Mapping[str, object]]], bool | str]] = (
+_check_write_csv_pre_01: Final[Callable[[object, Sequence[Mapping[str, object]]], bool | str]] = (
     lambda path, rows: isinstance(path, Path) and path.suffix == ".csv"
 )
 
@@ -255,23 +255,23 @@ def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
 # Typed predicates for write_table: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_table_pre_01: Final[Callable[[Path, list[str], list[list[str]], str], bool | str]] = (
+_check_write_table_pre_01: Final[Callable[[object, list[str], list[list[str]], str], bool | str]] = (
     lambda path, headers, rows, title: isinstance(path, Path) and path.suffix == ".tex"
 )
 
-_check_write_table_pre_02: Final[Callable[[Path, list[str], list[list[str]], str], bool | str]] = (
-    lambda path, headers, rows, title: isinstance(headers, list) and bool(headers) and all(isinstance(value, str) and value for value in headers)
+_check_write_table_pre_02: Final[Callable[[Path, object, list[list[str]], str], bool | str]] = (
+    lambda path, headers, rows, title: isinstance(headers, list) and bool(cast(Sequence[object], headers)) and all(isinstance(value, str) and value for value in cast(Sequence[object], headers))
 )
 
-_check_write_table_pre_03: Final[Callable[[Path, list[str], list[list[str]], str], bool | str]] = (
-    lambda path, headers, rows, title: isinstance(rows, list) and bool(rows) and all(isinstance(row, list) and len(row) == len(headers) for row in rows)
+_check_write_table_pre_03: Final[Callable[[Path, list[str], object, str], bool | str]] = (
+    lambda path, headers, rows, title: isinstance(rows, list) and bool(cast(Sequence[object], rows)) and all(isinstance(row, list) and len(row) == len(headers) for row in cast(Sequence[object], rows))
 )
 
-_check_write_table_pre_04: Final[Callable[[Path, list[str], list[list[str]], str], bool | str]] = (
+_check_write_table_pre_04: Final[Callable[[Path, list[str], Sequence[Sequence[object]], str], bool | str]] = (
     lambda path, headers, rows, title: all(isinstance(value, str) and "\n" not in value for row in rows for value in row)
 )
 
-_check_write_table_pre_05: Final[Callable[[Path, list[str], list[list[str]], str], bool | str]] = (
+_check_write_table_pre_05: Final[Callable[[Path, list[str], list[list[str]], object], bool | str]] = (
     lambda path, headers, rows, title: isinstance(title, str) and bool(title) and "\n" not in title
 )
 
@@ -369,7 +369,7 @@ _check_public_scalar_rows_ensure_01: Final[Callable[[Sequence[Mapping[str, objec
     lambda rows, result: len(result) == len(rows)
 )
 
-_check_public_scalar_rows_post_02: Final[Callable[[list[dict[str, ScalarCell]]], bool | str]] = (
+_check_public_scalar_rows_post_02: Final[Callable[[Sequence[object]], bool | str]] = (
     lambda result: all(isinstance(row, dict) for row in result)
 )
 
@@ -377,7 +377,7 @@ _check_public_scalar_rows_post_03: Final[Callable[[list[dict[str, ScalarCell]]],
     lambda result: all(not key.startswith("_") for row in result for key in row)
 )
 
-_check_public_scalar_rows_post_04: Final[Callable[[list[dict[str, ScalarCell]]], bool | str]] = (
+_check_public_scalar_rows_post_04: Final[Callable[[Sequence[Mapping[str, object]]], bool | str]] = (
     lambda result: all(value is None or isinstance(value, (str, int, float, bool))
                              for row in result for value in row.values())
 )
@@ -460,7 +460,8 @@ _check_numeric_fields_pre_01: Final[Callable[[Mapping[str, object], tuple[str, .
     lambda row, keys: isinstance(row, dict)
 )
 
-_check_numeric_fields_pre_02: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_numeric_fields_pre_02: Final[Callable[[Mapping[str, object], object], bool | str]] = (
     lambda row, keys: isinstance(keys, tuple)
 )
 
@@ -468,7 +469,7 @@ _check_numeric_fields_pre_03: Final[Callable[[Mapping[str, object], tuple[str, .
     lambda row, keys: bool(keys)
 )
 
-_check_numeric_fields_pre_04: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
+_check_numeric_fields_pre_04: Final[Callable[[Mapping[str, object], Sequence[object]], bool | str]] = (
     lambda row, keys: all(isinstance(key, str) for key in keys)
 )
 
@@ -558,7 +559,8 @@ _check_count_fields_pre_01: Final[Callable[[Mapping[str, object], tuple[str, ...
     lambda row, keys: isinstance(row, dict)
 )
 
-_check_count_fields_pre_02: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_count_fields_pre_02: Final[Callable[[Mapping[str, object], object], bool | str]] = (
     lambda row, keys: isinstance(keys, tuple)
 )
 
@@ -566,7 +568,7 @@ _check_count_fields_pre_03: Final[Callable[[Mapping[str, object], tuple[str, ...
     lambda row, keys: bool(keys)
 )
 
-_check_count_fields_pre_04: Final[Callable[[Mapping[str, object], tuple[str, ...]], bool | str]] = (
+_check_count_fields_pre_04: Final[Callable[[Mapping[str, object], Sequence[object]], bool | str]] = (
     lambda row, keys: all(isinstance(key, str) for key in keys)
 )
 
@@ -655,7 +657,8 @@ def count_fields(
 # Typed predicates for write_hoeflin_tables: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_hoeflin_tables_pre_01: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_hoeflin_tables_pre_01: Final[Callable[[object, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config: isinstance(directory, Path)
 )
 
@@ -663,7 +666,8 @@ _check_write_hoeflin_tables_pre_02: Final[Callable[[Path, list[ScalarRow], list[
     lambda directory, pooled, replicas, config: directory.is_dir()
 )
 
-_check_write_hoeflin_tables_pre_03: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_hoeflin_tables_pre_03: Final[Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config: isinstance(pooled, list)
 )
 
@@ -671,12 +675,13 @@ _check_write_hoeflin_tables_pre_04: Final[Callable[[Path, list[ScalarRow], list[
     lambda directory, pooled, replicas, config: bool(pooled)
 )
 
-_check_write_hoeflin_tables_pre_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+_check_write_hoeflin_tables_pre_05: Final[Callable[[Path, Sequence[object], list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config:
           all(isinstance(row, dict) for row in pooled)
 )
 
-_check_write_hoeflin_tables_pre_06: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_hoeflin_tables_pre_06: Final[Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config: isinstance(replicas, list)
 )
 
@@ -684,7 +689,7 @@ _check_write_hoeflin_tables_pre_07: Final[Callable[[Path, list[ScalarRow], list[
     lambda directory, pooled, replicas, config: bool(replicas)
 )
 
-_check_write_hoeflin_tables_pre_08: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+_check_write_hoeflin_tables_pre_08: Final[Callable[[Path, list[ScalarRow], Sequence[object], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config:
           all(isinstance(row, dict) for row in replicas)
 )
@@ -782,11 +787,11 @@ def write_hoeflin_tables(
                 "Rare-event frequencies and exact bounds, all rates per million")
     with directory.joinpath("tails.tex").open("a", encoding="utf-8") as stream:
         stream.write("\\input{simulation-data/rare.tex}\n")
-    seed_rows = []
+    seed_rows: list[list[str]] = []
     seeds = config["seeds"]
     if not isinstance(seeds, (list, tuple)) or not seeds:
         raise TypeError("Hoeflin base seeds must be a nonempty list or tuple")
-    for seed in seeds:
+    for seed in cast(Sequence[object], seeds):
         if type(seed) is not int:
             raise TypeError("Hoeflin base seeds must be Python integers")
         subset = [row for row in replicas if row["seed"] == seed]
@@ -807,7 +812,8 @@ def write_hoeflin_tables(
 # Typed predicates for write_towers_tables: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_towers_tables_pre_01: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_towers_tables_pre_01: Final[Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str]] = (
     lambda directory, pooled, replicas: isinstance(directory, Path)
 )
 
@@ -815,7 +821,8 @@ _check_write_towers_tables_pre_02: Final[Callable[[Path, list[ScalarRow], list[S
     lambda directory, pooled, replicas: directory.is_dir()
 )
 
-_check_write_towers_tables_pre_03: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_towers_tables_pre_03: Final[Callable[[Path, object, list[ScalarRow]], bool | str]] = (
     lambda directory, pooled, replicas: isinstance(pooled, list)
 )
 
@@ -823,12 +830,13 @@ _check_write_towers_tables_pre_04: Final[Callable[[Path, list[ScalarRow], list[S
     lambda directory, pooled, replicas: bool(pooled)
 )
 
-_check_write_towers_tables_pre_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
+_check_write_towers_tables_pre_05: Final[Callable[[Path, Sequence[object], list[ScalarRow]], bool | str]] = (
     lambda directory, pooled, replicas:
           all(isinstance(row, dict) for row in pooled)
 )
 
-_check_write_towers_tables_pre_06: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_towers_tables_pre_06: Final[Callable[[Path, list[ScalarRow], object], bool | str]] = (
     lambda directory, pooled, replicas: isinstance(replicas, list)
 )
 
@@ -836,7 +844,7 @@ _check_write_towers_tables_pre_07: Final[Callable[[Path, list[ScalarRow], list[S
     lambda directory, pooled, replicas: bool(replicas)
 )
 
-_check_write_towers_tables_pre_08: Final[Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]] = (
+_check_write_towers_tables_pre_08: Final[Callable[[Path, list[ScalarRow], Sequence[object]], bool | str]] = (
     lambda directory, pooled, replicas:
           all(isinstance(row, dict) for row in replicas)
 )
@@ -867,9 +875,9 @@ _check_write_towers_tables_ensure_04: Final[Callable[[Path, list[ScalarRow], lis
              in directory.joinpath("conditionals.tex").read_text(encoding="utf-8")
 )
 
-_check_write_towers_tables_ensure_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
+_check_write_towers_tables_ensure_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], object], bool | str]] = (
     lambda directory, pooled, replicas, result:
-             isinstance(result, tuple) and len(result) == 4
+             isinstance(result, tuple) and len(cast(Sequence[object], result)) == 4
 )
 
 _check_write_towers_tables_ensure_06: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], tuple[ScalarRow, ScalarRow, int, int]], bool | str]] = (
@@ -987,7 +995,8 @@ def write_towers_tables(
 # Typed predicates for write_sequential_tables: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_sequential_tables_pre_01: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_sequential_tables_pre_01: Final[Callable[[object, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config: isinstance(directory, Path)
 )
 
@@ -995,7 +1004,8 @@ _check_write_sequential_tables_pre_02: Final[Callable[[Path, list[ScalarRow], li
     lambda directory, pooled, replicas, config: directory.is_dir()
 )
 
-_check_write_sequential_tables_pre_03: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_sequential_tables_pre_03: Final[Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config: isinstance(pooled, list)
 )
 
@@ -1003,12 +1013,13 @@ _check_write_sequential_tables_pre_04: Final[Callable[[Path, list[ScalarRow], li
     lambda directory, pooled, replicas, config: bool(pooled)
 )
 
-_check_write_sequential_tables_pre_05: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+_check_write_sequential_tables_pre_05: Final[Callable[[Path, Sequence[object], list[ScalarRow], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config:
           all(isinstance(row, dict) for row in pooled)
 )
 
-_check_write_sequential_tables_pre_06: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_sequential_tables_pre_06: Final[Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config: isinstance(replicas, list)
 )
 
@@ -1016,7 +1027,7 @@ _check_write_sequential_tables_pre_07: Final[Callable[[Path, list[ScalarRow], li
     lambda directory, pooled, replicas, config: bool(replicas)
 )
 
-_check_write_sequential_tables_pre_08: Final[Callable[[Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]], bool | str]] = (
+_check_write_sequential_tables_pre_08: Final[Callable[[Path, list[ScalarRow], Sequence[object], Mapping[str, object]], bool | str]] = (
     lambda directory, pooled, replicas, config:
           all(isinstance(row, dict) for row in replicas)
 )
@@ -1125,11 +1136,11 @@ def write_sequential_tables(
                 [[format_number(count_fields(row, ("r",))["r"]), "Pop." if row["mode"] == "population_limit" else "Cond."] +
                  [format_number(float(numeric_fields(row, (key,))[key]), 4) for key in ("theory_mean_iq", "mean_iq", "theory_sd_iq", "sd_iq")] for row in pooled if str(row["mode"]).endswith("_limit")],
                 "Gaussian laws with the analytically calculated limiting parameters")
-    seed_rows = []
+    seed_rows: list[list[str]] = []
     seeds = config["seeds"]
     if not isinstance(seeds, (list, tuple)) or not seeds:
         raise TypeError("Sequential base seeds must be a nonempty list or tuple")
-    for replicate, seed in enumerate(seeds, 1):
+    for replicate, seed in enumerate(cast(Sequence[object], seeds), 1):
         if type(seed) is not int:
             raise TypeError("Sequential base seeds must be Python integers")
         # Each r has a derived stream seed; group by replicate identity,
@@ -1148,12 +1159,12 @@ def write_sequential_tables(
 # Typed predicates for write_assets: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_assets_pre_01: Final[Callable[[str, AssetData], bool | str]] = (
+_check_write_assets_pre_01: Final[Callable[[object, AssetData], bool | str]] = (
     lambda project, data: isinstance(project, str) and project in PROJECTS
 )
 
-_check_write_assets_pre_02: Final[Callable[[str, AssetData], bool | str]] = (
-    lambda project, data: isinstance(data, dict) and {"pooled", "replicates", "config"} <= data.keys()
+_check_write_assets_pre_02: Final[Callable[[str, object], bool | str]] = (
+    lambda project, data: isinstance(data, dict) and {"pooled", "replicates", "config"} <= cast(Mapping[object, object], data).keys()
 )
 
 _check_write_assets_pre_03: Final[Callable[[str, AssetData], bool | str]] = (
@@ -1168,8 +1179,8 @@ _check_write_assets_pre_04: Final[Callable[[str, AssetData], bool | str]] = (
               (data["config"]["trials"], data["config"]["replicates"], data["config"]["chunk"]))
 )
 
-_check_write_assets_post_01: Final[Callable[[AssetBuild], bool | str]] = (
-    lambda result: isinstance(result, dict) and result.keys() == {"project", "directory", "files", "n_rows", "n_replicates"}
+_check_write_assets_post_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result).keys() == {"project", "directory", "files", "n_rows", "n_replicates"}
 )
 
 _check_write_assets_ensure_01: Final[Callable[[str, AssetData, AssetBuild], bool | str]] = (

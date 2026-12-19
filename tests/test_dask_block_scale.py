@@ -12,7 +12,7 @@ AI disclosure: OpenAI assisted the performance refactor and test construction.
 import json
 from json import JSONDecodeError
 import csv
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Final, cast
 from unittest.mock import MagicMock, Mock, patch
@@ -20,7 +20,7 @@ import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
 
 from dask.base import compute
-from dask.delayed import delayed
+from dask.delayed import Delayed, delayed
 import deal
 import numpy as np
 import pytest
@@ -156,7 +156,9 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> None
         "seeds": list(simulate.SEEDS[:simulate.DEFAULT_REPLICATES]),
         "workers": 4, "engine": "blocks", "scheduler": "processes",
     }
-    ref = delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    raw_reference: object = delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    assert isinstance(raw_reference, Delayed)
+    ref = raw_reference
     graphs = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
@@ -229,16 +231,21 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     config: simulate.GraphConfig = {
         "trials": 12000, "chunk": 3000, "seeds": [simulate.SEEDS[0]],
     }
-    ref = delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    raw_reference: object = delayed(simulate.reference_data)("towers-multiple-test-admissions")
+    assert isinstance(raw_reference, Delayed)
+    ref = raw_reference
     groups = [simulate.graph_hoeflin_blocks(config),
               simulate.graph_towers_blocks(config, ref),
               simulate.graph_sequential_blocks(config)]
-    execute: Callable[..., tuple[object, ...]] = partial(
+    execute = cast(Callable[..., object], partial(
         compute, scheduler="single-threaded"
-    )
-    resolved = execute(*(row for group in groups for row in group))
+    ))
+    raw_resolved = execute(*(row for group in groups for row in group))
+    assert isinstance(raw_resolved, tuple)
+    resolved = cast(tuple[object, ...], raw_resolved)
     assert len(resolved) == 37
-    assert all(isinstance(item, dict) and all(isinstance(key, str) for key in item)
+    assert all(isinstance(item, dict) and
+               all(isinstance(key, str) for key in cast(Mapping[object, object], item))
                for item in resolved)
     # Checked container/key schema only; each arithmetic operand is
     # independently narrowed rather than reusing production projections.
@@ -375,14 +382,14 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                           "--replicates", "8", "--workers", "4"]) == 0
     raw_report: object = json.loads(capsys.readouterr().out)
     assert isinstance(raw_report, dict)
-    report: dict[object, object] = raw_report
+    report = cast(dict[object, object], raw_report)
     assert report["samples_per_case"] == 40_000_000
     assert report["blocks_per_replicate"] == 10
     graph_tasks = report["graph_tasks"]
     assert type(graph_tasks) is int and graph_tasks < 5_000
     raw_config = report["config"]
     assert isinstance(raw_config, dict)
-    config: dict[object, object] = raw_config
+    config = cast(dict[object, object], raw_config)
     assert config["engine"] == "blocks"
     assert config["scheduler"] == "processes"
 
@@ -390,6 +397,24 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     # before graph construction. Keep the manifest byte-for-byte unchanged.
     manifest = simulate.ROOT.joinpath("reporting", "run.json")
     original_manifest = manifest.read_bytes()
+    # Malformed external factories must be rejected before starting graphs
+    # or writing a report, even in the no-execution planning mode.
+    invalid_task_factory = Mock(return_value=Mock(return_value=object()))
+    with patch.object(simulate, "delayed", new=invalid_task_factory):
+        with pytest.raises(TypeError, match="reference graph must contain Delayed"):
+            simulate.main(["--plan", "--trials", "12", "--chunk", "6", "--replicates", "1"])
+        with pytest.raises(TypeError, match="block graph must contain Delayed"):
+            simulate.graph_hoeflin_blocks({"trials": 12, "chunk": 6, "seeds": [simulate.SEEDS[0]]})
+    assert manifest.read_bytes() == original_manifest
+    # Reject a malformed dynamic numerical-export schema before any
+    # integration or production graph construction takes place.
+    for exports in (
+        {"joint_tail": None, "CASES": ()},
+        {"joint_tail": Mock(), "CASES": (("invalid", True, 0.1),)},
+    ):
+        with patch.object(simulate.runpy, "run_path", return_value=exports):
+            with pytest.raises((TypeError, ValueError)):
+                simulate.reference_data("towers-multiple-test-admissions")
     with patch.object(simulate, "import_module",
                       side_effect=ModuleNotFoundError("No module named 'bokeh'")) as missing:
         with patch.object(simulate, "graph_hoeflin_blocks") as graph:
@@ -411,11 +436,11 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         missing.assert_not_called()
         raw_plan: object = json.loads(capsys.readouterr().out)
         assert isinstance(raw_plan, dict)
-        plan: dict[object, object] = raw_plan
+        plan = cast(dict[object, object], raw_plan)
         assert plan["samples_per_case"] == 24000
         raw_plan_config = plan["config"]
         assert isinstance(raw_plan_config, dict)
-        plan_config: dict[object, object] = raw_plan_config
+        plan_config = cast(dict[object, object], raw_plan_config)
         assert plan_config["scheduler"] == "distributed"
     assert manifest.read_bytes() == original_manifest
 
@@ -471,7 +496,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         compute_call.assert_called_once()
         raw_output: object = json.loads(capsys.readouterr().out)
         assert isinstance(raw_output, dict)
-        output: dict[object, object] = raw_output
+        output = cast(dict[object, object], raw_output)
         assert output["report_manifest"] == returned_manifest
         assert output["samples_per_case"] == 12
         assert cluster_enter.call_count == client_enter.call_count == 3

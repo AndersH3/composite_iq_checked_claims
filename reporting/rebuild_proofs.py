@@ -9,14 +9,14 @@ XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 from typing import Final
 import argparse
 import csv
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from importlib.metadata import version
 import json
 from json import JSONDecodeError
 import os
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, cast
 import re
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
@@ -119,8 +119,8 @@ REQUIRED_PACKAGES = (
 
 # Typed predicates for retained_data; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_retained_data_post_03: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: isinstance(result, dict) and result["verified"] is True
+_check_retained_data_post_03: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result)["verified"] is True
 )
 
 _check_retained_data_post_04: Final[Callable[[RetainedData], bool | str]] = (
@@ -190,7 +190,7 @@ def retained_data() -> RetainedData:
     raw_run: object = json.loads(CAMPAIGN.read_text(encoding="utf-8"))
     if not isinstance(raw_run, dict):
         raise ValueError("Expected a JSON object for the simulation manifest")
-    run: dict[object, object] = raw_run
+    run = cast(dict[object, object], raw_run)
     if run["schema"] != "dask-simulation-reports-v1":
         raise ValueError("Expected the Python/Dask simulation source manifest")
     paths: list[Path] = []
@@ -216,16 +216,16 @@ _check_build_document_pre_01: Final[Callable[[tuple[str, str], RetainedData], bo
     lambda document, retained: document in DOCUMENTS
 )
 
-_check_build_document_pre_02: Final[Callable[[tuple[str, str], RetainedData], bool | str]] = (
-    lambda document, retained: isinstance(retained, dict) and retained["verified"] is True
+_check_build_document_pre_02: Final[Callable[[tuple[str, str], object], bool | str]] = (
+    lambda document, retained: isinstance(retained, dict) and cast(Mapping[object, object], retained)["verified"] is True
 )
 
 _check_build_document_pre_03: Final[Callable[[tuple[str, str], RetainedData], bool | str]] = (
     lambda document, retained: ROOT.joinpath("analyses", document[0], document[1] + ".tex").is_file()
 )
 
-_check_build_document_post_04: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: isinstance(result, dict) and result["xelatex"] is True
+_check_build_document_post_04: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result)["xelatex"] is True
 )
 
 _check_build_document_post_05: Final[Callable[[ReportBuild], bool | str]] = (
@@ -356,8 +356,8 @@ def build_document(document: tuple[str, str], retained: RetainedData) -> ReportB
 
 # Typed predicates for record_revision; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_record_revision_pre_01: Final[Callable[[list[ReportBuild], RetainedData, int], bool | str]] = (
-    lambda results, retained, graph_tasks: isinstance(results, list) and 0 < len(results) <= len(DOCUMENTS)
+_check_record_revision_pre_01: Final[Callable[[object, RetainedData, int], bool | str]] = (
+    lambda results, retained, graph_tasks: isinstance(results, list) and 0 < len(cast(Sequence[object], results)) <= len(DOCUMENTS)
 )
 
 _check_record_revision_pre_02: Final[Callable[[list[ReportBuild], RetainedData, int], bool | str]] = (
@@ -517,21 +517,36 @@ def main(argv: list[str] | None = None) -> int:
     # Select simulation books by their canonical declared style, not filenames.
     documents = tuple((project, stem) for project, stem, style in BOOK_ROWS
                       if not args.simulations_only or style == "simulation_style")
-    retained = delayed(retained_data)()
-    builds = [delayed(build_document)(document, retained) for document in documents]
+    raw_retained: object = delayed(retained_data)()
+    if not isinstance(raw_retained, Delayed):
+        raise TypeError("Dask retained-data task must be Delayed")
+    retained = raw_retained
+    raw_builds: list[object] = [
+        delayed(build_document)(document, retained) for document in documents
+    ]
+    if not all(isinstance(item, Delayed) for item in raw_builds):
+        raise TypeError("Dask document graph must contain Delayed nodes")
+    builds = cast(list[Delayed], raw_builds)
     graph_tasks = len(HighLevelGraph.merge(*(item.dask for item in builds))) + 1
-    terminal = delayed(record_revision)(builds, retained, graph_tasks)
+    raw_terminal: object = delayed(record_revision)(builds, retained, graph_tasks)
+    if not isinstance(raw_terminal, Delayed):
+        raise TypeError("Dask revision task must be Delayed")
+    terminal = raw_terminal
     # Dask's external compute function lacks annotations in the pinned
     # version. Bind the actual scheduler and expose only the one-input,
     # tuple-result calling convention needed by this terminal task.
-    execute: Callable[[Delayed], tuple[object, ...]] = partial(
+    execute = cast(Callable[[Delayed], object], partial(
         compute, scheduler="processes", num_workers=args.workers
-    )
+    ))
     try:
-        record, = execute(terminal)
+        raw_record = execute(terminal)
+        if not isinstance(raw_record, tuple):
+            raise RuntimeError("Dask document revision must resolve a tuple")
+        record, = cast(tuple[object, ...], raw_record)
     except RemoteException as error:
         raise RuntimeError("Dask report build failed; inspect reporting/build-records build logs") from error
-    if not isinstance(record, dict) or record.get("schema") != "dask-python-report-build-v1":
+    if (not isinstance(record, dict)
+            or cast(Mapping[object, object], record).get("schema") != "dask-python-report-build-v1"):
         raise RuntimeError("Dask did not return the completed document revision manifest")
     print(json.dumps(record, indent=2))
     return 0

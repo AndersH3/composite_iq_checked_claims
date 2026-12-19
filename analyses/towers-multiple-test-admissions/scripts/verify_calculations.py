@@ -9,7 +9,7 @@ import io
 import math
 from pathlib import Path
 from collections.abc import Callable, Mapping, Sequence
-from typing import Final, TypeGuard, TypedDict
+from typing import Final, TypeGuard, TypedDict, cast
 
 import sys
 
@@ -46,6 +46,12 @@ GRID_FIELDS = (
     "grid_conditional", "published_rounded_denominator", "grid_div_rounded",
     "published_joint", "grid_minus_published",
 )
+
+
+class _VerifierArguments(argparse.Namespace):
+    """Keep the parsed optional CSV-regeneration flag explicitly Boolean."""
+
+    write: bool
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -390,17 +396,20 @@ _r72_check_valid_fields_rows_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
+# After each concrete class guard, inspect only the read-only object
+# sequence/mapping interface. Individual cell types still require checks.
 _r72_check_valid_fields_rows_ensure_04: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(fields, (list, tuple))
-              and all(isinstance(field, str) and field for field in fields)
-              and len(fields) == len(set(fields)))
+              and all(isinstance(field, str) and field for field in cast(Sequence[object], fields))
+              and len(cast(Sequence[object], fields)) == len(set(cast(Sequence[object], fields))))
 )
 
 _r72_check_valid_fields_rows_ensure_05: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and set(row) == set(fields) for row in rows))
+              and all(isinstance(row, dict) and set(cast(Mapping[object, object], row)) == set(cast(Sequence[object], fields))
+                  for row in cast(Sequence[object], rows)))
 )
 
 _r72_check_valid_fields_rows_ensure_06: Final[Callable[[object, object, bool], bool | str]] = (
@@ -419,44 +428,51 @@ _r72_check_valid_fields_rows_ensure_09: Final[Callable[[object, object, bool], b
     lambda rows, fields, result: not result or
              (isinstance(rows, (list, tuple))
               and all(isinstance(row, dict) and
-                      all(isinstance(value, str) or finite_real(value) for value in row.values())
-                      for row in rows))
+                      all(isinstance(value, str) or finite_real(value) for value in cast(Mapping[object, object], row).values())
+                      for row in cast(Sequence[object], rows)))
 )
 
 _r72_check_valid_fields_rows_ensure_10: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
-                 all(value is not None for value in row.values()) for row in rows))
+                 all(value is not None for value in cast(Mapping[object, object], row).values())
+                  for row in cast(Sequence[object], rows)))
 )
 
 _r72_check_valid_fields_rows_ensure_11: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and len(row) == len(fields) for row in rows))
+              and all(isinstance(row, dict) and len(cast(Mapping[object, object], row)) == len(cast(Sequence[object], fields))
+                  for row in cast(Sequence[object], rows)))
 )
 
 _r72_check_valid_fields_rows_ensure_12: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and all(field in row for field in fields) for row in rows))
+              and all(isinstance(row, dict) and all(field in cast(Mapping[object, object], row)
+                      for field in cast(Sequence[object], fields))
+                  for row in cast(Sequence[object], rows)))
 )
 
 _r72_check_valid_fields_rows_ensure_13: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(fields, (list, tuple)) and isinstance(rows, (list, tuple))
-              and all(isinstance(row, dict) and all(field in fields for field in row) for row in rows))
+              and all(isinstance(row, dict) and all(field in cast(Sequence[object], fields) for field in cast(Mapping[object, object], row))
+                  for row in cast(Sequence[object], rows)))
 )
 
 _r72_check_valid_fields_rows_ensure_14: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
-                 all(type(key) is str for key in row) for row in rows))
+                 all(type(key) is str for key in cast(Mapping[object, object], row))
+                  for row in cast(Sequence[object], rows)))
 )
 
 _r72_check_valid_fields_rows_ensure_15: Final[Callable[[object, object, bool], bool | str]] = (
     lambda rows, fields, result: not result or
              (isinstance(rows, (list, tuple)) and all(isinstance(row, dict) and
-                 all(not isinstance(value, bool) for value in row.values()) for row in rows))
+                 all(not isinstance(value, bool) for value in cast(Mapping[object, object], row).values())
+                  for row in cast(Sequence[object], rows)))
 )
 
 @deal.post(_r72_check_valid_fields_rows_post_01)
@@ -491,17 +507,22 @@ def valid_fields_rows(
     """
     if not isinstance(fields, (tuple, list)) or not fields:
         return False
-    if not all(isinstance(field, str) and field for field in fields):
+    # These projections follow concrete class checks and claim no
+    # particular element type until the corresponding loop validates it.
+    column_names = cast(Sequence[object], fields)
+    if not all(isinstance(field, str) and field for field in column_names):
         return False
-    if len(set(fields)) != len(fields):
+    if len(set(column_names)) != len(column_names):
         return False
     if not isinstance(rows, (list, tuple)):
         return False
-    for row in rows:
-        if (not isinstance(row, dict) or set(row) != set(fields)
-                or not all(type(key) is str for key in row)):
+    for row in cast(Sequence[object], rows):
+        if not isinstance(row, dict):
             return False
-        if not all(isinstance(value, str) or finite_real(value) for value in row.values()):
+        cells = cast(Mapping[object, object], row)
+        if set(cells) != set(column_names) or not all(type(key) is str for key in cells):
+            return False
+        if not all(isinstance(value, str) or finite_real(value) for value in cells.values()):
             return False
     return True
 
@@ -986,7 +1007,8 @@ def basic_grid() -> list[GridRow]:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_write_csv_pre_01: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_write_csv_pre_01: Final[Callable[[object, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
     lambda path, fields, rows: isinstance(path, Path)
 )
 
@@ -1060,7 +1082,8 @@ def write_csv(
 # Typed predicates for verify_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_verify_csv_pre_01: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_verify_csv_pre_01: Final[Callable[[object, tuple[str, ...], Sequence[Mapping[str, object]]], bool | str]] = (
     lambda path, fields, expected: isinstance(path, Path)
 )
 
@@ -1212,7 +1235,8 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="regenerate CSVs before checking")
-    args = parser.parse_args()
+    args = _VerifierArguments()
+    parser.parse_args(namespace=args)
     admissions = admission_rows()
     grid = basic_grid()
     files = (

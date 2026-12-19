@@ -9,8 +9,8 @@ import re
 
 import sys
 
-from collections.abc import Callable
-from typing import Final
+from collections.abc import Callable, Sequence
+from typing import Final, cast
 import deal
 
 from scipy.stats import norm
@@ -29,6 +29,12 @@ RHO = 0.60
 Q = float(norm.isf(1e-6))
 COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)
 FIELDS = ("tests", "mean_z", "mean_score_sd16")
+
+
+class _VerifierArguments(argparse.Namespace):
+    """Keep the parsed optional CSV-regeneration flag explicitly Boolean."""
+
+    write: bool
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -301,16 +307,20 @@ _check_valid_rows_post_01: Final[Callable[[object], bool | str]] = (
     lambda result: isinstance(result, bool)
 )
 
+# After a concrete list/tuple guard, the read-only sequence contains
+# arbitrary objects. Shape, label and finite-real obligations are unchanged.
 _check_valid_rows_ensure_01: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (isinstance(rows, (list, tuple)) and len(rows) == len(COUNTS) + 1)
+             (isinstance(rows, (list, tuple)) and len(cast(Sequence[object], rows)) == len(COUNTS) + 1)
 )
 
 _check_valid_rows_ensure_02: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (list, tuple)) and len(row) == 3 for row in rows)
-              and [row[0] for row in rows] == [str(n) for n in COUNTS] + ["infinity"])
+              all(isinstance(row, (list, tuple)) and len(cast(Sequence[object], row)) == 3
+                  for row in cast(Sequence[object], rows))
+              and [cast(Sequence[object], row)[0]
+                  for row in cast(Sequence[object], rows)] == [str(n) for n in COUNTS] + ["infinity"])
 )
 
 _check_valid_rows_ensure_03: Final[Callable[[object, bool], bool | str]] = (
@@ -320,67 +330,76 @@ _check_valid_rows_ensure_03: Final[Callable[[object, bool], bool | str]] = (
 _check_valid_rows_ensure_04: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(row) == 3 for row in rows))
+              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
+                  for row in cast(Sequence[object], rows)))
 )
 
 _check_valid_rows_ensure_05: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(row) == 3
-                  and finite_real(row[1]) and finite_real(row[2]) for row in rows))
+              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
+                  and finite_real(cast(Sequence[object], row)[1]) and finite_real(cast(Sequence[object], row)[2])
+                  for row in cast(Sequence[object], rows)))
 )
 
 _check_valid_rows_ensure_06: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(row) == 3
-                  and finite_real(row[1]) and row[1] >= 0 for row in rows))
+              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
+                  and finite_real(z := cast(Sequence[object], row)[1]) and z >= 0
+                  for row in cast(Sequence[object], rows)))
 )
 
 _check_valid_rows_ensure_07: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(row) == 3
-                  and finite_real(row[1]) and finite_real(row[2])
-                  and math.isclose(row[2], 100 + 16 * row[1], rel_tol=0, abs_tol=1e-12)
-                  for row in rows))
+              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
+                  and finite_real(z := cast(Sequence[object], row)[1])
+                  and finite_real(score := cast(Sequence[object], row)[2])
+                  and math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12)
+                  for row in cast(Sequence[object], rows)))
 )
 
 _check_valid_rows_ensure_08: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and bool(rows)
-              and isinstance(rows[0], (tuple, list)) and len(rows[0]) == 3
-              and rows[0][0] == str(COUNTS[0]))
+              and isinstance(row := cast(Sequence[object], rows)[0], (tuple, list))
+              and len(cast(Sequence[object], row)) == 3
+              and cast(Sequence[object], row)[0] == str(COUNTS[0]))
 )
 
 _check_valid_rows_ensure_09: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and bool(rows)
-              and isinstance(rows[-1], (tuple, list)) and len(rows[-1]) == 3
-              and rows[-1][0] == "infinity")
+              and isinstance(row := cast(Sequence[object], rows)[-1], (tuple, list))
+              and len(cast(Sequence[object], row)) == 3
+              and cast(Sequence[object], row)[0] == "infinity")
 )
 
 _check_valid_rows_ensure_10: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(row) == 3
-                  and isinstance(row[0], str) for row in rows)
-              and len({row[0] for row in rows}) == len(rows))
+              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
+                  and isinstance(cast(Sequence[object], row)[0], str) for row in cast(Sequence[object], rows))
+              and len({cast(Sequence[object], row)[0]
+                  for row in cast(Sequence[object], rows)}) == len(cast(Sequence[object], rows)))
 )
 
 _check_valid_rows_ensure_11: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(row) == 3
-                  and finite_real(row[2]) and row[2] >= 100 for row in rows))
+              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
+                  and finite_real(score := cast(Sequence[object], row)[2]) and score >= 100
+                  for row in cast(Sequence[object], rows)))
 )
 
 _check_valid_rows_ensure_12: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (isinstance(rows, (list, tuple)) and
-              all(isinstance(row, (tuple, list)) and len(row) == 3
-                  and finite_real(row[1]) and finite_real(row[2])
-                  and row[2] >= 16 * row[1] for row in rows))
+              all(isinstance(row, (tuple, list)) and len(cast(Sequence[object], row)) == 3
+                  and finite_real(z := cast(Sequence[object], row)[1])
+                  and finite_real(score := cast(Sequence[object], row)[2])
+                  and score >= 16 * z for row in cast(Sequence[object], rows)))
 )
 
 @deal.post(_check_valid_rows_post_01)
@@ -408,15 +427,20 @@ def valid_rows(rows: object) -> bool:
     Require exactly the maintained composite-size rows plus the limiting case.
     Reject malformed columns, nonfinite values, and inconsistent model labels before publication.
     """
-    if not isinstance(rows, (list, tuple)) or len(rows) != len(COUNTS) + 1:
+    if not isinstance(rows, (list, tuple)):
         return False
-    # Keep unknown external values as objects until their shape and
-    # numerical domain have actually been checked by the shared predicate.
-    for row, label in zip(rows, [str(n) for n in COUNTS] + ["infinity"], strict=True):
-        if not isinstance(row, (list, tuple)) or len(row) != 3 or row[0] != label:
+    # A checked list/tuple is a read-only sequence of arbitrary objects.
+    # Its elements still need independent row and numerical validation.
+    values = cast(Sequence[object], rows)
+    if len(values) != len(COUNTS) + 1:
+        return False
+    for row, label in zip(values, [str(n) for n in COUNTS] + ["infinity"], strict=True):
+        if not isinstance(row, (list, tuple)):
             return False
-        z: object = row[1]
-        score: object = row[2]
+        cells = cast(Sequence[object], row)
+        if len(cells) != 3 or cells[0] != label:
+            return False
+        z, score = cells[1], cells[2]
         if not finite_real(z) or not finite_real(score) or z < 0:
             return False
         if not math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12):
@@ -504,7 +528,7 @@ def thresholds() -> list[tuple[str, float, float]]:
     Reuse the shared Gaussian variance factor for the chosen correlation and tail quantile.
     Return labeled standardized and IQ-scale cutoffs without Monte Carlo approximation.
     """
-    rows = []
+    rows: list[tuple[str, float, float]] = []
     for n in COUNTS:
         z = mean_threshold(n, RHO, Q)
         rows.append((str(n), z, 100 + 16 * z))
@@ -520,7 +544,7 @@ def thresholds() -> list[tuple[str, float, float]]:
 # Typed predicates for check_close: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_check_check_close_pre_01: Final[Callable[[float, float, str], bool | str]] = (
+_check_check_close_pre_01: Final[Callable[[float, float, object], bool | str]] = (
     lambda actual, expected, label: finite_real(actual) and finite_real(expected)
           and isinstance(label, str)
 )
@@ -715,10 +739,10 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
         print("XeLaTeX source not present; source-value check skipped.")
         return
     source = TEX_PATH.read_text(encoding="utf-8")
-    table_rows = re.findall(
+    table_rows = [(match[1], match[2], match[3]) for match in re.finditer(
         r"(?m)^\s*(.*?)\s*&\s*(\d+\.\d+)\s*&\s*(\d+\.\d+)\s*\\\\\s*$",
         source,
-    )
+    )]
     if len(table_rows) != len(rows):
         raise ValueError("XeLaTeX table row count differs from the expected table")
     for (label, displayed_z, displayed_score), (n, z, score) in zip(table_rows, rows, strict=True):
@@ -804,7 +828,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true",
                         help="regenerate data/thresholds.csv before checking")
-    args = parser.parse_args()
+    args = _VerifierArguments()
+    parser.parse_args(namespace=args)
     rows = thresholds()
     if args.write:
         write_csv(rows)

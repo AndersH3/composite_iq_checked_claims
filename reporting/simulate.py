@@ -13,10 +13,10 @@ Dask delayed tasks. No expensive computation happens during graph creation.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
-from typing import Final
+from typing import Final, cast
 import argparse
 import csv
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from operator import getitem
 from importlib import import_module
@@ -42,7 +42,7 @@ from scipy import optimize, stats
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from library.python.numeric import valid_seed_values
+from library.python.numeric import finite_real, valid_seed_values
 from library.python.statistics import moment_result, event_result, pool_rows
 from reporting.assets import AssetBuild, AssetData, count_fields, numeric_fields, write_assets
 from reporting.provenance import InputDigest, digest, dump
@@ -185,11 +185,11 @@ _check_reference_data_pre_01: Final[Callable[[str], bool | str]] = (
     lambda project: project in PROJECTS
 )
 
-_check_reference_data_post_02: Final[Callable[[ReferenceData], bool | str]] = (
-    lambda result: isinstance(result, dict) and {"project", "sources", "cases"} == result.keys()
+_check_reference_data_post_02: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and {"project", "sources", "cases"} == cast(Mapping[object, object], result).keys()
 )
 
-_check_reference_data_post_03: Final[Callable[[ReferenceData], bool | str]] = (
+_check_reference_data_post_03: Final[Callable[[Mapping[str, object]], bool | str]] = (
     lambda result: isinstance(result["cases"], list) and isinstance(result["sources"], list)
 )
 
@@ -258,25 +258,53 @@ def reference_data(project: str) -> ReferenceData:
     cases: list[ReferenceCase] = []
     if project == PROJECTS[1]:
         script_path = ROOT.joinpath("analyses", project, "scripts", "verify_calculations.py")
-        library = runpy.run_path(str(script_path))
+        # run_path documents a dictionary of exported names, not their
+        # value types. Check the actual maintained exports before consuming
+        # them; a callable's result remains an arbitrary object.
+        library = cast(Mapping[str, object], runpy.run_path(str(script_path)))
+        raw_joint = library["joint_tail"]
+        raw_cases = library["CASES"]
+        if not callable(raw_joint) or not isinstance(raw_cases, tuple):
+            raise TypeError("Towers reference requires a callable joint_tail and tuple CASES")
+        joint_tail = cast(Callable[..., object], raw_joint)
+        case_rows = cast(Sequence[object], raw_cases)
+        checked_cases: list[tuple[str, int | float, int | float]] = []
+        for row in case_rows:
+            if not isinstance(row, tuple):
+                raise TypeError("Towers reference case must be a tuple")
+            cells = cast(Sequence[object], row)
+            if len(cells) != 3:
+                raise ValueError("Towers reference case must have three fields")
+            name, p_a, p_b = cells
+            if not isinstance(name, str) or not finite_real(p_a) or not finite_real(p_b):
+                raise ValueError("Towers reference case contains invalid fields")
+            checked_cases.append((name, p_a, p_b))
         sources.append({"path": script_path.relative_to(ROOT).as_posix(), "sha256": digest(script_path)})
         # A fixed nominal 2% threshold is not the same as an OR rule that
         # admits 2% overall. Solve the latter against the reference integral.
-        cutoff = optimize.brentq(lambda q: 2 * stats.norm.sf(q) - library["joint_tail"](q, q, .7) - .02, 1.5, 3.0, xtol=1e-13)
-        for index, ((name, p_a, p_b), label) in enumerate(zip(library["CASES"], ("E2", "E0.1", "Rare", "Mixed"), strict=True), 1):
+        # Reuse the existing numeric projection to check the quadrature
+        # result rather than assert a scalar return annotation for run_path.
+        objective: Callable[[float], float] = lambda q: (
+            2 * float(stats.norm.sf(q))
+            - numeric_fields({"joint": joint_tail(q, q, .7)}, ("joint",))["joint"] - .02
+        )
+        cutoff = optimize.brentq(objective, 1.5, 3.0, xtol=1e-13)
+        for index, ((name, p_a, p_b), label) in enumerate(zip(checked_cases, ("E2", "E0.1", "Rare", "Mixed"), strict=True), 1):
             a, b = float(stats.norm.isf(p_a)), float(stats.norm.isf(p_b))
             cases.append({"case_index": index, "case": name, "label": label, "p_a": p_a, "p_b": p_b,
-                          "cutoff_a": a, "cutoff_b": b, "theory_joint": library["joint_tail"](a, b, .7)})
+                          "cutoff_a": a, "cutoff_b": b,
+                          "theory_joint": numeric_fields({"joint": joint_tail(a, b, .7)}, ("joint",))["joint"]})
         marginal = float(stats.norm.sf(cutoff))
         cases.append({"case_index": 5, "case": "calibrated_or", "label": "Calibrated", "p_a": marginal, "p_b": marginal,
-                      "cutoff_a": cutoff, "cutoff_b": cutoff, "theory_joint": library["joint_tail"](cutoff, cutoff, .7)})
+                      "cutoff_a": cutoff, "cutoff_b": cutoff,
+                      "theory_joint": numeric_fields({"joint": joint_tail(cutoff, cutoff, .7)}, ("joint",))["joint"]})
     return {"project": project, "sources": sources, "cases": cases}
 
 
 # Typed predicates for graph_hoeflin; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_hoeflin_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
-    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+_check_graph_hoeflin_pre_01: Final[Callable[[object], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= cast(Mapping[object, object], config).keys()
 )
 
 _check_graph_hoeflin_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
@@ -291,8 +319,8 @@ _check_graph_hoeflin_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: len(set(config["seeds"])) == len(config["seeds"])
 )
 
-_check_graph_hoeflin_ensure_05: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
-    lambda config, result: isinstance(result, list) and bool(result) and all(isinstance(item, Delayed) for item in result)
+_check_graph_hoeflin_ensure_05: Final[Callable[[GraphConfig, object], bool | str]] = (
+    lambda config, result: isinstance(result, list) and bool(cast(Sequence[object], result)) and all(isinstance(item, Delayed) for item in cast(Sequence[object], result))
 )
 
 _check_graph_hoeflin_ensure_06: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
@@ -379,8 +407,8 @@ def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
 
 # Typed predicates for graph_towers; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_towers_pre_01: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
-    lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+_check_graph_towers_pre_01: Final[Callable[[object, Delayed], bool | str]] = (
+    lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= cast(Mapping[object, object], config).keys()
 )
 
 _check_graph_towers_pre_02: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
@@ -395,12 +423,13 @@ _check_graph_towers_pre_04: Final[Callable[[GraphConfig, Delayed], bool | str]] 
     lambda config, reference: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
 )
 
-_check_graph_towers_pre_05: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_graph_towers_pre_05: Final[Callable[[GraphConfig, object], bool | str]] = (
     lambda config, reference: isinstance(reference, Delayed)
 )
 
-_check_graph_towers_ensure_06: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
-    lambda config, reference, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in result)
+_check_graph_towers_ensure_06: Final[Callable[[GraphConfig, Delayed, object], bool | str]] = (
+    lambda config, reference, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in cast(Sequence[object], result))
 )
 
 _check_graph_towers_ensure_07: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
@@ -492,8 +521,8 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
 
 # Typed predicates for graph_sequential; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_sequential_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
-    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+_check_graph_sequential_pre_01: Final[Callable[[object], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= cast(Mapping[object, object], config).keys()
 )
 
 _check_graph_sequential_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
@@ -508,8 +537,8 @@ _check_graph_sequential_pre_04: Final[Callable[[GraphConfig], bool | str]] = (
     lambda config: bool(config["seeds"]) and len(set(config["seeds"])) == len(config["seeds"])
 )
 
-_check_graph_sequential_ensure_05: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
-    lambda config, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in result)
+_check_graph_sequential_ensure_05: Final[Callable[[GraphConfig, object], bool | str]] = (
+    lambda config, result: isinstance(result, list) and all(isinstance(item, Delayed) for item in cast(Sequence[object], result))
 )
 
 _check_graph_sequential_ensure_06: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
@@ -688,8 +717,8 @@ def block_sizes(trials: int, chunk: int) -> list[int]:
 
 # Typed predicates for graph_hoeflin_blocks; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_hoeflin_blocks_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
-    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+_check_graph_hoeflin_blocks_pre_01: Final[Callable[[object], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= cast(Mapping[object, object], config).keys()
 )
 
 _check_graph_hoeflin_blocks_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
@@ -712,11 +741,11 @@ _check_graph_hoeflin_blocks_pre_06: Final[Callable[[GraphConfig], bool | str]] =
     lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024
 )
 
-_check_graph_hoeflin_blocks_ensure_07: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
-    lambda config, result: isinstance(result, list) and len(result) == len(config["seeds"]) * len(COUNTS)
+_check_graph_hoeflin_blocks_ensure_07: Final[Callable[[GraphConfig, object], bool | str]] = (
+    lambda config, result: isinstance(result, list) and len(cast(Sequence[object], result)) == len(config["seeds"]) * len(COUNTS)
 )
 
-_check_graph_hoeflin_blocks_ensure_08: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+_check_graph_hoeflin_blocks_ensure_08: Final[Callable[[GraphConfig, Sequence[object]], bool | str]] = (
     lambda config, result: all(isinstance(row, Delayed) for row in result)
 )
 
@@ -767,8 +796,13 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     sizes = block_sizes(config["trials"], config["chunk"])
     cutoff = float(stats.norm.isf(1e-6))
     for replicate, seed in enumerate(config["seeds"], 1):
-        blocks = [delayed(hoeflin_block)(seed, index, size, cutoff)
-                  for index, size in enumerate(sizes)]
+        raw_blocks: list[object] = [
+            delayed(hoeflin_block)(seed, index, size, cutoff)
+            for index, size in enumerate(sizes)
+        ]
+        if not all(isinstance(item, Delayed) for item in raw_blocks):
+            raise TypeError("Dask block graph must contain Delayed nodes")
+        blocks = cast(list[Delayed], raw_blocks)
         for count in COUNTS:
             variance = .6 + .4 / count
             meta = {"project": PROJECTS[0], "replicate": replicate, "seed": seed,
@@ -781,11 +815,12 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
 
 # Typed predicates for graph_towers_blocks; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_towers_blocks_pre_01: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
-    lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+_check_graph_towers_blocks_pre_01: Final[Callable[[object, Delayed], bool | str]] = (
+    lambda config, reference: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= cast(Mapping[object, object], config).keys()
 )
 
-_check_graph_towers_blocks_pre_02: Final[Callable[[GraphConfig, Delayed], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_graph_towers_blocks_pre_02: Final[Callable[[GraphConfig, object], bool | str]] = (
     lambda config, reference: isinstance(reference, Delayed)
 )
 
@@ -805,11 +840,11 @@ _check_graph_towers_blocks_pre_06: Final[Callable[[GraphConfig, Delayed], bool |
     lambda config, reference: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024
 )
 
-_check_graph_towers_blocks_ensure_07: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
-    lambda config, reference, result: isinstance(result, list) and len(result) == 5 * len(config["seeds"])
+_check_graph_towers_blocks_ensure_07: Final[Callable[[GraphConfig, Delayed, object], bool | str]] = (
+    lambda config, reference, result: isinstance(result, list) and len(cast(Sequence[object], result)) == 5 * len(config["seeds"])
 )
 
-_check_graph_towers_blocks_ensure_08: Final[Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]] = (
+_check_graph_towers_blocks_ensure_08: Final[Callable[[GraphConfig, Delayed, Sequence[object]], bool | str]] = (
     lambda config, reference, result: all(isinstance(row, Delayed) for row in result)
 )
 
@@ -855,8 +890,13 @@ def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed
     rows: list[Delayed] = []
     sizes = block_sizes(config["trials"], config["chunk"])
     for replicate, seed in enumerate(config["seeds"], 1):
-        blocks = [delayed(towers_block)(seed + 1000, index, size, reference)
-                  for index, size in enumerate(sizes)]
+        raw_blocks: list[object] = [
+            delayed(towers_block)(seed + 1000, index, size, reference)
+            for index, size in enumerate(sizes)
+        ]
+        if not all(isinstance(item, Delayed) for item in raw_blocks):
+            raise TypeError("Dask block graph must contain Delayed nodes")
+        blocks = cast(list[Delayed], raw_blocks)
         meta = {"project": PROJECTS[1], "replicate": replicate,
                 "seed": seed + 1000, "n_samples": config["trials"]}
         for index in range(1, 6):
@@ -866,8 +906,8 @@ def graph_towers_blocks(config: GraphConfig, reference: Delayed) -> list[Delayed
 
 # Typed predicates for graph_sequential_blocks; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_graph_sequential_blocks_pre_01: Final[Callable[[GraphConfig], bool | str]] = (
-    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+_check_graph_sequential_blocks_pre_01: Final[Callable[[object], bool | str]] = (
+    lambda config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= cast(Mapping[object, object], config).keys()
 )
 
 _check_graph_sequential_blocks_pre_02: Final[Callable[[GraphConfig], bool | str]] = (
@@ -890,11 +930,11 @@ _check_graph_sequential_blocks_pre_06: Final[Callable[[GraphConfig], bool | str]
     lambda config: (config["trials"] + config["chunk"] - 1) // config["chunk"] <= 1024
 )
 
-_check_graph_sequential_blocks_ensure_07: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
-    lambda config, result: isinstance(result, list) and len(result) == 24 * len(config["seeds"])
+_check_graph_sequential_blocks_ensure_07: Final[Callable[[GraphConfig, object], bool | str]] = (
+    lambda config, result: isinstance(result, list) and len(cast(Sequence[object], result)) == 24 * len(config["seeds"])
 )
 
-_check_graph_sequential_blocks_ensure_08: Final[Callable[[GraphConfig, list[Delayed]], bool | str]] = (
+_check_graph_sequential_blocks_ensure_08: Final[Callable[[GraphConfig, Sequence[object]], bool | str]] = (
     lambda config, result: all(isinstance(row, Delayed) for row in result)
 )
 
@@ -947,8 +987,13 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     for replicate, seed in enumerate(config["seeds"], 1):
         for r in (1, 2, 3):
             block_seed = seed + 2000 + 100 * r
-            blocks = [delayed(sequential_block)(block_seed, index, size, r)
-                      for index, size in enumerate(sizes)]
+            raw_blocks: list[object] = [
+                delayed(sequential_block)(block_seed, index, size, r)
+                for index, size in enumerate(sizes)
+            ]
+            if not all(isinstance(item, Delayed) for item in raw_blocks):
+                raise TypeError("Dask block graph must contain Delayed nodes")
+            blocks = cast(list[Delayed], raw_blocks)
             dr = 1 + (r - 1) * .6
             for k in (1, 2, 10, 0):
                 if k:
@@ -972,8 +1017,8 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
 
 # Typed predicates for execution_plan; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_execution_plan_pre_01: Final[Callable[[PlanConfig, int], bool | str]] = (
-    lambda config, task_count: isinstance(config, dict) and {"trials", "chunk", "seeds", "workers", "engine", "scheduler"} <= config.keys()
+_check_execution_plan_pre_01: Final[Callable[[object, int], bool | str]] = (
+    lambda config, task_count: isinstance(config, dict) and {"trials", "chunk", "seeds", "workers", "engine", "scheduler"} <= cast(Mapping[object, object], config).keys()
 )
 
 _check_execution_plan_pre_02: Final[Callable[[PlanConfig, int], bool | str]] = (
@@ -988,7 +1033,7 @@ _check_execution_plan_pre_04: Final[Callable[[PlanConfig, int], bool | str]] = (
     lambda config, task_count: type(config["chunk"]) is int and config["chunk"] >= 1
 )
 
-_check_execution_plan_pre_05: Final[Callable[[PlanConfig, int], bool | str]] = (
+_check_execution_plan_pre_05: Final[Callable[[Mapping[str, object], int], bool | str]] = (
     lambda config, task_count: isinstance(config["seeds"], list) and bool(config["seeds"])
 )
 
@@ -1076,24 +1121,24 @@ _check_analyze_and_write_pre_01: Final[Callable[[str, list[dict[str, object]], R
     lambda project, rows, reference, config: project in PROJECTS
 )
 
-_check_analyze_and_write_pre_02: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
-    lambda project, rows, reference, config: isinstance(rows, list) and bool(rows)
+_check_analyze_and_write_pre_02: Final[Callable[[str, object, ReferenceData, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: isinstance(rows, list) and bool(cast(Sequence[object], rows))
 )
 
-_check_analyze_and_write_pre_03: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
-    lambda project, rows, reference, config: isinstance(reference, dict) and reference["project"] == project
+_check_analyze_and_write_pre_03: Final[Callable[[str, list[dict[str, object]], object, SimulationConfig], bool | str]] = (
+    lambda project, rows, reference, config: isinstance(reference, dict) and cast(Mapping[object, object], reference)["project"] == project
 )
 
 _check_analyze_and_write_ensure_04: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig, AssetBuild], bool | str]] = (
     lambda project, rows, reference, config, result: result["project"] == project
 )
 
-_check_analyze_and_write_post_05: Final[Callable[[AssetBuild], bool | str]] = (
-    lambda result: isinstance(result, dict) and bool(result["files"])
+_check_analyze_and_write_post_05: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and bool(cast(Mapping[object, object], result)["files"])
 )
 
-_check_analyze_and_write_pre_08: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
-    lambda project, rows, reference, config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= config.keys()
+_check_analyze_and_write_pre_08: Final[Callable[[str, list[dict[str, object]], ReferenceData, object], bool | str]] = (
+    lambda project, rows, reference, config: isinstance(config, dict) and {"trials", "chunk", "seeds"} <= cast(Mapping[object, object], config).keys()
 )
 
 _check_analyze_and_write_pre_09: Final[Callable[[str, list[dict[str, object]], ReferenceData, SimulationConfig], bool | str]] = (
@@ -1179,8 +1224,8 @@ def analyze_and_write(
 
 # Typed predicates for build_report; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_build_report_pre_01: Final[Callable[[AssetBuild], bool | str]] = (
-    lambda result: isinstance(result, dict) and result["project"] in PROJECTS
+_check_build_report_pre_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and cast(Mapping[object, object], result)["project"] in PROJECTS
 )
 
 _check_build_report_post_02: Final[Callable[[SimulationPDF], bool | str]] = (
@@ -1265,11 +1310,11 @@ def build_report(result: AssetBuild) -> SimulationPDF:
 
 # Typed predicates for finalize_run; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_finalize_run_pre_01: Final[Callable[[list[AssetBuild | SimulationPDF], SimulationConfig, int], bool | str]] = (
-    lambda results, config, task_count: isinstance(results, list) and len(results) == 3
+_check_finalize_run_pre_01: Final[Callable[[object, SimulationConfig, int], bool | str]] = (
+    lambda results, config, task_count: isinstance(results, list) and len(cast(Sequence[object], results)) == 3
 )
 
-_check_finalize_run_pre_02: Final[Callable[[list[AssetBuild | SimulationPDF], SimulationConfig, int], bool | str]] = (
+_check_finalize_run_pre_02: Final[Callable[[list[AssetBuild | SimulationPDF], object, int], bool | str]] = (
     lambda results, config, task_count: isinstance(config, dict) and type(task_count) is int and task_count > 0
 )
 
@@ -1347,7 +1392,7 @@ def finalize_run(
     source_paths += list(ROOT.joinpath("library", "python").glob("*.py"))
     source_paths += list(ROOT.joinpath("library", "latex").glob("*.tex"))
     source_paths += [ROOT.joinpath("requirements-dev.txt")]
-    output_paths = []
+    output_paths: list[Path] = []
     for project in PROJECTS:
         directory = ROOT.joinpath("analyses", project)
         source_paths += list(directory.glob("*simulations.tex"))
@@ -1510,7 +1555,12 @@ def main(argv: list[str] | None = None) -> int:
               "engine": args.engine, "scheduler": args.scheduler, "workers": args.workers,
               "memory_limit": args.memory_limit if args.scheduler == "distributed" else None,
               "versions": {name: importlib.metadata.version(name) for name in ("dask", "numpy", "scipy", "deal")}}
-    references = {project: delayed(reference_data)(project) for project in PROJECTS}
+    raw_references: dict[str, object] = {
+        project: delayed(reference_data)(project) for project in PROJECTS
+    }
+    if not all(isinstance(item, Delayed) for item in raw_references.values()):
+        raise TypeError("Dask reference graph must contain Delayed nodes")
+    references = cast(dict[str, Delayed], raw_references)
     if args.engine == "blocks":
         graphs = {PROJECTS[0]: graph_hoeflin_blocks(config),
                   PROJECTS[1]: graph_towers_blocks(config, references[PROJECTS[1]]),
@@ -1519,15 +1569,27 @@ def main(argv: list[str] | None = None) -> int:
         graphs = {PROJECTS[0]: graph_hoeflin(config),
                   PROJECTS[1]: graph_towers(config, references[PROJECTS[1]]),
                   PROJECTS[2]: graph_sequential(config)}
-    terminals = [delayed(analyze_and_write)(project, graphs[project], references[project], config) for project in PROJECTS]
+    raw_terminals: list[object] = [
+        delayed(analyze_and_write)(project, graphs[project], references[project], config)
+        for project in PROJECTS
+    ]
+    if not all(isinstance(item, Delayed) for item in raw_terminals):
+        raise TypeError("Dask analysis graph must contain Delayed nodes")
+    terminals = cast(list[Delayed], raw_terminals)
     if args.pdf:
-        terminals = [delayed(build_report)(terminal) for terminal in terminals]
+        raw_builds: list[object] = [delayed(build_report)(item) for item in terminals]
+        if not all(isinstance(item, Delayed) for item in raw_builds):
+            raise TypeError("Dask PDF graph must contain Delayed nodes")
+        terminals = cast(list[Delayed], raw_builds)
     # One shared graph shares each random block across all experimental cases.
     task_count = len(HighLevelGraph.merge(*(terminal.dask for terminal in terminals))) + 1
     if args.plan:
         print(json.dumps(execution_plan(config, task_count), indent=2))
         return 0
-    terminal = delayed(finalize_run)(terminals, config, task_count)
+    raw_terminal: object = delayed(finalize_run)(terminals, config, task_count)
+    if not isinstance(raw_terminal, Delayed):
+        raise TypeError("Dask finalizer must be a Delayed node")
+    terminal = raw_terminal
     started = time.monotonic()
     # A scheduler context manager must not suppress a failed computation
     # and allow publication without a completed manifest.

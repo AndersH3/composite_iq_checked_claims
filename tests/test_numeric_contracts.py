@@ -606,7 +606,8 @@ def test_deal_generated_contract_cases(
                            settings=settings(max_examples=25, database=None, deadline=None)))
     assert cases
     for case in cases:
-        result = case()
+        result: object = case()
+        assert isinstance(result, (int, float)) and not isinstance(result, bool)
         assert math.isfinite(result) and 0 <= result <= 1
 
 @pytest.mark.parametrize("value,expected", [
@@ -682,14 +683,14 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     assert hoeflin.valid_rows(rows)
     assert hoeflin.valid_rows(tuple(rows))
     # Deliberately heterogeneous invalid inputs cross an object boundary.
-    bad_rows: object
-    for bad_rows in (
+    invalid_rows: tuple[object, ...] = (
         None, 1, "invalid", {}, [],
         [None, *rows[1:]],
         [(rows[0][0], "not numeric", rows[0][2]), *rows[1:]],
         [(rows[0][0], rows[0][1], float("nan")), *rows[1:]],
         [(rows[0][0], rows[0][1], rows[0][2] + 1), *rows[1:]],
-    ):
+    )
+    for bad_rows in invalid_rows:
         assert hoeflin.valid_rows(bad_rows) is False
     hoeflin.write_csv(rows)
     with destination.open(newline="", encoding="utf-8") as stream:
@@ -731,10 +732,12 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     assert towers.valid_fields_rows(tuple(records), fields)
     assert towers.valid_fields_rows([], fields)
     # Deliberately heterogeneous invalid inputs cross an object boundary.
-    bad_rows: object
-    for bad_rows in (None, "invalid", [None], [{}],
-                     [{"case": "first", "rho": True, "source notes": ""}],
-                     [{"case": "first", "rho": float("inf"), "source notes": ""}]):
+    invalid_rows: tuple[object, ...] = (
+        None, "invalid", [None], [{}],
+        [{"case": "first", "rho": True, "source notes": ""}],
+        [{"case": "first", "rho": float("inf"), "source notes": ""}],
+    )
+    for bad_rows in invalid_rows:
         assert towers.valid_fields_rows(bad_rows, fields) is False
     bad_fields: object
     for bad_fields in (None, (), ("case", "case"), ("",), (1,)):

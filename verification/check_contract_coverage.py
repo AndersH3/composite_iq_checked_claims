@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit a minimum of fifteen distinct Deal contracts per named Python function."""
-from collections.abc import Callable
-from typing import Final
+from collections.abc import Callable, Collection
+from typing import Final, cast
 import argparse
 import ast
 import json
@@ -81,11 +81,13 @@ class FileAudit(TypedDict):
 
 # Typed predicates for is_contract; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_is_contract_pre_01: Final[Callable[[ast.expr, set[str]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_is_contract_pre_01: Final[Callable[[object, set[str]], bool | str]] = (
     lambda node, aliases: isinstance(node, ast.expr)
 )
 
-_check_is_contract_pre_02: Final[Callable[[ast.expr, set[str]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_is_contract_pre_02: Final[Callable[[ast.expr, object], bool | str]] = (
     lambda node, aliases: isinstance(aliases, set)
 )
 
@@ -178,7 +180,8 @@ def is_contract(node: ast.expr, aliases: set[str]) -> bool:
 # Keep the source-only identity algorithm independent of the filesystem.
 # Typed predicates for audit_function; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_audit_function_pre_01: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_audit_function_pre_01: Final[Callable[[object, set[str]], bool | str]] = (
     lambda node, aliases:
           isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
 )
@@ -187,9 +190,9 @@ _check_audit_function_pre_02: Final[Callable[[ast.FunctionDef | ast.AsyncFunctio
     lambda node, aliases: node.lineno > 0
 )
 
-_check_audit_function_pre_03: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]] = (
+_check_audit_function_pre_03: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, object], bool | str]] = (
     lambda node, aliases:
-          isinstance(aliases, set) and all(isinstance(a, str) for a in aliases)
+          isinstance(aliases, set) and all(isinstance(a, str) for a in cast(Collection[object], aliases))
 )
 
 _check_audit_function_pre_04: Final[Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]] = (
@@ -274,7 +277,8 @@ def audit_function(
     the minimum-coverage metric. This is not a semantic equivalence proof.
     """
     decorators = [d for d in node.decorator_list if is_contract(d, aliases)]
-    identities = []
+    identities: list[tuple[str, tuple[tuple[str, str], ...] | None,
+                           tuple[tuple[str | None, str], ...] | None]] = []
     for decorator in decorators:
         expression = decorator.func if isinstance(decorator, ast.Call) else decorator
         # The recognizer guarantees a direct Deal attribute. Make this
@@ -284,7 +288,7 @@ def audit_function(
         # Normalize the imported Deal alias while retaining validator,
         # exception, marker and keyword syntax. Locations/whitespace are
         # not part of identity. This is a structural, not semantic, test.
-        normalized_arguments = []
+        normalized_arguments: list[tuple[str, str]] = []
         if isinstance(decorator, ast.Call):
             for argument in decorator.args:
                 # An unused lambda parameter never affects the checked
@@ -347,7 +351,8 @@ def audit_function(
 
 # Typed predicates for audit_file; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_audit_file_pre_01: Final[Callable[[Path], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_audit_file_pre_01: Final[Callable[[object], bool | str]] = (
     lambda path: isinstance(path, Path)
 )
 
@@ -486,7 +491,8 @@ def audit_file(path: Path) -> FileAudit:
 
 # Typed predicates for python_files; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_check_python_files_pre_01: Final[Callable[[Path], bool | str]] = (
+# The runtime class check accepts an arbitrary object before any domain check.
+_check_python_files_pre_01: Final[Callable[[object], bool | str]] = (
     lambda root: isinstance(root, Path)
 )
 

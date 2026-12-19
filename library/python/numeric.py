@@ -12,7 +12,7 @@ from typing import TypedDict
 from collections.abc import Callable
 from typing import Final
 import math
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from typing import TypeGuard
 
 import deal
@@ -144,7 +144,7 @@ class _R75Bound_valid_seed_values_pre(TypedDict):
     offset: int
 
 
-_r75_check_valid_seed_values_pre_01: Final[Callable[[_R75Bound_valid_seed_values_pre], bool | str]] = (
+_r75_check_valid_seed_values_pre_01: Final[Callable[[Mapping[str, object]], bool | str]] = (
     lambda _: (isinstance(_['seeds'], Collection)
 )
 )

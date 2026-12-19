@@ -36,6 +36,15 @@ The runner checks that every requested distribution is installed, validates mach
 
 Initial correctness/security gates are intentionally narrow, not a claim that all other issues are harmless. Establish the first diagnostic baseline, refactor genuine defects, and tighten the mandatory checks as findings are resolved. A zero exit from baseline mode is not proof that all ten analyzers reported no findings. No new mathematical proof development is authorized by this tooling change.
 
+## Current remediation target (R83 onward)
+
+The objective is at least 50% measured net reduction in annotated
+BasedPyright errors per successful full validation cycle, relative to
+the last successful baseline. An odd baseline rounds down the maximum
+remaining errors. For R45's 680 errors, R46 must report at most 340.
+See the R83 entry and AGENTS.md; the absolute targets in older entries
+are historical records, not current policy.
+
 ## Initial diagnostic triage
 
 At 42a1814 all eight tools installed successfully. Seven completed their scans; the Flake8 traceback identified Deal's synthetic AST range error in its automatically loaded plugin, not a native Flake8 defect. The runner now reuses the same location-only compatibility function as the standalone Deal lint, without modifying the installed package. Pyflakes identified ten intentional re-exports in reporting/statistics.py (now explicitly declared in __all__) and one unused math import in a test (removed). Vulture identified the pytest fixture contracts_enabled, two deliberate lint-fixture functions, the dynamically loaded compile_fixed_locations helper and MOMENT_RTOL. Retain the first four; review references to the constant before removal. These changes are pending execution regression. Full native analysis findings remain necessary before broader refactoring.
@@ -2936,6 +2945,104 @@ logs. Remaining absolute reduction target is zero; the previous
 1000-per-cycle target is infeasible with only 698 findings.
 No main merge, Rocq proof, report rebuild, or numerical evidence
 regeneration is claimed.
+
+## R82 measured validation and R83 checked collection boundaries
+
+Computer10 R45 identifies d147c49bf78a59cad1ac26356bcf7550c5df1e22
+with empty source-status. The annotated preflight and full BasedPyright
+scans agree at 680 findings (down 18 from the failed R44 and 53 from
+the last green R43). Independent upstream 2971, down 18 from R44
+and 53 from R43. Cumulative annotated reduction 8745 from 9425
+(92.79%). Distribution: 196 unnecessary isinstance, 156 unknown
+variable, 130 unknown argument, 94 unknown member, 55 Any,
+43 unknown lambda, five unnecessary comparison and one argument type.
+
+All 31 mandatory gates passed (24 clean, seven expected findings),
+including all ordinary, upstream Deal and corrected Deal Mypy
+checks. 134 tests passed in 31.68 s; targeted block tests four
+passed in 2.88 s. Contract audit 27 files, 156 named functions,
+2491 contract decorators, minimum 15, zero problems. Deal lint
+26 positive files and exact DEL012 negative, ShellCheck, Python/Rocq
+ownership and eight book templates passed. Full make check exit 0,
+wall 428.09 s, RSS 889256 KiB, zero swaps. The Mypy regression is
+closed, and R45 is the latest green baseline.
+
+### R83 candidate — 50% net reduction policy
+
+At Anders Hellström's request, the new minimum objective replaces the
+earlier absolute 1,000-error target: reduce the last fully validated
+annotated BasedPyright count by at least 50% per cycle. For R46 the
+baseline is 680, the target is at most 340, and the required measured
+net reduction is at least 340. Use floor(B / 2) for an odd baseline B,
+and retain zero once reached. Compare identical rules, pinned packages,
+and all tracked Python sources. Independently record upstream
+BasedPyright and all other mandatory gates. An incomplete or failed
+validation does not reset the baseline.
+
+R83 expands the reviewed but uncommitted collection-boundary draft
+across production, audit and test code. Runtime class predicates no
+longer assume the very container or scalar type that they check.
+Use object or read-only Sequence/Mapping annotations for the actual
+shape obligation, and project arbitrary values only after the concrete
+class guard. Where the same predicate requires arithmetic, the existing
+finite_real guard narrows each inspected cell before its arithmetic.
+Keep independent numerical, equality, type and shape clauses; do not
+widen a mathematical domain to make the checker quiet.
+
+Annotate existing collection accumulators and the two standalone CLI
+namespaces, and retain the same mandatory regex capture groups via
+finditer. The Towers reference boundary examines the actual run_path
+exports and all case fields, uses the existing finite-real and numeric
+projection helpers for quadrature results, and preserves the exact
+reference integrals, root-solver parameters, marginal probabilities and
+case order. Check actual Delayed block, reference, terminal and document
+graph nodes before typed use. Preserve task creation, RNG seeds,
+chunk sizes, scheduler settings, compute order and report destinations.
+For selected test/campaign compute calls the variadic public callable
+promises only object results; independently require a tuple, its
+expected arity, and the concrete record/key/cell shapes before using a
+typed schema. No unchecked assertion of numeric worker-result types.
+
+Maintain all existing mandatory checks and fixtures, including the
+negative fixture's original inline nonnegative postcondition, original
+return -1, exact expected DEL012 failure and the same 13 postconditions.
+The non-failing negative-fixture predicates receive explicit types;
+they do not repair the intentional violation. Extend existing
+regressions with malformed Dask graph handles and numerical exports,
+plus the original one-field-at-a-time negative lint diagnostic
+mutations. No analyzer configuration, stub, dependency pin, source
+inventory, proof, report source, PDF or retained simulation output was
+changed. No numerical campaign was launched.
+
+Local Python 3.13.5 parsed and compiled all 27 tracked Python files.
+The repository's own extracted source-only audit (without executing
+Deal decorators) found 156 functions, 2491 Deal decorators, minimum
+15 distinct per function, and zero duplicate, missing, below-floor or
+documentation findings in both R82 and R83. Compared 156 function
+signatures and all 2533 decorator slots, including non-Deal decorators;
+resolved named lambdas, stripped identity projections after guards,
+normalized the equivalent zero literal and substituted the checked
+cell bindings. No remaining predicate or decorator-expression AST
+difference. This is a structural comparison, not a semantic proof.
+An isolated comparison of the original and revised actual extracted
+functions gave 380 matching finite input outcomes (27 Hoeflin shape,
+176 Towers shape, 133 lint acceptance, 44 number-format cases).
+The actual extracted reference integrals and SciPy root solve gave
+exactly identical five Towers case records and empty non-Towers case
+records on the available NumPy 2.2.4/SciPy 1.15.3 environment;
+the source digests necessarily reflect their respective revisions.
+
+The R45 annotated diagnostics were mapped to original source lines and
+changed typed predicate spans. More than half of the archived
+diagnostic locations intersect the candidate's edits. This is a scope
+measure only: it cannot establish that every affected diagnostic is
+removed or that no new diagnostic is introduced. The pinned
+BasedPyright, Mypy, Deal, Dask, pytest and ShellCheck executables are not
+available in the editing environment. Do not report R83 as green or
+claim that the 50% metric has been achieved until the R46 preflight and
+full computer10 make check results are available, including the exact
+negative control. Retain the existing raw and annotated reports and
+all 31 mandatory gates; record any regression with the source commit.
 
 ## Complete AI disclosure
 

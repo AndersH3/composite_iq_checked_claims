@@ -8,7 +8,7 @@ No participant data enter this module. The CLI records run-specific provenance.
 from typing import Final, TypedDict
 import argparse
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from typing import cast
 from pathlib import Path
@@ -126,8 +126,8 @@ _check_simulate_block_pre_17: Final[Callable[[int, int, int, float, float, float
     lambda seed, n, k, rho, mu, sigma, mode: mode in ("Gaussian", "Conditional") or k == 5
 )
 
-_check_simulate_block_post_18: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
-    lambda result: isinstance(result, tuple) and len(result) == 3
+_check_simulate_block_post_18: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(cast(Sequence[object], result)) == 3
 )
 
 _check_simulate_block_post_19: Final[Callable[[tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str]] = (
@@ -443,27 +443,37 @@ if __name__ == "__main__":
         ]
         # Bind the unchanged scheduler settings. The external API returns
         # one object per submitted task, in submission order.
-        execute: Callable[..., tuple[object, ...]] = partial(
+        # The external callable is variadic and may yield arbitrary objects.
+        # Check the actual tuple result rather than inferring its contents.
+        execute = cast(Callable[..., object], partial(
             compute, scheduler="threads", num_workers=args.workers
-        )
-        resolved = execute(*tasks)
+        ))
+        raw_resolved = execute(*tasks)
+        if not isinstance(raw_resolved, tuple):
+            raise ValueError("Dask must return a tuple of IQ block results")
+        resolved = cast(tuple[object, ...], raw_resolved)
         if len(resolved) != len(tasks):
             raise ValueError("Dask returned the wrong number of IQ blocks")
         # Validate the exact worker result schema before the typed merge.
         # The shared merge_moments contracts additionally check the
         # numerical domain and conservation of the sufficient statistics.
         for block in resolved:
-            if not isinstance(block, tuple) or len(block) != 3:
+            if not isinstance(block, tuple):
                 raise ValueError("IQ block must contain three moment summaries")
-            for summary in block:
-                if (not isinstance(summary, dict)
-                        or set(summary) != {"n", "mean", "m2", "mse_sum", "counts"}
+            summaries = cast(Sequence[object], block)
+            if len(summaries) != 3:
+                raise ValueError("IQ block must contain three moment summaries")
+            for raw_summary in summaries:
+                if not isinstance(raw_summary, dict):
+                    raise ValueError("Malformed IQ block moment summary")
+                summary = cast(Mapping[object, object], raw_summary)
+                if (set(summary) != {"n", "mean", "m2", "mse_sum", "counts"}
                         or type(summary["n"]) is not int or summary["n"] != args.block
                         or not all(type(summary[key]) in (int, float)
                                    for key in ("mean", "m2", "mse_sum"))
-                        or not isinstance(summary["counts"], tuple)
-                        or len(summary["counts"]) != 3
-                        or not all(type(count) is int for count in summary["counts"])):
+                        or not isinstance(counts := summary["counts"], tuple)
+                        or len(cast(Sequence[object], counts)) != 3
+                        or not all(type(count) is int for count in cast(Sequence[object], counts))):
                     raise ValueError("Malformed IQ block moment summary")
         # Every tuple and dictionary field was checked above. This cast
         # does not modify data or substitute for the merge contracts.

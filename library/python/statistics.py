@@ -13,7 +13,7 @@ import json
 import math
 import numbers
 from collections.abc import Callable, Mapping, Sequence
-from typing import Final, SupportsIndex, TypedDict
+from typing import Final, SupportsIndex, TypedDict, cast
 
 import deal
 from scipy.stats import binomtest, chi2, norm
@@ -91,8 +91,8 @@ _check_sample_identifiers_pre_04: Final[Callable[[Mapping[str, object]], bool | 
     lambda meta: "seed" in meta
 )
 
-_check_sample_identifiers_post_01: Final[Callable[[tuple[int, int, int]], bool | str]] = (
-    lambda result: isinstance(result, tuple) and len(result) == 3
+_check_sample_identifiers_post_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(cast(Sequence[object], result)) == 3
 )
 
 _check_sample_identifiers_post_02: Final[Callable[[tuple[int, int, int]], bool | str]] = (
@@ -458,8 +458,8 @@ def moment_estimates(
 
 # Typed predicates for moment_result; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_r72_check_moment_result_post_04: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict)
+_r72_check_moment_result_post_04: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and isinstance(cast(Mapping[object, object], result)["_meta"], dict)
 )
 
 _r72_check_moment_result_post_08: Final[Callable[[dict[str, object]], bool | str]] = (
@@ -637,8 +637,8 @@ _check_conditional_wilson_pre_04: Final[Callable[[int, int], bool | str]] = (
     lambda both, selected: both <= selected
 )
 
-_check_conditional_wilson_post_01: Final[Callable[[tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
-    lambda result: isinstance(result, tuple) and len(result) == 3
+_check_conditional_wilson_post_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, tuple) and len(cast(Sequence[object], result)) == 3
 )
 
 _check_conditional_wilson_ensure_01: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
@@ -656,13 +656,13 @@ _check_conditional_wilson_ensure_03: Final[Callable[[int, int, tuple[float, floa
              selected == 0 or all(isinstance(value, float) for value in result)
 )
 
-_check_conditional_wilson_ensure_04: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+_check_conditional_wilson_ensure_04: Final[Callable[[int, int, tuple[float | None, float | None, float | None]], bool | str]] = (
     lambda both, selected, result:
              selected == 0 or (result[1] is not None and result[0] is not None
                                and 0 <= result[1] <= result[0])
 )
 
-_check_conditional_wilson_ensure_05: Final[Callable[[int, int, tuple[float, float, float] | tuple[None, None, None]], bool | str]] = (
+_check_conditional_wilson_ensure_05: Final[Callable[[int, int, tuple[float | None, float | None, float | None]], bool | str]] = (
     lambda both, selected, result:
              selected == 0 or (result[0] is not None and result[2] is not None
                                and result[0] <= result[2] <= 1)
@@ -887,7 +887,7 @@ def event_estimates(
     b_given_a, a_low, a_high = _conditional_wilson(both, na)
     a_given_b, b_low, b_high = _conditional_wilson(both, nb)
     empirical_denominator = math.sqrt((na / n) * (1 - na / n) * (nb / n) * (1 - nb / n))
-    errors = []
+    errors: list[float] = []
     for observed, expected in ((joint, j), (union, theory_union)):
         se = math.sqrt(expected * (1 - expected) / n)
         if not se and abs(observed - expected) > 1e-12:
@@ -927,8 +927,8 @@ _check_event_result_pre_03: Final[Callable[[Mapping[str, object], Sequence[Suppo
     lambda meta, counts: isinstance(counts, (tuple, list)) and len(counts) == 4
 )
 
-_check_event_result_post_01: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: isinstance(result, dict) and isinstance(result["_meta"], dict)
+_check_event_result_post_01: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict) and isinstance(cast(Mapping[object, object], result)["_meta"], dict)
 )
 
 _check_event_result_ensure_01: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
@@ -1026,8 +1026,8 @@ _check_pool_moment_group_pre_02: Final[Callable[[Mapping[str, object], list[Mome
     lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL)
 )
 
-_check_pool_moment_group_pre_03: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
-    lambda meta, group: isinstance(group, list) and bool(group)
+_check_pool_moment_group_pre_03: Final[Callable[[Mapping[str, object], object], bool | str]] = (
+    lambda meta, group: isinstance(group, list) and bool(cast(Sequence[object], group))
 )
 
 _check_pool_moment_group_pre_04: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
@@ -1183,7 +1183,7 @@ _check_pool_rows_post_06: Final[Callable[[list[dict[str, object]]], bool | str]]
 )
 
 _check_pool_rows_post_07: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(isinstance(row["seeds"], list) and len(set(row["seeds"])) == row["replicates"] for row in result)
+    lambda result: all(isinstance(row["seeds"], list) and len(set(cast(Sequence[object], row["seeds"]))) == row["replicates"] for row in result)
 )
 
 # Typed predicates for pool_rows; input and result types mirror its signature.
@@ -1191,7 +1191,7 @@ _check_pool_rows_post_07: Final[Callable[[list[dict[str, object]]], bool | str]]
 _r72_check_pool_rows_post_08: Final[Callable[[list[dict[str, object]]], bool | str]] = (
     lambda result: all(
         type(row["replicates"]) is int and row["replicates"] >= 1
-        and isinstance(row["seeds"], list) and row["replicates"] == len(row["seeds"])
+        and isinstance(row["seeds"], list) and row["replicates"] == len(cast(Sequence[object], row["seeds"]))
         for row in result
     )
 )
@@ -1262,9 +1262,13 @@ def pool_rows(
             meta = {name: first[name] for name in required}
         else:
             raw_meta = first["_meta"]
-            if not isinstance(raw_meta, dict) or not all(isinstance(name, str) for name in raw_meta):
+            if not isinstance(raw_meta, dict):
                 raise ValueError("Replicate metadata must be a dictionary with string keys")
-            meta = dict(raw_meta)
+            # Validate every key before narrowing the read-only mapping.
+            raw_mapping = cast(Mapping[object, object], raw_meta)
+            if not all(isinstance(name, str) for name in raw_mapping):
+                raise ValueError("Replicate metadata must be a dictionary with string keys")
+            meta = dict(cast(Mapping[str, object], raw_mapping))
         identity = {name: value for name, value in meta.items()
                     if name not in {"n_samples", "replicate", "seed"}}
         parts: list[MomentSummary] = []
