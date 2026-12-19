@@ -3668,6 +3668,63 @@ validation succeeds. Analyzer rules, source inventory, negative
 controls, random.org seed catalog, and publication artifacts remain
 unchanged.
 
+## R92 measured R55 green baseline; R93 verified quote normalization
+
+R55 (clean source revision `7a97ab93b32533d1da46d4a053eeca810ca4da2e`,
+computer10) is now the fully successful baseline. The annotated strict
+BasedPyright inventory of 27 files reported three errors, no warnings,
+and no information diagnostics (9.384 seconds). All three are the
+unchanged deliberate contract-negative-control findings at line 69;
+there are zero non-fixture annotated findings. The unmodified upstream
+scan reported 2335 errors (9.245 seconds), so this is not a claim that
+upstream BasedPyright is clean. The reduction from R54's nine to three
+is 66.67%; from R49's 158 to three it is 98.10%. Both 134-test runs
+passed (34.66 and 34.45 seconds). All mandatory positive and negative
+controls, including the strict Mypy and Deal-integrated variants,
+passed. The contract audit found 27 files, 158 named functions, and 2521
+distinct contracts, with at least 15 per applicable function. The full
+make check exited zero after 432.94 seconds, with maximum RSS 877288 KiB
+and zero swaps.
+
+Do not eliminate the remaining intentional negative controls to meet
+an artificial percentage target. The next independent reduction
+campaign targets advisory Flake8 diagnostics while preserving the
+green mandatory baseline and the exact annotated negative controls.
+The archived R55 Flake8 output has 8468 diagnostic records (not 8487
+lines, which includes 19 statistics rows): 4858 Q000, 3529 E/W,
+71 trailing-comma findings (C812/C815), and ten C901 complexity
+findings. The single-quote convention comes from the pinned
+flake8-quotes checker, not from new suppressions or configuration
+changes.
+
+R93 normalizes precisely the 4858 flagged inline quote pairs in 23
+Python files (4805 ordinary strings and 53 f-strings), replacing
+9716 delimiter characters. The unchanged negative fixtures and all
+non-Python source files are byte-identical, except for this evidence
+record. Local Python 3.13 verification established identical ASTs
+(including type comments) for all 27 files, identical per-line
+lengths, and successful Python compilation. Using the real pinned
+flake8-quotes 3.4.0 checker, the original files reproduce all 4858
+archived Q000 findings, while the revised files report zero quote
+findings, with no other Q codes introduced. The real pycodestyle
+2.14.0 checker independently reproduces exactly the archived 3529
+E/W diagnostic records, including locations and messages, both
+before and after the edit. The actual Deal/Vaa contract audit still
+finds 27 files, 158 named functions, 2521 distinct contracts, and a
+minimum of 15, with no audit violations.
+
+The projected Flake8 count for R56 is 3610 (a 57.37% reduction from
+8468); the 50% target is at most 4234. This projection assumes the
+other 81 Flake8 findings are unchanged; it is not a measured
+end-to-end Flake8 result. Full pinned validation on computer10 is
+still required: the annotated count must remain exactly the three
+deliberate fixture findings, all mandatory controls and all tests
+must pass, and actual Flake8 counts must be obtained from the R56
+archive. No analyzer rules, dependencies, runtime logic, report
+content, seed values, or source inventory were changed. The seed
+catalog SHA-256 remains
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

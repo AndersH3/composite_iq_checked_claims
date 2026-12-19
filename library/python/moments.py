@@ -44,19 +44,19 @@ class MomentSummary(TypedDict):
 # Typed predicates for partial_moment; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_partial_moment_post_09: Final[Callable[[MomentSummary], bool | str]] = (
-    lambda result: math.isfinite(result["mean"]) and math.isfinite(result["m2"])
+    lambda result: math.isfinite(result['mean']) and math.isfinite(result['m2'])
 )
 
 _r72_check_partial_moment_post_10: Final[Callable[[MomentSummary], bool | str]] = (
-    lambda result: result["m2"] >= 0 and result["mse_sum"] >= 0
+    lambda result: result['m2'] >= 0 and result['mse_sum'] >= 0
 )
 
 _r72_check_partial_moment_post_11: Final[Callable[[Mapping[str, object]], bool | str]] = (
-    lambda result: isinstance(result["counts"], tuple) and len(cast(Sequence[object], result["counts"])) == 3
+    lambda result: isinstance(result['counts'], tuple) and len(cast(Sequence[object], result['counts'])) == 3
 )
 
 _r72_check_partial_moment_post_14: Final[Callable[[MomentSummary], bool | str]] = (
-    lambda result: result["counts"][0] >= result["counts"][1] >= result["counts"][2]
+    lambda result: result['counts'][0] >= result['counts'][1] >= result['counts'][2]
 )
 
 # Typed predicates for partial_moment; input and result types mirror its signature.
@@ -114,22 +114,22 @@ class _R75Bound_partial_moment_ensure(TypedDict):
 
 
 _r75_check_partial_moment_ensure_08: Final[Callable[[_R75Bound_partial_moment_ensure], bool | str]] = (
-    lambda _: (_['result']["n"] == _['values'].size
+    lambda _: (_['result']['n'] == _['values'].size
 )
 )
 
 _r75_check_partial_moment_ensure_12: Final[Callable[[_R75Bound_partial_moment_ensure], bool | str]] = (
-    lambda _: (all(type(count) is int and 0 <= count <= _['values'].size for count in _['result']["counts"])
+    lambda _: (all(type(count) is int and 0 <= count <= _['values'].size for count in _['result']['counts'])
 )
 )
 
 _r75_check_partial_moment_ensure_13: Final[Callable[[_R75Bound_partial_moment_ensure], bool | str]] = (
-    lambda _: (_['rare_threshold'] is not None or _['result']["counts"] == (0, 0, 0)
+    lambda _: (_['rare_threshold'] is not None or _['result']['counts'] == (0, 0, 0)
 )
 )
 
 _r75_check_partial_moment_ensure_15: Final[Callable[[_R75Bound_partial_moment_ensure], bool | str]] = (
-    lambda _: (_['mse'] is not None or _['result']["mse_sum"] == 0
+    lambda _: (_['mse'] is not None or _['result']['mse_sum'] == 0
 )
 )
 
@@ -149,7 +149,7 @@ _r75_check_partial_moment_ensure_15: Final[Callable[[_R75Bound_partial_moment_en
 @deal.post(_r72_check_partial_moment_post_14)
 @deal.ensure(_r75_check_partial_moment_ensure_15)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 def partial_moment(
     values: FloatArray,
     mse: FloatArray | None = None,
@@ -173,23 +173,23 @@ def partial_moment(
             int(np.count_nonzero(values > 3.0)),
             int(np.count_nonzero(values > rare_threshold)),
         )
-    return {"n": int(values.size), "mean": mean, "m2": m2,
-            "mse_sum": float(np.sum(mse)) if mse is not None else 0.0,
-            "counts": counts}
+    return {'n': int(values.size), 'mean': mean, 'm2': m2,
+            'mse_sum': float(np.sum(mse)) if mse is not None else 0.0,
+            'counts': counts}
 
 
 # Typed predicates for merge_moments; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_merge_moments_post_10: Final[Callable[[MomentSummary], bool | str]] = (
-    lambda result: result["n"] > 0 and result["m2"] >= 0 and result["mse_sum"] >= 0
+    lambda result: result['n'] > 0 and result['m2'] >= 0 and result['mse_sum'] >= 0
 )
 
 _r72_check_merge_moments_post_11: Final[Callable[[MomentSummary], bool | str]] = (
-    lambda result: math.isfinite(result["mean"]) and math.isfinite(result["m2"])
+    lambda result: math.isfinite(result['mean']) and math.isfinite(result['m2'])
 )
 
 _r72_check_merge_moments_post_14: Final[Callable[[MomentSummary], bool | str]] = (
-    lambda result: 0 <= result["counts"][2] <= result["counts"][1] <= result["counts"][0] <= result["n"]
+    lambda result: 0 <= result['counts'][2] <= result['counts'][1] <= result['counts'][0] <= result['n']
 )
 
 # Typed predicates for merge_moments; input and result types mirror its signature.
@@ -201,7 +201,7 @@ class _R75Bound_merge_moments_pre(TypedDict):
 
 
 _r75_check_merge_moments_pre_01: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (_['method'] in ("chan", "two_pass")
+    lambda _: (_['method'] in ('chan', 'two_pass')
 )
 )
 
@@ -211,32 +211,32 @@ _r75_check_merge_moments_pre_02: Final[Callable[[Mapping[str, object]], bool | s
 )
 
 _r75_check_merge_moments_pre_03: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (all(isinstance(cast(object, item), dict) and {"n", "mean", "m2", "mse_sum", "counts"} <= item.keys() for item in _['parts'])
+    lambda _: (all(isinstance(cast(object, item), dict) and {'n', 'mean', 'm2', 'mse_sum', 'counts'} <= item.keys() for item in _['parts'])
 )
 )
 
 _r75_check_merge_moments_pre_04: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (all(type(item["n"]) is int and item["n"] > 0 for item in _['parts'])
+    lambda _: (all(type(item['n']) is int and item['n'] > 0 for item in _['parts'])
 )
 )
 
 _r75_check_merge_moments_pre_05: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (all(math.isfinite(item["mean"]) and math.isfinite(item["m2"]) and math.isfinite(item["mse_sum"]) for item in _['parts'])
+    lambda _: (all(math.isfinite(item['mean']) and math.isfinite(item['m2']) and math.isfinite(item['mse_sum']) for item in _['parts'])
 )
 )
 
 _r75_check_merge_moments_pre_06: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (all(item["m2"] >= 0 and item["mse_sum"] >= 0 for item in _['parts'])
+    lambda _: (all(item['m2'] >= 0 and item['mse_sum'] >= 0 for item in _['parts'])
 )
 )
 
 _r75_check_merge_moments_pre_07: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (all(len(item["counts"]) == 3 for item in _['parts'])
+    lambda _: (all(len(item['counts']) == 3 for item in _['parts'])
 )
 )
 
 _r75_check_merge_moments_pre_08: Final[Callable[[_R75Bound_merge_moments_pre], bool | str]] = (
-    lambda _: (all(item["counts"][0] >= item["counts"][1] >= item["counts"][2] >= 0 for item in _['parts'])
+    lambda _: (all(item['counts'][0] >= item['counts'][1] >= item['counts'][2] >= 0 for item in _['parts'])
 )
 )
 
@@ -248,23 +248,23 @@ class _R75Bound_merge_moments_ensure(TypedDict):
 
 
 _r75_check_merge_moments_ensure_09: Final[Callable[[_R75Bound_merge_moments_ensure], bool | str]] = (
-    lambda _: (_['result']["n"] == sum(item["n"] for item in _['parts'])
+    lambda _: (_['result']['n'] == sum(item['n'] for item in _['parts'])
 )
 )
 
 _r75_check_merge_moments_ensure_12: Final[Callable[[_R75Bound_merge_moments_ensure], bool | str]] = (
-    lambda _: (_['result']["counts"] == tuple(sum(item["counts"][i] for item in _['parts']) for i in range(3))
+    lambda _: (_['result']['counts'] == tuple(sum(item['counts'][i] for item in _['parts']) for i in range(3))
 )
 )
 
 _r75_check_merge_moments_ensure_13: Final[Callable[[_R75Bound_merge_moments_ensure], bool | str]] = (
-    lambda _: (math.isclose(_['result']["mse_sum"], math.fsum(item["mse_sum"] for item in _['parts']), rel_tol=1e-13, abs_tol=1e-12)
+    lambda _: (math.isclose(_['result']['mse_sum'], math.fsum(item['mse_sum'] for item in _['parts']), rel_tol=1e-13, abs_tol=1e-12)
 )
 )
 
 _r75_check_merge_moments_ensure_15: Final[Callable[[_R75Bound_merge_moments_ensure], bool | str]] = (
-    lambda _: (_['method'] != "two_pass" or _['result']["mean"] ==
-             math.fsum(item["n"] * item["mean"] for item in _['parts']) / _['result']["n"]
+    lambda _: (_['method'] != 'two_pass' or _['result']['mean'] ==
+             math.fsum(item['n'] * item['mean'] for item in _['parts']) / _['result']['n']
 )
 )
 
@@ -284,9 +284,9 @@ _r75_check_merge_moments_ensure_15: Final[Callable[[_R75Bound_merge_moments_ensu
 @deal.post(_r72_check_merge_moments_post_14)
 @deal.ensure(_r75_check_merge_moments_ensure_15)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
-@deal.has("network")
+@deal.has('network')
 def merge_moments(
-    parts: list[MomentSummary], method: str = "chan"
+    parts: list[MomentSummary], method: str = 'chan'
 ) -> MomentSummary:
     """Merge partial centered moments without ignoring between-block shifts.
 
@@ -298,31 +298,31 @@ def merge_moments(
     The strategies agree in exact arithmetic but may differ in floating
     point. Counts and squared prediction errors share one additive path.
     """
-    if method == "two_pass":
+    if method == 'two_pass':
         # Retain the report's previous weighted fsum order exactly.
-        n = sum(item["n"] for item in parts)
-        mean = math.fsum(item["n"] * item["mean"] for item in parts) / n
-        within = math.fsum(item["m2"] for item in parts)
+        n = sum(item['n'] for item in parts)
+        mean = math.fsum(item['n'] * item['mean'] for item in parts) / n
+        within = math.fsum(item['m2'] for item in parts)
         between = math.fsum(
-            item["n"] * (item["mean"] - mean) ** 2 for item in parts
+            item['n'] * (item['mean'] - mean) ** 2 for item in parts
         )
         m2 = within + between
     else:
         # Retain the block worker's fixed-order Chan recurrence.
         n, mean, m2 = 0, 0.0, 0.0
         for item in parts:
-            size = item["n"]
+            size = item['n']
             new_total = n + size
-            delta = item["mean"] - mean
+            delta = item['mean'] - mean
             mean += delta * (size / new_total)
-            m2 += item["m2"] + delta * delta * (n * size / new_total)
+            m2 += item['m2'] + delta * delta * (n * size / new_total)
             n = new_total
     # These additive quantities do not depend on the variance strategy.
     counts = (
-        sum(item["counts"][0] for item in parts),
-        sum(item["counts"][1] for item in parts),
-        sum(item["counts"][2] for item in parts),
+        sum(item['counts'][0] for item in parts),
+        sum(item['counts'][1] for item in parts),
+        sum(item['counts'][2] for item in parts),
     )
-    return {"n": n, "mean": mean, "m2": m2,
-            "mse_sum": math.fsum(item["mse_sum"] for item in parts),
-            "counts": counts}
+    return {'n': n, 'mean': mean, 'm2': m2,
+            'mse_sum': math.fsum(item['mse_sum'] for item in parts),
+            'counts': counts}

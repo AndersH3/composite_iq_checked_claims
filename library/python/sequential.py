@@ -170,51 +170,51 @@ _check_equal_initial_scores_pre_05: Final[Callable[[int, int, Fraction | int, Fr
 )
 
 _check_equal_initial_scores_ensure_01: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: set(result) == {"initial_count", "future_count", "total_count", "next_prediction", "inclusive_mean", "population_variance", "conditional_variance"}
+    lambda n, k, a, c, result: set(result) == {'initial_count', 'future_count', 'total_count', 'next_prediction', 'inclusive_mean', 'population_variance', 'conditional_variance'}
 )
 
 _check_equal_initial_scores_ensure_02: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: result["initial_count"] == n and result["future_count"] == k and result["total_count"] == n + k
+    lambda n, k, a, c, result: result['initial_count'] == n and result['future_count'] == k and result['total_count'] == n + k
 )
 
 _check_equal_initial_scores_ensure_03: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: all(type(result[key]) is Fraction for key in ("next_prediction", "inclusive_mean", "population_variance", "conditional_variance"))
+    lambda n, k, a, c, result: all(type(result[key]) is Fraction for key in ('next_prediction', 'inclusive_mean', 'population_variance', 'conditional_variance'))
 )
 
 _check_equal_initial_scores_ensure_04: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: result["next_prediction"] * (1 + (n - 1) * c) == n * c * a
+    lambda n, k, a, c, result: result['next_prediction'] * (1 + (n - 1) * c) == n * c * a
 )
 
 _check_equal_initial_scores_ensure_05: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: result["inclusive_mean"] * (n + k) == n * a + k * result["next_prediction"]
+    lambda n, k, a, c, result: result['inclusive_mean'] * (n + k) == n * a + k * result['next_prediction']
 )
 
 _check_equal_initial_scores_ensure_06: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: result["inclusive_mean"] * (n + k) * (1 + (n - 1) * c) == n * (1 + (n + k - 1) * c) * a
+    lambda n, k, a, c, result: result['inclusive_mean'] * (n + k) * (1 + (n - 1) * c) == n * (1 + (n + k - 1) * c) * a
 )
 
 _check_equal_initial_scores_ensure_07: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: result["population_variance"] * (n + k) == 1 + (n + k - 1) * c
+    lambda n, k, a, c, result: result['population_variance'] * (n + k) == 1 + (n + k - 1) * c
 )
 
 _check_equal_initial_scores_ensure_08: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: result["conditional_variance"] * (n + k) ** 2 * (1 + (n - 1) * c) == k * (1 - c) * (1 + (n + k - 1) * c)
+    lambda n, k, a, c, result: result['conditional_variance'] * (n + k) ** 2 * (1 + (n - 1) * c) == k * (1 - c) * (1 + (n + k - 1) * c)
 )
 
 _check_equal_initial_scores_ensure_09: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: 0 <= result["conditional_variance"] <= result["population_variance"]
+    lambda n, k, a, c, result: 0 <= result['conditional_variance'] <= result['population_variance']
 )
 
 _check_equal_initial_scores_ensure_10: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: c != 1 or result["conditional_variance"] == 0
+    lambda n, k, a, c, result: c != 1 or result['conditional_variance'] == 0
 )
 
 _check_equal_initial_scores_ensure_11: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: c != 0 or result["next_prediction"] == 0
+    lambda n, k, a, c, result: c != 0 or result['next_prediction'] == 0
 )
 
 _check_equal_initial_scores_ensure_12: Final[Callable[[int, int, Fraction | int, Fraction | int, SequentialMoments], bool | str]] = (
-    lambda n, k, a, c, result: result["inclusive_mean"] - a == Fraction(k, n + k) * (result["next_prediction"] - a)
+    lambda n, k, a, c, result: result['inclusive_mean'] - a == Fraction(k, n + k) * (result['next_prediction'] - a)
 )
 
 @deal.pre(_check_equal_initial_scores_pre_01)
@@ -255,11 +255,11 @@ def equal_initial_scores(n: int, k: int, a: Fraction | int, c: Fraction | int) -
     population_variance = Fraction(total_denominator, total)
     conditional_variance = Fraction(k * (1 - c) * total_denominator, total * total * initial_denominator)
     return {
-        "initial_count": n,
-        "future_count": k,
-        "total_count": total,
-        "next_prediction": next_prediction,
-        "inclusive_mean": inclusive_mean,
-        "population_variance": population_variance,
-        "conditional_variance": conditional_variance,
+        'initial_count': n,
+        'future_count': k,
+        'total_count': total,
+        'next_prediction': next_prediction,
+        'inclusive_mean': inclusive_mean,
+        'population_variance': population_variance,
+        'conditional_variance': conditional_variance,
     }

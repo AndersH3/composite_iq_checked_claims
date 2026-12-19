@@ -255,8 +255,8 @@ def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
 
 # One repository-owned entropy catalog is shared by both simulation CLIs.
 # Resolve against the source location, not the launch working directory.
-RANDOM_SEED_PATH: Final[Path] = Path(__file__).resolve().parents[2] / "random_seeds.txt"
-RANDOM_SEED_HEADER: Final[str] = "Random seeds from random.org"
+RANDOM_SEED_PATH: Final[Path] = Path(__file__).resolve().parents[2] / 'random_seeds.txt'
+RANDOM_SEED_HEADER: Final[str] = 'Random seeds from random.org'
 RANDOM_SEED_COUNT: Final[int] = 100
 # Sequential replication has the largest existing generator offset.
 _MAX_SEED_OFFSET: Final[int] = 2300
@@ -293,17 +293,17 @@ _seed_catalog_hash_width: Final[Callable[[RandomSeedCatalog], bool]] = (
     lambda result: len(result.sha256) == 64
 )
 _seed_catalog_hash_digits: Final[Callable[[RandomSeedCatalog], bool]] = (
-    lambda result: all(digit in "0123456789abcdef" for digit in result.sha256)
+    lambda result: all(digit in '0123456789abcdef' for digit in result.sha256)
 )
 _seed_catalog_ascii: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
     lambda raw, result: raw.isascii()
 )
 _seed_catalog_header: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
-    lambda raw, result: raw.decode("ascii").splitlines()[0] == RANDOM_SEED_HEADER
+    lambda raw, result: raw.decode('ascii').splitlines()[0] == RANDOM_SEED_HEADER
 )
 _seed_catalog_order: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
     lambda raw, result: result.seeds ==
-    tuple(int(token) for token in " ".join(raw.decode("ascii").splitlines()[1:]).split())
+    tuple(int(token) for token in ' '.join(raw.decode('ascii').splitlines()[1:]).split())
 )
 _seed_catalog_content_hash: Final[Callable[[bytes, RandomSeedCatalog], bool]] = (
     lambda raw, result: result.sha256 == hashlib.sha256(raw).hexdigest()
@@ -324,7 +324,7 @@ _seed_catalog_content_hash: Final[Callable[[bytes, RandomSeedCatalog], bool]] = 
 @deal.ensure(_seed_catalog_order)
 @deal.ensure(_seed_catalog_content_hash)
 @deal.raises(ValueError)
-@deal.has("network")
+@deal.has('network')
 def parse_random_seeds(raw: bytes) -> RandomSeedCatalog:
     """Validate the supplied random.org text and preserve its ordered seeds.
 
@@ -338,14 +338,14 @@ def parse_random_seeds(raw: bytes) -> RandomSeedCatalog:
     The function performs no I/O or random generation.
     """
     if not raw.isascii():
-        raise ValueError("Random seed catalog must be ASCII")
-    lines = raw.decode("ascii").splitlines()
+        raise ValueError('Random seed catalog must be ASCII')
+    lines = raw.decode('ascii').splitlines()
     if not lines or lines[0] != RANDOM_SEED_HEADER:
-        raise ValueError("Missing random.org seed catalog header")
-    tokens = " ".join(lines[1:]).split()
+        raise ValueError('Missing random.org seed catalog header')
+    tokens = ' '.join(lines[1:]).split()
     if len(tokens) != RANDOM_SEED_COUNT or not all(token.isdecimal() for token in tokens):
-        raise ValueError("Expected 100 unsigned decimal random.org seeds")
+        raise ValueError('Expected 100 unsigned decimal random.org seeds')
     seeds = tuple(int(token) for token in tokens)
     if len(set(seeds)) != RANDOM_SEED_COUNT or not all(0 <= seed < 2**32 - _MAX_SEED_OFFSET for seed in seeds):
-        raise ValueError("Random.org seeds must be distinct and fit uint32 after model offsets")
+        raise ValueError('Random.org seeds must be distinct and fit uint32 after model offsets')
     return RandomSeedCatalog(seeds, hashlib.sha256(raw).hexdigest())

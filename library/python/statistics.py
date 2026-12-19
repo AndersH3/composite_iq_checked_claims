@@ -20,13 +20,13 @@ from scipy.stats import binomtest, chi2, norm
 
 from library.python.moments import MomentSummary, merge_moments
 
-HOEFLIN = "hoeflin-ferguson"
-TOWERS = "towers-multiple-test-admissions"
-SEQUENTIAL = "sequential-conditional-means"
+HOEFLIN = 'hoeflin-ferguson'
+TOWERS = 'towers-multiple-test-admissions'
+SEQUENTIAL = 'sequential-conditional-means'
 PROJECTS = (HOEFLIN, TOWERS, SEQUENTIAL)
-COMMON = {"project", "n_samples", "replicate", "seed"}
-MOMENT_META = COMMON | {"theory_mean", "theory_variance"}
-EVENT_META = COMMON | {"case_index", "label", "p_a", "p_b", "theory_joint", "cutoff_a", "cutoff_b"}
+COMMON = {'project', 'n_samples', 'replicate', 'seed'}
+MOMENT_META = COMMON | {'theory_mean', 'theory_variance'}
+EVENT_META = COMMON | {'case_index', 'label', 'p_a', 'p_b', 'theory_joint', 'cutoff_a', 'cutoff_b'}
 
 
 class AdmissionRow(TypedDict):
@@ -80,15 +80,15 @@ _check_sample_identifiers_pre_01: Final[Callable[[Mapping[str, object]], bool | 
 )
 
 _check_sample_identifiers_pre_02: Final[Callable[[Mapping[str, object]], bool | str]] = (
-    lambda meta: "n_samples" in meta
+    lambda meta: 'n_samples' in meta
 )
 
 _check_sample_identifiers_pre_03: Final[Callable[[Mapping[str, object]], bool | str]] = (
-    lambda meta: "replicate" in meta
+    lambda meta: 'replicate' in meta
 )
 
 _check_sample_identifiers_pre_04: Final[Callable[[Mapping[str, object]], bool | str]] = (
-    lambda meta: "seed" in meta
+    lambda meta: 'seed' in meta
 )
 
 _check_sample_identifiers_post_01: Final[Callable[[object], bool | str]] = (
@@ -120,15 +120,15 @@ _check_sample_identifiers_post_07: Final[Callable[[tuple[int, int, int]], bool |
 )
 
 _check_sample_identifiers_ensure_01: Final[Callable[[Mapping[str, object], tuple[int, int, int]], bool | str]] = (
-    lambda meta, result: result[0] == meta["n_samples"]
+    lambda meta, result: result[0] == meta['n_samples']
 )
 
 _check_sample_identifiers_ensure_02: Final[Callable[[Mapping[str, object], tuple[int, int, int]], bool | str]] = (
-    lambda meta, result: result[1] == meta["replicate"]
+    lambda meta, result: result[1] == meta['replicate']
 )
 
 _check_sample_identifiers_ensure_03: Final[Callable[[Mapping[str, object], tuple[int, int, int]], bool | str]] = (
-    lambda meta, result: result[2] == meta["seed"]
+    lambda meta, result: result[2] == meta['seed']
 )
 
 @deal.pre(_check_sample_identifiers_pre_01)
@@ -146,7 +146,7 @@ _check_sample_identifiers_ensure_03: Final[Callable[[Mapping[str, object], tuple
 @deal.ensure(_check_sample_identifiers_ensure_02)
 @deal.ensure(_check_sample_identifiers_ensure_03)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 def sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
     """Return the exact sample size, replicate index and stream seed.
 
@@ -160,15 +160,15 @@ def sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
     or reassigned. The exception set agrees with both summary constructors.
     """
     values: list[int] = []
-    for field in ("n_samples", "replicate", "seed"):
+    for field in ('n_samples', 'replicate', 'seed'):
         # None is outside the identifier domain, whether absent or explicit.
         # Using get avoids introducing a KeyError into either constructor.
         value = meta.get(field)
         if isinstance(value, bool) or not isinstance(value, numbers.Integral):
-            raise ValueError(f"{field} must be an integer")
+            raise ValueError(f'{field} must be an integer')
         exact = int(value)
-        if exact < (2 if field == "n_samples" else 0):
-            raise ValueError(f"{field} is outside its domain")
+        if exact < (2 if field == 'n_samples' else 0):
+            raise ValueError(f'{field} is outside its domain')
         values.append(exact)
     return values[0], values[1], values[2]
 
@@ -205,36 +205,36 @@ _check_sequential_iq_fields_pre_06: Final[Callable[[int, float, float, float, fl
 
 _check_sequential_iq_fields_ensure_01: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
     lambda n, mean, mu, variance, v, se, result:
-             result["mean_iq"] == 100 + 15 * mean
+             result['mean_iq'] == 100 + 15 * mean
 )
 
 _check_sequential_iq_fields_ensure_02: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
     lambda n, mean, mu, variance, v, se, result:
-             result["theory_mean_iq"] == 100 + 15 * mu
+             result['theory_mean_iq'] == 100 + 15 * mu
 )
 
 _check_sequential_iq_fields_ensure_03: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
     lambda n, mean, mu, variance, v, se, result:
-             result["sd_iq"] == 15 * math.sqrt(variance)
+             result['sd_iq'] == 15 * math.sqrt(variance)
 )
 
 _check_sequential_iq_fields_ensure_04: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
     lambda n, mean, mu, variance, v, se, result:
-             result["theory_sd_iq"] == 15 * math.sqrt(v)
+             result['theory_sd_iq'] == 15 * math.sqrt(v)
 )
 
 _check_sequential_iq_fields_ensure_05: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
     lambda n, mean, mu, variance, v, se, result:
-             result["mean_se_iq"] == 15 * se
+             result['mean_se_iq'] == 15 * se
 )
 
 _check_sequential_iq_fields_post_01: Final[Callable[[dict[str, float]], bool | str]] = (
-    lambda result: 0 <= result["sd_low_iq"] <= result["sd_high_iq"]
+    lambda result: 0 <= result['sd_low_iq'] <= result['sd_high_iq']
 )
 
 _check_sequential_iq_fields_ensure_06: Final[Callable[[int, float, float, float, float, float, dict[str, float]], bool | str]] = (
     lambda n, mean, mu, variance, v, se, result:
-             variance != 0 or result["sd_low_iq"] == result["sd_high_iq"] == 0
+             variance != 0 or result['sd_low_iq'] == result['sd_high_iq'] == 0
 )
 
 @deal.pre(_check_sequential_iq_fields_pre_01)
@@ -251,7 +251,7 @@ _check_sequential_iq_fields_ensure_06: Final[Callable[[int, float, float, float,
 @deal.post(_check_sequential_iq_fields_post_01)
 @deal.ensure(_check_sequential_iq_fields_ensure_06)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 def _sequential_iq_fields(
     n: int, mean: float, mu: float, variance: float, v: float, se: float
 ) -> dict[str, float]:
@@ -316,61 +316,61 @@ _check_moment_estimates_pre_02: Final[Callable[[int, object, object, object, Seq
 
 _check_moment_estimates_pre_03: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object]], bool | str]] = (
     lambda n, mean, variance, mse, counts, meta:
-          isinstance(meta, dict) and {"theory_mean", "theory_variance"} <= meta.keys()
+          isinstance(meta, dict) and {'theory_mean', 'theory_variance'} <= meta.keys()
 )
 
 _check_moment_estimates_ensure_01: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
     lambda n, mean, variance, mse, counts, meta, result:
-             (result["count2"], result["count3"], result["count_rare"]) == tuple(counts)
+             (result['count2'], result['count3'], result['count_rare']) == tuple(counts)
 )
 
 _check_moment_estimates_ensure_02: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
     lambda n, mean, variance, mse, counts, meta, result:
-             0 <= result["count_rare"] <= result["count3"] <= result["count2"] <= n
+             0 <= result['count_rare'] <= result['count3'] <= result['count2'] <= n
 )
 
 _check_moment_estimates_ensure_03: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
-    lambda n, mean, variance, mse, counts, meta, result: result["rate2"] == result["count2"] / n
+    lambda n, mean, variance, mse, counts, meta, result: result['rate2'] == result['count2'] / n
 )
 
 _check_moment_estimates_ensure_04: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
-    lambda n, mean, variance, mse, counts, meta, result: result["rate3"] == result["count3"] / n
+    lambda n, mean, variance, mse, counts, meta, result: result['rate3'] == result['count3'] / n
 )
 
 _check_moment_estimates_ensure_05: Final[Callable[[int, object, object, object, Sequence[object], Mapping[str, object], MomentEstimates], bool | str]] = (
-    lambda n, mean, variance, mse, counts, meta, result: result["rate_rare"] == result["count_rare"] / n
+    lambda n, mean, variance, mse, counts, meta, result: result['rate_rare'] == result['count_rare'] / n
 )
 
 _check_moment_estimates_post_01: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: math.isfinite(result["mean"])
+    lambda result: math.isfinite(result['mean'])
 )
 
 _check_moment_estimates_post_02: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: math.isfinite(result["variance"]) and result["variance"] >= 0
+    lambda result: math.isfinite(result['variance']) and result['variance'] >= 0
 )
 
 _check_moment_estimates_post_03: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: math.isfinite(result["mse"]) and result["mse"] >= 0
+    lambda result: math.isfinite(result['mse']) and result['mse'] >= 0
 )
 
 _check_moment_estimates_post_04: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: result["observed_sd"] == math.sqrt(result["variance"])
+    lambda result: result['observed_sd'] == math.sqrt(result['variance'])
 )
 
 _check_moment_estimates_post_05: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: result["mean_se"] >= 0
+    lambda result: result['mean_se'] >= 0
 )
 
 _check_moment_estimates_post_06: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: result["mean_error_se"] >= 0
+    lambda result: result['mean_error_se'] >= 0
 )
 
 _check_moment_estimates_post_07: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1
+    lambda result: 0 <= result['rare_low'] <= result['rate_rare'] <= result['rare_high'] <= 1
 )
 
 _check_moment_estimates_post_08: Final[Callable[[MomentEstimates], bool | str]] = (
-    lambda result: result["theory_rate_rare"] == 1e-6
+    lambda result: result['theory_rate_rare'] == 1e-6
 )
 
 @deal.pre(_check_moment_estimates_pre_01)
@@ -390,7 +390,7 @@ _check_moment_estimates_post_08: Final[Callable[[MomentEstimates], bool | str]] 
 @deal.post(_check_moment_estimates_post_07)
 @deal.post(_check_moment_estimates_post_08)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 def moment_estimates(
     n: int, mean: object, variance: object, mse: object,
     counts: Sequence[object], meta: Mapping[str, object],
@@ -403,11 +403,11 @@ def moment_estimates(
     depend on floating-point conversion. Preserve the existing SciPy
     confidence intervals and deterministic-law tolerance.
     """
-    raw = (mean, variance, mse, meta.get("theory_mean"), meta.get("theory_variance"))
+    raw = (mean, variance, mse, meta.get('theory_mean'), meta.get('theory_variance'))
     values: list[float] = []
     for index, value in enumerate(raw):
         if isinstance(value, bool) or not isinstance(value, numbers.Real):
-            raise ValueError("Moment inputs must be finite bounded real values")
+            raise ValueError('Moment inputs must be finite bounded real values')
         numeric = float(value)
         # Preserve the original real-domain bounds before rounding to
         # binary64. In particular a tiny negative Fraction or longdouble
@@ -416,80 +416,80 @@ def moment_estimates(
         # __abs__ return type is less precise than Real's ordering protocol.
         if (not math.isfinite(numeric) or value < -(10**12)
                 or not value <= 10**12):
-            raise ValueError("Moment inputs must be finite bounded real values")
+            raise ValueError('Moment inputs must be finite bounded real values')
         if index in (1, 2, 4) and value < 0:
-            raise ValueError("Variances and mean squared errors must be nonnegative")
+            raise ValueError('Variances and mean squared errors must be nonnegative')
         values.append(numeric)
     observed_mean, observed_variance, observed_mse, mu, v = values
     if observed_variance < 0 or observed_mse < 0 or v < 0:
-        raise ValueError("Variances and mean squared errors must be nonnegative")
+        raise ValueError('Variances and mean squared errors must be nonnegative')
     tails: list[int] = []
     for count in counts:
         if isinstance(count, bool) or not isinstance(count, numbers.Integral):
-            raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
+            raise ValueError('Tail counts must be nonnegative integers bounded by the sample size')
         exact = int(count)
         if not 0 <= exact <= n:
-            raise ValueError("Tail counts must be nonnegative integers bounded by the sample size")
+            raise ValueError('Tail counts must be nonnegative integers bounded by the sample size')
         tails.append(exact)
     if len(tails) != 3:
-        raise ValueError("Exactly three nested tail counts are required")
+        raise ValueError('Exactly three nested tail counts are required')
     c2, c3, cr = tails
     if not c2 >= c3 >= cr:
-        raise ValueError("Nested threshold counts are inconsistent")
+        raise ValueError('Nested threshold counts are inconsistent')
     se = math.sqrt(v / n)
     if se == 0 and (abs(observed_mean - mu) > 1e-8 or observed_variance > 1e-8):
-        raise ValueError("A deterministic law produced nonconstant moment summaries")
-    rare = binomtest(cr, n).proportion_ci(confidence_level=0.95, method="exact")
-    interval2 = binomtest(c2, n).proportion_ci(confidence_level=0.95, method="wilson")
-    interval3 = binomtest(c3, n).proportion_ci(confidence_level=0.95, method="wilson")
+        raise ValueError('A deterministic law produced nonconstant moment summaries')
+    rare = binomtest(cr, n).proportion_ci(confidence_level=0.95, method='exact')
+    interval2 = binomtest(c2, n).proportion_ci(confidence_level=0.95, method='wilson')
+    interval3 = binomtest(c3, n).proportion_ci(confidence_level=0.95, method='wilson')
     return {
-        "mean": observed_mean, "variance": observed_variance, "mse": observed_mse,
-        "mean_se": se, "mean_error_se": abs(observed_mean - mu) / se if se else 0.0,
-        "observed_sd": math.sqrt(observed_variance), "count2": c2,
-        "count3": c3, "count_rare": cr,
-        "rate2": c2 / n, "rate3": c3 / n, "rate_rare": cr / n,
-        "rare_low": float(rare.low), "rare_high": float(rare.high),
-        "rate2_low": float(interval2.low), "rate2_high": float(interval2.high),
-        "rate3_low": float(interval3.low), "rate3_high": float(interval3.high),
-        "theory_rate2": float(norm.sf(2)), "theory_rate3": float(norm.sf(3)),
-        "theory_rate_rare": 1e-6,
+        'mean': observed_mean, 'variance': observed_variance, 'mse': observed_mse,
+        'mean_se': se, 'mean_error_se': abs(observed_mean - mu) / se if se else 0.0,
+        'observed_sd': math.sqrt(observed_variance), 'count2': c2,
+        'count3': c3, 'count_rare': cr,
+        'rate2': c2 / n, 'rate3': c3 / n, 'rate_rare': cr / n,
+        'rare_low': float(rare.low), 'rare_high': float(rare.high),
+        'rate2_low': float(interval2.low), 'rate2_high': float(interval2.high),
+        'rate3_low': float(interval3.low), 'rate3_high': float(interval3.high),
+        'theory_rate2': float(norm.sf(2)), 'theory_rate3': float(norm.sf(3)),
+        'theory_rate_rare': 1e-6,
     }
 
 
 # Typed predicates for moment_result; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_moment_result_post_04: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and isinstance(cast(Mapping[object, object], result)["_meta"], dict)
+    lambda result: isinstance(result, dict) and isinstance(cast(Mapping[object, object], result)['_meta'], dict)
 )
 
 _r72_check_moment_result_post_08: Final[Callable[[dict[str, object]], bool | str]] = (
     lambda result:
            all(isinstance(value, float) and value >= 0 for value in
-               (result["variance"], result["mse"], result["mean_error_se"]))
+               (result['variance'], result['mse'], result['mean_error_se']))
 )
 
 _r72_check_moment_result_post_09: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: isinstance(result["rare_low"], float)
-           and isinstance(result["rate_rare"], float) and isinstance(result["rare_high"], float)
-           and 0 <= result["rare_low"] <= result["rate_rare"] <= result["rare_high"] <= 1
+    lambda result: isinstance(result['rare_low'], float)
+           and isinstance(result['rate_rare'], float) and isinstance(result['rare_high'], float)
+           and 0 <= result['rare_low'] <= result['rate_rare'] <= result['rare_high'] <= 1
 )
 
 _r72_check_moment_result_post_12: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: isinstance(result["rate2"], float) and 0 <= result["rate2"] <= 1
+    lambda result: isinstance(result['rate2'], float) and 0 <= result['rate2'] <= 1
 )
 
 _r72_check_moment_result_post_13: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: isinstance(result["rate3"], float) and 0 <= result["rate3"] <= 1
+    lambda result: isinstance(result['rate3'], float) and 0 <= result['rate3'] <= 1
 )
 
 _r72_check_moment_result_post_14: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: type(result["count2"]) is int and type(result["count3"]) is int
-           and type(result["count_rare"]) is int
-           and result["count2"] >= result["count3"] >= result["count_rare"]
+    lambda result: type(result['count2']) is int and type(result['count3']) is int
+           and type(result['count_rare']) is int
+           and result['count2'] >= result['count3'] >= result['count_rare']
 )
 
 _r72_check_moment_result_post_15: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: type(result["n_samples"]) is int and result["n_samples"] >= 2
+    lambda result: type(result['n_samples']) is int and result['n_samples'] >= 2
 )
 
 # Typed predicates for moment_result; input and result types mirror its signature.
@@ -509,7 +509,7 @@ _r75_check_moment_result_pre_01: Final[Callable[[_R75Bound_moment_result_pre], b
 )
 
 _r75_check_moment_result_pre_02: Final[Callable[[_R75Bound_moment_result_pre], bool | str]] = (
-    lambda _: (MOMENT_META <= _['meta'].keys() and _['meta']["project"] in (HOEFLIN, SEQUENTIAL)
+    lambda _: (MOMENT_META <= _['meta'].keys() and _['meta']['project'] in (HOEFLIN, SEQUENTIAL)
 )
 )
 
@@ -536,13 +536,13 @@ _r75_check_moment_result_ensure_05: Final[Callable[[_R75Bound_moment_result_ensu
 _r75_check_moment_result_ensure_06: Final[Callable[[_R75Bound_moment_result_ensure], bool | str]] = (
     lambda _: (all(
         isinstance(value, numbers.Real) and _['result'][key] == float(value)
-        for key, value in (("mean", _['mean']), ("variance", _['variance']), ("mse", _['mse']))
+        for key, value in (('mean', _['mean']), ('variance', _['variance']), ('mse', _['mse']))
     )
 )
 )
 
 _r75_check_moment_result_ensure_07: Final[Callable[[_R75Bound_moment_result_ensure], bool | str]] = (
-    lambda _: ((_['result']["count2"], _['result']["count3"], _['result']["count_rare"]) == tuple(_['counts'])
+    lambda _: ((_['result']['count2'], _['result']['count3'], _['result']['count_rare']) == tuple(_['counts'])
 )
 )
 
@@ -558,7 +558,7 @@ _r75_check_moment_result_ensure_07: Final[Callable[[_R75Bound_moment_result_ensu
 @deal.post(_r72_check_moment_result_post_08)
 @deal.post(_r72_check_moment_result_post_09)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 @deal.post(_r72_check_moment_result_post_12)
 @deal.post(_r72_check_moment_result_post_13)
 @deal.post(_r72_check_moment_result_post_14)
@@ -576,8 +576,8 @@ def moment_result(
     division by a zero standard error.
     """
     # Preserve the public case-domain checks even when Deal is disabled.
-    if not MOMENT_META <= meta.keys() or meta.get("project") not in (HOEFLIN, SEQUENTIAL):
-        raise ValueError("Moment metadata must identify a complete moment case")
+    if not MOMENT_META <= meta.keys() or meta.get('project') not in (HOEFLIN, SEQUENTIAL):
+        raise ValueError('Moment metadata must identify a complete moment case')
     n, _, _ = sample_identifiers(meta)
     estimates = moment_estimates(n, mean, variance, mse, counts, meta)
     clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
@@ -587,31 +587,31 @@ def moment_result(
     # the project-specific unit transformation without changing metadata.
     row: dict[str, object] = dict(clean)
     row.update(_meta=dict(clean), **estimates)
-    if meta["project"] == HOEFLIN:
+    if meta['project'] == HOEFLIN:
         # Reject nonreal scale parameters before converting them. The
         # normalized metadata remains untouched in the public record.
-        battery, scale, target = (meta.get("n"), meta.get("theory_sd"), meta.get("theory_mse"))
+        battery, scale, target = (meta.get('n'), meta.get('theory_sd'), meta.get('theory_mse'))
         if (isinstance(battery, bool) or not isinstance(battery, numbers.Integral)
                 or int(battery) < 1 or isinstance(scale, bool)
                 or not isinstance(scale, numbers.Real) or isinstance(target, bool)
                 or not isinstance(target, numbers.Real)
                 or not 0 < float(scale) <= 1 or not 0 <= float(target) <= 1):
-            raise ValueError("Hoeflin metadata must include the raw-mean scale and MSE target")
-        row["observed_sd"] = estimates["observed_sd"] * float(scale)
+            raise ValueError('Hoeflin metadata must include the raw-mean scale and MSE target')
+        row['observed_sd'] = estimates['observed_sd'] * float(scale)
     else:
-        r, k, mode = (meta.get("r"), meta.get("k"), meta.get("mode"))
+        r, k, mode = (meta.get('r'), meta.get('k'), meta.get('mode'))
         if (isinstance(r, bool) or not isinstance(r, numbers.Integral)
                 or isinstance(k, bool) or not isinstance(k, numbers.Integral)
                 or int(r) < 1 or int(k) < 0 or not isinstance(mode, str) or not mode):
-            raise ValueError("Sequential metadata must identify its starting block and count")
+            raise ValueError('Sequential metadata must identify its starting block and count')
         # The common kernel already validates these model parameters.
         # Narrow their normalized values independently for the IQ transform.
-        mu, v = clean["theory_mean"], clean["theory_variance"]
+        mu, v = clean['theory_mean'], clean['theory_variance']
         if not isinstance(mu, (int, float)) or not isinstance(v, (int, float)):
-            raise ValueError("Sequential theory parameters must be real numbers")
+            raise ValueError('Sequential theory parameters must be real numbers')
         row.update(_sequential_iq_fields(
-            n, estimates["mean"], float(mu), estimates["variance"],
-            float(v), estimates["mean_se"]
+            n, estimates['mean'], float(mu), estimates['variance'],
+            float(v), estimates['mean_se']
         ))
     return row
 
@@ -699,7 +699,7 @@ _check_conditional_wilson_ensure_08: Final[Callable[[int, int, tuple[float, floa
 @deal.ensure(_check_conditional_wilson_ensure_07)
 @deal.ensure(_check_conditional_wilson_ensure_08)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 def _conditional_wilson(
     both: int, selected: int
 ) -> tuple[float, float, float] | tuple[None, None, None]:
@@ -712,7 +712,7 @@ def _conditional_wilson(
     if not selected:
         return None, None, None
     interval = binomtest(both, selected).proportion_ci(
-        confidence_level=0.95, method="wilson"
+        confidence_level=0.95, method='wilson'
     )
     return both / selected, float(interval.low), float(interval.high)
 
@@ -771,60 +771,60 @@ _check_event_estimates_pre_03: Final[Callable[[int, Sequence[object], Mapping[st
 )
 
 _check_event_estimates_pre_04: Final[Callable[[int, Sequence[object], Mapping[str, object]], bool | str]] = (
-    lambda n, counts, meta: {"p_a", "p_b", "theory_joint"} <= meta.keys()
+    lambda n, counts, meta: {'p_a', 'p_b', 'theory_joint'} <= meta.keys()
 )
 
 _check_event_estimates_ensure_01: Final[Callable[[int, Sequence[object], Mapping[str, object], EventEstimates], bool | str]] = (
     lambda n, counts, meta, result:
-             result["neither"] + result["a_only"] + result["b_only"] + result["both"] == n
+             result['neither'] + result['a_only'] + result['b_only'] + result['both'] == n
 )
 
 _check_event_estimates_post_01: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: min(result["neither"], result["a_only"], result["b_only"], result["both"]) >= 0
+    lambda result: min(result['neither'], result['a_only'], result['b_only'], result['both']) >= 0
 )
 
 _check_event_estimates_post_02: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: result["marginal_a"] == result["a_only"] + result["both"]
+    lambda result: result['marginal_a'] == result['a_only'] + result['both']
 )
 
 _check_event_estimates_post_03: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: result["marginal_b"] == result["b_only"] + result["both"]
+    lambda result: result['marginal_b'] == result['b_only'] + result['both']
 )
 
 _check_event_estimates_post_04: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: result["union_count"] == result["a_only"] + result["b_only"] + result["both"]
+    lambda result: result['union_count'] == result['a_only'] + result['b_only'] + result['both']
 )
 
 _check_event_estimates_ensure_02: Final[Callable[[int, Sequence[object], Mapping[str, object], EventEstimates], bool | str]] = (
-    lambda n, counts, meta, result: result["joint"] == result["both"] / n
+    lambda n, counts, meta, result: result['joint'] == result['both'] / n
 )
 
 _check_event_estimates_ensure_03: Final[Callable[[int, Sequence[object], Mapping[str, object], EventEstimates], bool | str]] = (
-    lambda n, counts, meta, result: result["union"] == result["union_count"] / n
+    lambda n, counts, meta, result: result['union'] == result['union_count'] / n
 )
 
 _check_event_estimates_post_05: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1
+    lambda result: 0 <= result['joint_low'] <= result['joint'] <= result['joint_high'] <= 1
 )
 
 _check_event_estimates_post_06: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1
+    lambda result: 0 <= result['union_low'] <= result['union'] <= result['union_high'] <= 1
 )
 
 _check_event_estimates_post_07: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: 0 <= result["exact_joint_low"] <= result["joint"] <= result["exact_joint_high"] <= 1
+    lambda result: 0 <= result['exact_joint_low'] <= result['joint'] <= result['exact_joint_high'] <= 1
 )
 
 _check_event_estimates_post_08: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: result["marginal_a"] != 0 or result["conditional_b_given_a"] is None
+    lambda result: result['marginal_a'] != 0 or result['conditional_b_given_a'] is None
 )
 
 _check_event_estimates_post_09: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: result["marginal_b"] != 0 or result["conditional_a_given_b"] is None
+    lambda result: result['marginal_b'] != 0 or result['conditional_a_given_b'] is None
 )
 
 _check_event_estimates_post_10: Final[Callable[[EventEstimates], bool | str]] = (
-    lambda result: result["mean_error_se"] >= 0
+    lambda result: result['mean_error_se'] >= 0
 )
 
 @deal.pre(_check_event_estimates_pre_01)
@@ -845,7 +845,7 @@ _check_event_estimates_post_10: Final[Callable[[EventEstimates], bool | str]] = 
 @deal.post(_check_event_estimates_post_09)
 @deal.post(_check_event_estimates_post_10)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 def event_estimates(
     n: int, counts: Sequence[object], meta: Mapping[str, object],
 ) -> EventEstimates:
@@ -861,29 +861,29 @@ def event_estimates(
     cells: list[int] = []
     for count in counts:
         if isinstance(count, bool) or not isinstance(count, numbers.Integral):
-            raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
+            raise ValueError('Four event cells must be a nonnegative integer partition of the sample')
         exact_count = int(count)
         if not 0 <= exact_count <= n:
-            raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
+            raise ValueError('Four event cells must be a nonnegative integer partition of the sample')
         cells.append(exact_count)
     if len(cells) != 4 or sum(cells) != n:
-        raise ValueError("Four event cells must be a nonnegative integer partition of the sample")
+        raise ValueError('Four event cells must be a nonnegative integer partition of the sample')
     # Model probabilities must be real values, not coercible text.
     probabilities: list[float] = []
-    for key in ("p_a", "p_b", "theory_joint"):
+    for key in ('p_a', 'p_b', 'theory_joint'):
         value = meta.get(key)
         if isinstance(value, bool) or not isinstance(value, numbers.Real):
-            raise ValueError("Theoretical event probabilities must be real numbers")
+            raise ValueError('Theoretical event probabilities must be real numbers')
         probabilities.append(float(value))
     pa, pb, j = probabilities
     if not all(math.isfinite(value) for value in (pa, pb, j)) or not 0 < pa < 1 or not 0 < pb < 1 or not max(0, pa + pb - 1) <= j <= min(pa, pb):
-        raise ValueError("Theoretical event probabilities violate their domain")
+        raise ValueError('Theoretical event probabilities violate their domain')
     neither, aonly, bonly, both = cells
     na, nb, nu = aonly + both, bonly + both, aonly + bonly + both
     joint, union, theory_union = both / n, nu / n, pa + pb - j
-    jci = binomtest(both, n).proportion_ci(confidence_level=0.95, method="wilson")
-    uci = binomtest(nu, n).proportion_ci(confidence_level=0.95, method="wilson")
-    exact = binomtest(both, n).proportion_ci(confidence_level=0.95, method="exact")
+    jci = binomtest(both, n).proportion_ci(confidence_level=0.95, method='wilson')
+    uci = binomtest(nu, n).proportion_ci(confidence_level=0.95, method='wilson')
+    exact = binomtest(both, n).proportion_ci(confidence_level=0.95, method='exact')
     b_given_a, a_low, a_high = _conditional_wilson(both, na)
     a_given_b, b_low, b_high = _conditional_wilson(both, nb)
     empirical_denominator = math.sqrt((na / n) * (1 - na / n) * (nb / n) * (1 - nb / n))
@@ -891,24 +891,24 @@ def event_estimates(
     for observed, expected in ((joint, j), (union, theory_union)):
         se = math.sqrt(expected * (1 - expected) / n)
         if not se and abs(observed - expected) > 1e-12:
-            raise ValueError("A deterministic event probability has inconsistent counts")
+            raise ValueError('A deterministic event probability has inconsistent counts')
         errors.append(abs(observed - expected) / se if se else 0.0)
     return {
-        "neither": neither, "a_only": aonly, "b_only": bonly, "both": both,
-               "marginal_a": na, "marginal_b": nb, "union_count": nu, "joint": joint, "union": union,
-               "theory_union": theory_union, "joint_low": float(jci.low), "joint_high": float(jci.high),
-               "union_low": float(uci.low), "union_high": float(uci.high),
-               "exact_joint_low": float(exact.low), "exact_joint_high": float(exact.high),
-               "conditional_b_given_a": b_given_a,
-               "conditional_a_given_b": a_given_b,
-               "conditional_b_given_a_low": a_low,
-               "conditional_b_given_a_high": a_high,
-               "conditional_a_given_b_low": b_low,
-               "conditional_a_given_b_high": b_high,
-               "theory_conditional_b_given_a": j / pa, "theory_conditional_a_given_b": j / pb,
-               "phi": (joint - na * nb / (n * n)) / empirical_denominator if empirical_denominator else None,
-               "theory_phi": (j - pa * pb) / math.sqrt(pa * (1 - pa) * pb * (1 - pb)),
-               "mean_error_se": max(errors)
+        'neither': neither, 'a_only': aonly, 'b_only': bonly, 'both': both,
+               'marginal_a': na, 'marginal_b': nb, 'union_count': nu, 'joint': joint, 'union': union,
+               'theory_union': theory_union, 'joint_low': float(jci.low), 'joint_high': float(jci.high),
+               'union_low': float(uci.low), 'union_high': float(uci.high),
+               'exact_joint_low': float(exact.low), 'exact_joint_high': float(exact.high),
+               'conditional_b_given_a': b_given_a,
+               'conditional_a_given_b': a_given_b,
+               'conditional_b_given_a_low': a_low,
+               'conditional_b_given_a_high': a_high,
+               'conditional_a_given_b_low': b_low,
+               'conditional_a_given_b_high': b_high,
+               'theory_conditional_b_given_a': j / pa, 'theory_conditional_a_given_b': j / pb,
+               'phi': (joint - na * nb / (n * n)) / empirical_denominator if empirical_denominator else None,
+               'theory_phi': (j - pa * pb) / math.sqrt(pa * (1 - pa) * pb * (1 - pb)),
+               'mean_error_se': max(errors)
     }
 
 
@@ -920,7 +920,7 @@ _check_event_result_pre_01: Final[Callable[[Mapping[str, object], Sequence[Suppo
 )
 
 _check_event_result_pre_02: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex]], bool | str]] = (
-    lambda meta, counts: meta["project"] == TOWERS
+    lambda meta, counts: meta['project'] == TOWERS
 )
 
 _check_event_result_pre_03: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex]], bool | str]] = (
@@ -928,49 +928,49 @@ _check_event_result_pre_03: Final[Callable[[Mapping[str, object], Sequence[Suppo
 )
 
 _check_event_result_post_01: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict) and isinstance(cast(Mapping[object, object], result)["_meta"], dict)
+    lambda result: isinstance(result, dict) and isinstance(cast(Mapping[object, object], result)['_meta'], dict)
 )
 
 _check_event_result_ensure_01: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
-    lambda meta, counts, result: sum(int(count) for count in counts) == result["n_samples"]
+    lambda meta, counts, result: sum(int(count) for count in counts) == result['n_samples']
 )
 
 _check_event_result_ensure_02: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
-    lambda meta, counts, result: (result["neither"], result["a_only"], result["b_only"], result["both"]) == tuple(counts)
+    lambda meta, counts, result: (result['neither'], result['a_only'], result['b_only'], result['both']) == tuple(counts)
 )
 
 _check_event_result_ensure_03: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
-    lambda meta, counts, result: result["joint"] == int(counts[3]) / sample_identifiers(meta)[0]
+    lambda meta, counts, result: result['joint'] == int(counts[3]) / sample_identifiers(meta)[0]
 )
 
 _check_event_result_post_02: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: isinstance(result["joint_low"], float)
-           and isinstance(result["joint"], float) and isinstance(result["joint_high"], float)
-           and 0 <= result["joint_low"] <= result["joint"] <= result["joint_high"] <= 1
+    lambda result: isinstance(result['joint_low'], float)
+           and isinstance(result['joint'], float) and isinstance(result['joint_high'], float)
+           and 0 <= result['joint_low'] <= result['joint'] <= result['joint_high'] <= 1
 )
 
 _check_event_result_post_03: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: isinstance(result["union_low"], float)
-           and isinstance(result["union"], float) and isinstance(result["union_high"], float)
-           and 0 <= result["union_low"] <= result["union"] <= result["union_high"] <= 1
+    lambda result: isinstance(result['union_low'], float)
+           and isinstance(result['union'], float) and isinstance(result['union_high'], float)
+           and 0 <= result['union_low'] <= result['union'] <= result['union_high'] <= 1
 )
 
 _check_event_result_ensure_04: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
-    lambda meta, counts, result: result["conditional_b_given_a"] == (int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) + int(counts[3]) else None)
+    lambda meta, counts, result: result['conditional_b_given_a'] == (int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) + int(counts[3]) else None)
 )
 
 _check_event_result_ensure_05: Final[Callable[[Mapping[str, object], Sequence[SupportsIndex], dict[str, object]], bool | str]] = (
-    lambda meta, counts, result: result["conditional_a_given_b"] == (int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) + int(counts[3]) else None)
+    lambda meta, counts, result: result['conditional_a_given_b'] == (int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) + int(counts[3]) else None)
 )
 
 _check_event_result_post_04: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: type(result["a_only"]) is int and type(result["both"]) is int
-           and result["marginal_a"] == result["a_only"] + result["both"]
+    lambda result: type(result['a_only']) is int and type(result['both']) is int
+           and result['marginal_a'] == result['a_only'] + result['both']
 )
 
 _check_event_result_post_05: Final[Callable[[dict[str, object]], bool | str]] = (
-    lambda result: type(result["b_only"]) is int and type(result["both"]) is int
-           and result["marginal_b"] == result["b_only"] + result["both"]
+    lambda result: type(result['b_only']) is int and type(result['both']) is int
+           and result['marginal_b'] == result['b_only'] + result['both']
 )
 
 @deal.pre(_check_event_result_pre_01)
@@ -985,7 +985,7 @@ _check_event_result_post_05: Final[Callable[[dict[str, object]], bool | str]] = 
 @deal.ensure(_check_event_result_ensure_04)
 @deal.ensure(_check_event_result_ensure_05)
 @deal.raises(ValueError, TypeError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 @deal.post(_check_event_result_post_04)
 @deal.post(_check_event_result_post_05)
 def event_result(
@@ -998,8 +998,8 @@ def event_result(
     binomial inversion. Neither interpretation proves pseudorandom normality.
     """
     # Reject a wrong analysis identity even when Deal is disabled.
-    if meta.get("project") != TOWERS or not EVENT_META <= meta.keys():
-        raise ValueError("Event metadata must identify the complete Towers case")
+    if meta.get('project') != TOWERS or not EVENT_META <= meta.keys():
+        raise ValueError('Event metadata must identify the complete Towers case')
     n, _, _ = sample_identifiers(meta)
     estimates = event_estimates(n, counts, meta)
     clean = {key: int(value) if not isinstance(value, bool) and isinstance(value, numbers.Integral)
@@ -1023,7 +1023,7 @@ _check_pool_moment_group_pre_01: Final[Callable[[Mapping[str, object], list[Mome
 )
 
 _check_pool_moment_group_pre_02: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
-    lambda meta, group: meta["project"] in (HOEFLIN, SEQUENTIAL)
+    lambda meta, group: meta['project'] in (HOEFLIN, SEQUENTIAL)
 )
 
 _check_pool_moment_group_pre_03: Final[Callable[[Mapping[str, object], object], bool | str]] = (
@@ -1031,11 +1031,11 @@ _check_pool_moment_group_pre_03: Final[Callable[[Mapping[str, object], object], 
 )
 
 _check_pool_moment_group_pre_04: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
-    lambda meta, group: type(meta["n_samples"]) is int and meta["n_samples"] >= 2
+    lambda meta, group: type(meta['n_samples']) is int and meta['n_samples'] >= 2
 )
 
 _check_pool_moment_group_pre_05: Final[Callable[[Mapping[str, object], list[MomentSummary]], bool | str]] = (
-    lambda meta, group: meta["n_samples"] == sum(part["n"] for part in group)
+    lambda meta, group: meta['n_samples'] == sum(part['n'] for part in group)
 )
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
@@ -1045,46 +1045,46 @@ _check_pool_moment_group_post_01: Final[Callable[[object], bool | str]] = (
 
 _check_pool_moment_group_post_02: Final[Callable[[dict[str, object]], bool | str]] = (
     lambda result: all(isinstance(value, float) and value >= 0
-                              for value in (result["variance"], result["mse"]))
+                              for value in (result['variance'], result['mse']))
 )
 
 _check_pool_moment_group_ensure_01: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
-    lambda meta, group, result: result["n_samples"] == meta["n_samples"]
+    lambda meta, group, result: result['n_samples'] == meta['n_samples']
 )
 
 _check_pool_moment_group_ensure_02: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
     lambda meta, group, result:
-             result["count2"] == sum(part["counts"][0] for part in group)
+             result['count2'] == sum(part['counts'][0] for part in group)
 )
 
 _check_pool_moment_group_ensure_03: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
     lambda meta, group, result:
-             result["count3"] == sum(part["counts"][1] for part in group)
+             result['count3'] == sum(part['counts'][1] for part in group)
 )
 
 _check_pool_moment_group_ensure_04: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
     lambda meta, group, result:
-             result["count_rare"] == sum(part["counts"][2] for part in group)
+             result['count_rare'] == sum(part['counts'][2] for part in group)
 )
 
 # Typed predicates for _pool_moment_group; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_pool_moment_group_ensure_09: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
-    lambda meta, group, result: result["mean"] ==
-    math.fsum(part["n"] * part["mean"] for part in group) / sum(part["n"] for part in group)
+    lambda meta, group, result: result['mean'] ==
+    math.fsum(part['n'] * part['mean'] for part in group) / sum(part['n'] for part in group)
 )
 
 _r72_check_pool_moment_group_ensure_10: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
-    lambda meta, group, result: isinstance(result["mean"], float)
-    and result["variance"] == (
-        math.fsum(part["m2"] for part in group)
-        + math.fsum(part["n"] * (part["mean"] - result["mean"]) ** 2 for part in group)
-    ) / (sum(part["n"] for part in group) - 1)
+    lambda meta, group, result: isinstance(result['mean'], float)
+    and result['variance'] == (
+        math.fsum(part['m2'] for part in group)
+        + math.fsum(part['n'] * (part['mean'] - result['mean']) ** 2 for part in group)
+    ) / (sum(part['n'] for part in group) - 1)
 )
 
 _r72_check_pool_moment_group_ensure_11: Final[Callable[[Mapping[str, object], list[MomentSummary], dict[str, object]], bool | str]] = (
-    lambda meta, group, result: result["mse"] ==
-    math.fsum(part["mse_sum"] for part in group) / sum(part["n"] for part in group)
+    lambda meta, group, result: result['mse'] ==
+    math.fsum(part['mse_sum'] for part in group) / sum(part['n'] for part in group)
 )
 
 @deal.pre(_check_pool_moment_group_pre_01)
@@ -1108,7 +1108,7 @@ _r72_check_pool_moment_group_ensure_11: Final[Callable[[Mapping[str, object], li
 @deal.ensure(_check_pool_moment_group_ensure_03)
 @deal.ensure(_check_pool_moment_group_ensure_04)
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 def _pool_moment_group(
     meta: Mapping[str, object], group: list[MomentSummary],
 ) -> dict[str, object]:
@@ -1118,18 +1118,18 @@ def _pool_moment_group(
     unbiased replicate variances and MSEs by pool_rows. The original
     within-plus-between summation order and public result schema remain.
     """
-    total = meta.get("n_samples")
+    total = meta.get('n_samples')
     if type(total) is not int or total < 2 or not group:
-        raise ValueError("Merged moments must conserve at least two observations")
-    merged = merge_moments(group, method="two_pass")
-    if merged["n"] != total:
-        raise ValueError("Merged moments must conserve at least two observations")
+        raise ValueError('Merged moments must conserve at least two observations')
+    merged = merge_moments(group, method='two_pass')
+    if merged['n'] != total:
+        raise ValueError('Merged moments must conserve at least two observations')
     try:
-        variance = merged["m2"] / (total - 1)
-        mse = merged["mse_sum"] / total
+        variance = merged['m2'] / (total - 1)
+        mse = merged['mse_sum'] / total
     except ZeroDivisionError as error:
-        raise ValueError("Invalid pooled moment denominator") from error
-    return moment_result(meta, merged["mean"], variance, mse, merged["counts"])
+        raise ValueError('Invalid pooled moment denominator') from error
+    return moment_result(meta, merged['mean'], variance, mse, merged['counts'])
 
 
 # Typed predicates for pool_rows: preserve the original checks and call
@@ -1144,7 +1144,7 @@ _check_pool_rows_pre_02: Final[Callable[[str, Sequence[Mapping[str, object]]], b
 )
 
 _check_pool_rows_pre_03: Final[Callable[[str, Sequence[Mapping[str, object]]], bool | str]] = (
-    lambda project, rows: all(row.get("project") == project for row in rows)
+    lambda project, rows: all(row.get('project') == project for row in rows)
 )
 
 # Runtime return-class validation must be able to inspect an arbitrary object.
@@ -1153,7 +1153,7 @@ _check_pool_rows_post_01: Final[Callable[[object], bool | str]] = (
 )
 
 _check_pool_rows_post_02: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(row["replicate"] == 0 and row["seed"] == 0 for row in result)
+    lambda result: all(row['replicate'] == 0 and row['seed'] == 0 for row in result)
 )
 
 _check_pool_rows_ensure_01: Final[Callable[[str, Sequence[Mapping[str, object]], list[dict[str, object]]], bool | str]] = (
@@ -1167,31 +1167,31 @@ _check_pool_rows_ensure_02: Final[Callable[[str, Sequence[Mapping[str, object]],
 )
 
 _check_pool_rows_post_03: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(type(row["n_samples"]) is int and row["n_samples"] >= 2 for row in result)
+    lambda result: all(type(row['n_samples']) is int and row['n_samples'] >= 2 for row in result)
 )
 
 _check_pool_rows_post_04: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all("_meta" in row and isinstance(row["_meta"], dict) for row in result)
+    lambda result: all('_meta' in row and isinstance(row['_meta'], dict) for row in result)
 )
 
 _check_pool_rows_post_05: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(row["project"] in PROJECTS for row in result)
+    lambda result: all(row['project'] in PROJECTS for row in result)
 )
 
 _check_pool_rows_post_06: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all("seeds" in row and isinstance(row["seeds"], list) for row in result)
+    lambda result: all('seeds' in row and isinstance(row['seeds'], list) for row in result)
 )
 
 _check_pool_rows_post_07: Final[Callable[[list[dict[str, object]]], bool | str]] = (
-    lambda result: all(isinstance(row["seeds"], list) and len(set(cast(Sequence[object], row["seeds"]))) == row["replicates"] for row in result)
+    lambda result: all(isinstance(row['seeds'], list) and len(set(cast(Sequence[object], row['seeds']))) == row['replicates'] for row in result)
 )
 
 # Typed predicates for pool_rows; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 _r72_check_pool_rows_post_08: Final[Callable[[list[dict[str, object]]], bool | str]] = (
     lambda result: all(
-        type(row["replicates"]) is int and row["replicates"] >= 1
-        and isinstance(row["seeds"], list) and row["replicates"] == len(cast(Sequence[object], row["seeds"]))
+        type(row['replicates']) is int and row['replicates'] >= 1
+        and isinstance(row['seeds'], list) and row['replicates'] == len(cast(Sequence[object], row['seeds']))
         for row in result
     )
 )
@@ -1207,7 +1207,7 @@ _r72_check_pool_rows_post_08: Final[Callable[[list[dict[str, object]]], bool | s
     _r72_check_pool_rows_post_08
 )
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
-@deal.has("network")
+@deal.has('network')
 @deal.post(_check_pool_rows_post_03)
 @deal.post(_check_pool_rows_post_04)
 @deal.post(_check_pool_rows_post_05)
@@ -1225,23 +1225,23 @@ def pool_rows(
     Do not coerce text or arbitrary objects into published observations.
     """
     if project not in PROJECTS or not rows:
-        raise ValueError("Pooling requires a supported project and nonempty rows")
+        raise ValueError('Pooling requires a supported project and nonempty rows')
     groups: dict[tuple[int] | tuple[int, int, str], list[Mapping[str, object]]] = {}
     for row in rows:
-        if row.get("project") != project:
-            raise ValueError("Replicate project does not match the requested analysis")
+        if row.get('project') != project:
+            raise ValueError('Replicate project does not match the requested analysis')
         if project == SEQUENTIAL:
-            r, k, mode = row.get("r"), row.get("k"), row.get("mode")
+            r, k, mode = row.get('r'), row.get('k'), row.get('mode')
             if (isinstance(r, bool) or not isinstance(r, numbers.Integral)
                     or isinstance(k, bool) or not isinstance(k, numbers.Integral)
                     or int(r) < 1 or int(k) < 0 or not isinstance(mode, str) or not mode):
-                raise ValueError("Invalid sequential case identity")
+                raise ValueError('Invalid sequential case identity')
             key: tuple[int] | tuple[int, int, str] = (int(r), int(k), mode)
         else:
-            index = row.get("n" if project == HOEFLIN else "case_index")
+            index = row.get('n' if project == HOEFLIN else 'case_index')
             if (isinstance(index, bool) or not isinstance(index, numbers.Integral)
                     or int(index) < (1 if project == HOEFLIN else 0)):
-                raise ValueError("Invalid pooled case index")
+                raise ValueError('Invalid pooled case index')
             key = (int(index),)
         groups.setdefault(key, []).append(row)
     result: list[dict[str, object]] = []
@@ -1249,67 +1249,67 @@ def pool_rows(
         group = groups[key]
         identifiers = [sample_identifiers(row) for row in group]
         if len({replicate for _, replicate, _ in identifiers}) != len(group):
-            raise ValueError("A case contains duplicate replicate identifiers")
+            raise ValueError('A case contains duplicate replicate identifiers')
         if len({seed for _, _, seed in identifiers}) != len(group):
-            raise ValueError("A case contains duplicate stream seeds")
+            raise ValueError('A case contains duplicate stream seeds')
         first = group[0]
         meta: dict[str, object]
         # Preserve legacy records that predate the nested metadata field.
-        if "_meta" not in first:
+        if '_meta' not in first:
             required = EVENT_META if project == TOWERS else MOMENT_META | (
-                {"n", "theory_sd", "theory_mse"} if project == HOEFLIN else {"r", "k", "mode"}
+                {'n', 'theory_sd', 'theory_mse'} if project == HOEFLIN else {'r', 'k', 'mode'}
             )
             meta = {name: first[name] for name in required}
         else:
-            raw_meta = first["_meta"]
+            raw_meta = first['_meta']
             if not isinstance(raw_meta, dict):
-                raise ValueError("Replicate metadata must be a dictionary with string keys")
+                raise ValueError('Replicate metadata must be a dictionary with string keys')
             # Validate every key before narrowing the read-only mapping.
             raw_mapping = cast(Mapping[object, object], raw_meta)
             if not all(isinstance(name, str) for name in raw_mapping):
-                raise ValueError("Replicate metadata must be a dictionary with string keys")
+                raise ValueError('Replicate metadata must be a dictionary with string keys')
             meta = dict(cast(Mapping[str, object], raw_mapping))
         identity = {name: value for name, value in meta.items()
-                    if name not in {"n_samples", "replicate", "seed"}}
+                    if name not in {'n_samples', 'replicate', 'seed'}}
         parts: list[MomentSummary] = []
         event_totals = [0, 0, 0, 0]
         for row, (size, _, _) in zip(group, identifiers, strict=True):
             if any(row.get(name) != value for name, value in identity.items()):
-                raise ValueError("Replicates disagree about their case identity or theoretical model")
+                raise ValueError('Replicates disagree about their case identity or theoretical model')
             if project == TOWERS:
                 cells: list[int] = []
-                for name in ("neither", "a_only", "b_only", "both"):
+                for name in ('neither', 'a_only', 'b_only', 'both'):
                     count = row[name]
                     if (isinstance(count, bool) or not isinstance(count, numbers.Integral)
                             or not 0 <= int(count) <= size):
-                        raise ValueError("An individual replicate has an invalid event partition")
+                        raise ValueError('An individual replicate has an invalid event partition')
                     cells.append(int(count))
                 if sum(cells) != size:
-                    raise ValueError("An individual replicate has an invalid event partition")
+                    raise ValueError('An individual replicate has an invalid event partition')
                 for j, cell in enumerate(cells):
                     event_totals[j] += cell
             else:
-                mean, variance, mse = (row[name] for name in ("mean", "variance", "mse"))
+                mean, variance, mse = (row[name] for name in ('mean', 'variance', 'mse'))
                 if (isinstance(mean, bool) or not isinstance(mean, (int, float))
                         or isinstance(variance, bool) or not isinstance(variance, (int, float))
                         or isinstance(mse, bool) or not isinstance(mse, (int, float))
                         or not all(math.isfinite(value) for value in (mean, variance, mse))
                         or variance < 0 or mse < 0):
-                    raise ValueError("An individual replicate has invalid moment summaries")
+                    raise ValueError('An individual replicate has invalid moment summaries')
                 tails: list[int] = []
-                for name in ("count2", "count3", "count_rare"):
+                for name in ('count2', 'count3', 'count_rare'):
                     count = row[name]
                     if (isinstance(count, bool) or not isinstance(count, numbers.Integral)
                             or not 0 <= int(count) <= size):
-                        raise ValueError("An individual replicate has invalid nested event counts")
+                        raise ValueError('An individual replicate has invalid nested event counts')
                     tails.append(int(count))
                 c2, c3, rare = tails
                 # Compare exact Python ints, not mixed signed/unsigned NumPy scalars.
                 if not c2 >= c3 >= rare:
-                    raise ValueError("An individual replicate has invalid nested event counts")
+                    raise ValueError('An individual replicate has invalid nested event counts')
                 parts.append({
-                    "n": size, "mean": mean, "m2": (size - 1) * variance,
-                    "mse_sum": size * mse, "counts": (c2, c3, rare),
+                    'n': size, 'mean': mean, 'm2': (size - 1) * variance,
+                    'mse_sum': size * mse, 'counts': (c2, c3, rare),
                 })
         total = sum(size for size, _, _ in identifiers)
         meta.update(n_samples=total, replicate=0, seed=0)

@@ -71,11 +71,11 @@ _check_compile_fixed_locations_post_12: Final[Callable[[object], bool | str]] = 
 )
 
 _check_compile_fixed_locations_post_13: Final[Callable[[CodeType], bool | str]] = (
-    lambda result: result.co_filename == "<ast>"
+    lambda result: result.co_filename == '<ast>'
 )
 
 _check_compile_fixed_locations_post_14: Final[Callable[[CodeType], bool | str]] = (
-    lambda result: result.co_name == "<module>"
+    lambda result: result.co_name == '<module>'
 )
 
 _check_compile_fixed_locations_post_15: Final[Callable[[CodeType], bool | str]] = (
@@ -118,7 +118,7 @@ _check_compile_fixed_locations_post_19: Final[Callable[[CodeType], bool | str]] 
 @deal.post(_check_compile_fixed_locations_post_18)
 @deal.post(_check_compile_fixed_locations_post_19)
 @deal.raises(SyntaxError, ValueError, TypeError)
-@deal.has("import")
+@deal.has('import')
 def compile_fixed_locations(contract: Contract) -> CodeType:
     """Compile full Deal contract AST, repairing source-location ranges only.
 
@@ -129,22 +129,22 @@ def compile_fixed_locations(contract: Contract) -> CodeType:
     """
     module = ast.fix_missing_locations(contract.module)
     for node in ast.walk(module):
-        start_line = cast(object, getattr(node, "lineno", None))
-        end_line = cast(object, getattr(node, "end_lineno", None))
+        start_line = cast(object, getattr(node, 'lineno', None))
+        end_line = cast(object, getattr(node, 'end_lineno', None))
         if start_line is None or end_line is None:
             continue
         if not isinstance(start_line, int) or not isinstance(end_line, int):
-            raise TypeError("AST line locations must be integers")
+            raise TypeError('AST line locations must be integers')
         if end_line < start_line:
             # AST declares location attributes only on some subclasses.
             # The preceding getattr checks establish the attribute exists.
-            setattr(node, "end_lineno", start_line)
+            setattr(node, 'end_lineno', start_line)
             end_line = start_line
-        start_col = cast(object, getattr(node, "col_offset", None))
-        end_col = cast(object, getattr(node, "end_col_offset", None))
+        start_col = cast(object, getattr(node, 'col_offset', None))
+        end_col = cast(object, getattr(node, 'end_col_offset', None))
         if start_line == end_line and start_col is not None and end_col is not None:
             if not isinstance(start_col, int) or not isinstance(end_col, int):
-                raise TypeError("AST column locations must be integers")
+                raise TypeError('AST column locations must be integers')
             if end_col < start_col:
-                setattr(node, "end_col_offset", start_col)
-    return compile(module, filename="<ast>", mode="exec")
+                setattr(node, 'end_col_offset', start_col)
+    return compile(module, filename='<ast>', mode='exec')

@@ -85,7 +85,7 @@ _check_digest_post_14: Final[Callable[[str], bool | str]] = (
 )
 
 _check_digest_post_15: Final[Callable[[str], bool | str]] = (
-    lambda result: all(character in "0123456789abcdef" for character in result)
+    lambda result: all(character in '0123456789abcdef' for character in result)
 )
 
 @deal.pre(_check_digest_pre_01)
@@ -97,7 +97,7 @@ _check_digest_post_15: Final[Callable[[str], bool | str]] = (
 @deal.pre(_check_digest_pre_07)
 @deal.pre(_check_digest_pre_08)
 @deal.raises(OSError, ValueError)
-@deal.has("network", "read")
+@deal.has('network', 'read')
 @deal.post(_check_digest_post_11)
 @deal.post(_check_digest_post_12)
 @deal.post(_check_digest_post_13)
@@ -109,7 +109,7 @@ def digest(path: Path) -> str:
     # Runtime remains strict even when the Deal linter substitutes an
     # abstract empty string for an external hashlib call.
     if len(checksum) != 64:
-        raise ValueError("SHA-256 digest is not 64 hexadecimal characters")
+        raise ValueError('SHA-256 digest is not 64 hexadecimal characters')
     return checksum
 
 
@@ -121,7 +121,7 @@ _check_dump_pre_01: Final[Callable[[object, Mapping[str, object]], bool | str]] 
 )
 
 _check_dump_pre_02: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
-    lambda path, value: path.suffix == ".json"
+    lambda path, value: path.suffix == '.json'
 )
 
 _check_dump_pre_03: Final[Callable[[Path, Mapping[str, object]], bool | str]] = (
@@ -147,27 +147,27 @@ _check_dump_ensure_07: Final[Callable[[Path, Mapping[str, object], None], bool |
 )
 
 _check_dump_ensure_08: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_text(encoding="utf-8").endswith("\n")
+    lambda path, value, result: path.read_text(encoding='utf-8').endswith('\n')
 )
 
 _check_dump_ensure_09: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: cast(object, json.loads(path.read_text(encoding="utf-8"))) == value
+    lambda path, value, result: cast(object, json.loads(path.read_text(encoding='utf-8'))) == value
 )
 
 _check_dump_ensure_12: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_text(encoding="utf-8") == json.dumps(value, indent=2, allow_nan=False) + "\n"
+    lambda path, value, result: path.read_text(encoding='utf-8') == json.dumps(value, indent=2, allow_nan=False) + '\n'
 )
 
 _check_dump_ensure_13: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_bytes().startswith(b"{")
+    lambda path, value, result: path.read_bytes().startswith(b'{')
 )
 
 _check_dump_ensure_14: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.stat().st_size == len(path.read_text(encoding="utf-8").encode("utf-8"))
+    lambda path, value, result: path.stat().st_size == len(path.read_text(encoding='utf-8').encode('utf-8'))
 )
 
 _check_dump_ensure_15: Final[Callable[[Path, Mapping[str, object], None], bool | str]] = (
-    lambda path, value, result: path.read_text(encoding="utf-8").lstrip().startswith("{")
+    lambda path, value, result: path.read_text(encoding='utf-8').lstrip().startswith('{')
 )
 
 @deal.pre(_check_dump_pre_01)
@@ -180,7 +180,7 @@ _check_dump_ensure_15: Final[Callable[[Path, Mapping[str, object], None], bool |
 @deal.ensure(_check_dump_ensure_08)
 @deal.ensure(_check_dump_ensure_09)
 @deal.raises(OSError, TypeError, ValueError)
-@deal.has("network", "read", "write")
+@deal.has('network', 'read', 'write')
 @deal.ensure(_check_dump_ensure_12)
 @deal.ensure(_check_dump_ensure_13)
 @deal.ensure(_check_dump_ensure_14)
@@ -192,4 +192,4 @@ def dump(path: Path, value: Mapping[str, object]) -> None:
     The runtime Deal precondition still requires a dictionary, and the
     standard JSON encoder checks serializability and finite numbers.
     """
-    path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(value, indent=2, allow_nan=False) + '\n', encoding='utf-8')

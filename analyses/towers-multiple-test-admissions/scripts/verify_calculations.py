@@ -32,20 +32,20 @@ from library.python.statistics import AdmissionRow, GridRow
 
 RHO = 0.7
 CASES = (
-    ("equal_top_2_percent", 0.02, 0.02),
-    ("equal_top_0_1_percent", 0.001, 0.001),
-    ("equal_top_1_in_33000", 1 / 33000, 1 / 33000),
-    ("mixed_top_2_and_0_1_percent", 0.02, 0.001),
+    ('equal_top_2_percent', 0.02, 0.02),
+    ('equal_top_0_1_percent', 0.001, 0.001),
+    ('equal_top_1_in_33000', 1 / 33000, 1 / 33000),
+    ('mixed_top_2_and_0_1_percent', 0.02, 0.001),
 )
 ADMISSION_FIELDS = (
-    "case", "rho", "cutoff_a_z", "cutoff_b_z", "p_a", "p_b", "joint",
-    "union", "conditional_b_given_a", "conditional_a_given_b", "phi",
+    'case', 'rho', 'cutoff_a_z', 'cutoff_b_z', 'p_a', 'p_b', 'joint',
+    'union', 'conditional_b_given_a', 'conditional_a_given_b', 'phi',
 )
 GRID_FIELDS = (
-    "cutoff_iq", "marginal_continuous", "joint_continuous",
-    "conditional_continuous", "grid_joint", "grid_marginal",
-    "grid_conditional", "published_rounded_denominator", "grid_div_rounded",
-    "published_joint", "grid_minus_published",
+    'cutoff_iq', 'marginal_continuous', 'joint_continuous',
+    'conditional_continuous', 'grid_joint', 'grid_marginal',
+    'grid_conditional', 'published_rounded_denominator', 'grid_div_rounded',
+    'published_joint', 'grid_minus_published',
 )
 
 
@@ -137,7 +137,7 @@ _check_probability_union_ensure_11: Final[Callable[[float, float, float, float],
 @deal.pre(_check_probability_union_pre_01)
 @deal.post(_check_probability_union_post_01)
 @deal.ensure(_check_probability_union_ensure_01)
-@deal.has("network")
+@deal.has('network')
 @deal.raises()
 # Inclusion-exclusion also constrains each marginal contribution,
 # its upper sum bound, and the disjoint-events boundary exactly.
@@ -216,7 +216,7 @@ _check_conditional_probability_ensure_06: Final[Callable[[float, float, float], 
 @deal.pre(_check_conditional_probability_pre_01)
 @deal.pre(_check_conditional_probability_pre_02)
 @deal.post(_check_conditional_probability_post_01)
-@deal.has("network")
+@deal.has('network')
 @deal.raises()
 # Recover the joint mass from its conditional, and check the
 # empty-intersection, equal-event and certain-conditioning boundaries.
@@ -273,7 +273,7 @@ _check_close_reason: Final[Callable[..., bool]] = partial(
 @deal.post(_guard_post_returns_none)
 @deal.raises(ValueError)
 @deal.reason(ValueError, _check_close_reason)
-@deal.has("network")
+@deal.has('network')
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_guard_pre_root_absolute)
 @deal.pre(_guard_pre_root_exists)
@@ -293,7 +293,7 @@ def close(actual: float, expected: float, label: str, *, atol: float = 5e-14,
     Raise a labeled error on mismatches rather than replacing the published evidence.
     """
     if not math.isclose(actual, expected, abs_tol=atol, rel_tol=rtol):
-        raise ValueError(f"{label}: got {actual!r}, expected {expected!r}")
+        raise ValueError(f'{label}: got {actual!r}, expected {expected!r}')
 
 
 # Typed predicates for joint_tail; input and result types mirror its signature.
@@ -352,7 +352,7 @@ _r77_density_post_13: Final[Callable[[float], bool]] = lambda result: result < 1
 @deal.pre(_r75_check_joint_tail_pre_01)
 @deal.post(_r72_check_joint_tail_post_02)
 @deal.ensure(_r75_check_joint_tail_ensure_03)
-@deal.has("network", "stderr")
+@deal.has('network', 'stderr')
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_guard_pre_root_absolute)
@@ -375,7 +375,7 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     @deal.pre(_r77_density_pre_01)
     @deal.pre(_r77_density_pre_02)
     @deal.post(_r77_density_post_03)
-    @deal.has("network")
+    @deal.has('network')
     @deal.raises()
     # Independent domain, reference-model and data-integrity obligations.
     @deal.pre(_r77_density_pre_04)
@@ -402,8 +402,8 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     alternate = norm.sf(a) * norm.sf(b) + increment
     # Both quadrature error estimates must also satisfy the requested budget.
     if error > 1e-14 or rho_error > 1e-14:
-        raise ValueError(f"Quadrature error estimate too large: {error}, {rho_error}")
-    close(value, alternate, "independent joint-tail integrations", atol=5e-15)
+        raise ValueError(f'Quadrature error estimate too large: {error}, {rho_error}')
+    close(value, alternate, 'independent joint-tail integrations', atol=5e-15)
     return float(value)
 
 
@@ -494,7 +494,7 @@ _r72_check_valid_fields_rows_ensure_15: Final[Callable[[object, object, bool], b
 )
 
 @deal.post(_r72_check_valid_fields_rows_post_01)
-@deal.has("network")
+@deal.has('network')
 @deal.raises()
 # The reusable boundary narrows rows only after checking the header, row
 # shape, exact string keys and finite scalar cell domain. Each postcondition
@@ -560,7 +560,7 @@ _check_valid_admissions_ensure_01: Final[Callable[[object, bool], bool | str]] =
 
 _check_valid_admissions_ensure_02: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, ADMISSION_FIELDS) and [(row["case"], row["p_a"], row["p_b"]) for row in rows] == list(CASES))
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and [(row['case'], row['p_a'], row['p_b']) for row in rows] == list(CASES))
 )
 
 _check_valid_admissions_ensure_03: Final[Callable[[object, bool], bool | str]] = (
@@ -569,68 +569,68 @@ _check_valid_admissions_ensure_03: Final[Callable[[object, bool], bool | str]] =
 
 _check_valid_admissions_ensure_04: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row["joint"]) and 0 <= row["joint"] <= 1 + 5e-14
-                  and finite_real(row["union"]) and 0 <= row["union"] <= 1 + 5e-14 for row in rows))
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row['joint']) and 0 <= row['joint'] <= 1 + 5e-14
+                  and finite_real(row['union']) and 0 <= row['union'] <= 1 + 5e-14 for row in rows))
 )
 
 _check_valid_admissions_ensure_05: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row["conditional_b_given_a"]) and 0 <= row["conditional_b_given_a"] <= 1 + 5e-14
-                  and finite_real(row["conditional_a_given_b"]) and 0 <= row["conditional_a_given_b"] <= 1 + 5e-14 for row in rows))
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row['conditional_b_given_a']) and 0 <= row['conditional_b_given_a'] <= 1 + 5e-14
+                  and finite_real(row['conditional_a_given_b']) and 0 <= row['conditional_a_given_b'] <= 1 + 5e-14 for row in rows))
 )
 
 _check_valid_admissions_ensure_06: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row["phi"]) and abs(row["phi"]) <= 1 + 5e-14 for row in rows))
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(row['phi']) and abs(row['phi']) <= 1 + 5e-14 for row in rows))
 )
 
 _check_valid_admissions_ensure_07: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, ADMISSION_FIELDS) and len({row["case"] for row in rows}) == len(CASES))
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and len({row['case'] for row in rows}) == len(CASES))
 )
 
 _check_valid_admissions_ensure_08: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(row["rho"] == RHO for row in rows))
+             (valid_fields_rows(rows, ADMISSION_FIELDS) and all(row['rho'] == RHO for row in rows))
 )
 
 _check_valid_admissions_ensure_09: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(j) and finite_real(pa) and finite_real(pb)
                   and j >= max(0, pa + pb - 1) - 5e-14
-                  for j, pa, pb in ((row["joint"], row["p_a"], row["p_b"]) for row in rows)))
+                  for j, pa, pb in ((row['joint'], row['p_a'], row['p_b']) for row in rows)))
 )
 
 _check_valid_admissions_ensure_10: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(j) and finite_real(pa) and finite_real(pb)
                   and j <= min(pa, pb) + 5e-14
-                  for j, pa, pb in ((row["joint"], row["p_a"], row["p_b"]) for row in rows)))
+                  for j, pa, pb in ((row['joint'], row['p_a'], row['p_b']) for row in rows)))
 )
 
 _check_valid_admissions_ensure_11: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(u) and finite_real(pa) and finite_real(pb) and finite_real(j)
                   and math.isclose(u, pa + pb - j, rel_tol=0, abs_tol=5e-14)
-                  for u, pa, pb, j in ((row["union"], row["p_a"], row["p_b"], row["joint"]) for row in rows)))
+                  for u, pa, pb, j in ((row['union'], row['p_a'], row['p_b'], row['joint']) for row in rows)))
 )
 
 _check_valid_admissions_ensure_12: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(q) and finite_real(p) and finite_real(j)
                   and math.isclose(q * p, j, rel_tol=1e-12, abs_tol=1e-14)
-                  for q, p, j in ((row["conditional_b_given_a"], row["p_a"], row["joint"]) for row in rows)))
+                  for q, p, j in ((row['conditional_b_given_a'], row['p_a'], row['joint']) for row in rows)))
 )
 
 _check_valid_admissions_ensure_13: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (valid_fields_rows(rows, ADMISSION_FIELDS) and all(finite_real(q) and finite_real(p) and finite_real(j)
                   and math.isclose(q * p, j, rel_tol=1e-12, abs_tol=1e-14)
-                  for q, p, j in ((row["conditional_a_given_b"], row["p_b"], row["joint"]) for row in rows)))
+                  for q, p, j in ((row['conditional_a_given_b'], row['p_b'], row['joint']) for row in rows)))
 )
 
 @deal.post(_check_valid_admissions_post_01)
-@deal.has("network")
+@deal.has('network')
 @deal.raises()
 # Successful rows must satisfy the shared schema before each independent
 # model-specific cardinality, probability, or algebraic assertion.
@@ -664,13 +664,13 @@ def valid_admissions(rows: object) -> bool:
         if not isinstance(candidate, dict):
             return False
         row = cast(Mapping[str, object], candidate)
-        if row["case"] != label or row["p_a"] != p_a or row["p_b"] != p_b:
+        if row['case'] != label or row['p_a'] != p_a or row['p_b'] != p_b:
             return False
         # Keep external cells typed as objects until finite_real narrows
         # each local value. This avoids unchecked casts of CSV-like data.
-        joint, union = row["joint"], row["union"]
-        given_a, given_b = row["conditional_b_given_a"], row["conditional_a_given_b"]
-        phi = row["phi"]
+        joint, union = row['joint'], row['union']
+        given_a, given_b = row['conditional_b_given_a'], row['conditional_a_given_b']
+        phi = row['phi']
         if not (finite_real(joint) and finite_real(union) and finite_real(given_a)
                 and finite_real(given_b)):
             return False
@@ -679,7 +679,7 @@ def valid_admissions(rows: object) -> bool:
             return False
         if not finite_real(phi) or not -1 - 5e-14 <= phi <= 1 + 5e-14:
             return False
-        if row["rho"] != RHO:
+        if row['rho'] != RHO:
             return False
         # All arithmetic follows the finite-value checks; untrusted string or
         # malformed CSV fields must yield False rather than raising TypeError.
@@ -704,14 +704,14 @@ _check_valid_grid_post_01: Final[Callable[[object], bool | str]] = (
 
 _check_valid_grid_ensure_01: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and tuple(row["cutoff_iq"] for row in rows) == (133, 150, 164))
+             (valid_fields_rows(rows, GRID_FIELDS) and tuple(row['cutoff_iq'] for row in rows) == (133, 150, 164))
 )
 
 _check_valid_grid_ensure_02: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
              (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for row in rows
-                  for value in (row[field] for field in ("marginal_continuous", "joint_continuous",
-                  "conditional_continuous", "grid_joint", "grid_marginal", "grid_conditional"))))
+                  for value in (row[field] for field in ('marginal_continuous', 'joint_continuous',
+                  'conditional_continuous', 'grid_joint', 'grid_marginal', 'grid_conditional'))))
 )
 
 _check_valid_grid_ensure_03: Final[Callable[[object, bool], bool | str]] = (
@@ -725,46 +725,46 @@ _check_valid_grid_ensure_04: Final[Callable[[object, bool], bool | str]] = (
 
 _check_valid_grid_ensure_05: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row["joint_continuous"] for row in rows)))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row['joint_continuous'] for row in rows)))
 )
 
 _check_valid_grid_ensure_06: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row["grid_joint"] for row in rows)))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row['grid_joint'] for row in rows)))
 )
 
 _check_valid_grid_ensure_07: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row["conditional_continuous"] for row in rows)))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and 0 <= value <= 1 for value in (row['conditional_continuous'] for row in rows)))
 )
 
 _check_valid_grid_ensure_08: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value >= 0 for value in (row["grid_marginal"] for row in rows)))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value >= 0 for value in (row['grid_marginal'] for row in rows)))
 )
 
 _check_valid_grid_ensure_09: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value >= 0 for value in (row["marginal_continuous"] for row in rows)))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value >= 0 for value in (row['marginal_continuous'] for row in rows)))
 )
 
 _check_valid_grid_ensure_10: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value <= 1 for value in (row["grid_joint"] for row in rows)))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(value) and value <= 1 for value in (row['grid_joint'] for row in rows)))
 )
 
 _check_valid_grid_ensure_11: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(row["published_joint"]) for row in rows))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(row['published_joint']) for row in rows))
 )
 
 _check_valid_grid_ensure_12: Final[Callable[[object, bool], bool | str]] = (
     lambda rows, result: not result or
-             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(row["published_rounded_denominator"]) for row in rows))
+             (valid_fields_rows(rows, GRID_FIELDS) and all(finite_real(row['published_rounded_denominator']) for row in rows))
 )
 
 @deal.post(_check_valid_grid_post_01)
-@deal.has("network")
+@deal.has('network')
 @deal.raises()
 # Reuse the same typed schema boundary for the historical grid.
 @deal.ensure(_check_valid_grid_ensure_01)
@@ -797,14 +797,14 @@ def valid_grid(rows: object) -> bool:
         if not isinstance(candidate, dict):
             return False
         row = cast(Mapping[str, object], candidate)
-        if row["cutoff_iq"] != cutoff:
+        if row['cutoff_iq'] != cutoff:
             return False
-        if not (finite_real(row["published_joint"]) and
-                finite_real(row["published_rounded_denominator"])):
+        if not (finite_real(row['published_joint']) and
+                finite_real(row['published_rounded_denominator'])):
             return False
         for field in (
-            "marginal_continuous", "joint_continuous", "conditional_continuous",
-            "grid_joint", "grid_marginal", "grid_conditional",
+            'marginal_continuous', 'joint_continuous', 'conditional_continuous',
+            'grid_joint', 'grid_marginal', 'grid_conditional',
         ):
             value = row[field]
             if not finite_real(value) or not 0 <= value <= 1:
@@ -821,50 +821,50 @@ _check_admission_rows_post_01: Final[Callable[[list[AdmissionRow]], bool | str]]
 
 _check_admission_rows_post_02: Final[Callable[[list[AdmissionRow]], bool | str]] = (
     lambda result: not result or
-           [row["case"] for row in result] ==
+           [row['case'] for row in result] ==
            [label for label, _, _ in CASES]
 )
 
 _check_admission_rows_post_03: Final[Callable[[list[AdmissionRow]], bool | str]] = (
-    lambda result: all(row["rho"] == RHO for row in result)
+    lambda result: all(row['rho'] == RHO for row in result)
 )
 
 _check_admission_rows_post_04: Final[Callable[[list[AdmissionRow]], bool | str]] = (
     lambda result: not result or (
         len(result) == len(CASES)
-        and all(row["p_a"] == p_a and row["p_b"] == p_b
+        and all(row['p_a'] == p_a and row['p_b'] == p_b
                 for row, (_, p_a, p_b) in zip(result, CASES, strict=True))
     )
 )
 
 _check_admission_rows_post_05: Final[Callable[[list[AdmissionRow]], bool | str]] = (
-    lambda result: all(row["union"] ==
-                              row["p_a"] + row["p_b"] - row["joint"]
+    lambda result: all(row['union'] ==
+                              row['p_a'] + row['p_b'] - row['joint']
                               for row in result)
 )
 
 _check_admission_rows_post_06: Final[Callable[[list[AdmissionRow]], bool | str]] = (
-    lambda result: all(row["joint"] <= min(row["p_a"], row["p_b"]) + 5e-14 for row in result)
+    lambda result: all(row['joint'] <= min(row['p_a'], row['p_b']) + 5e-14 for row in result)
 )
 
 _check_admission_rows_post_07: Final[Callable[[list[AdmissionRow]], bool | str]] = (
-    lambda result: all(row["joint"] >= max(0, row["p_a"] + row["p_b"] - 1) - 5e-14 for row in result)
+    lambda result: all(row['joint'] >= max(0, row['p_a'] + row['p_b'] - 1) - 5e-14 for row in result)
 )
 
 _check_admission_rows_post_08: Final[Callable[[list[AdmissionRow]], bool | str]] = (
-    lambda result: all(row["union"] + 5e-14 >= max(row["p_a"], row["p_b"]) for row in result)
+    lambda result: all(row['union'] + 5e-14 >= max(row['p_a'], row['p_b']) for row in result)
 )
 
 _check_admission_rows_post_09: Final[Callable[[list[AdmissionRow]], bool | str]] = (
-    lambda result: all(row["conditional_b_given_a"] <= 1 + 5e-14 for row in result)
+    lambda result: all(row['conditional_b_given_a'] <= 1 + 5e-14 for row in result)
 )
 
 _check_admission_rows_post_10: Final[Callable[[list[AdmissionRow]], bool | str]] = (
-    lambda result: all(row["conditional_a_given_b"] <= 1 + 5e-14 for row in result)
+    lambda result: all(row['conditional_a_given_b'] <= 1 + 5e-14 for row in result)
 )
 
 @deal.post(valid_admissions)
-@deal.has("network", "stderr")
+@deal.has('network', 'stderr')
 @deal.raises(ValueError)
 @deal.pre(lambda: finite_real(RHO) and -.95 <= RHO <= .95)
 @deal.pre(lambda: bool(CASES) and len({row[0] for row in CASES}) == len(CASES) and all(isinstance(cast(object, label), str) and label and finite_real(p_a) and finite_real(p_b) and 0 < p_a < 1 and 0 < p_b < 1 for label, p_a, p_b in CASES))
@@ -898,20 +898,20 @@ def admission_rows() -> list[AdmissionRow]:
     for label, p_a, p_b in CASES:
         a, b = float(norm.isf(p_a)), float(norm.isf(p_b))
         j = joint_tail(a, b)
-        close(j, joint_tail(b, a), "joint-tail symmetry", atol=5e-15)
+        close(j, joint_tail(b, a), 'joint-tail symmetry', atol=5e-15)
         union = probability_union(p_a, p_b, j)
         if not 0 <= j <= min(p_a, p_b):
-            raise ValueError("Joint probability violates an event bound")
+            raise ValueError('Joint probability violates an event bound')
         if not max(p_a, p_b) <= union <= min(1, p_a + p_b):
-            raise ValueError("Union probability violates an event bound")
+            raise ValueError('Union probability violates an event bound')
         phi = (j - p_a*p_b) / math.sqrt(p_a*(1-p_a)*p_b*(1-p_b))
         # Explicit named fields preserve the original CSV column order.
         rows.append({
-            "case": label, "rho": RHO, "cutoff_a_z": a, "cutoff_b_z": b,
-            "p_a": p_a, "p_b": p_b, "joint": j, "union": union,
-            "conditional_b_given_a": conditional_probability(j, p_a),
-            "conditional_a_given_b": conditional_probability(j, p_b),
-            "phi": phi,
+            'case': label, 'rho': RHO, 'cutoff_a_z': a, 'cutoff_b_z': b,
+            'p_a': p_a, 'p_b': p_b, 'joint': j, 'union': union,
+            'conditional_b_given_a': conditional_probability(j, p_a),
+            'conditional_a_given_b': conditional_probability(j, p_b),
+            'phi': phi,
         })
     return rows
 
@@ -925,50 +925,50 @@ _check_basic_grid_post_01: Final[Callable[[list[GridRow]], bool | str]] = (
 
 _check_basic_grid_post_02: Final[Callable[[list[GridRow]], bool | str]] = (
     lambda result: not result or
-           tuple(row["cutoff_iq"] for row in result) == (133, 150, 164)
+           tuple(row['cutoff_iq'] for row in result) == (133, 150, 164)
 )
 
 _check_basic_grid_post_03: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(row["grid_minus_published"] ==
-                              row["grid_joint"] - row["published_joint"]
+    lambda result: all(row['grid_minus_published'] ==
+                              row['grid_joint'] - row['published_joint']
                               for row in result)
 )
 
 _check_basic_grid_post_04: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(row["grid_conditional"] ==
-                              row["grid_joint"] / row["grid_marginal"]
+    lambda result: all(row['grid_conditional'] ==
+                              row['grid_joint'] / row['grid_marginal']
                               for row in result)
 )
 
 _check_basic_grid_post_05: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(row["grid_div_rounded"] ==
-                              row["grid_joint"] /
-                              row["published_rounded_denominator"]
+    lambda result: all(row['grid_div_rounded'] ==
+                              row['grid_joint'] /
+                              row['published_rounded_denominator']
                               for row in result)
 )
 
 _check_basic_grid_post_06: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(row["grid_joint"] <= row["grid_marginal"] + 1e-13 for row in result)
+    lambda result: all(row['grid_joint'] <= row['grid_marginal'] + 1e-13 for row in result)
 )
 
 _check_basic_grid_post_07: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(row["joint_continuous"] <= row["marginal_continuous"] + 1e-13 for row in result)
+    lambda result: all(row['joint_continuous'] <= row['marginal_continuous'] + 1e-13 for row in result)
 )
 
 _check_basic_grid_post_08: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(row["grid_marginal"] > 0 for row in result)
+    lambda result: all(row['grid_marginal'] > 0 for row in result)
 )
 
 _check_basic_grid_post_09: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(row["published_rounded_denominator"] > 0 for row in result)
+    lambda result: all(row['published_rounded_denominator'] > 0 for row in result)
 )
 
 _check_basic_grid_post_10: Final[Callable[[list[GridRow]], bool | str]] = (
-    lambda result: all(abs(row["grid_joint"] - row["grid_conditional"] * row["grid_marginal"]) <= 1e-12 for row in result)
+    lambda result: all(abs(row['grid_joint'] - row['grid_conditional'] * row['grid_marginal']) <= 1e-12 for row in result)
 )
 
 @deal.post(valid_grid)
-@deal.has("network", "stderr")
+@deal.has('network', 'stderr')
 @deal.raises(ValueError)
 @deal.pre(lambda: finite_real(RHO) and -.95 <= RHO <= .95)
 @deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == len(GRID_FIELDS) and all(isinstance(cast(object, field), str) and field for field in GRID_FIELDS))
@@ -1004,10 +1004,10 @@ def basic_grid() -> list[GridRow]:
     # NumPy's opaque reduction result before normalizing any cell mass.
     raw_total: object = cast(object, density.sum())
     if not finite_real(raw_total) or raw_total <= 0:
-        raise ValueError("BASIC grid must have positive finite density mass")
+        raise ValueError('BASIC grid must have positive finite density mass')
     total = float(raw_total)
     if len(iq) != 397 or density.size != 157609:
-        raise ValueError("BASIC grid dimensions do not match the specified loops")
+        raise ValueError('BASIC grid dimensions do not match the specified loops')
     rows: list[GridRow] = []
     for cutoff, rounded_p, published in (
         (133, 0.02, 0.0064061692),
@@ -1018,21 +1018,21 @@ def basic_grid() -> list[GridRow]:
         raw_joint: object = cast(object, density[np.ix_(passes, passes)].sum())
         raw_marginal: object = cast(object, density[passes, :].sum())
         if not finite_real(raw_joint) or not finite_real(raw_marginal):
-            raise ValueError("BASIC grid sums must be finite real numbers")
+            raise ValueError('BASIC grid sums must be finite real numbers')
         grid_joint = float(raw_joint / total)
         grid_marginal = float(raw_marginal / total)
         a = (cutoff - 100) * 0.0625
         p = float(norm.sf(a))
         j = joint_tail(a, a)
         rows.append({
-            "cutoff_iq": cutoff, "marginal_continuous": p,
-            "joint_continuous": j,
-            "conditional_continuous": conditional_probability(j, p),
-            "grid_joint": grid_joint, "grid_marginal": grid_marginal,
-            "grid_conditional": conditional_probability(grid_joint, grid_marginal),
-            "published_rounded_denominator": rounded_p,
-            "grid_div_rounded": conditional_probability(grid_joint, rounded_p),
-            "published_joint": published, "grid_minus_published": grid_joint-published,
+            'cutoff_iq': cutoff, 'marginal_continuous': p,
+            'joint_continuous': j,
+            'conditional_continuous': conditional_probability(j, p),
+            'grid_joint': grid_joint, 'grid_marginal': grid_marginal,
+            'grid_conditional': conditional_probability(grid_joint, grid_marginal),
+            'published_rounded_denominator': rounded_p,
+            'grid_div_rounded': conditional_probability(grid_joint, rounded_p),
+            'published_joint': published, 'grid_minus_published': grid_joint-published,
         })
     return rows
 
@@ -1055,32 +1055,32 @@ _check_write_csv_ensure_01: Final[Callable[[Path, tuple[str, ...], Sequence[Mapp
 
 _check_write_csv_ensure_02: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
     lambda path, fields, rows, result:
-             next(csv.reader(io.StringIO(path.read_text(encoding="utf-8"))))
+             next(csv.reader(io.StringIO(path.read_text(encoding='utf-8'))))
              == list(fields)
 )
 
 _check_write_csv_ensure_03: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
     lambda path, fields, rows, result:
              len(list(csv.DictReader(io.StringIO(
-                 path.read_text(encoding="utf-8"))))) == len(rows)
+                 path.read_text(encoding='utf-8'))))) == len(rows)
 )
 
 _check_write_csv_ensure_04: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
     lambda path, fields, rows, result:
-             list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+             list(csv.DictReader(io.StringIO(path.read_text(encoding='utf-8'))))
              == [{field: str(row[field]) for field in fields} for row in rows]
 )
 
 _check_write_csv_ensure_05: Final[Callable[[Path, tuple[str, ...], Sequence[Mapping[str, object]], None], bool | str]] = (
     lambda path, fields, rows, result:
              all(len(record) == len(fields) for record in
-                 csv.reader(io.StringIO(path.read_text(encoding="utf-8"))))
+                 csv.reader(io.StringIO(path.read_text(encoding='utf-8'))))
 )
 
 @deal.pre(_check_write_csv_pre_01)
 @deal.pre(_check_write_csv_pre_02)
 @deal.post(_guard_post_returns_none)
-@deal.has("network", "write")
+@deal.has('network', 'write')
 @deal.raises(OSError, csv.Error)
 # Retain the exact source schema and cell serialization in the
 # independently inspectable on-disk CSV. Parsing the written bytes
@@ -1106,7 +1106,7 @@ def write_csv(
     Never infer the schema from a potentially malformed first record.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as stream:
+    with path.open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
@@ -1127,7 +1127,7 @@ _check_verify_csv_pre_02: Final[Callable[[Path, tuple[str, ...], Sequence[Mappin
 @deal.pre(_check_verify_csv_pre_01)
 @deal.pre(_check_verify_csv_pre_02)
 @deal.post(_guard_post_returns_none)
-@deal.has("network", "read")
+@deal.has('network', 'read')
 @deal.raises(OSError, ValueError, csv.Error)
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_guard_pre_root_absolute)
@@ -1148,29 +1148,29 @@ def verify_csv(
     Check field order and numerical values for every admissions or grid record.
     Reject stale publication artifacts while preserving the original model assumptions.
     """
-    with path.open(newline="", encoding="utf-8") as stream:
+    with path.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
         if tuple(reader.fieldnames or ()) != fields:
-            raise ValueError(f"Unexpected CSV schema in {path.name}")
+            raise ValueError(f'Unexpected CSV schema in {path.name}')
         actual = list(reader)
     if len(actual) != len(expected):
-        raise ValueError(f"Unexpected row count in {path.name}")
+        raise ValueError(f'Unexpected row count in {path.name}')
     for stored, calculated in zip(actual, expected, strict=True):
         for field in fields:
             value = calculated[field]
             if isinstance(value, str):
                 if stored[field] != value:
-                    raise ValueError(f"Mismatched row label in {path.name}")
+                    raise ValueError(f'Mismatched row label in {path.name}')
             else:
                 try:
                     number = float(stored[field])
                 except (TypeError, KeyError) as error:
-                    raise ValueError(f"Missing numeric CSV value: {field}") from error
+                    raise ValueError(f'Missing numeric CSV value: {field}') from error
                 if not finite_real(number):
-                    raise ValueError(f"Non-finite CSV value: {field}")
+                    raise ValueError(f'Non-finite CSV value: {field}')
                 if not finite_real(value):
-                    raise ValueError(f"Invalid calculated numeric value: {field}")
-                close(number, float(value), f"{path.name}: {field}")
+                    raise ValueError(f'Invalid calculated numeric value: {field}')
+                close(number, float(value), f'{path.name}: {field}')
 
 
 # Typed predicates for verify_known_results: preserve the original checks and call
@@ -1187,7 +1187,7 @@ _check_verify_known_results_pre_02: Final[Callable[[Sequence[AdmissionRow], Sequ
 @deal.pre(_check_verify_known_results_pre_01)
 @deal.pre(_check_verify_known_results_pre_02)
 @deal.post(_guard_post_returns_none)
-@deal.has("network", "stderr")
+@deal.has('network', 'stderr')
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_guard_pre_root_absolute)
@@ -1213,23 +1213,23 @@ def verify_known_results(
         0.000002312497921350349, 0.0006585888039150674,
     )
     for row, expected in zip(admissions, expected_joint, strict=True):
-        close(row["joint"], expected, row["case"])
-    close(admissions[0]["conditional_b_given_a"], 0.31381370102640477, "equal 2% conditional")
-    close(admissions[3]["conditional_a_given_b"], 0.6585888039150675, "mixed high-group conditional")
-    close(admissions[0]["phi"], 0.29980989900653543, "dichotomized phi correlation")
-    close(admissions[0]["joint"] / admissions[0]["union"], 0.1861085582402296,
-          "both-pass share of union-eligible population")
+        close(row['joint'], expected, row['case'])
+    close(admissions[0]['conditional_b_given_a'], 0.31381370102640477, 'equal 2% conditional')
+    close(admissions[3]['conditional_a_given_b'], 0.6585888039150675, 'mixed high-group conditional')
+    close(admissions[0]['phi'], 0.29980989900653543, 'dichotomized phi correlation')
+    close(admissions[0]['joint'] / admissions[0]['union'], 0.1861085582402296,
+          'both-pass share of union-eligible population')
     if 0.0211 <= 0.02 + 0.001:
-        raise ValueError("The original mixed union should violate the union bound")
+        raise ValueError('The original mixed union should violate the union bound')
     # Float64 reproduction is close to the printed legacy results, but does
     # not match all printed digits. Record the residual instead of hiding it.
     # Keep the discretized record separate from the earlier admission
     # record: these have different typed schemas and statistical meanings.
     for grid_row in grid:
-        close(grid_row["grid_joint"], grid_row["published_joint"], "near-reproduction of published BASIC result",
+        close(grid_row['grid_joint'], grid_row['published_joint'], 'near-reproduction of published BASIC result',
               atol=0, rtol=3e-7)
     a = float(norm.isf(0.05))
-    close(joint_tail(a, a), 0.01959930097779461, "equal top-5% cross-check")
+    close(joint_tail(a, a), 0.01959930097779461, 'equal top-5% cross-check')
 
     # Calibrate the complete two-test selection rule, rather than using a
     # 2% threshold on each component and assuming the union is also 2%.
@@ -1237,15 +1237,15 @@ def verify_known_results(
                        1, 4, xtol=1e-12)
     and_cutoff = brentq(lambda t: joint_tail(t, t) - 0.02,
                         1, 4, xtol=1e-12)
-    close(or_cutoff, 2.2700549290597922, "2%-overall OR cutoff", atol=2e-11)
+    close(or_cutoff, 2.2700549290597922, '2%-overall OR cutoff', atol=2e-11)
     close(float(norm.sf(or_cutoff)), 0.0116021252451422,
-          "OR-calibrated marginal pass probability")
-    close(100+16*or_cutoff, 136.32087886495668, "OR-calibrated SD16 cutoff", atol=5e-10)
-    close(and_cutoff, 1.63698581434, "2%-overall AND cutoff", atol=1e-10)
+          'OR-calibrated marginal pass probability')
+    close(100+16*or_cutoff, 136.32087886495668, 'OR-calibrated SD16 cutoff', atol=5e-10)
+    close(and_cutoff, 1.63698581434, '2%-overall AND cutoff', atol=1e-10)
 
 
 @deal.post(_guard_post_returns_none)
-@deal.has("network", "read", "write", "stdout", "stderr", "syscall")
+@deal.has('network', 'read', 'write', 'stdout', 'stderr', 'syscall')
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
 @deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
@@ -1267,25 +1267,25 @@ def main() -> None:
     Exit unsuccessfully when a numerical benchmark or publication artifact is inconsistent.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="regenerate CSVs before checking")
+    parser.add_argument('--write', action='store_true', help='regenerate CSVs before checking')
     args = _VerifierArguments()
     parser.parse_args(namespace=args)
     admissions = admission_rows()
     grid = basic_grid()
     files = (
-        (ROOT.joinpath("data", "admission_probabilities.csv"), ADMISSION_FIELDS, admissions),
-        (ROOT.joinpath("data", "followup_grid.csv"), GRID_FIELDS, grid),
+        (ROOT.joinpath('data', 'admission_probabilities.csv'), ADMISSION_FIELDS, admissions),
+        (ROOT.joinpath('data', 'followup_grid.csv'), GRID_FIELDS, grid),
     )
     for path, fields, rows in files:
         if args.write:
             write_csv(path, fields, rows)
         verify_csv(path, fields, rows)
     verify_known_results(admissions, grid)
-    print("Verified 4 nominal-cutoff cases with independent integrations, 3 BASIC-grid cases, and OR/AND calibration.")
-    print("Legacy printed grid results agree within 3e-7 relative tolerance; residuals are recorded in the CSV.")
+    print('Verified 4 nominal-cutoff cases with independent integrations, 3 BASIC-grid cases, and OR/AND calibration.')
+    print('Legacy printed grid results agree within 3e-7 relative tolerance; residuals are recorded in the CSV.')
     first = admissions[0]
     print(f"Equal top-2% tests: joint={first['joint']:.10f}, union={first['union']:.10f}, conditional={first['conditional_b_given_a']:.8f}")
-    print("Mixed cutoffs: P(low pass | high pass)=%.8f" % admissions[3]["conditional_a_given_b"])
+    print('Mixed cutoffs: P(low pass | high pass)=%.8f' % admissions[3]['conditional_a_given_b'])
 
 
 # Compatibility aliases for earlier external callers of the now-public guards.
@@ -1295,6 +1295,6 @@ _valid_admissions = valid_admissions
 _valid_grid = valid_grid
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     deal.enable(warn=False)
     main()

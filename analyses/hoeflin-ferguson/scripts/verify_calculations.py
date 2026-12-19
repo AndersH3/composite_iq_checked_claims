@@ -23,12 +23,12 @@ if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 from library.python.numeric import finite_real as finite_real
 
-CSV_PATH = ROOT / "data" / "thresholds.csv"
-TEX_PATH = ROOT / "composite_iq_analysis.tex"
+CSV_PATH = ROOT / 'data' / 'thresholds.csv'
+TEX_PATH = ROOT / 'composite_iq_analysis.tex'
 RHO = 0.60
 Q = float(norm.isf(1e-6))
 COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)
-FIELDS = ("tests", "mean_z", "mean_score_sd16")
+FIELDS = ('tests', 'mean_z', 'mean_score_sd16')
 
 
 class _VerifierArguments(argparse.Namespace):
@@ -54,10 +54,10 @@ _guard_pre_counts_unique: Final[Callable[[object], bool]] = lambda _: len(set(CO
 _guard_pre_counts_positive_integers: Final[Callable[[object], bool]] = lambda _: all(type(n) is int and n >= 1 for n in COUNTS)
 _guard_pre_rho_in_unit_interval: Final[Callable[[object], bool]] = lambda _: finite_real(RHO) and 0 <= RHO <= 1
 _guard_pre_quantile_in_domain: Final[Callable[[object], bool]] = lambda _: finite_real(Q) and 0 < Q <= 10
-_guard_pre_fields_exact: Final[Callable[[object], bool]] = lambda _: FIELDS == ("tests", "mean_z", "mean_score_sd16")
+_guard_pre_fields_exact: Final[Callable[[object], bool]] = lambda _: FIELDS == ('tests', 'mean_z', 'mean_score_sd16')
 _guard_pre_three_fields: Final[Callable[[object], bool]] = lambda _: len(FIELDS) == 3
 _guard_pre_fields_unique: Final[Callable[[object], bool]] = lambda _: len(set(FIELDS)) == len(FIELDS)
-_guard_pre_csv_suffix: Final[Callable[[object], bool]] = lambda _: CSV_PATH.suffix == ".csv"
+_guard_pre_csv_suffix: Final[Callable[[object], bool]] = lambda _: CSV_PATH.suffix == '.csv'
 
 
 # Typed predicates for variance_factor: preserve the original checks and call
@@ -320,7 +320,7 @@ _check_valid_rows_ensure_02: Final[Callable[[object, bool], bool | str]] = (
               all(isinstance(row, (list, tuple)) and len(cast(Sequence[object], row)) == 3
                   for row in cast(Sequence[object], rows))
               and [cast(Sequence[object], row)[0]
-                  for row in cast(Sequence[object], rows)] == [str(n) for n in COUNTS] + ["infinity"])
+                  for row in cast(Sequence[object], rows)] == [str(n) for n in COUNTS] + ['infinity'])
 )
 
 _check_valid_rows_ensure_03: Final[Callable[[object, bool], bool | str]] = (
@@ -373,7 +373,7 @@ _check_valid_rows_ensure_09: Final[Callable[[object, bool], bool | str]] = (
              (isinstance(rows, (list, tuple)) and bool(cast(Sequence[object], rows))
               and isinstance(row := cast(Sequence[object], rows)[-1], (tuple, list))
               and len(cast(Sequence[object], row)) == 3
-              and cast(Sequence[object], row)[0] == "infinity")
+              and cast(Sequence[object], row)[0] == 'infinity')
 )
 
 _check_valid_rows_ensure_10: Final[Callable[[object, bool], bool | str]] = (
@@ -434,7 +434,7 @@ def valid_rows(rows: object) -> bool:
     values = cast(Sequence[object], rows)
     if len(values) != len(COUNTS) + 1:
         return False
-    for row, label in zip(values, [str(n) for n in COUNTS] + ["infinity"], strict=True):
+    for row, label in zip(values, [str(n) for n in COUNTS] + ['infinity'], strict=True):
         if not isinstance(row, (list, tuple)):
             return False
         cells = cast(Sequence[object], row)
@@ -483,7 +483,7 @@ _check_thresholds_post_06: Final[Callable[[list[tuple[str, float, float]]], bool
 )
 
 _check_thresholds_post_07: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
-    lambda result: not result or [row[0] for row in result] == [str(n) for n in COUNTS] + ["infinity"]
+    lambda result: not result or [row[0] for row in result] == [str(n) for n in COUNTS] + ['infinity']
 )
 
 _check_thresholds_post_08: Final[Callable[[list[tuple[str, float, float]]], bool | str]] = (
@@ -535,11 +535,11 @@ def thresholds() -> list[tuple[str, float, float]]:
         z = mean_threshold(n, RHO, Q)
         rows.append((str(n), z, 100 + 16 * z))
     z_limit = Q * math.sqrt(RHO)
-    rows.append(("infinity", z_limit, 100 + 16 * z_limit))
+    rows.append(('infinity', z_limit, 100 + 16 * z_limit))
     # Reuse the writer's contracted predicate at the computation boundary
     # as well, including when runtime Deal checking is disabled.
     if not valid_rows(rows):
-        raise ValueError("Computed threshold table violates its expected schema")
+        raise ValueError('Computed threshold table violates its expected schema')
     return rows
 
 
@@ -580,7 +580,7 @@ def check_close(actual: float, expected: float, label: str) -> None:
     The labeled exception identifies numerical drift rather than silently updating the report.
     """
     if not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-9):
-        raise ValueError(f"{label}: got {actual!r}, expected {expected!r}")
+        raise ValueError(f'{label}: got {actual!r}, expected {expected!r}')
 
 
 # Typed predicates for write_csv: preserve the original checks and call
@@ -592,40 +592,40 @@ _check_write_csv_ensure_01: Final[Callable[[list[tuple[str, float, float]], None
 
 _check_write_csv_ensure_02: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
     lambda rows, result:
-             CSV_PATH.read_text(encoding="utf-8").splitlines()[0] ==
-             ",".join(FIELDS)
+             CSV_PATH.read_text(encoding='utf-8').splitlines()[0] ==
+             ','.join(FIELDS)
 )
 
 _check_write_csv_ensure_03: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
     lambda rows, result:
-             len(CSV_PATH.read_text(encoding="utf-8").splitlines()) ==
+             len(CSV_PATH.read_text(encoding='utf-8').splitlines()) ==
              len(rows) + 1
 )
 
 _check_write_csv_ensure_04: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
     lambda rows, result:
-             [line.split(",")[0] for line in
-              CSV_PATH.read_text(encoding="utf-8").splitlines()[1:]] ==
+             [line.split(',')[0] for line in
+              CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] ==
              [name for name, _, _ in rows]
 )
 
 _check_write_csv_ensure_05: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
     lambda rows, result:
-             [line.split(",")[1] for line in
-              CSV_PATH.read_text(encoding="utf-8").splitlines()[1:]] ==
-             [f"{z:.12f}" for _, z, _ in rows]
+             [line.split(',')[1] for line in
+              CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] ==
+             [f'{z:.12f}' for _, z, _ in rows]
 )
 
 _check_write_csv_ensure_06: Final[Callable[[list[tuple[str, float, float]], None], bool | str]] = (
     lambda rows, result:
-             [line.split(",")[2] for line in
-              CSV_PATH.read_text(encoding="utf-8").splitlines()[1:]] ==
-             [f"{score:.12f}" for _, _, score in rows]
+             [line.split(',')[2] for line in
+              CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] ==
+             [f'{score:.12f}' for _, _, score in rows]
 )
 
 @deal.pre(valid_rows)
 @deal.post(_guard_post_returns_none)
-@deal.has("read", "write")
+@deal.has('read', 'write')
 @deal.raises(OSError, csv.Error)
 @deal.ensure(_check_write_csv_ensure_01)
 # Preserve the actual on-disk source table: exact column names,
@@ -650,11 +650,11 @@ def write_csv(rows: list[tuple[str, float, float]]) -> None:
     Keep numeric values machine-readable instead of deriving evidence from formatted TeX.
     """
     CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with CSV_PATH.open("w", newline="", encoding="utf-8") as stream:
+    with CSV_PATH.open('w', newline='', encoding='utf-8') as stream:
         writer = csv.writer(stream)
         writer.writerow(FIELDS)
         for n, z, score in rows:
-            writer.writerow((n, f"{z:.12f}", f"{score:.12f}"))
+            writer.writerow((n, f'{z:.12f}', f'{score:.12f}'))
 
 
 # Typed predicates for verify_csv: preserve the original checks and call
@@ -666,7 +666,7 @@ _check_verify_csv_ensure_01: Final[Callable[[list[tuple[str, float, float]], Non
 
 @deal.pre(valid_rows)
 @deal.post(_guard_post_returns_none)
-@deal.has("read")
+@deal.has('read')
 @deal.raises(OSError, ValueError, csv.Error)
 @deal.ensure(_check_verify_csv_ensure_01)
 # Independent domain, reference-model and data-integrity obligations.
@@ -686,26 +686,26 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
     Require the canonical header and compare every stored numeric value with its calculation.
     Fail on stale or malformed artifacts instead of accepting approximate table shape alone.
     """
-    with CSV_PATH.open(newline="", encoding="utf-8") as stream:
+    with CSV_PATH.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
         if tuple(reader.fieldnames or ()) != FIELDS:
-            raise ValueError("CSV headers do not match the documented schema")
+            raise ValueError('CSV headers do not match the documented schema')
         stored = list(reader)
     if len(stored) != len(rows):
-        raise ValueError("CSV row count differs from the expected table")
+        raise ValueError('CSV row count differs from the expected table')
     for record, (n, z, score) in zip(stored, rows, strict=True):
-        if record["tests"] != n:
+        if record['tests'] != n:
             raise ValueError(f"Unexpected test count: {record['tests']!r}")
         try:
-            stored_z = float(record["mean_z"])
-            stored_score = float(record["mean_score_sd16"])
+            stored_z = float(record['mean_z'])
+            stored_score = float(record['mean_score_sd16'])
         except (TypeError, KeyError) as error:
-            raise ValueError(f"CSV n={n}: missing numeric value") from error
+            raise ValueError(f'CSV n={n}: missing numeric value') from error
         if not finite_real(stored_z) or not finite_real(stored_score):
-            raise ValueError(f"CSV n={n}: non-finite numeric value")
-        check_close(stored_z, z, f"CSV n={n}, mean z")
+            raise ValueError(f'CSV n={n}: non-finite numeric value')
+        check_close(stored_z, z, f'CSV n={n}, mean z')
         check_close(stored_score, score,
-                    f"CSV n={n}, mean SD-16 score")
+                    f'CSV n={n}, mean SD-16 score')
 
 
 # Typed predicates for verify_source_values: preserve the original checks and call
@@ -717,7 +717,7 @@ _check_verify_source_values_ensure_01: Final[Callable[[list[tuple[str, float, fl
 
 @deal.pre(valid_rows)
 @deal.post(_guard_post_returns_none)
-@deal.has("read", "stdout")
+@deal.has('read', 'stdout')
 @deal.raises(OSError, ValueError)
 @deal.ensure(_check_verify_source_values_ensure_01)
 # Independent domain, reference-model and data-integrity obligations.
@@ -738,19 +738,19 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
     Avoid claiming source verification when the TeX input is absent from a workspace.
     """
     if not TEX_PATH.exists():
-        print("XeLaTeX source not present; source-value check skipped.")
+        print('XeLaTeX source not present; source-value check skipped.')
         return
-    source = TEX_PATH.read_text(encoding="utf-8")
+    source = TEX_PATH.read_text(encoding='utf-8')
     table_rows = [(match[1], match[2], match[3]) for match in re.finditer(
-        r"(?m)^\s*(.*?)\s*&\s*(\d+\.\d+)\s*&\s*(\d+\.\d+)\s*\\\\\s*$",
+        r'(?m)^\s*(.*?)\s*&\s*(\d+\.\d+)\s*&\s*(\d+\.\d+)\s*\\\\\s*$',
         source,
     )]
     if len(table_rows) != len(rows):
-        raise ValueError("XeLaTeX table row count differs from the expected table")
+        raise ValueError('XeLaTeX table row count differs from the expected table')
     for (label, displayed_z, displayed_score), (n, z, score) in zip(table_rows, rows, strict=True):
-        expected_label = r"Limit as \(n\) increases" if n == "infinity" else f"{int(n):,}"
-        if label != expected_label or displayed_z != f"{z:.4f}" or displayed_score != f"{score:.2f}":
-            raise ValueError(f"XeLaTeX table row for n={n} does not match the calculation")
+        expected_label = r'Limit as \(n\) increases' if n == 'infinity' else f'{int(n):,}'
+        if label != expected_label or displayed_z != f'{z:.4f}' or displayed_score != f'{score:.2f}':
+            raise ValueError(f'XeLaTeX table row for n={n} does not match the calculation')
 
 
 # Typed predicates for verify_examples: preserve the original checks and call
@@ -782,31 +782,31 @@ def verify_examples() -> None:
     Check the extreme-tail normalization and representative intertest-correlation cases.
     These regression anchors detect sign, variance-factor, and IQ-scale mistakes.
     """
-    check_close(Q, 4.753424308822899, "upper-tail normal quantile")
+    check_close(Q, 4.753424308822899, 'upper-tail normal quantile')
     check_close(float(norm.sf(Q)), 1e-6, "quantile's upper-tail probability")
 
     n = 3
     mean_z = (160 - 100) * 0.0625
     composite_z = _positive_ratio(mean_z, math.sqrt(variance_factor(n, RHO)))
     check_close(100 + 16 * composite_z, 170.06490497453706,
-                "three-test worked composite")
+                'three-test worked composite')
 
     # This factor-model illustration assumes independent Gaussian residuals.
     reliability = _positive_ratio(n * RHO, 1 + (n - 1) * RHO)
     latent_mean = math.sqrt(reliability) * Q
     latent_sd = math.sqrt(_positive_ratio(1 - RHO, 1 + (n - 1) * RHO))
     check_close(100 + 16 * latent_mean, 168.7941450256873,
-                "latent-factor conditional mean on the SD-16 scale")
+                'latent-factor conditional mean on the SD-16 scale')
     check_close(16 * latent_sd, 6.822422923379534,
-                "latent-factor conditional standard deviation")
+                'latent-factor conditional standard deviation')
 
     higher_rho_z = mean_threshold(n, 0.90, Q)
     check_close(100 + 16 * higher_rho_z, 173.47590665989093,
-                "three-test correlation sensitivity example")
+                'three-test correlation sensitivity example')
 
 
 @deal.post(_guard_post_returns_none)
-@deal.has("read", "write", "stdout", "stderr", "syscall")
+@deal.has('read', 'write', 'stdout', 'stderr', 'syscall')
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
 @deal.pre(lambda: all(isinstance(cast(object, argument), str) for argument in sys.argv))
@@ -828,19 +828,19 @@ def main() -> None:
     Preserve a failing exit on invalid model constants or mismatched published data.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true",
-                        help="regenerate data/thresholds.csv before checking")
+    parser.add_argument('--write', action='store_true',
+                        help='regenerate data/thresholds.csv before checking')
     args = _VerifierArguments()
     parser.parse_args(namespace=args)
     rows = thresholds()
     if args.write:
         write_csv(rows)
-        print(f"Wrote {CSV_PATH.relative_to(ROOT)}")
+        print(f'Wrote {CSV_PATH.relative_to(ROOT)}')
     verify_csv(rows)
     verify_examples()
     verify_source_values(rows)
-    print(f"Verified {len(rows)} table rows and the worked examples.")
-    print(f"One-in-a-million upper-tail normal quantile: {Q:.12f}")
+    print(f'Verified {len(rows)} table rows and the worked examples.')
+    print(f'One-in-a-million upper-tail normal quantile: {Q:.12f}')
 
 
 # Compatibility aliases for earlier external callers of the now-public guards.
@@ -848,6 +848,6 @@ _finite = finite_real
 _valid_rows = valid_rows
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     deal.enable(warn=False)
     main()
