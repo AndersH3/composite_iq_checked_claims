@@ -14,8 +14,7 @@ import json
 import math
 import numbers
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
-from typing import Final, SupportsIndex, TypedDict, cast
+from typing import Final, NamedTuple, SupportsIndex, TypedDict, cast
 
 import deal
 from scipy.stats import binomtest, chi2, norm
@@ -87,9 +86,7 @@ class GridRow(TypedDict):
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicySampleIdentifiers:
-
+class DealPolicySampleIdentifiers(NamedTuple):
     """Immutable named validators for sample identifiers."""
 
     pre_01: Callable[[Mapping[str, object]], bool | str]
@@ -185,9 +182,7 @@ def sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialIqFields:
-
+class DealPolicySequentialIqFields(NamedTuple):
     """Immutable named validators for sequential iq fields."""
 
     pre_01: Callable[[int, float, float, float, float, float], bool | str]
@@ -341,9 +336,7 @@ class MomentEstimates(TypedDict):
 # Typed predicates for moment_estimates: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyMomentEstimates:
-
+class DealPolicyMomentEstimates(NamedTuple):
     """Immutable named validators for moment estimates."""
 
     pre_01: Callable[
@@ -628,9 +621,7 @@ def moment_estimates(
 # Typed predicates for moment_result; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMomentResultPre:
-
+class DealPolicyR75boundMomentResultPre(NamedTuple):
     """Immutable named validators for R75Bound moment result pre."""
 
     post_04: Callable[[object], bool | str]
@@ -710,9 +701,7 @@ class _R75BoundMomentResultPre(TypedDict):
     counts: Sequence[object]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMomentResultEnsure:
-
+class DealPolicyR75boundMomentResultEnsure(NamedTuple):
     """Immutable named validators for R75Bound moment result ensure."""
 
     pre_01: Callable[[_R75BoundMomentResultPre], bool | str]
@@ -746,9 +735,7 @@ class _R75BoundMomentResultEnsure(TypedDict):
     result: dict[str, object]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyMomentResult:
-
+class DealPolicyMomentResult(NamedTuple):
     """Immutable named validators for moment result."""
 
     ensure_05: Callable[[_R75BoundMomentResultEnsure], bool | str]
@@ -906,9 +893,7 @@ def moment_result(
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyConditionalWilson:
-
+class DealPolicyConditionalWilson(NamedTuple):
     """Immutable named validators for conditional wilson."""
 
     pre_01: Callable[[int, int], bool | str]
@@ -1082,9 +1067,7 @@ class EventEstimates(TypedDict):
 # Typed predicates for event_estimates: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyEventEstimates:
-
+class DealPolicyEventEstimates(NamedTuple):
     """Immutable named validators for event estimates."""
 
     pre_01: Callable[[int, Sequence[object], Mapping[str, object]], bool | str]
@@ -1330,9 +1313,7 @@ def event_estimates(
 # Typed predicates for event_result: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyEventResult:
-
+class DealPolicyEventResult(NamedTuple):
     """Immutable named validators for event result."""
 
     pre_01: Callable[
@@ -1511,9 +1492,7 @@ def event_result(
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPoolMomentGroup:
-
+class DealPolicyPoolMomentGroup(NamedTuple):
     """Immutable named validators for pool moment group."""
 
     check_pool_moment_group_pre_01: Callable[
@@ -1692,8 +1671,7 @@ _PartitionPost = Callable[[_Partition], bool | str]
 _PartitionEnsure = Callable[[_PoolingRow, int, _Partition], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyReplicatePartition:
+class DealPolicyReplicatePartition(NamedTuple):
     """Check exact count types, conservation, and every partition cell."""
 
     row_type: Callable[[object, int], bool | str]
@@ -1786,8 +1764,7 @@ _MomentPartPost = Callable[[MomentSummary], bool | str]
 _MomentPartEnsure = Callable[[_PoolingRow, int, MomentSummary], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyReplicateMoments:
+class DealPolicyReplicateMoments(NamedTuple):
     """Protect one replicate's exact centered sufficient statistics."""
 
     fields: _MomentPartPost
@@ -1924,8 +1901,7 @@ _PoolingGroupEnsure = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyPoolCase:
+class DealPolicyPoolCase(NamedTuple):
     """Check a complete case's identity, totals, and stream provenance."""
 
     project: _PoolingGroupPre
@@ -2074,9 +2050,7 @@ def _pool_case_group(project: str, group: _PoolingGroup) -> dict[str, object]:
 # Typed predicates for pool_rows: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPoolRows:
-
+class DealPolicyPoolRows(NamedTuple):
     """Immutable named validators for pool rows."""
 
     check_pool_rows_pre_01: Callable[

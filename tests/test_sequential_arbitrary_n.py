@@ -7,9 +7,8 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from fractions import Fraction as F
-from typing import Final, cast
+from typing import Final, NamedTuple, cast
 from unittest import TestCase
 
 import deal
@@ -37,9 +36,7 @@ _CHECK: Final[TestCase] = TestCase()
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement:
-
+class DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     guard_pre_protected_history: Callable[[object], bool]

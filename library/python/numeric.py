@@ -12,7 +12,6 @@ central so specialized scripts cannot silently diverge.
 import hashlib
 import math
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, TypeGuard
 
@@ -26,8 +25,7 @@ import deal
 _ExactIntegerContract = Callable[[object, bool], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyExactIntegerAcceptance:
+class DealPolicyExactIntegerAcceptance(NamedTuple):
     """Protect the exact class and all three integer sign domains."""
 
     result_type: Callable[[object], bool | str]
@@ -54,8 +52,7 @@ _DEAL_POLICY_INTEGER_ACCEPT: Final[DealPolicyExactIntegerAcceptance] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyExactIntegerRejection:
+class DealPolicyExactIntegerRejection(NamedTuple):
     """Reject scalar and container families without invoking coercion."""
 
     boolean: _ExactIntegerContract
@@ -130,9 +127,7 @@ def exact_python_int(value: object) -> TypeGuard[int]:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFiniteReal:
-
+class DealPolicyFiniteReal(NamedTuple):
     """Immutable named validators for finite real."""
 
     post_01: Callable[[object], bool | str]
@@ -266,9 +261,6 @@ def finite_real(value: object) -> TypeGuard[int | float]:
 # Typed predicates for valid_seed_values; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_VALID_SEED_VALUES_POST_04: Final[Callable[[bool], bool | str]] = (
-    lambda result: type(result) is bool
-)
 
 
 # Typed predicates for valid_seed_values; input and result types mirror
@@ -282,14 +274,13 @@ class _R75BoundValidSeedValuesPre(TypedDict):
     offset: int
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundValidSeedValuesEnsure:
-
+class DealPolicyR75boundValidSeedValuesEnsure(NamedTuple):
     """Immutable named validators for R75Bound valid seed values ensure."""
 
     pre_01: Callable[[Mapping[str, object]], bool | str]
     pre_02: Callable[[_R75BoundValidSeedValuesPre], bool | str]
     pre_03: Callable[[_R75BoundValidSeedValuesPre], bool | str]
+    post_04: Callable[[bool], bool | str]
 
 
 _DEAL_POLICY_02: Final[DealPolicyR75boundValidSeedValuesEnsure] = (
@@ -297,6 +288,7 @@ _DEAL_POLICY_02: Final[DealPolicyR75boundValidSeedValuesEnsure] = (
         pre_01=(lambda _: isinstance(_['seeds'], Collection)),
         pre_02=(lambda _: exact_python_int(_['offset'])),
         pre_03=(lambda _: 0 <= _['offset'] < 2**32),
+        post_04=lambda result: type(result) is bool,
     )
 )
 
@@ -309,9 +301,7 @@ class _R75BoundValidSeedValuesEnsure(TypedDict):
     result: bool
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidSeedValues:
-
+class DealPolicyValidSeedValues(NamedTuple):
     """Immutable named validators for valid seed values."""
 
     ensure_07: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
@@ -390,7 +380,7 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
 @deal.pre(_DEAL_POLICY_02.pre_01)
 @deal.pre(_DEAL_POLICY_02.pre_02)
 @deal.pre(_DEAL_POLICY_02.pre_03)
-@deal.post(_R72_CHECK_VALID_SEED_VALUES_POST_04)
+@deal.post(_DEAL_POLICY_02.post_04)
 @deal.raises()
 @deal.has()
 # Deal supplies result by keyword; the required keyword-only parameter
@@ -444,14 +434,12 @@ class RandomSeedCatalog(NamedTuple):
 # Inspect the raw input and the concrete result independently. The header
 # identifies the supplied source; no claim about cryptographic randomness
 # or statistical independence follows from the file or its digest.
-@dataclass(frozen=True, slots=True)
-class DealPolicyParseRandomSeeds:
-
+class DealPolicyParseRandomSeeds(NamedTuple):
     """Immutable named validators for parse random seeds."""
 
     input: Callable[[object], bool]
     record: Callable[[object], bool]
-    count: Callable[[RandomSeedCatalog], bool]
+    seed_count: Callable[[RandomSeedCatalog], bool]
     integer: Callable[[RandomSeedCatalog], bool]
     unique: Callable[[RandomSeedCatalog], bool]
     lower: Callable[[RandomSeedCatalog], bool]
@@ -468,7 +456,7 @@ _DEAL_POLICY_04: Final[DealPolicyParseRandomSeeds] = (
     DealPolicyParseRandomSeeds(
         input=(lambda raw: isinstance(raw, bytes)),
         record=(lambda result: isinstance(result, RandomSeedCatalog)),
-        count=(lambda result: len(result.seeds) == RANDOM_SEED_COUNT),
+        seed_count=(lambda result: len(result.seeds) == RANDOM_SEED_COUNT),
         integer=(
             lambda result: all(exact_python_int(seed) for seed in result.seeds)
         ),
@@ -511,7 +499,7 @@ _DEAL_POLICY_04: Final[DealPolicyParseRandomSeeds] = (
 
 @deal.pre(_DEAL_POLICY_04.input)
 @deal.post(_DEAL_POLICY_04.record)
-@deal.post(_DEAL_POLICY_04.count)
+@deal.post(_DEAL_POLICY_04.seed_count)
 @deal.post(_DEAL_POLICY_04.integer)
 @deal.post(_DEAL_POLICY_04.unique)
 @deal.post(_DEAL_POLICY_04.lower)

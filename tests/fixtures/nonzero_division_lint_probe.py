@@ -1,103 +1,83 @@
 """Positive control: contracted division retains the exact original \
 operation."""
 
-from collections.abc import Callable
-from typing import Final
-import deal
 import math
+from collections.abc import Callable
+from typing import Final, NamedTuple
+
+import deal
 
 
 # Typed predicates for positive_ratio; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_POSITIVE_RATIO_PRE_01: Final[
-    Callable[[float, float], bool | str]
-] = (
-    lambda numerator, denominator: isinstance(numerator, float)
+class DealPolicyPositiveRatio(NamedTuple):
+    """Retain every typed positive-ratio domain and arithmetic check."""
+
+    pre_01: Callable[[float, float], bool | str]
+    post_02: Callable[[float], bool | str]
+    ensure_03: Callable[[float, float, float], bool | str]
+    ensure_06: Callable[[float, float, float], bool | str]
+    ensure_07: Callable[[float, float, float], bool | str]
+    ensure_08: Callable[[float, float, float], bool | str]
+    ensure_09: Callable[[float, float, float], bool | str]
+    post_10: Callable[[float], bool | str]
+    ensure_11: Callable[[float, float, float], bool | str]
+    ensure_12: Callable[[float, float, float], bool | str]
+    ensure_13: Callable[[float, float, float], bool | str]
+    ensure_14: Callable[[float, float, float], bool | str]
+    ensure_15: Callable[[float, float, float], bool | str]
+
+
+_DEAL_POLICY_RATIO: Final[DealPolicyPositiveRatio] = DealPolicyPositiveRatio(
+    pre_01=lambda numerator, denominator: isinstance(numerator, float)
     and isinstance(denominator, float)
-    and 0.0 <= numerator <= 1.0
-    and 1.0 <= denominator <= 2.0
-)
-
-_R72_CHECK_POSITIVE_RATIO_POST_02: Final[Callable[[float], bool | str]] = (
-    lambda result: isinstance(result, float) and 0.0 <= result <= 1.0
-)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_03: Final[
-    Callable[[float, float, float], bool | str]
-] = (lambda numerator, denominator, result: result <= numerator)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_06: Final[
-    Callable[[float, float, float], bool | str]
-] = (lambda numerator, denominator, result: numerator != 0.0 or result == 0.0)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_07: Final[
-    Callable[[float, float, float], bool | str]
-] = (lambda numerator, denominator, result: numerator <= 0.0 or result > 0.0)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_08: Final[
-    Callable[[float, float, float], bool | str]
-] = (
-    lambda numerator, denominator, result: denominator != 1.0
-    or result == numerator
-)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_09: Final[
-    Callable[[float, float, float], bool | str]
-] = (
-    lambda numerator, denominator, result: denominator <= 1.0
+    and (0.0 <= numerator <= 1.0)
+    and (1.0 <= denominator <= 2.0),
+    post_02=lambda result: isinstance(result, float) and 0.0 <= result <= 1.0,
+    ensure_03=lambda numerator, denominator, result: result <= numerator,
+    ensure_06=lambda numerator, denominator, result: numerator != 0.0
+    or result == 0.0,
+    ensure_07=lambda numerator, denominator, result: numerator <= 0.0
+    or result > 0.0,
+    ensure_08=lambda numerator, denominator, result: denominator != 1.0
+    or result == numerator,
+    ensure_09=lambda numerator, denominator, result: denominator <= 1.0
     or numerator <= 0.0
-    or result < numerator
+    or result < numerator,
+    post_10=lambda result: result == result,
+    ensure_11=lambda numerator, denominator, result: math.isclose(
+        result * denominator, numerator, rel_tol=1e-12, abs_tol=1e-15,
+    ),
+    ensure_12=lambda numerator, denominator, result: result >= 0,
+    ensure_13=lambda numerator, denominator, result: result
+    == numerator / denominator,
+    ensure_14=lambda numerator, denominator, result: (numerator == denominator)
+    == (result == 1),
+    ensure_15=lambda numerator, denominator, result: numerator != 1
+    or result >= 0.5,
 )
 
-_R72_CHECK_POSITIVE_RATIO_POST_10: Final[Callable[[float], bool | str]] = (
-    lambda result: result == result
-)
 
-_R72_CHECK_POSITIVE_RATIO_ENSURE_11: Final[
-    Callable[[float, float, float], bool | str]
-] = lambda numerator, denominator, result: math.isclose(
-    result * denominator, numerator, rel_tol=1e-12, abs_tol=1e-15,
-)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_12: Final[
-    Callable[[float, float, float], bool | str]
-] = (lambda numerator, denominator, result: result >= 0)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_13: Final[
-    Callable[[float, float, float], bool | str]
-] = (lambda numerator, denominator, result: result == numerator / denominator)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_14: Final[
-    Callable[[float, float, float], bool | str]
-] = lambda numerator, denominator, result: (numerator == denominator) == (
-    result == 1
-)
-
-_R72_CHECK_POSITIVE_RATIO_ENSURE_15: Final[
-    Callable[[float, float, float], bool | str]
-] = (lambda numerator, denominator, result: numerator != 1 or result >= 0.5)
-
-
-@deal.pre(_R72_CHECK_POSITIVE_RATIO_PRE_01)
-@deal.post(_R72_CHECK_POSITIVE_RATIO_POST_02)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_03)
+@deal.pre(_DEAL_POLICY_RATIO.pre_01)
+@deal.post(_DEAL_POLICY_RATIO.post_02)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_03)
 @deal.raises()
 @deal.has()
 # Independently check zero propagation, positivity, the identity divisor,
 # strictly shrinking a positive numerator for a larger divisor, and NaNs.
 # Do not introduce any unchecked division inside the contracts themselves.
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_06)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_07)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_08)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_09)
-@deal.post(_R72_CHECK_POSITIVE_RATIO_POST_10)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_06)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_07)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_08)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_09)
+@deal.post(_DEAL_POLICY_RATIO.post_10)
 # Deliberate control semantics and numerical boundary properties.
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_11)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_12)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_13)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_14)
-@deal.ensure(_R72_CHECK_POSITIVE_RATIO_ENSURE_15)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_11)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_12)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_13)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_14)
+@deal.ensure(_DEAL_POLICY_RATIO.ensure_15)
 def positive_ratio(numerator: float, denominator: float) -> float:
     (
         'Divide finite real inputs only when the denominator is strictly posit'
@@ -114,75 +94,57 @@ def positive_ratio(numerator: float, denominator: float) -> float:
 
 # Typed predicates for safe_half; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_SAFE_HALF_POST_01: Final[Callable[[float], bool | str]] = (
-    lambda result: result == 0.5
-)
+class DealPolicySafeHalf(NamedTuple):
+    """Retain every typed safe-half arithmetic and return check."""
 
-_R72_CHECK_SAFE_HALF_POST_02: Final[Callable[[float], bool | str]] = (
-    lambda result: isinstance(result, float)
-)
+    post_01: Callable[[float], bool | str]
+    post_02: Callable[[float], bool | str]
+    post_03: Callable[[float], bool | str]
+    post_06: Callable[[float], bool | str]
+    post_07: Callable[[float], bool | str]
+    post_08: Callable[[float], bool | str]
+    post_09: Callable[[float], bool | str]
+    post_10: Callable[[float], bool | str]
+    post_11: Callable[[float], bool | str]
+    post_12: Callable[[float], bool | str]
+    post_13: Callable[[float], bool | str]
+    post_14: Callable[[float], bool | str]
+    post_15: Callable[[float], bool | str]
 
-_R72_CHECK_SAFE_HALF_POST_03: Final[Callable[[float], bool | str]] = (
-    lambda result: 0.0 < result < 1.0
-)
 
-_R72_CHECK_SAFE_HALF_POST_06: Final[Callable[[float], bool | str]] = (
-    lambda result: result + 0.25 == 0.75
-)
-
-_R72_CHECK_SAFE_HALF_POST_07: Final[Callable[[float], bool | str]] = (
-    lambda result: result > 0
-)
-
-_R72_CHECK_SAFE_HALF_POST_08: Final[Callable[[float], bool | str]] = (
-    lambda result: result < 1
-)
-
-_R72_CHECK_SAFE_HALF_POST_09: Final[Callable[[float], bool | str]] = (
-    lambda result: result * 2 == 1
-)
-
-_R72_CHECK_SAFE_HALF_POST_10: Final[Callable[[float], bool | str]] = (
-    lambda result: 1 / result == 2
-)
-
-_R72_CHECK_SAFE_HALF_POST_11: Final[Callable[[float], bool | str]] = (
-    lambda result: result.as_integer_ratio() == (1, 2)
-)
-
-_R72_CHECK_SAFE_HALF_POST_12: Final[Callable[[float], bool | str]] = (
-    lambda result: result.hex() == '0x1.0000000000000p-1'
-)
-
-_R72_CHECK_SAFE_HALF_POST_13: Final[Callable[[float], bool | str]] = (
-    lambda result: 0 < result <= 0.5
-)
-
-_R72_CHECK_SAFE_HALF_POST_14: Final[Callable[[float], bool | str]] = (
-    lambda result: float.fromhex(result.hex()) == result
-)
-
-_R72_CHECK_SAFE_HALF_POST_15: Final[Callable[[float], bool | str]] = (
-    lambda result: result == positive_ratio(1.0, 2.0)
+_DEAL_POLICY_HALF: Final[DealPolicySafeHalf] = DealPolicySafeHalf(
+    post_01=lambda result: result == 0.5,
+    post_02=lambda result: isinstance(result, float),
+    post_03=lambda result: 0.0 < result < 1.0,
+    post_06=lambda result: result + 0.25 == 0.75,
+    post_07=lambda result: result > 0,
+    post_08=lambda result: result < 1,
+    post_09=lambda result: result * 2 == 1,
+    post_10=lambda result: 1 / result == 2,
+    post_11=lambda result: result.as_integer_ratio() == (1, 2),
+    post_12=lambda result: result.hex() == '0x1.0000000000000p-1',
+    post_13=lambda result: 0 < result <= 0.5,
+    post_14=lambda result: float.fromhex(result.hex()) == result,
+    post_15=lambda result: result == positive_ratio(1.0, 2.0),
 )
 
 
-@deal.post(_R72_CHECK_SAFE_HALF_POST_01)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_02)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_03)
+@deal.post(_DEAL_POLICY_HALF.post_01)
+@deal.post(_DEAL_POLICY_HALF.post_02)
+@deal.post(_DEAL_POLICY_HALF.post_03)
 @deal.raises()
 @deal.has()
 # Deliberate control semantics and numerical boundary properties.
-@deal.post(_R72_CHECK_SAFE_HALF_POST_06)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_07)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_08)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_09)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_10)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_11)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_12)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_13)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_14)
-@deal.post(_R72_CHECK_SAFE_HALF_POST_15)
+@deal.post(_DEAL_POLICY_HALF.post_06)
+@deal.post(_DEAL_POLICY_HALF.post_07)
+@deal.post(_DEAL_POLICY_HALF.post_08)
+@deal.post(_DEAL_POLICY_HALF.post_09)
+@deal.post(_DEAL_POLICY_HALF.post_10)
+@deal.post(_DEAL_POLICY_HALF.post_11)
+@deal.post(_DEAL_POLICY_HALF.post_12)
+@deal.post(_DEAL_POLICY_HALF.post_13)
+@deal.post(_DEAL_POLICY_HALF.post_14)
+@deal.post(_DEAL_POLICY_HALF.post_15)
 def safe_half() -> float:
     (
         'Exercise the contracted positive quotient on an exact unit example.\n'

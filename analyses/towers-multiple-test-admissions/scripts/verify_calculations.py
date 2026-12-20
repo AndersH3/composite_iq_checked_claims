@@ -9,10 +9,9 @@ import io
 import math
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Final, TypedDict, TypeGuard, cast
+from typing import Final, NamedTuple, TypeGuard, TypedDict, cast
 
 import deal
 import numpy as np
@@ -80,9 +79,7 @@ class _VerifierArguments(argparse.Namespace):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyProbabilityUnion:
-
+class DealPolicyProbabilityUnion(NamedTuple):
     """Immutable named validators for probability union."""
 
     guard_post_returns_none: Callable[[object], bool]
@@ -254,9 +251,7 @@ def probability_union(p_a: float, p_b: float, joint: float) -> float:
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyConditionalProbability:
-
+class DealPolicyConditionalProbability(NamedTuple):
     """Immutable named validators for conditional probability."""
 
     pre_01: Callable[[float, float], bool | str]
@@ -341,9 +336,7 @@ class _R75BoundClosePre(TypedDict):
     rtol: float
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyShared:
-
+class DealPolicyShared(NamedTuple):
     """Immutable named validators for shared callable boundaries."""
 
     r75_check_close_pre_01: Callable[[_R75BoundClosePre], bool | str]
@@ -420,9 +413,6 @@ def close(
 
 # Typed predicates for joint_tail; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_JOINT_TAIL_POST_02: Final[Callable[[float], bool | str]] = (
-    lambda result: finite_real(result) and 0 <= result <= 1 + 5e-14
-)
 
 
 # Typed predicates for joint_tail; input and result types mirror its signature.
@@ -436,18 +426,6 @@ class _R75BoundJointTailPre(TypedDict):
     rho: float
 
 
-_R75_CHECK_JOINT_TAIL_PRE_01: Final[
-    Callable[[_R75BoundJointTailPre], bool | str]
-] = lambda _: (
-    finite_real(_['a'])
-    and finite_real(_['b'])
-    and finite_real(_['rho'])
-    and -8 <= _['a'] <= 8
-    and -8 <= _['b'] <= 8
-    and -0.95 <= _['rho'] <= 0.95
-)
-
-
 class _R75BoundJointTailEnsure(TypedDict):
     """Exact bound ensure argument record for joint_tail."""
 
@@ -457,9 +435,7 @@ class _R75BoundJointTailEnsure(TypedDict):
     result: float
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyJointTail:
-
+class DealPolicyJointTail(NamedTuple):
     """Immutable named validators for joint tail."""
 
     r75_check_joint_tail_ensure_03: Callable[
@@ -478,6 +454,8 @@ class DealPolicyJointTail:
     r77_density_pre_11: Callable[[float], bool]
     r77_density_pre_12: Callable[[float], bool]
     r77_density_post_13: Callable[[float], bool]
+    joint_tail_post_02: Callable[[float], bool | str]
+    joint_tail_pre_01: Callable[[_R75BoundJointTailPre], bool | str]
 
 
 _DEAL_POLICY_04: Final[DealPolicyJointTail] = DealPolicyJointTail(
@@ -503,11 +481,19 @@ _DEAL_POLICY_04: Final[DealPolicyJointTail] = DealPolicyJointTail(
     r77_density_pre_11=(lambda r: 1 - r * r >= 0.0975),
     r77_density_pre_12=(lambda r: abs(r) <= 0.95),
     r77_density_post_13=(lambda result: result < 1),
+    joint_tail_post_02=lambda result: finite_real(result)
+    and 0 <= result <= 1 + 5e-14,
+    joint_tail_pre_01=lambda _: finite_real(_['a'])
+    and finite_real(_['b'])
+    and finite_real(_['rho'])
+    and (-8 <= _['a'] <= 8)
+    and (-8 <= _['b'] <= 8)
+    and (-0.95 <= _['rho'] <= 0.95),
 )
 
 
-@deal.pre(_R75_CHECK_JOINT_TAIL_PRE_01)
-@deal.post(_R72_CHECK_JOINT_TAIL_POST_02)
+@deal.pre(_DEAL_POLICY_04.joint_tail_pre_01)
+@deal.post(_DEAL_POLICY_04.joint_tail_post_02)
 @deal.ensure(_DEAL_POLICY_04.r75_check_joint_tail_ensure_03)
 @deal.has('network', 'stderr')
 @deal.raises(ValueError)
@@ -587,9 +573,7 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidFieldsRows:
-
+class DealPolicyValidFieldsRows(NamedTuple):
     """Immutable named validators for valid fields rows."""
 
     post_01: Callable[[object], bool | str]
@@ -847,9 +831,7 @@ def valid_fields_rows(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidAdmissions:
-
+class DealPolicyValidAdmissions(NamedTuple):
     """Immutable named validators for valid admissions."""
 
     post_01: Callable[[object], bool | str]
@@ -1135,9 +1117,7 @@ def valid_admissions(rows: object) -> bool:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidGrid:
-
+class DealPolicyValidGrid(NamedTuple):
     """Immutable named validators for valid grid."""
 
     post_01: Callable[[object], bool | str]
@@ -1353,9 +1333,7 @@ def valid_grid(rows: object) -> bool:
 # Typed predicates for admission_rows: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAdmissionRows:
-
+class DealPolicyAdmissionRows(NamedTuple):
     """Immutable named validators for admission rows."""
 
     post_01: Callable[[list[AdmissionRow]], bool | str]
@@ -1511,9 +1489,7 @@ def admission_rows() -> list[AdmissionRow]:
 # Typed predicates for basic_grid: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyBasicGrid:
-
+class DealPolicyBasicGrid(NamedTuple):
     """Immutable named validators for basic grid."""
 
     post_01: Callable[[list[GridRow]], bool | str]
@@ -1691,9 +1667,7 @@ def basic_grid() -> list[GridRow]:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteCsv:
-
+class DealPolicyWriteCsv(NamedTuple):
     """Immutable named validators for write csv."""
 
     pre_01: Callable[
@@ -1800,8 +1774,7 @@ def write_csv(
 # A CSV cell is checked independently from the file schema and row count.
 # Keep malformed stored values within the body so their existing labeled
 # errors, conversion order, and numeric tolerances remain unchanged.
-@dataclass(frozen=True, slots=True)
-class DealPolicyVerifyStoredCell:
+class DealPolicyVerifyStoredCell(NamedTuple):
     """Validate one exact label or finite numerical reference cell."""
 
     path: Callable[[object, str, Mapping[str, str], object], bool | str]
@@ -1885,9 +1858,7 @@ def _verify_stored_cell(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyVerifyCsv:
-
+class DealPolicyVerifyCsv(NamedTuple):
     """Immutable named validators for verify csv."""
 
     pre_01: Callable[
@@ -1952,9 +1923,7 @@ def verify_csv(
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyVerifyKnownResults:
-
+class DealPolicyVerifyKnownResults(NamedTuple):
     """Immutable named validators for verify known results."""
 
     pre_01: Callable[[Sequence[AdmissionRow], Sequence[GridRow]], bool | str]

@@ -21,8 +21,7 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
-from typing import Final, TypedDict, TypeVar, cast
+from typing import Final, NamedTuple, TypeVar, TypedDict, cast
 
 import deal
 import numpy as np
@@ -93,9 +92,7 @@ class ReferenceData(TypedDict):
 # Typed predicates for hoeflin_block: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyHoeflinBlock:
-
+class DealPolicyHoeflinBlock(NamedTuple):
     """Immutable named validators for hoeflin block."""
 
     pre_01: Callable[[int, int, int, float], bool | str]
@@ -246,9 +243,7 @@ def hoeflin_block(
 # Typed predicates for towers_block: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowersBlock:
-
+class DealPolicyTowersBlock(NamedTuple):
     """Immutable named validators for towers block."""
 
     pre_01: Callable[[int, int, int, ReferenceData], bool | str]
@@ -394,9 +389,7 @@ def towers_block(
 # Typed predicates for sequential_block: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialBlock:
-
+class DealPolicySequentialBlock(NamedTuple):
     """Immutable named validators for sequential block."""
 
     pre_01: Callable[[int, int, int, int], bool | str]
@@ -561,9 +554,7 @@ def sequential_block(
 # Unused arguments accept object; used mappings preserve their known types.
 # Key-dependent validators below inspect both concrete key schemas.
 # The protected generic function still couples its key and block types.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFinishMoment:
-
+class DealPolicyFinishMoment(NamedTuple):
     """Immutable named validators for finish moment."""
 
     r78_finish_moment_pre_01: Callable[
@@ -786,9 +777,7 @@ def finish_moment(
 # Typed predicates for finish_event: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFinishEvent:
-
+class DealPolicyFinishEvent(NamedTuple):
     """Immutable named validators for finish event."""
 
     pre_01: Callable[

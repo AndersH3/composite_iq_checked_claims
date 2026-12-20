@@ -5,10 +5,9 @@ import hashlib
 import importlib.util
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
-from typing import Final, Protocol, cast, runtime_checkable
+from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
 
 import deal
 import pytest
@@ -134,9 +133,7 @@ deal.enable(warn=False)
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyProtectedHistoryIntact:
-
+class DealPolicyProtectedHistoryIntact(NamedTuple):
     """Immutable named validators for protected history intact."""
 
     guard_pre_root_absolute: Callable[[object], bool]
@@ -291,9 +288,7 @@ def protected_history_intact() -> bool:
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyReferenceInputsIntact:
-
+class DealPolicyReferenceInputsIntact(NamedTuple):
     """Immutable named validators for reference inputs intact."""
 
     post_02: Callable[[object], bool | str]
@@ -389,9 +384,7 @@ def reference_inputs_intact() -> bool:
 # Typed predicates for load_script; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyLoadScript:
-
+class DealPolicyLoadScript(NamedTuple):
     """Immutable named validators for load script."""
 
     pre_01: Callable[[object, object], bool | str]
@@ -482,9 +475,7 @@ def load_script(name: str, relative: str) -> ModuleType:
 # Typed predicates for contracts_enabled; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyContractsEnabled:
-
+class DealPolicyContractsEnabled(NamedTuple):
     """Immutable named validators for contracts enabled."""
 
     ensure_03: Callable[[None], bool | str]
@@ -570,9 +561,7 @@ def contracts_enabled() -> None:
 
 # Typed predicates for hoeflin; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyHoeflin:
-
+class DealPolicyHoeflin(NamedTuple):
     """Immutable named validators for hoeflin callable boundaries."""
 
     ensure_03: Callable[[HoeflinNumbers], bool | str]
@@ -691,9 +680,7 @@ def hoeflin() -> HoeflinNumbers:
 
 # Typed predicates for towers; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowers:
-
+class DealPolicyTowers(NamedTuple):
     """Immutable named validators for towers callable boundaries."""
 
     ensure_03: Callable[[TowersNumbers], bool | str]
@@ -816,9 +803,7 @@ def towers() -> TowersNumbers:
 # Typed predicates for coverage_checker; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyCoverageChecker:
-
+class DealPolicyCoverageChecker(NamedTuple):
     """Immutable named validators for coverage checker."""
 
     ensure_03: Callable[[CoverageChecker], bool | str]

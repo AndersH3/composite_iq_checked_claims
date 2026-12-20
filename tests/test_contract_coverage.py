@@ -3,7 +3,7 @@
 import ast
 from collections.abc import Callable
 from pathlib import Path
-from typing import Final
+from typing import Final, NamedTuple
 from unittest import TestCase
 
 import deal
@@ -25,87 +25,93 @@ _CHECK: Final[TestCase] = TestCase()
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_GUARD_PRE_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
-    lambda _: protected_history_intact()
-)
-_GUARD_POST_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
-    lambda result: protected_history_intact()
-)
-_GUARD_POST_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
-    lambda result: reference_inputs_intact()
-)
-_GUARD_POST_RETURNS_NONE: Final[Callable[[object], bool]] = (
-    lambda result: result is None
-)
-_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'verification', 'check_contract_coverage.py',
-).is_file()
-_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath('verification', 'check_static_lint.py').is_file()
-_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'tests', 'fixtures', 'contract_negative_control.py',
-).is_file()
-_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'tests', 'fixtures', 'nonzero_division_lint_probe.py',
-).is_file()
-_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath('tests', 'test_contract_coverage.py').is_file()
-_GUARD_PRE_TESTS_CONFTEST_PY_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
-)
-_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    '.github', 'workflows', 'python-contracts.yml',
-).is_file()
-_GUARD_PRE_AGENTS_MD_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('AGENTS.md').is_file()
-)
-_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
-)
-_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('library', 'python', 'numeric.py').is_file()
-)
-_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath('library', 'python', 'statistics.py').is_file()
-_GUARD_PRE_REPORTING_SIMULATE_PY_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('reporting', 'simulate.py').is_file()
-)
-_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('reporting', 'provenance.py').is_file()
+class DealPolicyCoverageTestGuards(NamedTuple):
+    """Protect source coverage, historical inputs, and audit infrastructure."""
+
+    pre_protected_history: Callable[[object], bool]
+    post_protected_history: Callable[[object], bool]
+    post_reference_inputs: Callable[[object], bool]
+    post_returns_none: Callable[[object], bool]
+    pre_coverage_checker: Callable[[object], bool]
+    pre_lint_checker: Callable[[object], bool]
+    pre_negative_fixture: Callable[[object], bool]
+    pre_division_fixture: Callable[[object], bool]
+    pre_coverage_tests: Callable[[object], bool]
+    pre_conftest: Callable[[object], bool]
+    pre_contract_workflow: Callable[[object], bool]
+    pre_agent_policy: Callable[[object], bool]
+    pre_dev_requirements: Callable[[object], bool]
+    pre_numeric_library: Callable[[object], bool]
+    pre_statistics_library: Callable[[object], bool]
+    pre_simulation_source: Callable[[object], bool]
+    pre_provenance_source: Callable[[object], bool]
+
+
+_DEAL_POLICY_TEST_GUARDS: Final[DealPolicyCoverageTestGuards] = (
+    DealPolicyCoverageTestGuards(
+        pre_protected_history=lambda _: protected_history_intact(),
+        post_protected_history=lambda result: protected_history_intact(),
+        post_reference_inputs=lambda result: reference_inputs_intact(),
+        post_returns_none=lambda result: result is None,
+        pre_coverage_checker=lambda _: ROOT.joinpath(
+            'verification', 'check_contract_coverage.py',
+        ).is_file(),
+        pre_lint_checker=lambda _: ROOT.joinpath(
+            'verification', 'check_static_lint.py',
+        ).is_file(),
+        pre_negative_fixture=lambda _: ROOT.joinpath(
+            'tests', 'fixtures', 'contract_negative_control.py',
+        ).is_file(),
+        pre_division_fixture=lambda _: ROOT.joinpath(
+            'tests', 'fixtures', 'nonzero_division_lint_probe.py',
+        ).is_file(),
+        pre_coverage_tests=lambda _: ROOT.joinpath(
+            'tests', 'test_contract_coverage.py',
+        ).is_file(),
+        pre_conftest=lambda _: ROOT.joinpath('tests', 'conftest.py').is_file(),
+        pre_contract_workflow=lambda _: ROOT.joinpath(
+            '.github', 'workflows', 'python-contracts.yml',
+        ).is_file(),
+        pre_agent_policy=lambda _: ROOT.joinpath('AGENTS.md').is_file(),
+        pre_dev_requirements=lambda _: ROOT.joinpath(
+            'requirements-dev.txt',
+        ).is_file(),
+        pre_numeric_library=lambda _: ROOT.joinpath(
+            'library', 'python', 'numeric.py',
+        ).is_file(),
+        pre_statistics_library=lambda _: ROOT.joinpath(
+            'library', 'python', 'statistics.py',
+        ).is_file(),
+        pre_simulation_source=lambda _: ROOT.joinpath(
+            'reporting', 'simulate.py',
+        ).is_file(),
+        pre_provenance_source=lambda _: ROOT.joinpath(
+            'reporting', 'provenance.py',
+        ).is_file(),
+    )
 )
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_coverage_finds_a_missing_function_contract(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
@@ -133,26 +139,26 @@ def test_coverage_finds_a_missing_function_contract(
     )
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_comments_and_strings_are_not_counted_as_contracts(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
@@ -181,26 +187,26 @@ def unchecked(value):
     )
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
@@ -266,26 +272,26 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
     )
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_coverage_checks_nested_functions(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
@@ -314,26 +320,26 @@ def test_coverage_checks_nested_functions(
     )
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'syscall', 'time', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_every_repository_python_function_has_a_real_contract(
     coverage_checker: CoverageChecker,
 ) -> None:
@@ -429,10 +435,7 @@ def test_every_repository_python_function_has_a_real_contract(
         )
         _CHECK.assertTrue(
             not report['insufficient_file'],
-                                                    (
-                path,
-                report['file_distinct_contract_count'],
-            ),
+            (path, report['file_distinct_contract_count']),
         )
         _CHECK.assertTrue(report['file_distinct_contract_count'] >= 15, path)
         _CHECK.assertEqual(report['minimum_file_contracts'], 15)
@@ -453,26 +456,26 @@ def test_every_repository_python_function_has_a_real_contract(
 
 
 @pytest.mark.parametrize('count', (0, 1, 5, 10, 14, 15, 16, 17))
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'import')
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
     coverage_checker: CoverageChecker, tmp_path: Path, count: int,
 ) -> None:
@@ -516,26 +519,26 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
     )
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_aggregate_contracts_never_mask_below_minimum_functions(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
@@ -565,26 +568,26 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
         _CHECK.assertIs(report['insufficient_file'], last == 7)
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
@@ -710,26 +713,26 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     _CHECK.assertEqual(boundary_report['insufficient'], [boundary_row])
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'syscall', 'time', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_empty_python_inventory_cannot_establish_coverage(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
@@ -743,26 +746,26 @@ def test_empty_python_inventory_cannot_establish_coverage(
         coverage_checker.python_files(tmp_path)
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
 @deal.has('read', 'write', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_VERIFICATION_CHECK_STATIC_LINT_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_CONTRACT_NEGATIVE_CONTROL_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_FIXTURES_NONZERO_DIVISION_LINT_PROBE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_TEST_CONTRACT_COVERAGE_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE__GITHUB_WORKFLOWS_PYTHON_CONTRACTS_YML_FILE)
-@deal.pre(_GUARD_PRE_AGENTS_MD_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
-@deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_python_source_enumeration_rejects_ignored_and_outside_files(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:

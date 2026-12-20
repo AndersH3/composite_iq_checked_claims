@@ -10,10 +10,9 @@ import json
 import subprocess
 import sys
 from collections.abc import Callable, Collection
-from dataclasses import dataclass
 from pathlib import Path
 from subprocess import CalledProcessError
-from typing import Final, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
 
@@ -98,8 +97,7 @@ class FileAudit(TypedDict):
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyIsContract1:
+class DealPolicyIsContract1(NamedTuple):
     """Typed immutable validators for is contract."""
 
     pre_01: Callable[[object, set[str]], bool | str]
@@ -140,8 +138,7 @@ _DEAL_POLICY_COV_01: Final[DealPolicyIsContract1] = DealPolicyIsContract1(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyIsContract2:
+class DealPolicyIsContract2(NamedTuple):
     """Typed immutable validators for is contract."""
 
     ensure_10: Callable[[ast.expr, set[str], bool], bool | str]
@@ -227,8 +224,7 @@ def is_contract(node: ast.expr, aliases: set[str]) -> bool:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAuditFunction3:
+class DealPolicyAuditFunction3(NamedTuple):
     """Typed immutable validators for audit function."""
 
     pre_01: Callable[[object, set[str]], bool | str]
@@ -300,8 +296,7 @@ _DEAL_POLICY_COV_03: Final[DealPolicyAuditFunction3] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyAuditFunction4:
+class DealPolicyAuditFunction4(NamedTuple):
     """Typed immutable validators for audit function."""
 
     ensure_08: Callable[
@@ -507,8 +502,7 @@ def audit_function(
 # A policy is a frozen typed record of individually named validators.
 # Recognize only its canonical, source-visible constructor. Each assertion
 # below is an independent structural or preservation obligation.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPolicy5:
+class DealPolicyPolicy5(NamedTuple):
     """Typed immutable validators for policy."""
 
     pre_node: Callable[[object], bool | str]
@@ -554,8 +548,7 @@ _DEAL_POLICY_COV_05: Final[DealPolicyPolicy5] = DealPolicyPolicy5(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyPolicy6:
+class DealPolicyPolicy6(NamedTuple):
     """Typed immutable validators for policy."""
 
     pre_field_names: Callable[[ast.AnnAssign], bool | str]
@@ -623,8 +616,7 @@ _DEAL_POLICY_COV_06: Final[DealPolicyPolicy6] = DealPolicyPolicy6(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyPolicy7:
+class DealPolicyPolicy7(NamedTuple):
     """Typed immutable validators for policy."""
 
     ensure_count: Callable[
@@ -703,8 +695,7 @@ def policy_members(statement: ast.AnnAssign) -> dict[str, ast.Lambda]:
 # Typed predicates for audit_file; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAuditFile8:
+class DealPolicyAuditFile8(NamedTuple):
     """Typed immutable validators for audit file."""
 
     pre_01: Callable[[object], bool | str]
@@ -748,8 +739,7 @@ _DEAL_POLICY_COV_08: Final[DealPolicyAuditFile8] = DealPolicyAuditFile8(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyAuditFile9:
+class DealPolicyAuditFile9(NamedTuple):
     """Typed immutable validators for audit file."""
 
     post_10: Callable[[FileAudit], bool | str]
@@ -948,8 +938,7 @@ def audit_file(path: Path) -> FileAudit:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPythonFiles10:
+class DealPolicyPythonFiles10(NamedTuple):
     """Typed immutable validators for python files."""
 
     pre_01: Callable[[object], bool | str]
@@ -985,8 +974,7 @@ _DEAL_POLICY_COV_10: Final[DealPolicyPythonFiles10] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyPythonFiles11:
+class DealPolicyPythonFiles11(NamedTuple):
     """Typed immutable validators for python files."""
 
     ensure_10: Callable[[Path, list[Path]], bool | str]

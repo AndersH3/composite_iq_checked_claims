@@ -4665,6 +4665,101 @@ The raw Prospector floor and Pylint structural findings remain
 unresolved; no full 50% reduction is claimed. The seed catalog remains
 byte-identical, with eight default replicates and a maximum of 100.
 
+### R68 measured validation and R106 immutable predicate records
+
+R68 archive SHA-256
+`96e36b4d3908f04b1cdb4405140f75d061df8d1ad3421bfcb99d6beae261c534`
+covers clean R105 commit `252f12466d265d73d70601ee034004f095e1a46d`,
+tree `1041e0cec547997afd18b2e8021c4a39623a2771`.
+Full mandatory validation succeeded: both 134-test runs passed
+(42.31 s and 42.49 s); all Mypy gates passed; annotated BasedPyright
+reports exactly three deliberate errors and no unintended errors
+(upstream raw 2557). The 27-file inventory, 173 documented named
+functions, 2767 contracts and native Deal controls passed. Full
+make check: 486.75 seconds, maximum RSS 914580 KiB, zero swaps.
+The supplemental native Prospector equivalence gate also succeeded.
+
+| Metric | R65 baseline | R68 actual | Reduction vs R65 | R69 maximum (half R68) |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 2 | 7 | -250.00% | 3 |
+| Complete Flake8 | 2 | 7 | -250.00% | 3 |
+| Ruff | 399 | 177 | 55.64% | 88 |
+| Prospector (raw) | 705 | 624 | 11.49% | 312 |
+| Pylint | 554 | 357 | 35.56% | 178 |
+| Prospector (coherent, separate native baseline) | n/a | 345 | n/a | 172 |
+
+Only Ruff met the independent R65 half-count target. Six incidental
+Flake8 formatting regressions entered R105; the earlier local
+formatting verification missed these, and R106 corrects all six.
+The native coherent count excludes exactly 279 contradictory
+pydocstyle messages from the same R68 raw report; no raw finding
+is removed from the historical metric.
+
+R106 replaces 142 frozen, slotted dataclass predicate-only records
+with typed standard-library NamedTuple records. These are immutable
+collections of callable fields, not mutable domain objects with
+independent instance state. The records are used only for their
+named predicate members; no repository caller uses dataclass
+reflection, equality, representation, or identity of the records.
+NamedTuple changes those unused representation details, and its
+inherited tuple count method requires the private seed-parser field
+to be named seed_count instead of count. No domain data type is
+converted. Preserve each callable annotation, original lambda body,
+signature, construction arguments and decorator reference.
+
+With explicit requester approval for the fixtures, consolidate
+108 module-level annotated lambda assignments into ten new typed
+policy records and two existing records, using descriptive field
+names and the same lazy validator bodies. This includes all 51
+typed bindings in the two intentional control fixtures. The three
+nested annotated lambdas remain. Organize the division fixture's
+imports without changing its arithmetic or checks. Remove 117
+blank lines before class docstrings (R68 D211); retain the entire
+documented structure, using the coherent profile's D211 convention.
+The original raw Prospector command, all analysis settings,
+and the full tracked inventory remain unchanged.
+
+Local verification using Python 3.13:
+- All 27 files parse. After resolving named predicates and policy
+  members, the complete AST of every one of the 173 named function
+  definitions, bodies and decorator lists matches R105.
+- The actual coverage auditor reports 173 documented functions and
+  2767 distinct contracts, with no missing, duplicate or below-floor
+  function or file. The seed catalog remains byte-identical (SHA-256
+  `1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`);
+  default eight replicates and maximum 100 are unchanged.
+- Direct Pycodestyle, Pyflakes, McCabe, flake8-commas and
+  flake8-quotes scans reproduce all seven archived R68 findings
+  against R105, and now report only the pre-existing IQ-gap C901
+  complexity 25 for R106. These are actual component results,
+  not a full computer10 run.
+- Native Deal lint accepted 21 of the 23 modified positive Python
+  files; the same two tests requiring unavailable pytest dependencies
+  could not be checked locally. The positive division control passes,
+  and the deliberate negative produces exactly one DEL012 with
+  unchanged value -1, text and source content. Its row changes from
+  136 to 144 due to storage and docstring formatting. With native
+  Deal enabled and disabled, 90 differential calls comparing R105
+  and R106 fixture outputs or exception types match.
+- No shell script was changed or executed. The full runtime suite,
+  Mypy, BasedPyright, pinned Ruff, raw and coherent Prospector, and
+  Pylint remain pending R69 validation on computer10.
+
+The 108 removed E731 binding patterns (R68 111) and the 117
+corrected D211 class layouts are directly counted source changes,
+not native Ruff or Prospector measurements. R68's 82 Pylint
+and 75 Prospector too-many-instance-attributes findings on
+predicate records motivate the immutable data-only representation;
+the actual resulting counts require the pinned analyzers. Using
+the no-blank-line convention changes each D211 into D203 in the
+raw scan, so spacing alone cannot reduce the raw metric. Its
+R68 mutually conflicting class and multiline-summary rules
+contribute 396 findings for the existing documented structure,
+above the R69 target of 312; the supplemental coherent metric
+is tracked separately and never substituted for raw Prospector.
+Do not claim an all-five 50% reduction until native measurements
+establish it.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

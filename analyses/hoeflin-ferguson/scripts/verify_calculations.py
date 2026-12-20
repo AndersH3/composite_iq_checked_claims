@@ -7,9 +7,8 @@ import math
 import re
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, cast
+from typing import Final, NamedTuple, cast
 
 import deal
 from scipy.stats import norm
@@ -47,9 +46,7 @@ class _VerifierArguments(argparse.Namespace):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyVarianceFactor:
-
+class DealPolicyVarianceFactor(NamedTuple):
     """Immutable named validators for variance factor."""
 
     guard_post_returns_none: Callable[[object], bool]
@@ -195,9 +192,7 @@ def variance_factor(n: int, rho: float) -> float:
 # Typed predicates for mean_threshold: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyMeanThreshold:
-
+class DealPolicyMeanThreshold(NamedTuple):
     """Immutable named validators for mean threshold."""
 
     pre_01: Callable[[object, float, float], bool | str]
@@ -300,9 +295,7 @@ def mean_threshold(n: int, rho: float, quantile: float) -> float:
 # Typed predicates for _positive_ratio: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPositiveRatio:
-
+class DealPolicyPositiveRatio(NamedTuple):
     """Immutable named validators for positive ratio."""
 
     pre_01: Callable[[float, float], bool | str]
@@ -400,9 +393,7 @@ def _positive_ratio(numerator: float, denominator: float) -> float:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidRows:
-
+class DealPolicyValidRows(NamedTuple):
     """Immutable named validators for valid rows."""
 
     post_01: Callable[[object], bool | str]
@@ -653,9 +644,7 @@ def valid_rows(rows: object) -> bool:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyThresholds:
-
+class DealPolicyThresholds(NamedTuple):
     """Immutable named validators for thresholds callable boundaries."""
 
     post_01: Callable[[object], bool | str]
@@ -782,9 +771,7 @@ def thresholds() -> list[tuple[str, float, float]]:
 # Typed predicates for check_close: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyCheckClose:
-
+class DealPolicyCheckClose(NamedTuple):
     """Immutable named validators for check close."""
 
     pre_01: Callable[[float, float, object], bool | str]
@@ -838,9 +825,7 @@ def check_close(actual: float, expected: float, label: str) -> None:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteCsv:
-
+class DealPolicyWriteCsv(NamedTuple):
     """Immutable named validators for write csv."""
 
     ensure_01: Callable[[list[tuple[str, float, float]], None], bool | str]
@@ -931,16 +916,32 @@ def write_csv(rows: list[tuple[str, float, float]]) -> None:
 # Typed predicates for verify_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_VERIFY_CSV_ENSURE_01: Final[
-    Callable[[list[tuple[str, float, float]], None], bool | str]
-] = lambda rows, result: valid_rows(rows)
+class DealPolicyVerifierOutputs(NamedTuple):
+    """Preserve CSV, report-source, and example verification obligations."""
+
+    csv_ensure: Callable[[list[tuple[str, float, float]], None], bool | str]
+    source_values_ensure: Callable[
+        [list[tuple[str, float, float]], None], bool | str,
+    ]
+    examples_ensure: Callable[[None], bool | str]
+
+
+_DEAL_POLICY_VERIFIER_OUTPUTS: Final[DealPolicyVerifierOutputs] = (
+    DealPolicyVerifierOutputs(
+        csv_ensure=lambda rows, result: valid_rows(rows),
+        source_values_ensure=lambda rows, result: valid_rows(rows),
+        examples_ensure=lambda result: math.isclose(
+            Q, 4.753424308822899, rel_tol=0, abs_tol=1e-09,
+        ),
+    )
+)
 
 
 @deal.pre(valid_rows)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.has('read')
 @deal.raises(OSError, ValueError, csv.Error)
-@deal.ensure(_CHECK_VERIFY_CSV_ENSURE_01)
+@deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.csv_ensure)
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
@@ -985,16 +986,13 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_VERIFY_SOURCE_VALUES_ENSURE_01: Final[
-    Callable[[list[tuple[str, float, float]], None], bool | str]
-] = lambda rows, result: valid_rows(rows)
 
 
 @deal.pre(valid_rows)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.has('read', 'stdout')
 @deal.raises(OSError, ValueError)
-@deal.ensure(_CHECK_VERIFY_SOURCE_VALUES_ENSURE_01)
+@deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.source_values_ensure)
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
@@ -1051,14 +1049,11 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 # Typed predicates for verify_examples: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_VERIFY_EXAMPLES_ENSURE_01: Final[Callable[[None], bool | str]] = (
-    lambda result: math.isclose(Q, 4.753424308822899, rel_tol=0, abs_tol=1e-9)
-)
 
 
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.raises(ValueError)
-@deal.ensure(_CHECK_VERIFY_EXAMPLES_ENSURE_01)
+@deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.examples_ensure)
 @deal.pre(lambda: finite_real(Q) and 0 < Q <= 10)
 @deal.pre(lambda: finite_real(RHO) and 0 < RHO < 1)
 # Independent domain, reference-model and data-integrity obligations.

@@ -9,10 +9,9 @@ Requesting researcher: Anders Hellström. AI-assisted implementation.
 
 import ast
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from importlib import import_module
 from types import CodeType
-from typing import Final, Protocol, cast, runtime_checkable
+from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
 
 import deal
 from deal.linter._contract import Category, Contract
@@ -24,8 +23,7 @@ from verification.check_contract_coverage import policy_members
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyCompileFixedLocations1:
+class DealPolicyCompileFixedLocations1(NamedTuple):
     """Typed immutable validators for compile fixed locations."""
 
     pre_01: Callable[[object], bool | str]
@@ -74,8 +72,7 @@ _DEAL_POLICY_COMPAT_01: Final[DealPolicyCompileFixedLocations1] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCompileFixedLocations2:
+class DealPolicyCompileFixedLocations2(NamedTuple):
     """Typed immutable validators for compile fixed locations."""
 
     pre_08: Callable[[Contract], bool | str]
@@ -110,8 +107,7 @@ _DEAL_POLICY_COMPAT_02: Final[DealPolicyCompileFixedLocations2] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCompileFixedLocations3:
+class DealPolicyCompileFixedLocations3(NamedTuple):
     """Typed immutable validators for compile fixed locations."""
 
     post_15: Callable[[CodeType], bool | str]
@@ -193,7 +189,6 @@ def compile_fixed_locations(contract: Contract) -> CodeType:
 # The runtime checks below retain actual nominal class identities.
 @runtime_checkable
 class SourceNode(Protocol):
-
     """Pinned source node metadata and its exact text rendering operation."""
 
     parent: object
@@ -206,7 +201,6 @@ class SourceNode(Protocol):
 
 @runtime_checkable
 class _AttributeNode(Protocol):
-
     """An attribute expression exposes its base and unqualified field."""
 
     expr: object
@@ -215,7 +209,6 @@ class _AttributeNode(Protocol):
 
 @runtime_checkable
 class _NameNode(Protocol):
-
     """Name references support source-level lexical definition lookup."""
 
     name: str
@@ -224,7 +217,6 @@ class _NameNode(Protocol):
 
 @runtime_checkable
 class _ValueNode(Protocol):
-
     """Assignment or keyword node carrying one original value expression."""
 
     value: object
@@ -232,7 +224,6 @@ class _ValueNode(Protocol):
 
 @runtime_checkable
 class _CallNode(Protocol):
-
     """Constructor call provides its ordered keyword expression nodes."""
 
     keywords: list[object]
@@ -240,7 +231,6 @@ class _CallNode(Protocol):
 
 @runtime_checkable
 class _KeywordNode(Protocol):
-
     """A constructor keyword retains its exact name and value expression."""
 
     arg: str | None
@@ -277,8 +267,7 @@ _UPSTREAM_RESOLVER: Final[Callable[[SourceNode], object]] = cast(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyResolve4:
+class DealPolicyResolve4(NamedTuple):
     """Typed immutable validators for resolve."""
 
     pre_node: Callable[[object], bool | str]
@@ -320,8 +309,7 @@ _DEAL_POLICY_COMPAT_04: Final[DealPolicyResolve4] = DealPolicyResolve4(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyResolve5:
+class DealPolicyResolve5(NamedTuple):
     """Typed immutable validators for resolve."""
 
     pre_attr_base: Callable[[SourceNode], bool | str]

@@ -3,11 +3,10 @@
 import csv
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 from types import ModuleType
-from typing import Final, cast
+from typing import Final, NamedTuple, cast
 from unittest import TestCase
 
 import deal
@@ -39,9 +38,7 @@ UNIT = st.floats(
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestVarianceRejectsInvalidDomain:
-
+class DealPolicyTestVarianceRejectsInvalidDomain(NamedTuple):
     """Immutable named validators for test variance rejects invalid domain."""
 
     pre_protected_history: Callable[[object], bool]
@@ -403,13 +400,25 @@ def test_one_test_is_unaffected_by_intertest_correlation(
 # test_corrected_hundred_test_threshold_and_stored_table; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_TEST_CORRECTED_HUNDRED_TEST_THRESHOLD_AND_STORED_TABLE_PRE_01: (
-    Final[Callable[[HoeflinNumbers], bool | str]]
-) = (lambda hoeflin: protected_history_intact())
+class DealPolicyNumericalTestInputs(NamedTuple):
+    """Protect independent Hoeflin and Towers numerical reference inputs."""
+
+    hundred_test_pre: Callable[[HoeflinNumbers], bool | str]
+    mixed_overlap_pre: Callable[[TowersNumbers], bool | str]
+    towers_reference_pre: Callable[[TowersNumbers], bool | str]
+
+
+_DEAL_POLICY_NUMERIC_INPUTS: Final[DealPolicyNumericalTestInputs] = (
+    DealPolicyNumericalTestInputs(
+        hundred_test_pre=lambda hoeflin: protected_history_intact(),
+        mixed_overlap_pre=lambda towers: protected_history_intact(),
+        towers_reference_pre=lambda towers: protected_history_intact(),
+    )
+)
 
 
 @deal.pre(
-    _R72_CHECK_TEST_CORRECTED_HUNDRED_TEST_THRESHOLD_AND_STORED_TABLE_PRE_01,
+    _DEAL_POLICY_NUMERIC_INPUTS.hundred_test_pre,
 )
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -810,12 +819,9 @@ def test_admission_reference_overlaps(
 # Typed predicates for test_higher_correlation_increases_mixed_overlap;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_TEST_HIGHER_CORRELATION_INCREASES_MIXED_OVERLAP_PRE_01: Final[
-    Callable[[TowersNumbers], bool | str]
-] = lambda towers: protected_history_intact()
 
 
-@deal.pre(_R72_CHECK_TEST_HIGHER_CORRELATION_INCREASES_MIXED_OVERLAP_PRE_01)
+@deal.pre(_DEAL_POLICY_NUMERIC_INPUTS.mixed_overlap_pre)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -856,12 +862,9 @@ def test_higher_correlation_increases_mixed_overlap(
 # Typed predicates for test_towers_reference_csvs; input and result
 # types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_TEST_TOWERS_REFERENCE_CSVS_PRE_01: Final[
-    Callable[[TowersNumbers], bool | str]
-] = lambda towers: protected_history_intact()
 
 
-@deal.pre(_R72_CHECK_TEST_TOWERS_REFERENCE_CSVS_PRE_01)
+@deal.pre(_DEAL_POLICY_NUMERIC_INPUTS.towers_reference_pre)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -1129,9 +1132,7 @@ def test_legacy_finite_number_guards_reject_invalid_types(
 # test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2:
-
+class DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     ensure_02: Callable[

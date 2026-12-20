@@ -16,13 +16,12 @@ import math
 import runpy
 import subprocess
 from collections.abc import Callable, Mapping, Sized
-from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
 from importlib import import_module
 from json import JSONDecodeError
 from subprocess import CalledProcessError, TimeoutExpired
-from typing import Final, cast
+from typing import Final, NamedTuple, cast
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
 
@@ -78,9 +77,7 @@ delayed: Final[Callable[..., Callable[..., object]]] = cast(
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams:
-
+class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     post_returns_none: Callable[[object], bool]
@@ -687,9 +684,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 # test_dry_run_reports_scaling_without_touching_published_results; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2:
-
+class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[pytest.CaptureFixture[str]], bool | str]

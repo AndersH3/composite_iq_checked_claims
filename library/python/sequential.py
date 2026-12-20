@@ -19,9 +19,8 @@ AI disclosure: OpenAI assisted the formal derivation, implementation and tests.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from fractions import Fraction
-from typing import Final, TypedDict
+from typing import Final, NamedTuple, TypedDict
 
 import deal
 
@@ -52,9 +51,7 @@ class SequentialMoments(TypedDict):
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAdmissibleEquicorrelation:
-
+class DealPolicyAdmissibleEquicorrelation(NamedTuple):
     """Immutable named validators for admissible equicorrelation."""
 
     pre_01: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
@@ -172,9 +169,7 @@ def admissible_equicorrelation(
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyEqualInitialScores:
-
+class DealPolicyEqualInitialScores(NamedTuple):
     """Immutable named validators for equal initial scores."""
 
     pre_01: Callable[[int, int, Fraction | int, Fraction | int], bool | str]

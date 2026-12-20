@@ -13,7 +13,6 @@ precision; TeX tables round only their displayed representations.
 import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NamedTuple, NotRequired, TypedDict, cast
 
@@ -76,9 +75,7 @@ PROJECTS = frozenset(
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundFormatNumberPre:
-
+class DealPolicyR75boundFormatNumberPre(NamedTuple):
     """Immutable named validators for R75Bound format number pre."""
 
     post_04: Callable[[object], bool | str]
@@ -119,9 +116,7 @@ class _R75BoundFormatNumberPre(TypedDict):
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundFormatNumberEnsure:
-
+class DealPolicyR75boundFormatNumberEnsure(NamedTuple):
     """Immutable named validators for R75Bound format number ensure."""
 
     pre_01: Callable[[_R75BoundFormatNumberPre], bool | str]
@@ -157,9 +152,7 @@ class _R75BoundFormatNumberEnsure(TypedDict):
     result: str
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyFormatNumber:
-
+class DealPolicyFormatNumber(NamedTuple):
     """Immutable named validators for format number."""
 
     ensure_06: Callable[[_R75BoundFormatNumberEnsure], bool | str]
@@ -234,9 +227,7 @@ def format_number(value: int | float | None, digits: int = 6) -> str:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteCsv:
-
+class DealPolicyWriteCsv(NamedTuple):
     """Immutable named validators for write csv."""
 
     pre_01: Callable[[object, Sequence[Mapping[str, object]]], bool | str]
@@ -352,9 +343,7 @@ def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
 # Typed predicates for write_table: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteTable:
-
+class DealPolicyWriteTable(NamedTuple):
     """Immutable named validators for write table."""
 
     pre_01: Callable[[object, list[str], list[list[str]], str], bool | str]
@@ -519,9 +508,7 @@ def write_table(
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPublicScalarRows:
-
+class DealPolicyPublicScalarRows(NamedTuple):
     """Immutable named validators for public scalar rows."""
 
     pre_01: Callable[[Sequence[Mapping[str, object]]], bool | str]
@@ -678,9 +665,7 @@ def public_scalar_rows(
 # Typed predicates for numeric_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyNumericFields:
-
+class DealPolicyNumericFields(NamedTuple):
     """Immutable named validators for numeric fields."""
 
     pre_01: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
@@ -789,9 +774,7 @@ def numeric_fields(
 # Typed predicates for count_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyCountFields:
-
+class DealPolicyCountFields(NamedTuple):
     """Immutable named validators for count fields."""
 
     pre_01: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
@@ -902,9 +885,7 @@ def count_fields(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteHoeflinTables:
-
+class DealPolicyWriteHoeflinTables(NamedTuple):
     """Immutable named validators for write hoeflin tables."""
 
     pre_01: Callable[
@@ -1243,9 +1224,7 @@ def write_hoeflin_tables(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteTowersTables:
-
+class DealPolicyWriteTowersTables(NamedTuple):
     """Immutable named validators for write towers tables."""
 
     pre_01: Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str]
@@ -1741,9 +1720,7 @@ def write_towers_tables(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteSequentialTables:
-
+class DealPolicyWriteSequentialTables(NamedTuple):
     """Immutable named validators for write sequential tables."""
 
     pre_01: Callable[
@@ -2150,9 +2127,7 @@ _DiagnosticEnsure = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyAssetDiagnostics:
-
+class DealPolicyAssetDiagnostics(NamedTuple):
     """Immutable named validators for asset diagnostics."""
 
     pooled: _DiagnosticPre
@@ -2333,9 +2308,7 @@ def _asset_diagnostics(
 # Typed predicates for write_assets: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyWriteAssets:
-
+class DealPolicyWriteAssets(NamedTuple):
     """Immutable named validators for write assets."""
 
     pre_01: Callable[[object, AssetData], bool | str]

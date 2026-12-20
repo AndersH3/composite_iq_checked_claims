@@ -13,14 +13,13 @@ import os
 import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from importlib.metadata import version
 from json import JSONDecodeError
 from pathlib import Path
 from subprocess import CalledProcessError, TimeoutExpired
-from typing import Final, Literal, TypedDict, cast
+from typing import Final, Literal, NamedTuple, TypedDict, cast
 
 import dask.base as dask_base
 import deal
@@ -168,9 +167,7 @@ REQUIRED_PACKAGES = (
 # Typed predicates for retained_data; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyRetainedData:
-
+class DealPolicyRetainedData(NamedTuple):
     """Immutable named validators for retained data."""
 
     post_03: Callable[[object], bool | str]
@@ -311,9 +308,7 @@ def retained_data() -> RetainedData:
 # Typed predicates for build_document; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyBuildDocument:
-
+class DealPolicyBuildDocument(NamedTuple):
     """Immutable named validators for build document."""
 
     pre_01: Callable[[tuple[str, str], RetainedData], bool | str]
@@ -591,9 +586,7 @@ def build_document(
 # Typed predicates for record_revision; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyRecordRevision:
-
+class DealPolicyRecordRevision(NamedTuple):
     """Immutable named validators for record revision."""
 
     pre_01: Callable[[object, RetainedData, int], bool | str]
@@ -739,9 +732,7 @@ def record_revision(
 
 # Typed predicates for main; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMainPre:
-
+class DealPolicyR75boundMainPre(NamedTuple):
     """Immutable named validators for R75Bound main pre."""
 
     post_06: Callable[[int], bool | str]
@@ -763,9 +754,7 @@ class _R75BoundMainPre(TypedDict):
     argv: list[str] | None
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyMain:
-
+class DealPolicyMain(NamedTuple):
     """Immutable named validators for main callable boundaries."""
 
     r75_check_main_pre_01: Callable[[_R75BoundMainPre], bool | str]

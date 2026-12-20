@@ -24,7 +24,6 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from operator import getitem, methodcaller
@@ -374,9 +373,7 @@ class ExecutionPlan(TypedDict):
 _ReferenceJoint = Callable[[float, float, float], object]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCheckedReferenceJoint:
-
+class DealPolicyCheckedReferenceJoint(NamedTuple):
     """Immutable named validators for checked reference joint."""
 
     callable: Callable[[object, float, float, float], bool]
@@ -471,9 +468,7 @@ def checked_reference_joint(
 # Typed predicates for reference_data; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyReferenceData:
-
+class DealPolicyReferenceData(NamedTuple):
     """Immutable named validators for reference data."""
 
     pre_01: Callable[[str], bool | str]
@@ -688,9 +683,7 @@ class _HoeflinArrayInput(NamedTuple):
 _HoeflinCasePre = Callable[[_HoeflinArrayInput], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyHoeflinArrayCase:
-
+class DealPolicyHoeflinArrayCase(NamedTuple):
     """Immutable named validators for hoeflin array case."""
 
     pre_trials: _HoeflinCasePre
@@ -859,9 +852,7 @@ def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
 # Typed predicates for graph_hoeflin; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphHoeflin:
-
+class DealPolicyGraphHoeflin(NamedTuple):
     """Immutable named validators for graph hoeflin."""
 
     pre_01: Callable[[object], bool | str]
@@ -1005,9 +996,7 @@ class _TowersArrayInput(NamedTuple):
 _TowersCasePre = Callable[[_TowersArrayInput], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowersArrayCase:
-
+class DealPolicyTowersArrayCase(NamedTuple):
     """Immutable named validators for towers array case."""
 
     pre_trials: _TowersCasePre
@@ -1159,9 +1148,7 @@ def _towers_array_case(request: _TowersArrayInput) -> Delayed:
 # Typed predicates for graph_towers; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphTowers:
-
+class DealPolicyGraphTowers(NamedTuple):
     """Immutable named validators for graph towers."""
 
     pre_01: Callable[[object, Delayed], bool | str]
@@ -1308,9 +1295,7 @@ _SequentialModePre = Callable[[_SequentialModeInput], bool | str]
 
 # Each obligation protects immediate stream identifiers, the mathematical
 # mode and its published theory metadata, or the lazy array/task boundary.
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialModeTask:
-
+class DealPolicySequentialModeTask(NamedTuple):
     """Immutable named validators for sequential mode task."""
 
     trials: _SequentialModePre
@@ -1434,9 +1419,7 @@ class _SequentialArrayInput(NamedTuple):
 _SequentialCasePre = Callable[[_SequentialArrayInput], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialArrayCase:
-
+class DealPolicySequentialArrayCase(NamedTuple):
     """Immutable named validators for sequential array case."""
 
     pre_trials: _SequentialCasePre
@@ -1628,9 +1611,7 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
 # Typed predicates for graph_sequential; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphSequential:
-
+class DealPolicyGraphSequential(NamedTuple):
     """Immutable named validators for graph sequential."""
 
     pre_01: Callable[[object], bool | str]
@@ -1770,9 +1751,7 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
 # Typed predicates for block_sizes; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyBlockSizes:
-
+class DealPolicyBlockSizes(NamedTuple):
     """Immutable named validators for block sizes."""
 
     pre_01: Callable[[int, int], bool | str]
@@ -1861,9 +1840,7 @@ def block_sizes(trials: int, chunk: int) -> list[int]:
 # Typed predicates for graph_hoeflin_blocks; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphHoeflinBlocks:
-
+class DealPolicyGraphHoeflinBlocks(NamedTuple):
     """Immutable named validators for graph hoeflin blocks."""
 
     pre_01: Callable[[object], bool | str]
@@ -1999,9 +1976,7 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
 # Typed predicates for graph_towers_blocks; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphTowersBlocks:
-
+class DealPolicyGraphTowersBlocks(NamedTuple):
     """Immutable named validators for graph towers blocks."""
 
     pre_01: Callable[[object, Delayed], bool | str]
@@ -2129,9 +2104,7 @@ def graph_towers_blocks(
 # Typed predicates for graph_sequential_blocks; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphSequentialBlocks:
-
+class DealPolicyGraphSequentialBlocks(NamedTuple):
     """Immutable named validators for graph sequential blocks."""
 
     pre_01: Callable[[object], bool | str]
@@ -2275,9 +2248,7 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
 # Typed predicates for execution_plan; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyExecutionPlan:
-
+class DealPolicyExecutionPlan(NamedTuple):
     """Immutable named validators for execution plan."""
 
     pre_01: Callable[[object, int], bool | str]
@@ -2414,9 +2385,7 @@ def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
 # Typed predicates for analyze_and_write; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAnalyzeAndWrite:
-
+class DealPolicyAnalyzeAndWrite(NamedTuple):
     """Immutable named validators for analyze and write."""
 
     pre_01: Callable[
@@ -2645,9 +2614,7 @@ def analyze_and_write(
 # Typed predicates for build_report; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyBuildReport:
-
+class DealPolicyBuildReport(NamedTuple):
     """Immutable named validators for build report."""
 
     pre_01: Callable[[object], bool | str]
@@ -2796,9 +2763,7 @@ def build_report(result: AssetBuild) -> SimulationPDF:
 # Typed predicates for finalize_run; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFinalizeRun:
-
+class DealPolicyFinalizeRun(NamedTuple):
     """Immutable named validators for finalize run."""
 
     pre_01: Callable[[object, SimulationConfig, int], bool | str]
@@ -2974,9 +2939,7 @@ def finalize_run(
 
 # Typed predicates for main; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMainPre:
-
+class DealPolicyR75boundMainPre(NamedTuple):
     """Immutable named validators for R75Bound main pre."""
 
     post_03: Callable[[int], bool | str]
@@ -3007,9 +2970,7 @@ class _R75BoundMainPre(TypedDict):
     argv: list[str] | None
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMainEnsure:
-
+class DealPolicyR75boundMainEnsure(NamedTuple):
     """Immutable named validators for R75Bound main ensure."""
 
     pre_01: Callable[[_R75BoundMainPre], bool | str]
@@ -3053,9 +3014,7 @@ class _R75BoundMainEnsure(TypedDict):
     result: int
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyMain:
-
+class DealPolicyMain(NamedTuple):
     """Immutable named validators for main callable boundaries."""
 
     r75_check_main_ensure_08: Callable[[_R75BoundMainEnsure], bool | str]
@@ -3108,8 +3067,7 @@ _CampaignArgsEnsure = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignArguments:
+class DealPolicyCampaignArguments(NamedTuple):
     """Validate parsed resource bounds and scheduler compatibility."""
 
     trials: _CampaignArgsEnsure
@@ -3288,8 +3246,7 @@ _CampaignGraphEnsure = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignGraph:
+class DealPolicyCampaignGraph(NamedTuple):
     """Bind the requested graph to its exact sampling configuration."""
 
     trials: _CampaignGraphPre
@@ -3335,8 +3292,7 @@ _DEAL_POLICY_CAMPAIGN_GRAPH: Final[DealPolicyCampaignGraph] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignTerminals:
+class DealPolicyCampaignTerminals(NamedTuple):
     """Protect the lazy terminal graph and reported task lower bound."""
 
     terminal_count: _CampaignGraphEnsure
@@ -3445,8 +3401,7 @@ _CampaignExecutionPre = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignExecution:
+class DealPolicyCampaignExecution(NamedTuple):
     """Validate the resource and observation domain at scheduler entry."""
 
     terminal: Callable[[_SimulationArguments, object], bool | str]
@@ -3490,8 +3445,7 @@ _DEAL_POLICY_CAMPAIGN_EXEC: Final[DealPolicyCampaignExecution] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignDiagnostics:
+class DealPolicyCampaignDiagnostics(NamedTuple):
     """Check resource-option shapes without forcing diagnostic rendering."""
 
     memory: _CampaignExecutionPre

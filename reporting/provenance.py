@@ -14,9 +14,8 @@ Author/requester: Anders Hellström. AI-assisted development.
 import hashlib
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
 
@@ -35,9 +34,7 @@ class InputDigest(TypedDict):
 # Typed predicates for digest; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyDigest:
-
+class DealPolicyDigest(NamedTuple):
     """Immutable named validators for digest callable boundaries."""
 
     pre_01: Callable[[object], bool | str]
@@ -106,9 +103,7 @@ def digest(path: Path) -> str:
 # Typed predicates for dump; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyDump:
-
+class DealPolicyDump(NamedTuple):
     """Immutable named validators for dump callable boundaries."""
 
     pre_01: Callable[[object, Mapping[str, object]], bool | str]

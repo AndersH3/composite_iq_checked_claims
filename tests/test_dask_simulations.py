@@ -13,13 +13,12 @@ import copy
 import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from fractions import Fraction
 from functools import partial
 from importlib import import_module
 from operator import getitem, methodcaller
 from pathlib import Path
-from typing import Final, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, cast
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -94,9 +93,7 @@ class GraphConfigOverride(TypedDict, total=False):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyMomentMeta:
-
+class DealPolicyMomentMeta(NamedTuple):
     """Immutable named validators for moment meta."""
 
     guard_post_protected_history: Callable[[object], bool]
@@ -198,9 +195,7 @@ def _moment_meta_fixture() -> dict[str, str | int | float]:
 
 # Typed predicates for event_meta; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyEventMeta:
-
+class DealPolicyEventMeta(NamedTuple):
     """Immutable named validators for event meta."""
 
     post_04: Callable[[object], bool | str]
@@ -258,9 +253,7 @@ def _event_meta_fixture() -> dict[str, str | int | float]:
 # test_moment_pool_matches_combined_sample_not_average_of_variances;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestMomentPoolMatchesCombinedSampleNotAverage3:
-
+class DealPolicyTestMomentPoolMatchesCombinedSampleNotAverage3(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -386,18 +379,67 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
 # test_pool_rejects_duplicate_or_incompatible_replicates; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_POOL_REJECTS_DUPLICATE_OR_INCOMPATIBLE_REPLICATES_PRE_04: Final[
-    Callable[[dict[str, str | int | float], str], bool | str]
-] = lambda moment_meta, damage: damage in {
-    'duplicate',
-    'duplicate_seed',
-    'boolean_replicate',
-    'negative_seed',
-    'theory',
-    'project',
-    'zero_size',
-    'one_size',
-}
+class DealPolicyDaskTestDomains(NamedTuple):
+    """Retain the distinct domain predicates for Dask regression scenarios."""
+
+    duplicate_replicates_pre: Callable[
+        [dict[str, str | int | float], str], bool | str,
+    ]
+    invalid_moments_pre: Callable[
+        [dict[str, str | int | float], str, float], bool | str,
+    ]
+    event_partition_pre: Callable[
+        [dict[str, str | int | float], object], bool | str,
+    ]
+    csv_schema_pre: Callable[
+        [object, int | None | tuple[str, ...]], bool | str,
+    ]
+    lazy_moments_pre: Callable[[GraphConfig, str, Path], bool | str]
+    towers_pairs_pre: Callable[
+        [object, Path, list[dict[str, object]]], bool | str,
+    ]
+    invalid_domains_pre: Callable[[GraphConfig, object], bool | str]
+    pooled_corruption_pre: Callable[
+        [dict[str, str | int | float], dict[str, str | int | float], str],
+        bool | str,
+    ]
+
+
+_DEAL_POLICY_TEST_DOMAINS: Final[DealPolicyDaskTestDomains] = (
+    DealPolicyDaskTestDomains(
+        duplicate_replicates_pre=lambda moment_meta, damage: damage
+        in {
+            'duplicate',
+            'duplicate_seed',
+            'boolean_replicate',
+            'negative_seed',
+            'theory',
+            'project',
+            'zero_size',
+            'one_size',
+        },
+        invalid_moments_pre=lambda moment_meta, field, value: field
+        in {'mean', 'variance', 'mse'},
+        event_partition_pre=lambda event_meta, counts: isinstance(
+            counts, tuple,
+        )
+        and len(cast(Sequence[object], counts)) == 4,
+        csv_schema_pre=lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
+        and tmp_path.is_dir(),
+        lazy_moments_pre=lambda small_config, project, tmp_path: project
+        in {HOEFLIN, SEQUENTIAL},
+        towers_pairs_pre=lambda small_config, tmp_path, towers_rows: (
+            isinstance(small_config, dict)
+        )
+        and cast(Mapping[object, object], small_config)['trials'] == 2000,
+        invalid_domains_pre=lambda small_config, change: isinstance(
+            change, dict,
+        )
+        and len(cast(Mapping[object, object], change)) == 1,
+        pooled_corruption_pre=lambda moment_meta, event_meta, project: project
+        in {HOEFLIN, TOWERS},
+    )
+)
 
 
 @pytest.mark.parametrize(
@@ -415,7 +457,7 @@ _CHECK_TEST_POOL_REJECTS_DUPLICATE_OR_INCOMPATIBLE_REPLICATES_PRE_04: Final[
 )
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
-@deal.pre(_CHECK_TEST_POOL_REJECTS_DUPLICATE_OR_INCOMPATIBLE_REPLICATES_PRE_04)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.duplicate_replicates_pre)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
@@ -463,9 +505,6 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
 # Typed predicates for test_invalid_moments_are_rejected; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_INVALID_MOMENTS_ARE_REJECTED_PRE_04: Final[
-    Callable[[dict[str, str | int | float], str, float], bool | str]
-] = lambda moment_meta, field, value: field in {'mean', 'variance', 'mse'}
 
 
 @pytest.mark.parametrize(
@@ -473,7 +512,7 @@ _CHECK_TEST_INVALID_MOMENTS_ARE_REJECTED_PRE_04: Final[
 )
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
-@deal.pre(_CHECK_TEST_INVALID_MOMENTS_ARE_REJECTED_PRE_04)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.invalid_moments_pre)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
@@ -509,9 +548,7 @@ def test_invalid_moments_are_rejected(
 # test_conditional_intervals_use_observed_marginal_denominators; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestConditionalIntervalsUseObservedMarginalDe4:
-
+class DealPolicyTestConditionalIntervalsUseObservedMarginalDe4(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -676,12 +713,6 @@ def test_conditional_intervals_use_observed_marginal_denominators(
 # Typed predicates for test_event_partition_corruption_is_rejected;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_EVENT_PARTITION_CORRUPTION_IS_REJECTED_PRE_04: Final[
-    Callable[[dict[str, str | int | float], object], bool | str]
-] = (
-    lambda event_meta, counts: isinstance(counts, tuple)
-    and len(cast(Sequence[object], counts)) == 4
-)
 
 
 @pytest.mark.parametrize(
@@ -695,7 +726,7 @@ _CHECK_TEST_EVENT_PARTITION_CORRUPTION_IS_REJECTED_PRE_04: Final[
 )
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
-@deal.pre(_CHECK_TEST_EVENT_PARTITION_CORRUPTION_IS_REJECTED_PRE_04)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.event_partition_pre)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
@@ -727,9 +758,7 @@ def test_event_partition_corruption_is_rejected(
 # test_zero_events_retain_upper_uncertainty_and_undefined_conditionals;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5:
-
+class DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -821,9 +850,7 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
 # test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestNestedHoeflinTailCountsAndObservationDoma6:
-
+class DealPolicyTestNestedHoeflinTailCountsAndObservationDoma6(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -987,9 +1014,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
 # test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestNonfiniteNumbersCannotBeFormattedAsReport7:
-
+class DealPolicyTestNonfiniteNumbersCannotBeFormattedAsReport7(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_02: Callable[[float], bool | str]
@@ -1042,19 +1067,13 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
 # test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_CSV_NUMERIC_ROWS_SCHEMA_PRE_04: Final[
-    Callable[[object, int | None | tuple[str, ...]], bool | str]
-] = (
-    lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
-    and tmp_path.is_dir()
-)
 
 
 @pytest.mark.parametrize('invalid_key', [1, None, ('column',)])
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _CHECK_TEST_CSV_NUMERIC_ROWS_SCHEMA_PRE_04,
+    _DEAL_POLICY_TEST_DOMAINS.csv_schema_pre,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1099,8 +1118,11 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     original = copy.deepcopy(source)
     projected = assets.public_scalar_rows(source)
     _CHECK.assertTrue(
-               projected == [
-            {'count': 0, 'rate': 0.0, 'flag': False, 'missing': None, 'label': ''},
+        projected == [
+            {
+                'count': 0, 'rate': 0.0, 'flag': False, 'missing': None,
+                'label': '',
+            },
             {'label': 'next', 'count': 3},
         ],
     )
@@ -1179,9 +1201,7 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
 # Typed predicates for small_config; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicySmallConfig:
-
+class DealPolicySmallConfig(NamedTuple):
     """Immutable named validators for small config."""
 
     post_04: Callable[[object], bool | str]
@@ -1226,19 +1246,13 @@ def _small_config_fixture() -> GraphConfig:
 # test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_DASK_LAZY_REPRODUCIBLE_MOMENTS_PRE_04: Final[
-    Callable[[GraphConfig, str, Path], bool | str]
-] = lambda small_config, project, tmp_path: project in {
-    HOEFLIN,
-    SEQUENTIAL,
-}
 
 
 @pytest.mark.parametrize('project', [HOEFLIN, SEQUENTIAL])
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _CHECK_TEST_DASK_LAZY_REPRODUCIBLE_MOMENTS_PRE_04,
+    _DEAL_POLICY_TEST_DOMAINS.lazy_moments_pre,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1557,9 +1571,7 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowersRows:
-
+class DealPolicyTowersRows(NamedTuple):
     """Immutable named validators for towers rows."""
 
     pre_02: Callable[[object], bool | str]
@@ -1692,7 +1704,10 @@ def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
     graph = simulate.graph_towers(small_config, reference)
     _CHECK.assertEqual(len(graph), 5)
     _CHECK.assertTrue(
-        all(isinstance(item, Delayed) for item in cast(Sequence[object], graph)),
+        all(
+            isinstance(item, Delayed)
+            for item in cast(Sequence[object], graph)
+        ),
     )
     # Bind scheduler options first; the supported Dask call returns one
     # resolved collection for this one input. Check its dynamic value below.
@@ -1736,18 +1751,12 @@ def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
 # test_small_towers_graph_counts_every_pair_once_in_all_five_cases;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_TOWERS_GRAPH_UNIQUE_PAIRS_PRE_03: Final[
-    Callable[[object, Path, list[dict[str, object]]], bool | str]
-] = (
-    lambda small_config, tmp_path, towers_rows: isinstance(small_config, dict)
-    and cast(Mapping[object, object], small_config)['trials'] == 2000
-)
 
 
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _CHECK_TEST_TOWERS_GRAPH_UNIQUE_PAIRS_PRE_03,
+    _DEAL_POLICY_TEST_DOMAINS.towers_pairs_pre,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1965,12 +1974,6 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
 # test_invalid_dask_simulation_domains_are_rejected; input and result
 # types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_INVALID_DASK_SIMULATION_DOMAINS_ARE_REJECTED_PRE_04: Final[
-    Callable[[GraphConfig, object], bool | str]
-] = (
-    lambda small_config, change: isinstance(change, dict)
-    and len(cast(Mapping[object, object], change)) == 1
-)
 
 
 @pytest.mark.parametrize(
@@ -1978,7 +1981,7 @@ _CHECK_TEST_INVALID_DASK_SIMULATION_DOMAINS_ARE_REJECTED_PRE_04: Final[
 )
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
-@deal.pre(_CHECK_TEST_INVALID_DASK_SIMULATION_DOMAINS_ARE_REJECTED_PRE_04)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.invalid_domains_pre)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
@@ -2014,22 +2017,13 @@ def test_invalid_dask_simulation_domains_are_rejected(
 # test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_TEST_POOL_REJECTS_HIDDEN_CORRUPTION_PRE_04: Final[
-    Callable[
-        [dict[str, str | int | float], dict[str, str | int | float], str],
-        bool | str,
-    ]
-] = lambda moment_meta, event_meta, project: project in {
-    HOEFLIN,
-    TOWERS,
-}
 
 
 @pytest.mark.parametrize('project', [HOEFLIN, TOWERS])
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _CHECK_TEST_POOL_REJECTS_HIDDEN_CORRUPTION_PRE_04,
+    _DEAL_POLICY_TEST_DOMAINS.pooled_corruption_pre,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -2099,9 +2093,7 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestHoeflinRetainedRareCountRange:
-
+class DealPolicyTestHoeflinRetainedRareCountRange(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[object, pytest.MonkeyPatch], bool | str]
