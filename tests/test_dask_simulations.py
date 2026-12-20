@@ -1271,6 +1271,19 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             )
         assert (pooled, replicas, small_config) == before
     if project == SEQUENTIAL:
+        # Each finite or limiting case contributes its two tasks in the
+        # original population/conditional order and with the original seed
+        # offset. This also checks that extracting the task construction
+        # cannot silently drop, duplicate or reorder a mode.
+        assert [
+            (row['r'], row['k'], row['mode'], row['replicate'], row['seed'])
+            for row in first
+        ] == [
+            (r, k, mode + suffix, 1, small_config['seeds'][0] + 2000 + 100 * r)
+            for r in (1, 2, 3)
+            for k, suffix in ((1, ''), (2, ''), (10, ''), (0, '_limit'))
+            for mode in ('population', 'conditional')
+        ]
         specific = next(
             row
             for row in first

@@ -1325,6 +1325,122 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     return rows
 
 
+class _SequentialModeInput(NamedTuple):
+    """One finite or limiting law and its already built lazy score array."""
+
+    stream: _ArrayReplicate
+    r: int
+    case: SequentialCaseCoefficients
+    mode: Literal['population', 'conditional']
+    values: da.Array
+    mean: float
+    variance: float
+
+
+_SequentialModePre = Callable[[_SequentialModeInput], bool | str]
+
+# Each obligation protects immediate stream identifiers, the mathematical
+# mode and its published theory metadata, or the lazy array/task boundary.
+_MODE_TRIALS: Final[_SequentialModePre] = (
+    lambda request: 2 <= request.stream.n <= 1_000_000
+)
+_MODE_REPLICATE: Final[_SequentialModePre] = (
+    lambda request: 1 <= request.stream.replicate <= len(SEEDS)
+)
+_MODE_SEED: Final[_SequentialModePre] = (
+    lambda request: valid_seed_values((request.stream.seed,))
+)
+_MODE_INITIAL: Final[_SequentialModePre] = (
+    lambda request: request.r in (1, 2, 3)
+)
+_MODE_FUTURE: Final[_SequentialModePre] = (
+    lambda request: request.case.k in (1, 2, 10, 0)
+)
+_MODE_LABEL: Final[_SequentialModePre] = (
+    lambda request: request.mode in ('population', 'conditional')
+)
+_MODE_MEAN: Final[_SequentialModePre] = (
+    lambda request: request.mean == (
+        0.0 if request.mode == 'population' else request.case.mean
+    )
+)
+_MODE_VARIANCE: Final[_SequentialModePre] = (
+    lambda request: request.variance == (
+        request.case.population_variance
+        if request.mode == 'population'
+        else request.case.conditional_variance
+    )
+)
+_MODE_MEAN_FINITE: Final[_SequentialModePre] = (
+    lambda request: math.isfinite(request.mean)
+)
+_MODE_VARIANCE_DOMAIN: Final[_SequentialModePre] = (
+    lambda request: 0 < request.variance <= 1
+)
+_MODE_ARRAY_SHAPE: Final[_SequentialModePre] = (
+    lambda request: cast(object, request.values.shape) == (request.stream.n,)
+)
+_MODE_RETURN_TYPE: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, Delayed)
+)
+_MODE_RETURN_KEY: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: isinstance(result.key, str) and bool(result.key)
+)
+_MODE_RETURN_GRAPH: Final[Callable[[Delayed], bool | str]] = (
+    lambda result: bool(cast(object, result.dask))
+)
+
+
+@deal.pre(_MODE_TRIALS)
+@deal.pre(_MODE_REPLICATE)
+@deal.pre(_MODE_SEED)
+@deal.pre(_MODE_INITIAL)
+@deal.pre(_MODE_FUTURE)
+@deal.pre(_MODE_LABEL)
+@deal.pre(_MODE_MEAN)
+@deal.pre(_MODE_VARIANCE)
+@deal.pre(_MODE_MEAN_FINITE)
+@deal.pre(_MODE_VARIANCE_DOMAIN)
+@deal.pre(_MODE_ARRAY_SHAPE)
+@deal.post(_MODE_RETURN_TYPE)
+@deal.post(_MODE_RETURN_KEY)
+@deal.post(_MODE_RETURN_GRAPH)
+@deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+@deal.has('network', 'read', 'import', 'random')
+def _sequential_mode_task(request: _SequentialModeInput) -> Delayed:
+    """Build exactly one moment task for the specified sequential law.
+
+    Retain the previous immediate identifiers, seed offset, mode suffix,
+    theoretical quantities, lazy reductions and nominal result checks.
+    This boundary neither computes the score array nor changes its samples.
+    """
+    stream, r, case, mode, values, mean, variance = request
+    n, replicate, seed = stream
+    k = case.k
+    meta = {
+        'project': PROJECTS[2],
+        'replicate': replicate,
+        'seed': seed + 2000 + 100 * r,
+        'n_samples': n,
+        'r': r,
+        'k': k,
+        'mode': mode + ('_limit' if k == 0 else ''),
+        'theory_mean': mean,
+        'theory_variance': variance,
+    }
+    moments = (_ARRAY_MEAN(values), _ARRAY_SAMPLE_VAR(values))
+    if not all(
+        isinstance(value, da.Array) for value in moments
+    ):
+        raise TypeError(
+            'Dask reductions must return public Array objects',
+        )
+    raw_row: object = delayed(moment_result)(meta, *moments)
+    if not isinstance(raw_row, Delayed):
+        raise TypeError('Dask summary must be a Delayed node')
+    return raw_row
+
+
 # The sequential case boundary builds a single case,
 # using only existing lazy arrays and immediate model identifiers.
 # Typed predicates inspect graph metadata, never materialized samples.
@@ -1493,9 +1609,7 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
         future_noise,
         posterior,
     ) = request
-    n, replicate, seed = stream
     r = initial.r
-    rows: list[Delayed] = []
     k = case.k
     total = r + k
     if k:
@@ -1546,38 +1660,23 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
             'Dask sequential scores must be public Array objects',
         )
     population, conditional = raw_population, raw_conditional
-    for mode, values, mean, variance in (
-        ('population', population, 0.0, case.population_variance),
-        (
-            'conditional',
-            conditional,
-            case.mean,
-            case.conditional_variance,
+    # These two laws are fixed, not an open-ended list of cases. Construct
+    # the two lazy tasks explicitly, in the original population/conditional
+    # order. The cardinality is visible to the static linter as well as Deal.
+    return [
+        _sequential_mode_task(
+            _SequentialModeInput(
+                stream, r, case, 'population', population,
+                0.0, case.population_variance,
+            ),
         ),
-    ):
-        meta = {
-            'project': PROJECTS[2],
-            'replicate': replicate,
-            'seed': seed + 2000 + 100 * r,
-            'n_samples': n,
-            'r': r,
-            'k': k,
-            'mode': mode + ('_limit' if k == 0 else ''),
-            'theory_mean': mean,
-            'theory_variance': variance,
-        }
-        moments = (_ARRAY_MEAN(values), _ARRAY_SAMPLE_VAR(values))
-        if not all(
-            isinstance(value, da.Array) for value in moments
-        ):
-            raise TypeError(
-                'Dask reductions must return public Array objects',
-            )
-        raw_row: object = delayed(moment_result)(meta, *moments)
-        if not isinstance(raw_row, Delayed):
-            raise TypeError('Dask summary must be a Delayed node')
-        rows.append(raw_row)
-    return rows
+        _sequential_mode_task(
+            _SequentialModeInput(
+                stream, r, case, 'conditional', conditional,
+                case.mean, case.conditional_variance,
+            ),
+        ),
+    ]
 
 
 # Typed predicates for graph_sequential; input and result types mirror

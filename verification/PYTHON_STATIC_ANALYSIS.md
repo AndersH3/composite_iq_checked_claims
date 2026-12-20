@@ -4148,6 +4148,62 @@ or suppress E731/S101 to satisfy the numeric target.
 Full R62 measurements determine which independent targets have
 actually been met.
 
+## R100: R62 mandatory-lint recovery, before full analyzer measurement
+
+R62 (source revision `492123d12bb6072e0621d3ca8037965e021ad986`,
+computer10; evidence archive SHA-256
+`e56a8e55e32c89e2638d66fb221f2dd7d58f088ee7b648ea1c9e4d10a2fd239c`)
+stopped at the mandatory Deal lint gate. Its only unexpected
+diagnostic was DEL012 at reporting/simulate.py:1580, on
+`return rows`. The checker inferred the empty initializer of a
+list populated in a loop even though the case must return a
+population and a conditional task. The intended negative
+fixture still produced DEL012 for its deliberately invalid
+return of -1, with no isolated failures. No complete analyzer
+or runtime-test measurements were produced by R62; R61 remains
+the fully validated baseline for all five independent targets.
+
+R100 constructs the fixed pair directly in the original order,
+using a single-mode lazy task builder with sixteen distinct
+Deal contracts. The new typed boundary preserves the metadata,
+seed offset, finite/limiting suffix, mean and sample variance
+operations, Delayed result check, error messages and original
+graph dependencies. The previous paired case boundary retains
+every existing contract, including the cardinality of two and
+distinct task keys. No source-level lint rule, suppression,
+checker implementation, selection or fixture has changed.
+Extend the existing small sequential reference-graph smoke
+test to verify the entire ordered case/mode/replicate/seed
+sequence, including all three limiting cases.
+
+The actual pinned Deal 4.24.6 linter and astroid 3.3.11 source
+implementations (23 and 96 Python files, respectively, verified
+against their Git blob hashes) locally give zero diagnostics
+for the repaired simulation module and one intended DEL012 for
+the negative fixture. This is a targeted checker run, not
+a full pinned-environment result; Dask, pytest and some upstream
+linter stub data are unavailable in the scratch interpreter.
+The unmodified R99 simulation check and changed test-module
+check could not be completed there because of missing Dask
+and pytest, respectively. The pinned runtime Deal/Vaa audit
+counts 27 Python files, 163 named functions and 2607 distinct
+contracts, with a minimum of 15 and no violations. All 27
+Python sources compile. The five pinned Flake8 component
+implementations still give four C901 findings across the fixed
+inventory (four maintained, zero fixtures), not a full Flake8
+CLI run. The seed catalog remains byte-identical with SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
+R100 is a recovery revision, not completion of the five-metric
+goal. Run full validation as R63 on computer10 and compare
+all five independent categories with R61, not the incomplete
+R62 attempt. The R61 targets remain 4 maintained Flake8, 29
+total Flake8, 947 Ruff, 860 Prospector, and 874 Pylint.
+Ruff E731 remediation is still outstanding; all three advisory
+analyzer counts must be measured, not inferred. Do not weaken
+the runtime or independent Deal lint checks to obtain those
+reductions.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
