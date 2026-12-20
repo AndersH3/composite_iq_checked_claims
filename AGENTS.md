@@ -14,6 +14,25 @@ Use existing maintained standard-library, NumPy/SciPy and Dask functions rather 
 
 From R83 onward, batch static-analysis remediation by root cause rather than one or two findings at a time. Target a measured net reduction of at least 50% of the last fully validated annotated BasedPyright error count per full validation cycle, rounded down for the allowed remaining count (for baseline B > 0, the next count must be at most floor(B / 2); zero must stay zero). This replaces the earlier absolute 1,000-error-per-cycle target. A new baseline is accepted only after the full mandatory validation succeeds with unchanged analyzer rules, environment, source inventory and negative controls. Track the raw upstream count separately; do not count overlapping diagnostics from other analyzers as independent errors. From R99 onward, independently target at least a 50% net reduction (round down the allowed remaining count) in each of these five reported metrics per full validation cycle: maintained-code Flake8, complete-inventory Flake8, Ruff, Prospector, and Pylint. Report actual per-analyzer counts rather than adding overlapping diagnostics or substituting one analyzer for another. For the complete Flake8 metric, incidental formatting of the two control fixtures is authorized only when the exact location-independent Python AST, all negative-control behavior, and mandatory positive/negative gates are retained. Do not delete or change the deliberate failures. A partial result that misses any of the five targets must be identified as such; it does not satisfy the complete reduction objective. Record actual reductions, missed targets and regressions; never meet a target by excluding sources, suppressing diagnostic rules, inserting unchecked casts, weakening contracts or changing the analyzer denominator. For a closed precondition that genuinely uses no call arguments, use Deal's documented short signature (an unused sole `_` parameter) for a nonzero-argument callable, or an ordinary zero-argument lambda for a zero-argument callable. Preserve full explicit signatures for argument-dependent predicates; Deal's Mypy plugin does not contextualize its short form, so do not migrate input-dependent validators to that form. Input-independent normal-return integrity checks may use `deal.post` provided lint and runtime checks continue to pass. Keep all distinct obligations and the per-function floor. Estimate removed redundant parameters separately from measured diagnostic reduction.
 
+
+With the requester's explicit R105 approval, type-sensitive test assertions
+may be changed to explicit conditional AssertionError guards, preserving the
+exact predicate and explicit message, giving the same failure boundary even
+under Python -O. Keep the existing Flake8 complexity limit and retain guards
+as assertions where a safe migration would exceed it. Do not reuse production
+predicates in independent regression oracles merely to quiet a checker.
+
+The R105 supplemental Prospector coherent profile is authorized only as a
+separate measured series. Retain the original raw Prospector command, strictness,
+source inventory and raw counts unchanged. Apply no blank line before class
+docstrings (D211) and first-line multiline summaries (D212); the separate
+profile excludes only their contradictory peers D203/D213. Verify diagnostic
+multiset equality after removing exactly those two pydocstyle codes from the
+same-revision raw report. A mismatch fails the supplemental verification.
+A retrospective filtered number is not a native measurement; the first
+validated native coherent run establishes the separate baseline. Never count
+the profile difference as a raw-error reduction.
+
 Maintain the focused Deal 4.24.6 partial type stub under `typings/deal-stubs/` only for its callable-validator interface. Recheck it on upgrades. Keep the unmodified upstream BasedPyright scan alongside the annotated scan, using the same strict rules and source inventory. The added positive, negative and unresolved-input controls are mandatory. A variadic callback annotation does not establish the individual validator parameter types or prove contract correctness. Do not expand the stub by using `Any`, adding catch-all attributes or weakening unrelated APIs.
 
 Reuse repeated closed predicates as module-local `Final[Callable[[object], bool]]` values where the full expression is independent of inputs, or checks a result that can be any object. Preserve the runtime evaluation and Deal short signature; never assign `object` to an argument-dependent numerical validator merely to eliminate unknown-type findings. The contract coverage auditor normalizes supported direct top-level Final lambda references before comparing identities, with a duplicate-control test. Retain actual Deal lint negative coverage for named predicates.

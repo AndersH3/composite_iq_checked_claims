@@ -3671,7 +3671,7 @@ def _compute_campaign_manifest(
         ) from error
     if not isinstance(record, dict):
         raise RuntimeError('Dask did not return a completed report manifest')
-    return record
+    return cast(object, record)
 
 
 @deal.pre(_DEAL_POLICY_19.pre_01)

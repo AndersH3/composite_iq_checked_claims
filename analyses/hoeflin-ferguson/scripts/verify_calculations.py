@@ -22,7 +22,8 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
-from library.python.numeric import exact_python_int, finite_real as finite_real
+from library.python.numeric import exact_python_int
+from library.python.numeric import finite_real as finite_real
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]

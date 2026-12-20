@@ -294,15 +294,15 @@ def _sequential_iq_fields(
     """
     low = math.sqrt((n - 1) * variance / float(chi2.ppf(0.975, n - 1)))
     high = math.sqrt((n - 1) * variance / float(chi2.ppf(0.025, n - 1)))
-    return dict(
-        mean_iq=100 + 15 * mean,
-        theory_mean_iq=100 + 15 * mu,
-        sd_iq=15 * math.sqrt(variance),
-        theory_sd_iq=15 * math.sqrt(v),
-        mean_se_iq=15 * se,
-        sd_low_iq=15 * low,
-        sd_high_iq=15 * high,
-    )
+    return {
+        'mean_iq': 100 + 15 * mean,
+        'theory_mean_iq': 100 + 15 * mu,
+        'sd_iq': 15 * math.sqrt(variance),
+        'theory_sd_iq': 15 * math.sqrt(v),
+        'mean_se_iq': 15 * se,
+        'sd_low_iq': 15 * low,
+        'sd_high_iq': 15 * high,
+    }
 
 
 class MomentEstimates(TypedDict):

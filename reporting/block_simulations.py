@@ -37,8 +37,8 @@ from library.python.moments import (
 from library.python.moments import (
     partial_moment as partial_moment,
 )
-from library.python.statistics import event_result, moment_result
 from library.python.numeric import exact_python_int
+from library.python.statistics import event_result, moment_result
 
 # Vectorized worker tasks own these blocks; only dictionaries of scalar
 # sufficient statistics are transferred to the Dask scheduler.

@@ -34,9 +34,9 @@ from library.python.moments import (
     partial_moment,
 )
 from library.python.numeric import (
+    RANDOM_SEED_PATH,
     exact_python_int,
     parse_random_seeds,
-    RANDOM_SEED_PATH,
 )
 from reporting.provenance import digest, dump
 

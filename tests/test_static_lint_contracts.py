@@ -371,9 +371,11 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     Do not accept missing, malformed, or ambiguous failure diagnostics.
     """
     # Check the actual dynamically imported module and its canonical source.
-    assert isinstance(lint_checker, ModuleType)
+    if not isinstance(lint_checker, ModuleType):
+        raise AssertionError
     _CHECK.assertEqual(lint_checker.__name__, 'checked_static_lint')
-    assert isinstance(lint_checker.__file__, str)
+    if not isinstance(lint_checker.__file__, str):
+        raise AssertionError
     _CHECK.assertEqual(
         Path(lint_checker.__file__).resolve(),
         ROOT.joinpath('verification', 'check_static_lint.py'),
@@ -389,7 +391,8 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     # A matching count and exit code must not conceal an incorrect identity,
     # value, message or source line, including a non-string content field.
     actual = negative['diagnostics'][0]
-    assert isinstance(actual, dict)
+    if not isinstance(actual, dict):
+        raise AssertionError
     actual_mapping = cast(Mapping[object, object], actual)
     for field, corrupted in (
         ('path', 'other.py'),
@@ -416,7 +419,10 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
         ROOT, [ROOT.joinpath(path) for path in fixture_paths],
     )
     _CHECK.assertEqual(fixture_report['paths'], fixture_paths)
-    assert fixture_report['returncode'] == 0, fixture_report['stderr']
+    _CHECK.assertTrue(
+        fixture_report['returncode'] == 0,
+        fixture_report['stderr'],
+    )
     _CHECK.assertEqual(fixture_report['stderr'], '')
     _CHECK.assertEqual(fixture_report['stdout'], '')
     _CHECK.assertEqual(fixture_report['diagnostics'], [])
@@ -475,14 +481,17 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
     # schema precise; reject an unintended parameterization immediately.
     negative = original_negative
     if field == 'returncode':
-        assert isinstance(value, int)
+        if not isinstance(value, int):
+            raise AssertionError
         negative['returncode'] = value
     elif field == 'diagnostics':
-        assert isinstance(value, list)
+        if not isinstance(value, list):
+            raise AssertionError
         elements = cast(list[object], value)
         negative['diagnostics'] = elements
     elif field == 'stderr':
-        assert isinstance(value, str)
+        if not isinstance(value, str):
+            raise AssertionError
         negative['stderr'] = value
     else:
         raise AssertionError(f'Unexpected negative-control mutation: {field}')
@@ -704,7 +713,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                     len(report['diagnostics']), 1, (style, case, report),
                 )
                 finding = report['diagnostics'][0]
-                assert isinstance(finding, dict), (style, case, report)
+                if not isinstance(finding, dict):
+                    raise AssertionError((style, case, report))
                 record = cast(Mapping[object, object], finding)
                 _CHECK.assertEqual(
                     record['code'], 'DEL011', (style, case, report),
@@ -716,7 +726,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                     record['path'], probe.name, (style, case, report),
                 )
                 content: object = record['content']
-                assert isinstance(content, str), (style, case, report)
+                if not isinstance(content, str):
+                    raise AssertionError((style, case, report))
                 _CHECK.assertEqual(
                     content.strip(),
                     f'return checked({argument})',
@@ -807,9 +818,11 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
     The probe returns one half and must reject invalid denominator inputs.
     Contract refactoring must never change numerical meaning to satisfy lint.
     """
-    assert isinstance(division_probe, ModuleType)
+    if not isinstance(division_probe, ModuleType):
+        raise AssertionError
     _CHECK.assertEqual(division_probe.__name__, 'checked_lint_positive')
-    assert isinstance(division_probe.__file__, str)
+    if not isinstance(division_probe.__file__, str):
+        raise AssertionError
     _CHECK.assertEqual(
         Path(division_probe.__file__).resolve(),
         ROOT.joinpath('tests', 'fixtures', 'nonzero_division_lint_probe.py'),

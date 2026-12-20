@@ -1,0 +1,9 @@
+# Supplemental profile for the pinned Prospector runner.
+# The historical high-strictness scan remains unchanged and authoritative
+# for raw comparisons. Choose no blank line before class docstrings (D211)
+# and first-line multiline summaries (D212), not their contradictory peers.
+# This profile is never auto-loaded and removes no substantive checks.
+pydocstyle:
+  disable:
+    - D203
+    - D213

@@ -4567,6 +4567,104 @@ The previous Prospector and Pylint shortfalls and contradictory
 docstring-rule floor are still unresolved. No new reductions are
 asserted on the basis of R66.
 
+
+### R67 measured diagnostics (failed validation) and R105 corrective batch
+
+R67 archive SHA-256
+`c1c84a8bbbdb670f8b75f001a85163ff5e5b70c4d050cf45c60474b8449ecc43`,
+clean R104 commit `f0e706f5d8a8fc8c68bd41ae1d748dfc9faaabdb`.
+Library ownership and report structure checks succeeded; both 134-test
+runs passed (42.00 s and 41.98 s), all 26 positive Deal lint files
+passed, and the unchanged deliberate DEL012 control failed exactly as
+required. The coverage gate recorded 173 documented functions and 2767
+distinct contracts, no duplicates or below-floor functions. Full make
+check ran 464.38 seconds, maximum RSS 927996 KiB, zero swaps, exit 2.
+The plain, contract-aware and corrected-Deal core Mypy gates all report
+the same missing annotation for invalid_value in test_dask_block_scale.
+Other mandatory static gates succeeded. BasedPyright annotated 7 errors
+(3 deliberate, 4 unintended); upstream raw 2561 (R65 2499). The
+mandatory validation is incomplete; R65 remains the last fully
+validated baseline.
+
+| Metric | R65 actual | R67 actual | Reduction | R65 target | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Maintained Flake8 | 2 | 1 | 50.00% | 1 | met |
+| Complete Flake8 | 2 | 1 | 50.00% | 1 | met |
+| Ruff | 399 | 262 | 34.34% | 199 | missed |
+| Prospector (raw) | 705 | 620 | 12.06% | 352 | missed |
+| Pylint | 554 | 359 | 35.20% | 277 | missed |
+
+These are actual partial-run analyzer results, not a successful five-metric
+cycle. Pylint 9.39/10 (R65 9.04/10) is not a count and does not establish
+a reduction target.
+
+R105 fixes the newly introduced type diagnostics without weakening checks:
+widen the already checked dictionary result to object at its opaque
+return boundary, explicitly type the heterogeneous invalid seed inputs
+and their empty containers, and retain the nominal Delayed checks using
+a read-only Sequence[object] view rather than assuming the inferred
+graph type. No data is modified by the widening. The first-graph
+nominal oracle also uses the same view after the assertion migration.
+
+With explicit requester approval, migrate 51 type-sensitive assertions
+to explicit conditional AssertionError guards and 15 ordinary assertions
+to equivalent standard-library unittest checks. Exact inverse AST
+comparison of every original test predicate and message succeeded before
+subsequent verified formatting and type fixes. Normal failure display
+may differ, but the migrated guards continue to run under Python -O.
+Retain 27 assertions because converting them to branching guards would
+exceed the unchanged McCabe complexity limit of 10. Apply five actual
+R67 I001 edits (the negative fixture edit is whitespace-only and has
+exact AST identity), seven UP034 edits, and four equivalent nested-with
+consolidations; one additional UP034 was resolved in the graph typing
+fix. The positive-control fixture is byte-identical, including its
+independent oracle. The deliberate negative still reports DEL012 on
+return -1 (row 136 due solely to whitespace). Use an ordered explicit
+dict literal for the sequential IQ fields, an equivalent float f-string
+for the Towers console message, and an explicit chained error for
+unexpected non-text subprocess capture. No contract is removed.
+Local direct use of the actual Flake8 components reports only the
+existing IQ-gap C901 complexity 25; all 27 files parse and the actual
+coverage auditor still accounts for 173 functions and 2767 contracts.
+Actual local native Deal lint accepted modified positive files except
+the same two pytest-dependent test files that cannot be scanned without
+pytest in this environment. Native Mypy, BasedPyright, Dask runtime and
+the full analyzer counts remain to be verified on computer10.
+
+The requester has also explicitly authorized a separate coherent
+Prospector profile while retaining the original raw scan and count.
+R67 contains 213 class-spacing diagnostics (D203/D211) and 183
+multiline-summary diagnostics (D213), a 396-finding floor for the
+existing documented structure. Choose D211 (no blank line before the
+class docstring) and D212 (summary on the first line), removing only
+the opposing D203 and D213 in the supplemental native run. No changes
+to the original command or source inventory are made. Run the
+supplemental profile over the same exact files and preserve its own
+JSON, stderr and exit status. The checker requires identical tool,
+library and strictness settings plus exact diagnostic multiset
+equivalence after deleting only those pydocstyle codes from the raw
+same-commit report. Eight synthetic equivalence controls using the
+real R67 JSON passed, including order changes, missing or extra
+diagnostics, altered message with unchanged count, incomplete count,
+wrong tool inventory and missing profile identity. Bash syntax
+checking passed, but ShellCheck and Prospector are unavailable locally,
+so the modified shell script has not been executed here.
+
+For orientation only, filtering the archived R65 raw report by these
+two codes leaves 438 messages; the same operation on R67 leaves 341
+(22.15% retrospective reduction). These are not native coherent scans
+or additional raw reductions. The first fully verified native coherent
+run will establish its own baseline. Raw Prospector remains one of
+the five independent metrics, with the unchanged R65 target of 352.
+
+R68 must complete every gate and report the five raw metrics against
+R65: maximum 1, 1, 199, 352, 277. The prospective Ruff count after
+the 66 assertion conversions and reviewed style edits is not a
+measured number: any newly introduced diagnostics must be included.
+The raw Prospector floor and Pylint structural findings remain
+unresolved; no full 50% reduction is claimed. The seed catalog remains
+byte-identical, with eight default replicates and a maximum of 100.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

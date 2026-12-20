@@ -318,7 +318,8 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     # signature infers chunks as str. Check the actual lazy array class.
     from_array = cast(Callable[..., object], da.from_array)
     combined = from_array([-2.0, -1.0, 0.0, 3.0, 7.0], chunks=2)
-    assert isinstance(combined, da.Array)
+    if not isinstance(combined, da.Array):
+        raise AssertionError
     _CHECK.assertEqual(cast(object, combined.chunks), ((2, 2, 1),))
     execute = cast(
         Callable[[da.Array, da.Array], object],
@@ -332,13 +333,18 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
         Callable[[da.Array], object], methodcaller('var', ddof=1),
     )
     mean_array, variance_array = reduce_mean(), reduce_variance(combined)
-    assert isinstance(mean_array, da.Array)
-    assert isinstance(variance_array, da.Array)
+    if not isinstance(mean_array, da.Array):
+        raise AssertionError
+    if not isinstance(variance_array, da.Array):
+        raise AssertionError
     raw_moments = execute(mean_array, variance_array)
-    assert isinstance(raw_moments, tuple)
+    if not isinstance(raw_moments, tuple):
+        raise AssertionError
     expected_mean, expected_variance = cast(tuple[object, ...], raw_moments)
-    assert isinstance(expected_mean, (float, np.float64))
-    assert isinstance(expected_variance, (float, np.float64))
+    if not isinstance(expected_mean, (float, np.float64)):
+        raise AssertionError
+    if not isinstance(expected_variance, (float, np.float64)):
+        raise AssertionError
     _CHECK.assertEqual(pooled['n_samples'], 5)
     _CHECK.assertEqual(pooled['mean'], scalar_approx(float(expected_mean)))
     _CHECK.assertEqual(
@@ -597,25 +603,30 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     # Keep both original SciPy method arguments on the independent
     # reference DAG. Check the lazy receiver and returned task explicitly.
     binomial: object = delayed(binomtest)(100, 200)
-    assert isinstance(binomial, Delayed)
+    if not isinstance(binomial, Delayed):
+        raise AssertionError
     interval_task = cast(
         Callable[[Delayed], object],
         methodcaller('proportion_ci', confidence_level=0.95, method='wilson'),
     )
     reference = interval_task(binomial)
-    assert isinstance(reference, Delayed)
+    if not isinstance(reference, Delayed):
+        raise AssertionError
     execute = cast(
         Callable[[object], object],
         partial(compute, scheduler='single-threaded'),
     )
     raw_interval = execute(reference)
-    assert isinstance(raw_interval, tuple)
+    if not isinstance(raw_interval, tuple):
+        raise AssertionError
     (interval,) = cast(tuple[object, ...], raw_interval)
     # SciPy returns a two-field ConfidenceInterval named tuple. Check the
     # resolved endpoints rather than trusting an untyped attribute access.
-    assert isinstance(interval, tuple)
+    if not isinstance(interval, tuple):
+        raise AssertionError
     endpoints = cast(Sequence[object], interval)
-    assert len(endpoints) == 2
+    if len(endpoints) != 2:
+        raise AssertionError
     interval_low, interval_high = endpoints
     assert isinstance(interval_low, (float, np.floating))
     assert isinstance(interval_high, (float, np.floating))
@@ -793,15 +804,17 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
         statistics.pool_rows(TOWERS, [row, duplicate_stream])
     _CHECK.assertEqual(row['joint'], 0.0)
     joint_high, exact_high = row['joint_high'], row['exact_joint_high']
-    assert isinstance(joint_high, float) and joint_high > 0.0
+    if not (isinstance(joint_high, float) and joint_high > 0.0):
+        raise AssertionError
     _CHECK.assertEqual(row['exact_joint_low'], 0.0)
-    assert isinstance(exact_high, float) and exact_high > 0.0
-    assert row['conditional_b_given_a'] is None
-    assert row['conditional_a_given_b'] is None
-    assert row['phi'] is None
+    if not (isinstance(exact_high, float) and exact_high > 0.0):
+        raise AssertionError
+    _CHECK.assertTrue(row['conditional_b_given_a'] is None)
+    _CHECK.assertTrue(row['conditional_a_given_b'] is None)
+    _CHECK.assertTrue(row['phi'] is None)
     for direction in ('conditional_b_given_a', 'conditional_a_given_b'):
-        assert row[direction + '_low'] is None
-        assert row[direction + '_high'] is None
+        _CHECK.assertTrue(row[direction + '_low'] is None)
+        _CHECK.assertTrue(row[direction + '_high'] is None)
 
 
 # Typed predicates for
@@ -946,7 +959,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     )
     exact = sample_identifiers(metadata)
     _CHECK.assertEqual(exact, (3, 2, 2 ** 53 + 1))
-    _CHECK.assertTrue(all((type(value) is int for value in exact)))
+    _CHECK.assertTrue(all(type(value) is int for value in exact))
     for field, invalid in (
         ('n_samples', True),
         ('n_samples', 1.0),
@@ -1085,10 +1098,12 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     ]
     original = copy.deepcopy(source)
     projected = assets.public_scalar_rows(source)
-    assert projected == [
-        {'count': 0, 'rate': 0.0, 'flag': False, 'missing': None, 'label': ''},
-        {'label': 'next', 'count': 3},
-    ]
+    _CHECK.assertTrue(
+               projected == [
+            {'count': 0, 'rate': 0.0, 'flag': False, 'missing': None, 'label': ''},
+            {'label': 'next', 'count': 3},
+        ],
+    )
     _CHECK.assertEqual(
         list(projected[0]),
         ['count', 'rate', 'flag', 'missing', 'label'],
@@ -1111,7 +1126,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     selected = assets.numeric_fields(numeric_source, ('rate', 'count'))
     _CHECK.assertEqual(tuple(selected), ('rate', 'count'))
     _CHECK.assertEqual(selected['count'], 2 ** 53 + 1)
-    assert type(selected['count']) is int
+    if type(selected['count']) is not int:
+        raise AssertionError
     _CHECK.assertEqual(selected['rate'], 0.125)
     _CHECK.assertIsNot(selected, numeric_source)
     _CHECK.assertEqual(numeric_source, numeric_before)
@@ -1149,7 +1165,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     assets.write_csv(destination, rows)
     with destination.open(newline='', encoding='utf-8') as stream:
         observed = list(csv.DictReader(stream))
-    assert len(observed) == 2
+    if len(observed) != 2:
+        raise AssertionError
     _CHECK.assertEqual(int(observed[1]['count']), 3)
     _CHECK.assertEqual(float(observed[1]['rate']), scalar_approx(0.125))
     _CHECK.assertEqual(rows, untouched)
@@ -1265,9 +1282,8 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         simulate,
         '_NEW_GENERATOR',
         return_value=Mock(standard_normal=invalid_draw),
-    ):
-        with pytest.raises(TypeError, match='must return public Array'):
-            builder(small_config)
+    ), pytest.raises(TypeError, match='must return public Array'):
+        builder(small_config)
     _CHECK.assertEqual(invalid_draw.call_count, 2 if project == HOEFLIN else 3)
     # Dask's elementwise division must return an actual lazy Array, not
     # an eager or opaque placeholder that would fail later in reductions.
@@ -1283,7 +1299,13 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         ):
             builder(small_config)
     first_graph = builder(small_config)
-    assert first_graph and all(isinstance(row, Delayed) for row in first_graph)
+    if not (
+        first_graph and all(
+            isinstance(row, Delayed)
+            for row in cast(Sequence[object], first_graph)
+        )
+    ):
+        raise AssertionError
     # Resolve each graph once with the same scheduler and result order.
     # Callable's ellipsis describes Dask's variadic input convention;
     # the dynamic result values remain objects until checked below.
@@ -1292,10 +1314,12 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     )
     raw_resolved = execute(*first_graph)
     second = execute(*builder(small_config))
-    assert isinstance(raw_resolved, tuple) and isinstance(second, tuple)
+    if not (isinstance(raw_resolved, tuple) and isinstance(second, tuple)):
+        raise AssertionError
     resolved = cast(tuple[object, ...], raw_resolved)
     _CHECK.assertEqual(resolved, second)
-    assert len(resolved) == (8 if project == HOEFLIN else 24)
+    if len(resolved) != (8 if project == HOEFLIN else 24):
+        raise AssertionError
     _CHECK.assertTrue(
         all(
             (
@@ -1442,7 +1466,7 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             _CHECK.assertEqual(sd ** 2, scalar_approx(225 * variance))
             _CHECK.assertEqual(row['mean_se_iq'], scalar_approx(15 * se))
             _CHECK.assertTrue(low_sd <= sd <= high_sd)
-        _CHECK.assertTrue(all((isinstance(row['mode'], str) for row in first)))
+        _CHECK.assertTrue(all(isinstance(row['mode'], str) for row in first))
         populations = [
             row
             for row in first
@@ -1662,11 +1686,14 @@ def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
     from reporting import simulate
 
     raw_reference: object = delayed(simulate.reference_data)(TOWERS)
-    assert isinstance(raw_reference, Delayed)
+    if not isinstance(raw_reference, Delayed):
+        raise AssertionError
     reference = raw_reference
     graph = simulate.graph_towers(small_config, reference)
     _CHECK.assertEqual(len(graph), 5)
-    _CHECK.assertTrue(all((isinstance(item, Delayed) for item in graph)))
+    _CHECK.assertTrue(
+        all(isinstance(item, Delayed) for item in cast(Sequence[object], graph)),
+    )
     # Bind scheduler options first; the supported Dask call returns one
     # resolved collection for this one input. Check its dynamic value below.
     execute = cast(
@@ -1748,7 +1775,8 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     # A wrong metadata node must fail during graph construction, before
     # execution or a summary graph can conceal the malformed dependency.
     reference = delayed(simulate.reference_data)(TOWERS)
-    assert isinstance(reference, Delayed)
+    if not isinstance(reference, Delayed):
+        raise AssertionError
     select = delayed(getitem, pure=True)
     cases = select(reference, 'cases')
     case = select(cases, 0)
@@ -1789,18 +1817,20 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         cells: dict[str, int] = {}
         for key in ('neither', 'a_only', 'b_only', 'both'):
             cell = row[key]
-            assert type(cell) is int
+            if type(cell) is not int:
+                raise AssertionError
             cells[key] = cell
         _CHECK.assertEqual(sum(cells.values()), 2000)
         _CHECK.assertEqual(row['marginal_a'], cells['a_only'] + cells['both'])
         _CHECK.assertEqual(row['marginal_b'], cells['b_only'] + cells['both'])
         _CHECK.assertEqual(row['union_count'], 2000 - cells['neither'])
         low, joint, high = row['joint_low'], row['joint'], row['joint_high']
-        assert (
+        if not (
             isinstance(low, float)
             and isinstance(joint, float)
             and isinstance(high, float)
-        )
+        ):
+            raise AssertionError
         _CHECK.assertTrue(low <= joint <= high)
     calibrated = next(row for row in rows if row['case_index'] == 5)
     _CHECK.assertEqual(
@@ -1826,7 +1856,8 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     for replica in replicas:
         if replica['label'] == 'Rare':
             count = replica['both']
-            assert type(count) is int
+            if type(count) is not int:
+                raise AssertionError
             rare_counts.append(count)
     _CHECK.assertEqual(
         (minimum, maximum),
@@ -1909,10 +1940,10 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     discussion = directory.joinpath('results-discussion.tex').read_text(
         encoding='utf-8',
     )
-    assert (
+    _CHECK.assertTrue(
         f"For Rare, {rare['both']} joint passes occur among "
         f"{rare['marginal_a']}"
-        in discussion
+        in discussion,
     )
     macros = directory.joinpath('macros.tex').read_text(encoding='utf-8')
     _CHECK.assertIn('\\newcommand{\\SimRareMin}{' + str(minimum) + '}', macros)
@@ -2027,7 +2058,8 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
         )
         # The two damaged cell totals still sum to the pooled sample size.
         first_count, second_count = first['neither'], second['neither']
-        assert type(first_count) is int and type(second_count) is int
+        if not (type(first_count) is int and type(second_count) is int):
+            raise AssertionError
         first['neither'] = first_count - 1
         second['neither'] = second_count + 1
     else:
@@ -2153,23 +2185,25 @@ def test_hoeflin_retained_rare_count_range(
             retained.joinpath('summary.json').read_text(encoding='utf-8'),
         ),
     )
-    assert isinstance(raw, dict)
+    if not isinstance(raw, dict):
+        raise AssertionError
     record = cast(dict[object, object], raw)
-    _CHECK.assertTrue(all((isinstance(key, str) for key in record)))
+    _CHECK.assertTrue(all(isinstance(key, str) for key in record))
     for field in ('pooled', 'replicates'):
         group = record[field]
-        assert isinstance(group, list)
+        if not isinstance(group, list):
+            raise AssertionError
         elements = cast(list[object], group)
         for element in elements:
             assert isinstance(element, dict)
             row_mapping = cast(dict[object, object], element)
             _CHECK.assertTrue(
-                all((isinstance(key, str) for key in row_mapping)),
+                all(isinstance(key, str) for key in row_mapping),
             )
     configuration = record['config']
     assert isinstance(configuration, dict)
     config_mapping = cast(dict[object, object], configuration)
-    _CHECK.assertTrue(all((isinstance(key, str) for key in config_mapping)))
+    _CHECK.assertTrue(all(isinstance(key, str) for key in config_mapping))
     if 'sources' in record:
         sources = record['sources']
         assert isinstance(sources, list)

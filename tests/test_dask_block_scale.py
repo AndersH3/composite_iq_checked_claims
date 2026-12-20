@@ -172,7 +172,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
             scalar_approx(float(combined.var(ddof=1)), rel=1e-09, abs=1e-09),
         )
         raw_mse: object = cast(object, np.sum(np.square(combined - 1_000_000)))
-        assert isinstance(raw_mse, (float, np.float64))
+        if not isinstance(raw_mse, (float, np.float64)):
+            raise AssertionError
         _CHECK.assertEqual(summary['mse_sum'], float(raw_mse))
         _CHECK.assertEqual(summary['counts'], (5, 5, 5))
     _CHECK.assertEqual(
@@ -200,9 +201,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     ):
         with patch.object(
             block_simulations, 'partial_moment', return_value=corrupted,
-        ):
-            with pytest.raises(deal.PostContractError):
-                block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
+        ), pytest.raises(deal.PostContractError):
+            block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     # A Boolean n compares equal to one, and Boolean/float tail cells
     # compare equal to integer zero. Exact storage types must still hold.
     one = block_simulations.sequential_block(20261114, 0, 1, 1)[
@@ -211,9 +211,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     for malformed in (dict(one, n=True), dict(one, counts=(False, 0.0, 0))):
         with patch.object(
             block_simulations, 'partial_moment', return_value=malformed,
-        ):
-            with pytest.raises(deal.PostContractError):
-                block_simulations.sequential_block(20261114, 0, 1, 1)
+        ), pytest.raises(deal.PostContractError):
+            block_simulations.sequential_block(20261114, 0, 1, 1)
     # Finalization must agree with the declared sample size, including
     # between-block variation. A corrupted metadata count is not a
     # permissible denominator even when the underlying blocks are valid.
@@ -271,9 +270,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     corrupt_finalized = dict(exact_finalized, count_rare=4)
     with patch.object(
         block_simulations, 'moment_result', return_value=corrupt_finalized,
-    ):
-        with pytest.raises(deal.PostContractError):
-            block_simulations.finish_moment(exact_meta, exact_parts, selected)
+    ), pytest.raises(deal.PostContractError):
+        block_simulations.finish_moment(exact_meta, exact_parts, selected)
 
 
 @deal.pre(lambda: protected_history_intact())
@@ -317,7 +315,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     raw_reference: object = delayed(simulate.reference_data)(
         'towers-multiple-test-admissions',
     )
-    assert isinstance(raw_reference, Delayed)
+    if not isinstance(raw_reference, Delayed):
+        raise AssertionError
     ref = raw_reference
     graphs = [
         simulate.graph_hoeflin_blocks(config),
@@ -330,7 +329,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     raw_terminal: object = delayed(len)(
         [row for group in graphs for row in group],
     )
-    assert isinstance(raw_terminal, Delayed)
+    if not isinstance(raw_terminal, Delayed):
+        raise AssertionError
     graph: object = cast(object, raw_terminal.dask)
     assert isinstance(graph, Sized)
     tasks = len(graph)
@@ -451,10 +451,12 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
 
     for value in (-2**100, -1, 0, 1, 2**100):
         _CHECK.assertTrue(exact_python_int(value))
-    for invalid_value in (
+    # The test covers deliberately heterogeneous, including empty, values.
+    invalid_values: tuple[object, ...] = (
         True, False, 1.0, np.int64(1), np.uint64(1), SeedExample.ROOT,
-        '1', b'1', None, [], {}, 1j,
-    ):
+        '1', b'1', None, list[object](), dict[object, object](), 1j,
+    )
+    for invalid_value in invalid_values:
         _CHECK.assertFalse(exact_python_int(invalid_value))
     # Test seed validity independently of the graph and worker implementation.
     # Exact upper endpoints are legal; shifting by one more must fail early.
@@ -544,7 +546,8 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     raw_reference: object = delayed(simulate.reference_data)(
         'towers-multiple-test-admissions',
     )
-    assert isinstance(raw_reference, Delayed)
+    if not isinstance(raw_reference, Delayed):
+        raise AssertionError
     ref = raw_reference
     groups = [
         simulate.graph_hoeflin_blocks(config),
@@ -555,9 +558,11 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
         Callable[..., object], partial(compute, scheduler='single-threaded'),
     )
     raw_resolved = execute(*(row for group in groups for row in group))
-    assert isinstance(raw_resolved, tuple)
+    if not isinstance(raw_resolved, tuple):
+        raise AssertionError
     resolved = cast(tuple[object, ...], raw_resolved)
-    assert len(resolved) == 37
+    if len(resolved) != 37:
+        raise AssertionError
     _CHECK.assertTrue(
         all(
             (
@@ -583,11 +588,12 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
                 row['theory_variance'],
                 row['mean_error_se'],
             )
-            assert (
+            if not (
                 isinstance(variance, float)
                 and isinstance(theory, float)
                 and theory > 0
-            )
+            ):
+                raise AssertionError
             assert isinstance(error, float)
             _CHECK.assertTrue(0.8 <= variance / theory <= 1.2)
             _CHECK.assertLess(error, 6)
@@ -804,14 +810,17 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         0,
     )
     raw_report: object = cast(object, json.loads(capsys.readouterr().out))
-    assert isinstance(raw_report, dict)
+    if not isinstance(raw_report, dict):
+        raise AssertionError
     report = cast(dict[object, object], raw_report)
     _CHECK.assertEqual(report['samples_per_case'], 40000000)
     _CHECK.assertEqual(report['blocks_per_replicate'], 10)
     graph_tasks = report['graph_tasks']
-    assert type(graph_tasks) is int and graph_tasks < 5_000
+    if not (type(graph_tasks) is int and graph_tasks < 5_000):
+        raise AssertionError
     raw_config = report['config']
-    assert isinstance(raw_config, dict)
+    if not isinstance(raw_config, dict):
+        raise AssertionError
     config = cast(dict[object, object], raw_config)
     _CHECK.assertEqual(config['engine'], 'blocks')
     _CHECK.assertEqual(config['scheduler'], 'processes')
@@ -832,11 +841,13 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         0,
     )
     raw_full_plan: object = cast(object, json.loads(capsys.readouterr().out))
-    assert isinstance(raw_full_plan, dict)
+    if not isinstance(raw_full_plan, dict):
+        raise AssertionError
     full_plan = cast(dict[object, object], raw_full_plan)
     _CHECK.assertEqual(full_plan['samples_per_case'], 200)
     raw_full_config = full_plan['config']
-    assert isinstance(raw_full_config, dict)
+    if not isinstance(raw_full_config, dict):
+        raise AssertionError
     full_config = cast(dict[object, object], raw_full_config)
     _CHECK.assertEqual(full_config['seeds'], list(simulate.SEEDS))
     _CHECK.assertEqual(full_config['seed_source'], expected_source)

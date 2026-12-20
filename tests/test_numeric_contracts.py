@@ -200,7 +200,8 @@ def test_variance_rejects_invalid_domain(
     # Deliberately cross the static int domain with a fractional count.
     # This one dynamic call tests runtime rejection, not a valid typed call.
     candidate: object = cast(object, hoeflin.variance_factor)
-    assert callable(candidate)
+    if not callable(candidate):
+        raise AssertionError
     with pytest.raises(deal.PreContractError):
         candidate(n, rho)
 
@@ -1059,12 +1060,15 @@ def test_deal_generated_contract_cases(
             settings=settings(max_examples=25, database=None, deadline=None),
         ),
     )
-    assert cases
+    _CHECK.assertTrue(cases)
     for case in cases:
         result: object = cast(object, case())
-        assert isinstance(result, (int, float)) and not isinstance(
-            result, bool,
-        )
+        if not (
+            isinstance(result, (int, float)) and not isinstance(
+                result, bool,
+            )
+        ):
+            raise AssertionError
         _CHECK.assertTrue(math.isfinite(result) and 0 <= result <= 1)
 
 

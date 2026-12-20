@@ -348,7 +348,7 @@ def test_every_repository_python_function_has_a_real_contract(
     inventory.
     """
     files = coverage_checker.python_files(ROOT)
-    assert files
+    _CHECK.assertTrue(files)
     # Preserve strengthened contracts in maintained Python numerical,
     # Dask and core validation interfaces; retired sources are excluded.
     # List canonical definition names, not backwards-compatible aliases;
@@ -403,7 +403,10 @@ def test_every_repository_python_function_has_a_real_contract(
             report['module_documented'],
             (path, 'missing file-purpose docstring'),
         )
-        assert not report['undocumented'], (path, report['undocumented'])
+        _CHECK.assertTrue(
+            not report['undocumented'],
+            (path, report['undocumented']),
+        )
         # A module with no named function has no Deal contracts to attach.
         # Reject any other source that silently becomes import-only:
         # every new exception requires an explicit source-ownership review.
@@ -412,12 +415,24 @@ def test_every_repository_python_function_has_a_real_contract(
             _CHECK.assertEqual(report['contract_count'], 0)
             continue
         _CHECK.assertTrue(report['imports_deal'], path)
-        assert not report['missing'], (path, report['missing'])
-        assert not report['insufficient'], (path, report['insufficient'])
-        assert not report['duplicated'], (path, report['duplicated'])
-        assert not report['insufficient_file'], (
-            path,
-            report['file_distinct_contract_count'],
+        _CHECK.assertTrue(
+            not report['missing'],
+            (path, report['missing']),
+        )
+        _CHECK.assertTrue(
+            not report['insufficient'],
+            (path, report['insufficient']),
+        )
+        _CHECK.assertTrue(
+            not report['duplicated'],
+            (path, report['duplicated']),
+        )
+        _CHECK.assertTrue(
+            not report['insufficient_file'],
+                                                    (
+                path,
+                report['file_distinct_contract_count'],
+            ),
         )
         _CHECK.assertTrue(report['file_distinct_contract_count'] >= 15, path)
         _CHECK.assertEqual(report['minimum_file_contracts'], 15)
@@ -427,13 +442,13 @@ def test_every_repository_python_function_has_a_real_contract(
             for entry in report['function_contracts']
         }
         _CHECK.assertTrue(
-            all((count >= 15 for count in counts.values())), (path, counts),
+            all(count >= 15 for count in counts.values()), (path, counts),
         )
         _CHECK.assertTrue(report['contract_count'] > 0, path)
         target_names = targeted.get(path.relative_to(ROOT).as_posix(), set())
         _CHECK.assertTrue(target_names <= counts.keys(), path)
         _CHECK.assertTrue(
-            all((counts[name] >= 15 for name in target_names)), (path, counts),
+            all(counts[name] >= 15 for name in target_names), (path, counts),
         )
 
 

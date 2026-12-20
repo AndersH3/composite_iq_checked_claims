@@ -96,6 +96,64 @@ run_check radon-mi metrics 999 "$radon" mi -s -j "${files[@]}"
 run_check radon-raw metrics 999 "$radon" raw -j "${files[@]}"
 run_check radon-hal metrics 999 "$radon" hal -j "${files[@]}"
 run_check prospector baseline 1 "$prospector_python" -m prospector --strictness high --test-warnings --doc-warnings --no-autodetect --no-blending --die-on-tool-error --output-format json "${files[@]}"
+
+# Supplement the unchanged raw scan. The extra profile is explicitly
+# applied after the same default and CLI strictness profiles; it is never
+# auto-loaded by the raw invocation.
+run_check prospector-coherent baseline 1 "$prospector_python" -m prospector --profile default --profile "$PWD/verification/prospector-coherent.yml" --strictness high --test-warnings --doc-warnings --no-autodetect --no-blending --die-on-tool-error --output-format json "${files[@]}"
+# Independently verify the second native run differs only by the two
+# explicitly approved contradictory formatting diagnostics. Compare
+# multisets, not output order or timestamps. Never report a partial scan
+# as a successful normalized count.
+if "$python" - "$out/prospector.log" "$out/prospector-coherent.log" <<'PYTHON'
+"""Check exact diagnostic equivalence of the supplemental Prospector run."""
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+raw, coherent = [
+    json.loads(Path(path).read_text(encoding="utf-8"))
+    for path in sys.argv[1:]
+]
+for report in (raw, coherent):
+    if report["summary"]["message_count"] != len(report["messages"]):
+        raise SystemExit("Prospector message inventory is incomplete")
+for field in ("tools", "libraries", "strictness"):
+    if raw["summary"][field] != coherent["summary"][field]:
+        raise SystemExit(f"Prospector profiles differ unexpectedly: {field}")
+if (
+    "prospector-coherent.yml" in raw["summary"]["profiles"]
+    or "prospector-coherent.yml" not in coherent["summary"]["profiles"]
+):
+    raise SystemExit("Prospector supplemental profile identity is incorrect")
+expected = Counter(
+    json.dumps(message, sort_keys=True)
+    for message in raw["messages"]
+    if not (
+        message["source"] == "pydocstyle"
+        and message["code"] in {"D203", "D213"}
+    )
+)
+actual = Counter(
+    json.dumps(message, sort_keys=True)
+    for message in coherent["messages"]
+)
+if actual != expected:
+    print("Missing supplemental diagnostics:", expected - actual, file=sys.stderr)
+    print("Extra supplemental diagnostics:", actual - expected, file=sys.stderr)
+    raise SystemExit("Prospector profiles differ beyond approved rules")
+print("Prospector raw:", len(raw["messages"]))
+print("Prospector coherent:", len(coherent["messages"]))
+print("Contradictory formatting findings:", len(raw["messages"]) - len(coherent["messages"]))
+PYTHON
+then
+  printf 'prospector-coherent-equivalence\tgate\t0\tclean\n' >> "$out/status.tsv"
+else
+  printf 'prospector-coherent-equivalence\tgate\t1\tunexpected-result\n' >> "$out/status.tsv"
+  failed=1
+fi
+
 run_check ruff baseline 1 "$python" -m ruff check --isolated --target-version py313 --select E,F,W,I,UP,B,S,SIM,C90 --output-format json "${files[@]}"
 
 # Dedicated type checking. Use the selected environment's installed CLI,
@@ -385,7 +443,7 @@ run_check bandit-high gate 1 "$python" -m bandit -lll -iii "${files[@]}"
 
 # Validate machine-readable report structure; malformed reports fail,
 # without creating another custom Python analyzer or uncontracted functions.
-for name in bandit radon-cc radon-mi radon-raw radon-hal prospector ruff basedpyright basedpyright-positive basedpyright-negative; do
+for name in bandit radon-cc radon-mi radon-raw radon-hal prospector prospector-coherent ruff basedpyright basedpyright-positive basedpyright-negative; do
   if ! "$python" -m json.tool "$out/$name.log" > /dev/null 2>&1; then
     printf '%s: report was not valid JSON; inspect native output\n' "$name" >&2
     failed=1

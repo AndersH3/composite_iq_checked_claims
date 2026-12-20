@@ -18,7 +18,6 @@ from typing import Final, NamedTuple, TypedDict, TypeGuard
 
 import deal
 
-
 # Exact integers are required for sample counts, graph indices, and seeds.
 # Unlike Integral or isinstance(value, int), the persisted schema excludes
 # bool, NumPy integer scalars, and subclasses with overridden arithmetic.

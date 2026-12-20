@@ -2136,8 +2136,8 @@ def main() -> None:
         f"conditional={first['conditional_b_given_a']:.8f}",
     )
     print(
-        'Mixed cutoffs: P(low pass | high pass)=%.8f'
-        % admissions[3]['conditional_a_given_b'],
+        'Mixed cutoffs: P(low pass | high pass)='
+        f"{admissions[3]['conditional_a_given_b']:.8f}",
     )
 
 

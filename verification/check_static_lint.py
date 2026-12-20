@@ -237,7 +237,9 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
         if not isinstance(captured_stdout, str) or not isinstance(
             captured_stderr, str,
         ):
-            raise ValueError('Deal lint returned non-text subprocess output')
+            raise ValueError(
+                'Deal lint returned non-text subprocess output',
+            ) from error
         stdout, stderr = captured_stdout, captured_stderr
     # Keep the already lint-accepted standard-library decoder interface.
     # The installed Deal static analyzer cannot validate json.loads here,

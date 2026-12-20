@@ -6,7 +6,6 @@ from typing import Final
 
 import deal
 
-
 # Typed positive control; the failing function below remains independent
 # and keeps its deliberately failing inline validator and invalid return.
 _IDENTITY_PRE_01: Final[Callable[[float], bool]] = (
