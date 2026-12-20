@@ -10,9 +10,10 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from json import JSONDecodeError
+from dataclasses import dataclass
 from pathlib import Path
 from subprocess import CalledProcessError, TimeoutExpired
-from typing import Final, NamedTuple, TypedDict, cast
+from typing import Final, TypedDict, cast
 
 import deal
 
@@ -79,7 +80,8 @@ raise SystemExit(main(sys.argv[1:]))
 # Typed predicates for lint_paths; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-class DealPolicyLintPaths1(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyLintPaths1:
     """Typed immutable validators for lint paths."""
 
     pre_01: Callable[[object, list[Path]], bool | str]
@@ -147,7 +149,8 @@ _DEAL_POLICY_LINT_01: Final[DealPolicyLintPaths1] = DealPolicyLintPaths1(
 )
 
 
-class DealPolicyLintPaths2(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyLintPaths2:
     """Typed immutable validators for lint paths."""
 
     pre_10: Callable[[Path, list[Path]], bool | str]
@@ -259,7 +262,8 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
 # Typed predicates for accepted; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-class DealPolicyAccepted3(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyAccepted3:
     """Typed immutable validators for accepted."""
 
     pre_01: Callable[[object, LintReport], bool | str]
@@ -322,7 +326,8 @@ _DEAL_POLICY_LINT_03: Final[DealPolicyAccepted3] = DealPolicyAccepted3(
 
 # The exact dict and content-class guards precede the read-only mapping
 # projections, so no decoded field is assumed to have a particular type.
-class DealPolicyAccepted4(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyAccepted4:
     """Typed immutable validators for accepted."""
 
     ensure_10: Callable[[LintReport, LintReport, bool], bool | str]

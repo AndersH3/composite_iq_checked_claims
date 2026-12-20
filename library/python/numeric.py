@@ -12,6 +12,7 @@ central so specialized scripts cannot silently diverge.
 import hashlib
 import math
 from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, TypeGuard
 
@@ -25,7 +26,8 @@ import deal
 _ExactIntegerContract = Callable[[object, bool], bool | str]
 
 
-class DealPolicyExactIntegerAcceptance(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyExactIntegerAcceptance:
     """Protect the exact class and all three integer sign domains."""
 
     result_type: Callable[[object], bool | str]
@@ -52,7 +54,8 @@ _DEAL_POLICY_INTEGER_ACCEPT: Final[DealPolicyExactIntegerAcceptance] = (
 )
 
 
-class DealPolicyExactIntegerRejection(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyExactIntegerRejection:
     """Reject scalar and container families without invoking coercion."""
 
     boolean: _ExactIntegerContract
@@ -127,7 +130,8 @@ def exact_python_int(value: object) -> TypeGuard[int]:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-class DealPolicyFiniteReal(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyFiniteReal:
     """Immutable named validators for finite real."""
 
     post_01: Callable[[object], bool | str]
@@ -274,7 +278,8 @@ class _R75BoundValidSeedValuesPre(TypedDict):
     offset: int
 
 
-class DealPolicyR75boundValidSeedValuesEnsure(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundValidSeedValuesEnsure:
     """Immutable named validators for R75Bound valid seed values ensure."""
 
     pre_01: Callable[[Mapping[str, object]], bool | str]
@@ -301,7 +306,8 @@ class _R75BoundValidSeedValuesEnsure(TypedDict):
     result: bool
 
 
-class DealPolicyValidSeedValues(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyValidSeedValues:
     """Immutable named validators for valid seed values."""
 
     ensure_07: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
@@ -434,7 +440,8 @@ class RandomSeedCatalog(NamedTuple):
 # Inspect the raw input and the concrete result independently. The header
 # identifies the supplied source; no claim about cryptographic randomness
 # or statistical independence follows from the file or its digest.
-class DealPolicyParseRandomSeeds(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyParseRandomSeeds:
     """Immutable named validators for parse random seeds."""
 
     input: Callable[[object], bool]

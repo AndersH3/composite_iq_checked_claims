@@ -3,10 +3,11 @@
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
+from dataclasses import dataclass
 from math import isclose
 from pathlib import Path
 from types import ModuleType
-from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
+from typing import Final, Protocol, cast, runtime_checkable
 from unittest import TestCase
 
 import deal
@@ -56,7 +57,8 @@ class DivisionProbe(Protocol):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-class DealPolicyLintTestGuards(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyLintTestGuards:
     """Protect the source inventory and lint-control test infrastructure."""
 
     post_protected_history: Callable[[object], bool]
@@ -130,7 +132,8 @@ _DEAL_POLICY_TEST_GUARDS: Final[DealPolicyLintTestGuards] = (
 # Typed predicates for lint_checker; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyLintBehavior(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyLintBehavior:
     """Check lint fixtures, control reports, and the independent probe."""
 
     lint_checker_ensure: Callable[[object], bool | str]

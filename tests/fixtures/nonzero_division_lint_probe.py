@@ -3,7 +3,8 @@ operation."""
 
 import math
 from collections.abc import Callable
-from typing import Final, NamedTuple
+from dataclasses import dataclass
+from typing import Final
 
 import deal
 
@@ -11,7 +12,8 @@ import deal
 # Typed predicates for positive_ratio; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyPositiveRatio(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyPositiveRatio:
     """Retain every typed positive-ratio domain and arithmetic check."""
 
     pre_01: Callable[[float, float], bool | str]
@@ -94,7 +96,8 @@ def positive_ratio(numerator: float, denominator: float) -> float:
 
 # Typed predicates for safe_half; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicySafeHalf(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicySafeHalf:
     """Retain every typed safe-half arithmetic and return check."""
 
     post_01: Callable[[float], bool | str]

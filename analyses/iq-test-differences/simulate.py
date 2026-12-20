@@ -13,10 +13,11 @@ No participant data enter this module. The CLI records run-specific provenance.
 import argparse
 import math
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from pathlib import Path
-from typing import Final, NamedTuple, TypedDict, cast
+from typing import Final, TypedDict, cast
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
 import dask.base as dask_base
@@ -108,7 +109,8 @@ class _IQScenarioRow(TypedDict):
 # Typed predicates for simulate_block; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicySimulateBlock(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicySimulateBlock:
     """Immutable named validators for simulate block."""
 
     pre_01: Callable[[int, int, int, float, float, float, str], bool | str]
@@ -386,7 +388,8 @@ def simulate_block(
 # Typed predicates for analytic_means; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyAnalyticMeans(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyAnalyticMeans:
     """Immutable named validators for analytic means."""
 
     pre_01: Callable[[int, float, float, float, str], bool | str]

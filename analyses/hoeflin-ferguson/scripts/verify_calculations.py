@@ -7,8 +7,9 @@ import math
 import re
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, NamedTuple, cast
+from typing import Final, cast
 
 import deal
 from scipy.stats import norm
@@ -46,7 +47,8 @@ class _VerifierArguments(argparse.Namespace):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-class DealPolicyVarianceFactor(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyVarianceFactor:
     """Immutable named validators for variance factor."""
 
     guard_post_returns_none: Callable[[object], bool]
@@ -192,7 +194,8 @@ def variance_factor(n: int, rho: float) -> float:
 # Typed predicates for mean_threshold: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-class DealPolicyMeanThreshold(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyMeanThreshold:
     """Immutable named validators for mean threshold."""
 
     pre_01: Callable[[object, float, float], bool | str]
@@ -295,7 +298,8 @@ def mean_threshold(n: int, rho: float, quantile: float) -> float:
 # Typed predicates for _positive_ratio: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-class DealPolicyPositiveRatio(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyPositiveRatio:
     """Immutable named validators for positive ratio."""
 
     pre_01: Callable[[float, float], bool | str]
@@ -393,7 +397,8 @@ def _positive_ratio(numerator: float, denominator: float) -> float:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-class DealPolicyValidRows(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyValidRows:
     """Immutable named validators for valid rows."""
 
     post_01: Callable[[object], bool | str]
@@ -644,7 +649,8 @@ def valid_rows(rows: object) -> bool:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-class DealPolicyThresholds(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyThresholds:
     """Immutable named validators for thresholds callable boundaries."""
 
     post_01: Callable[[object], bool | str]
@@ -771,7 +777,8 @@ def thresholds() -> list[tuple[str, float, float]]:
 # Typed predicates for check_close: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-class DealPolicyCheckClose(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyCheckClose:
     """Immutable named validators for check close."""
 
     pre_01: Callable[[float, float, object], bool | str]
@@ -825,7 +832,8 @@ def check_close(actual: float, expected: float, label: str) -> None:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-class DealPolicyWriteCsv(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteCsv:
     """Immutable named validators for write csv."""
 
     ensure_01: Callable[[list[tuple[str, float, float]], None], bool | str]
@@ -916,7 +924,8 @@ def write_csv(rows: list[tuple[str, float, float]]) -> None:
 # Typed predicates for verify_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-class DealPolicyVerifierOutputs(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyVerifierOutputs:
     """Preserve CSV, report-source, and example verification obligations."""
 
     csv_ensure: Callable[[list[tuple[str, float, float]], None], bool | str]

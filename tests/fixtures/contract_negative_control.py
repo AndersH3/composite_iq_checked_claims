@@ -2,14 +2,16 @@
 >=15-contract coverage."""
 
 from collections.abc import Callable
-from typing import Final, NamedTuple
+from dataclasses import dataclass
+from typing import Final
 
 import deal
 
 
 # Typed positive control; the failing function below remains independent
 # and keeps its deliberately failing inline validator and invalid return.
-class DealPolicyProbabilityIdentity(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyProbabilityIdentity:
     """Preserve the valid probability-identity control obligations."""
 
     pre_01: Callable[[float], bool]
@@ -80,7 +82,8 @@ def probability_identity(value: float) -> float:
 
 # The valid obligations on the intentionally bad return use typed predicates.
 # Keep the actual nonnegative violation inline and unchanged.
-class DealPolicyNegativeProbability(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyNegativeProbability:
     """Preserve valid obligations supporting the deliberately bad control."""
 
     post_02: Callable[[object], bool]

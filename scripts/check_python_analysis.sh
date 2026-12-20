@@ -228,6 +228,88 @@ else
   printf 'basedpyright-negative\tgate\t%s\tunexpected-result\n' "$rc" >> "$out/status.tsv"
   failed=1
 fi
+# Independent scratch capability probe for a future immutable policy
+# representation. Do not use these exploratory findings as a reduction
+# in any tracked source metric. The negative expressions must never run.
+# A candidate is eligible for design review only when its positive
+# constructors are clean and its intentionally mistyped validator remains
+# a concrete type error, not merely an unknown parameter diagnostic.
+cat > "$control_dir/policy_construction_probe.py" <<'POLICY_PROBE'
+"""Compare contextual typing of immutable callable record constructors."""
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Final, NamedTuple, assert_type
+
+
+@dataclass(frozen=True, slots=True)
+class DataPolicy:
+    """Known R68 constructor typing pattern."""
+
+    pre: Callable[[float], bool]
+    ensure: Callable[[float, float], bool]
+
+
+class TuplePolicy(NamedTuple):
+    """Candidate constructor typing pattern, not maintained source."""
+
+    pre: Callable[[float], bool]
+    ensure: Callable[[float, float], bool]
+
+
+# Known-good reference and deliberate mistyped comparison.
+DATA: Final[DataPolicy] = DataPolicy(
+    pre=lambda value: value > 0,
+    ensure=lambda value, result: result <= value,
+)
+BAD_DATA: Final[DataPolicy] = DataPolicy(
+    pre=lambda value: value.upper() == "X",
+    ensure=lambda value, result: result <= value,
+)
+
+# R106 used keyword constructors. Compare positional calls independently.
+KEYWORD: Final[TuplePolicy] = TuplePolicy(
+    pre=lambda value: value > 0,
+    ensure=lambda value, result: result <= value,
+)
+BAD_KEYWORD: Final[TuplePolicy] = TuplePolicy(
+    pre=lambda value: value.upper() == "X",
+    ensure=lambda value, result: result <= value,
+)
+POSITIONAL: Final[TuplePolicy] = TuplePolicy(
+    lambda value: value > 0,
+    lambda value, result: result <= value,
+)
+BAD_POSITIONAL: Final[TuplePolicy] = TuplePolicy(
+    lambda value: value.upper() == "X",
+    lambda value, result: result <= value,
+)
+
+# Test the language's contextual tuple typing without using a cast or Any.
+ARGS: Final[tuple[Callable[[float], bool], Callable[[float, float], bool]]] = (
+    lambda value: value > 0,
+    lambda value, result: result <= value,
+)
+BAD_ARGS: Final[tuple[Callable[[float], bool], Callable[[float, float], bool]]] = (
+    lambda value: value.upper() == "X",
+    lambda value, result: result <= value,
+)
+TYPED_TUPLE: Final[TuplePolicy] = TuplePolicy(*ARGS)
+BAD_TYPED_TUPLE: Final[TuplePolicy] = TuplePolicy(*BAD_ARGS)
+
+assert_type(DATA.pre(1.0), bool)
+assert_type(KEYWORD.pre(1.0), bool)
+assert_type(POSITIONAL.pre(1.0), bool)
+assert_type(TYPED_TUPLE.pre(1.0), bool)
+POLICY_PROBE
+run_check basedpyright-policy-construction-probe baseline 1 \
+    "${basedpyright_command[@]}" "$control_dir/policy_construction_probe.py"
+run_check mypy-policy-construction-probe baseline 1 \
+    "${mypy_command[@]}" "$control_dir/policy_construction_probe.py"
+if ! "$python" -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); sys.exit(not (d["summary"]["filesAnalyzed"] == 1 and isinstance(d["generalDiagnostics"], list)))' "$out/basedpyright-policy-construction-probe.log"; then
+  echo 'Incomplete exploratory policy-construction probe' >&2
+  failed=1
+fi
+
 # The new library annotation must accept well-typed callbacks and retain
 # the original callable signature. Negative controls are inspected only;
 # they contain no new executable function definitions or runtime patches.
@@ -304,6 +386,84 @@ for scan in basedpyright basedpyright-upstream; do
     failed=1
   fi
 done
+
+# The retained annotated scan was clean except for three intentional
+# unknown-type diagnostics on the inline failing negative Deal control
+# at R68. Do not permit a later constructor/context-typing regression
+# to pass make check merely because the standalone controls passed.
+# Match the exact AST-derived spans and rule/message identities rather
+# than a hard-coded source row. The raw reports and scan commands stay
+# unmodified, and all other diagnostics are unexpected.
+if "$python" - "$out/basedpyright.log" > "$out/basedpyright-annotated-gate.json" <<'PY'
+"""Enforce exactly the pinned deliberate annotated negative-control findings."""
+import ast
+from collections import Counter
+import json
+from pathlib import Path
+import sys
+
+path = Path("tests/fixtures/contract_negative_control.py").resolve()
+tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+predicate = ast.parse("lambda result: result >= 0", mode="eval").body
+matches = [
+    decorator.args[0]
+    for node in tree.body
+    if isinstance(node, ast.FunctionDef) and node.name == "negative_probability"
+    for decorator in node.decorator_list
+    if isinstance(decorator, ast.Call)
+    and ast.unparse(decorator.func) == "deal.post"
+    and len(decorator.args) == 1 and not decorator.keywords
+    and ast.dump(decorator.args[0]) == ast.dump(predicate)
+]
+if len(matches) != 1:
+    raise SystemExit("Expected exactly one deliberate inline failing predicate")
+validator = matches[0]
+argument = validator.args.args[0]
+body = validator.body
+expected = Counter(
+    (str(path), "error", rule, node.lineno - 1, node.col_offset,
+     node.end_lineno - 1, node.end_col_offset, message)
+    for node, rule, message in (
+        (validator, "reportUnknownArgumentType",
+         "Argument type is partially unknown"),
+        (argument, "reportUnknownLambdaType",
+         'Type of parameter "result" is unknown'),
+        (body, "reportUnknownLambdaType",
+         "Return type of lambda is unknown"),
+    )
+)
+report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+actual = Counter(
+    (str(Path(row["file"]).resolve()), row["severity"], row["rule"],
+     row["range"]["start"]["line"], row["range"]["start"]["character"],
+     row["range"]["end"]["line"], row["range"]["end"]["character"],
+     row["message"].splitlines()[0])
+    for row in report["generalDiagnostics"]
+)
+summary = report["summary"]
+missing = expected - actual
+unexpected = actual - expected
+accepted = (
+    not missing and not unexpected
+    and summary["errorCount"] == sum(expected.values())
+    and summary["warningCount"] == 0 and summary["informationCount"] == 0
+)
+print(json.dumps({
+    "accepted": accepted,
+    "expected_count": sum(expected.values()),
+    "actual_count": sum(actual.values()),
+    "missing": list(missing.elements()),
+    "unexpected": list(unexpected.elements()),
+}, indent=2))
+sys.exit(not accepted)
+PY
+then
+  printf '%s\tgate\t0\tclean\n' basedpyright-annotated-exact-control >> "$out/status.tsv"
+else
+  echo 'Annotated BasedPyright has missing or unexpected findings' >&2
+  printf '%s\tgate\t1\tunexpected-result\n' basedpyright-annotated-exact-control >> "$out/status.tsv"
+  failed=1
+fi
 
 # Deal's upstream Mypy plugin caught the invalid float validator in R26.
 # Preserve ordinary Mypy as an independent scan. R38 measured the

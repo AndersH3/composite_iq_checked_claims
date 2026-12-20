@@ -4760,6 +4760,120 @@ is tracked separately and never substituted for raw Prospector.
 Do not claim an all-five 50% reduction until native measurements
 establish it.
 
+### R69 measured diagnostics (failed validation) and R107 recovery
+
+R69 archive SHA-256
+`a92eaca68f2aae184e3723245ec249ba63039993ce773c5bfd03096ee6248f0f`
+covers clean R106 commit `5f7e8a86a9dabac0670ee7f1d04f5ac5d56710e8`,
+tree `1ad0d8f1ce3727528f23836978faadbcfefb705c`.
+Both 134-test runs passed, native Deal lint passed all 26 positive
+files and reported exactly one deliberate DEL012 on return -1, and
+the actual coverage audit still accounted for 173 documented
+functions, 2767 distinct contracts and 27 Python sources. All executed
+Mypy gates passed, including plain and upstream Deal plugin scans.
+Make check exited 2 after 349.05 s, maximum RSS 940800 KiB, zero swaps.
+The inline control generator aborted because it did not resolve the
+new grouped division-fixture predicate members. Subsequent gates
+did not run; R68 remains the last fully validated baseline.
+
+| Metric | R68 actual | R69 actual | Reduction | R68 half-count target | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Maintained Flake8 | 7 | 1 | 85.71% | 3 | met |
+| Total Flake8 | 7 | 1 | 85.71% | 3 | met |
+| Ruff | 177 | 70 | 60.45% | 88 | met |
+| Prospector (raw) | 624 | 554 | 11.22% | 312 | missed |
+| Pylint | 357 | 274 | 23.25% | 178 | missed |
+| Prospector (coherent, supplemental) | 345 | 148 | 57.10% | 172 | met |
+
+The supplemental equivalence gate verified 406 contradictory
+formatting findings in the unchanged raw R69 report. These are
+partial-run measured reductions, not a successful cycle; do not
+advance the validated baseline. The raw 554 findings include
+223 D203 and 183 D213. R106 eliminated the measured wide-record
+instance-attribute findings but the annotated BasedPyright scan
+regressed from three deliberate errors at R68 to 5248 errors
+(raw upstream 7802, previously 2557). Of those annotated errors,
+3713 are unknown-lambda diagnostics. Local inspection associates at
+least one diagnostic with the declaration, construction, or use
+of each of the 152 converted or newly grouped NamedTuple policy
+records. The pinned Mypy checks did not detect this contextual
+typing regression; the prior local Deal and component scans also
+could not detect it.
+
+R107 therefore restores frozen, slotted standard-library dataclasses
+for all 152 affected predicate-only records, returning to the R68
+constructor-context technique. Retain the 108 grouped typed
+predicates, their named fields, the private seed_count field, all
+117 class-docstring spacing corrections, and the actual positive
+and negative controls. The preexisting NamedTuple domain records
+are untouched. This intentionally gives up the R106 representation's
+wide-record design-count improvement until an independently
+validated type-safe alternative is available. No claim is made that
+R107 reduces Pylint or raw Prospector relative to R69. Restore the
+two R68 typing import orders (R69 I001), consolidate five actual
+SIM117 nested context managers with exact inverse AST comparison,
+remove one redundant float-literal constructor (UP018), and
+replace three non-narrowing test assertions with corresponding
+unittest assertions that also run under Python -O. No test
+condition or scientific calculation is removed. All 173 resolved
+Deal decorator ASTs and callable signatures equal R105, and the
+only five changed callable bodies are the described test edits.
+
+Update the inline-control generator to independently resolve all
+standalone or immutable record policy bindings. Require a canonical
+Final constructor, an immutable predicate-only class, exact unique
+field correspondence, lambda values, and complete decorator
+consumption; reject residual executable references. Remove only
+the resolved scratch declarations after reconstructing the exact
+inline validators. Local extracted-Python tests accept R105,
+R106, and R107 fixtures; the R107 generated inline control has
+the exact same executable non-import AST as R105. Eight negative
+controls reject missing/unreferenced, duplicated, non-lambda,
+non-immutable, or otherwise malformed members, residual references,
+and same-file overwrite. The actual defaulted positive Deal runtime
+checks pass; the deliberately invalid scratch control is never
+executed.
+
+Add a separate exact annotated BasedPyright gate: the original
+source scan and full native JSON remain unchanged. Derive the three
+R68 intentional diagnostics' locations from the deliberate inline
+negative fixture lambda, require the exact diagnostic multiset
+(path, severity, rule, span, first message line) and summary counts,
+and reject any other or missing finding. Native R68 and R69 JSON
+with paths relocated to their verified local source snapshots
+respectively pass and fail this checker; seven controls for absent,
+duplicate, wrong-location, wrong-rule, wrong-message, wrong-path,
+or inconsistent summary diagnostics are rejected. This is a
+strengthened validation gate, not a diagnostic exclusion. The
+independent raw upstream scan remains a separate baseline.
+
+Add separate informational Mypy and BasedPyright scratch
+construction probes for future work, comparing the R68 reference
+dataclass, NamedTuple keyword and positional constructors, and
+explicitly typed tuple arguments, including a deliberately mistyped
+float validator in each case. The probe results are not part of
+any of the five tracked-source metrics. Do not change the maintained
+representation again until a candidate is demonstrated clean for
+the positive examples and detects the concrete negative errors.
+
+Local Python 3.13 verification: all 27 Python files parse; the
+actual coverage auditor still reports all 173 documented functions
+and 2767 distinct contracts with no missing, duplicate or below-floor
+functions or files. Direct Flake8 constituent analyzers report
+only the unchanged IQ-gap C901 complexity 25; native Deal lint
+accepts the actual division fixture and retains precisely one
+DEL012 with value -1, identical text and source content (row 147).
+The original random.org seed catalog SHA-256 remains
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`,
+eight default and 100 maximum replicates. Both edited shell
+scripts pass Bash syntax checks, but ShellCheck is unavailable
+here and the shell scripts have not been executed locally; the
+embedded Python controls were executed independently. The full
+R70 suite and all pinned type/analyzer scans remain pending on
+computer10. R70 is recovery from failed R69, not a new validated
+50-percent baseline; the independent R68 targets remain
+3, 3, 88, 312 and 178, with supplemental coherent target 172.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

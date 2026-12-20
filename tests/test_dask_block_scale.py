@@ -17,11 +17,12 @@ import runpy
 import subprocess
 from collections.abc import Callable, Mapping, Sized
 from enum import IntEnum
+from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from json import JSONDecodeError
 from subprocess import CalledProcessError, TimeoutExpired
-from typing import Final, NamedTuple, cast
+from typing import Final, cast
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
 
@@ -77,7 +78,8 @@ delayed: Final[Callable[..., Callable[..., object]]] = cast(
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams:
     """Immutable named validators for the following callable boundary."""
 
     post_returns_none: Callable[[object], bool]
@@ -180,7 +182,7 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     with pytest.raises(deal.PreContractError):
         moments.merge_moments(parts, method='unknown')
 
-    threshold = float(4.753424308822899)
+    threshold = 4.753424308822899
     first = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     second = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     third = block_simulations.hoeflin_block(20261114, 1, 1000, threshold)
@@ -684,7 +686,8 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 # test_dry_run_reports_scaling_without_touching_published_results; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2:
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[pytest.CaptureFixture[str]], bool | str]
@@ -888,9 +891,11 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         {'joint_tail': Mock()},
         {'joint_tail': Mock(), 'CASES': (('invalid', True, 0.1),)},
     ):
-        with patch.object(runpy, 'run_path', return_value=exports):
-            with pytest.raises((TypeError, ValueError)):
-                simulate.reference_data('towers-multiple-test-admissions')
+        with (
+            patch.object(runpy, 'run_path', return_value=exports),
+            pytest.raises((TypeError, ValueError)),
+        ):
+            simulate.reference_data('towers-multiple-test-admissions')
     # The scalar adapter must reject malformed outputs before the solver
     # receives them; no string coercion, missing-key exception or silently
     # accepted impossible probability is permitted.

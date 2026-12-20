@@ -9,9 +9,10 @@ Requesting researcher: Anders Hellström. AI-assisted implementation.
 
 import ast
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from importlib import import_module
 from types import CodeType
-from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
+from typing import Final, Protocol, cast, runtime_checkable
 
 import deal
 from deal.linter._contract import Category, Contract
@@ -23,7 +24,8 @@ from verification.check_contract_coverage import policy_members
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-class DealPolicyCompileFixedLocations1(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyCompileFixedLocations1:
     """Typed immutable validators for compile fixed locations."""
 
     pre_01: Callable[[object], bool | str]
@@ -72,7 +74,8 @@ _DEAL_POLICY_COMPAT_01: Final[DealPolicyCompileFixedLocations1] = (
 )
 
 
-class DealPolicyCompileFixedLocations2(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyCompileFixedLocations2:
     """Typed immutable validators for compile fixed locations."""
 
     pre_08: Callable[[Contract], bool | str]
@@ -107,7 +110,8 @@ _DEAL_POLICY_COMPAT_02: Final[DealPolicyCompileFixedLocations2] = (
 )
 
 
-class DealPolicyCompileFixedLocations3(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyCompileFixedLocations3:
     """Typed immutable validators for compile fixed locations."""
 
     post_15: Callable[[CodeType], bool | str]
@@ -267,7 +271,8 @@ _UPSTREAM_RESOLVER: Final[Callable[[SourceNode], object]] = cast(
 )
 
 
-class DealPolicyResolve4(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyResolve4:
     """Typed immutable validators for resolve."""
 
     pre_node: Callable[[object], bool | str]
@@ -309,7 +314,8 @@ _DEAL_POLICY_COMPAT_04: Final[DealPolicyResolve4] = DealPolicyResolve4(
 )
 
 
-class DealPolicyResolve5(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyResolve5:
     """Typed immutable validators for resolve."""
 
     pre_attr_base: Callable[[SourceNode], bool | str]

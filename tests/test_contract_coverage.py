@@ -2,8 +2,9 @@
 
 import ast
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, NamedTuple
+from typing import Final
 from unittest import TestCase
 
 import deal
@@ -25,7 +26,8 @@ _CHECK: Final[TestCase] = TestCase()
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-class DealPolicyCoverageTestGuards(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyCoverageTestGuards:
     """Protect source coverage, historical inputs, and audit infrastructure."""
 
     pre_protected_history: Callable[[object], bool]

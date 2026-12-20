@@ -4,9 +4,10 @@ import csv
 import math
 from collections.abc import Callable
 from itertools import pairwise
+from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
-from typing import Final, NamedTuple, cast
+from typing import Final, cast
 from unittest import TestCase
 
 import deal
@@ -38,7 +39,8 @@ UNIT = st.floats(
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-class DealPolicyTestVarianceRejectsInvalidDomain(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestVarianceRejectsInvalidDomain:
     """Immutable named validators for test variance rejects invalid domain."""
 
     pre_protected_history: Callable[[object], bool]
@@ -400,7 +402,8 @@ def test_one_test_is_unaffected_by_intertest_correlation(
 # test_corrected_hundred_test_threshold_and_stored_table; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyNumericalTestInputs(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyNumericalTestInputs:
     """Protect independent Hoeflin and Towers numerical reference inputs."""
 
     hundred_test_pre: Callable[[HoeflinNumbers], bool | str]
@@ -1132,7 +1135,8 @@ def test_legacy_finite_number_guards_reject_invalid_types(
 # test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2:
     """Immutable named validators for the following callable boundary."""
 
     ensure_02: Callable[

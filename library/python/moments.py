@@ -12,7 +12,8 @@ AI disclosure: AI-assisted source consolidation; regression checks pending.
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Final, NamedTuple, TypedDict, cast
+from dataclasses import dataclass
+from typing import Final, TypedDict, cast
 
 import deal
 import numpy as np
@@ -47,7 +48,8 @@ class MomentSummary(TypedDict):
 # Typed predicates for partial_moment; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyR75boundPartialMomentPre(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundPartialMomentPre:
     """Immutable named validators for R75Bound partial moment pre."""
 
     post_09: Callable[[MomentSummary], bool | str]
@@ -88,7 +90,8 @@ class _R75BoundPartialMomentPre(TypedDict):
     rare_threshold: float | None
 
 
-class DealPolicyR75boundPartialMomentEnsure(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundPartialMomentEnsure:
     """Immutable named validators for R75Bound partial moment ensure."""
 
     pre_01: Callable[[Mapping[str, object]], bool | str]
@@ -140,7 +143,8 @@ class _R75BoundPartialMomentEnsure(TypedDict):
     result: MomentSummary
 
 
-class DealPolicyPartialMoment(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyPartialMoment:
     """Immutable named validators for partial moment."""
 
     ensure_08: Callable[[_R75BoundPartialMomentEnsure], bool | str]
@@ -219,7 +223,8 @@ def partial_moment(
 # Typed predicates for merge_moments; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyR75boundMergeMomentsPre(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundMergeMomentsPre:
     """Immutable named validators for R75Bound merge moments pre."""
 
     post_10: Callable[[MomentSummary], bool | str]
@@ -260,7 +265,8 @@ class _R75BoundMergeMomentsPre(TypedDict):
     method: str
 
 
-class DealPolicyR75boundMergeMomentsEnsure(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundMergeMomentsEnsure:
     """Immutable named validators for R75Bound merge moments ensure."""
 
     pre_01: Callable[[_R75BoundMergeMomentsPre], bool | str]
@@ -341,7 +347,8 @@ class _R75BoundMergeMomentsEnsure(TypedDict):
     result: MomentSummary
 
 
-class DealPolicyMergeMoments(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyMergeMoments:
     """Immutable named validators for merge moments."""
 
     ensure_09: Callable[[_R75BoundMergeMomentsEnsure], bool | str]

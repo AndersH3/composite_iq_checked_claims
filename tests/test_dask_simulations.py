@@ -14,11 +14,12 @@ import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
 from fractions import Fraction
+from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from operator import getitem, methodcaller
 from pathlib import Path
-from typing import Final, NamedTuple, TypedDict, cast
+from typing import Final, TypedDict, cast
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -93,7 +94,8 @@ class GraphConfigOverride(TypedDict, total=False):
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-class DealPolicyMomentMeta(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyMomentMeta:
     """Immutable named validators for moment meta."""
 
     guard_post_protected_history: Callable[[object], bool]
@@ -195,7 +197,8 @@ def _moment_meta_fixture() -> dict[str, str | int | float]:
 
 # Typed predicates for event_meta; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyEventMeta(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyEventMeta:
     """Immutable named validators for event meta."""
 
     post_04: Callable[[object], bool | str]
@@ -253,7 +256,8 @@ def _event_meta_fixture() -> dict[str, str | int | float]:
 # test_moment_pool_matches_combined_sample_not_average_of_variances;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyTestMomentPoolMatchesCombinedSampleNotAverage3(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestMomentPoolMatchesCombinedSampleNotAverage3:
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -379,7 +383,8 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
 # test_pool_rejects_duplicate_or_incompatible_replicates; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyDaskTestDomains(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyDaskTestDomains:
     """Retain the distinct domain predicates for Dask regression scenarios."""
 
     duplicate_replicates_pre: Callable[
@@ -548,7 +553,8 @@ def test_invalid_moments_are_rejected(
 # test_conditional_intervals_use_observed_marginal_denominators; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyTestConditionalIntervalsUseObservedMarginalDe4(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestConditionalIntervalsUseObservedMarginalDe4:
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -758,7 +764,8 @@ def test_event_partition_corruption_is_rejected(
 # test_zero_events_retain_upper_uncertainty_and_undefined_conditionals;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5:
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -850,7 +857,8 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
 # test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced;
 # input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyTestNestedHoeflinTailCountsAndObservationDoma6(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestNestedHoeflinTailCountsAndObservationDoma6:
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[dict[str, str | int | float]], bool | str]
@@ -1014,7 +1022,8 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
 # test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicyTestNonfiniteNumbersCannotBeFormattedAsReport7(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestNonfiniteNumbersCannotBeFormattedAsReport7:
     """Immutable named validators for the following callable boundary."""
 
     pre_02: Callable[[float], bool | str]
@@ -1201,7 +1210,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
 # Typed predicates for small_config; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-class DealPolicySmallConfig(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicySmallConfig:
     """Immutable named validators for small config."""
 
     post_04: Callable[[object], bool | str]
@@ -1288,9 +1298,11 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     # Independently reject a missing operation or an eager/non-array
     # return before real graph construction proceeds. These controls use
     # the actual production graph builder, not a mock of its validation.
-    with patch.object(simulate, '_NEW_GENERATOR', return_value=object()):
-        with pytest.raises(TypeError, match='must expose standard_normal'):
-            builder(small_config)
+    with (
+        patch.object(simulate, '_NEW_GENERATOR', return_value=object()),
+        pytest.raises(TypeError, match='must expose standard_normal'),
+    ):
+        builder(small_config)
     invalid_draw = Mock(return_value=object())
     with patch.object(
         simulate,
@@ -1301,17 +1313,21 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     _CHECK.assertEqual(invalid_draw.call_count, 2 if project == HOEFLIN else 3)
     # Dask's elementwise division must return an actual lazy Array, not
     # an eager or opaque placeholder that would fail later in reductions.
-    with patch.object(da, 'divide', return_value=object()):
-        with pytest.raises(TypeError, match='public Array objects'):
-            builder(small_config)
+    with (
+        patch.object(da, 'divide', return_value=object()),
+        pytest.raises(TypeError, match='public Array objects'),
+    ):
+        builder(small_config)
     # An opaque result from the reduction operation must also fail during
     # construction, rather than resolve an invalid summary on a worker.
-    with patch.object(simulate, '_ARRAY_MEAN', return_value=object()):
-        with pytest.raises(
+    with (
+        patch.object(simulate, '_ARRAY_MEAN', return_value=object()),
+        pytest.raises(
             TypeError,
             match='Dask reductions must return public Array objects',
-        ):
-            builder(small_config)
+        ),
+    ):
+        builder(small_config)
     first_graph = builder(small_config)
     if not (
         first_graph and all(
@@ -1571,7 +1587,8 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-class DealPolicyTowersRows(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTowersRows:
     """Immutable named validators for towers rows."""
 
     pre_02: Callable[[object], bool | str]
@@ -1811,11 +1828,13 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
             *projections,
         ],
     )
-    with patch.object(simulate, 'delayed', return_value=broken_select):
-        with pytest.raises(
+    with (
+        patch.object(simulate, 'delayed', return_value=broken_select),
+        pytest.raises(
             TypeError, match='case projections must be Delayed',
-        ):
-            simulate.graph_towers(small_config, reference)
+        ),
+    ):
+        simulate.graph_towers(small_config, reference)
     _CHECK.assertEqual(broken_select.call_count, 11)
     rows = towers_rows
     _CHECK.assertEqual({row['case_index'] for row in rows}, {1, 2, 3, 4, 5})
@@ -2093,7 +2112,8 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-class DealPolicyTestHoeflinRetainedRareCountRange(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestHoeflinRetainedRareCountRange:
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[object, pytest.MonkeyPatch], bool | str]
@@ -2212,9 +2232,9 @@ def test_hoeflin_retained_rare_count_range(
                 ),
             )
     if 'diagnostics_passed' in record:
-        assert isinstance(record['diagnostics_passed'], bool)
+        _CHECK.assertIsInstance(record['diagnostics_passed'], bool)
     if 'diagnostic_tail' in record:
-        assert isinstance(record['diagnostic_tail'], (int, float))
+        _CHECK.assertIsInstance(record['diagnostic_tail'], (int, float))
     # The preceding checks cover the outer AssetData schema and its
     # nested mapping keys. Writer contracts still validate numeric cells.
     data = cast(assets.AssetData, record)
@@ -2225,7 +2245,7 @@ def test_hoeflin_retained_rare_count_range(
             (int(row['n']), int(row['count_rare']))
             for row in csv.DictReader(stream)
         ]
-    assert len(counts) == 8
+    _CHECK.assertEqual(len(counts), 8)
     _CHECK.assertEqual(
         counts,
         [(row['n'], row['count_rare']) for row in data['pooled']],
