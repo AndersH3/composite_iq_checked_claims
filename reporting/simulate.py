@@ -1911,7 +1911,7 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
             lambda config, result: len({row.key for row in result})
             == len(result)
         ),
-        ensure_10=(lambda config, result: all((row.key for row in result))),
+        ensure_10=(lambda config, result: all(row.key for row in result)),
         ensure_13=(lambda config, result: len(result) >= len(COUNTS)),
         ensure_14=(
             lambda config, result: all(
@@ -1946,7 +1946,9 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
 @deal.ensure(_DEAL_POLICY_11.ensure_14)
 @deal.ensure(_DEAL_POLICY_11.ensure_15)
 def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
-    """Create one Dask worker task per common-random-number block and
+    """Create one Dask task per common-random-number block and replicate.
+
+    Create one Dask worker task per common-random-number block and
     replicate.
 
     A block evaluates all eight composite sizes, returns centered moments,
@@ -2049,7 +2051,7 @@ _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
             == len(result)
         ),
         ensure_10=(
-            lambda config, reference, result: all((row.key for row in result))
+            lambda config, reference, result: all(row.key for row in result)
         ),
         pre_13=(
             lambda config, reference: valid_seed_values(
@@ -2087,9 +2089,7 @@ _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
 def graph_towers_blocks(
     config: GraphConfig, reference: Delayed,
 ) -> list[Delayed]:
-    """Share one lazy cutoff reference and one Gaussian pair across five
-    rules.
-    """
+    """Share one lazy cutoff and one Gaussian pair across five rules."""
     # The graph returns task handles, never eagerly resolved result rows.
     rows: list[Delayed] = []
     sizes = block_sizes(config['trials'], config['chunk'])
@@ -2181,7 +2181,7 @@ _DEAL_POLICY_13: Final[DealPolicyGraphSequentialBlocks] = (
             lambda config, result: len({row.key for row in result})
             == len(result)
         ),
-        ensure_10=(lambda config, result: all((row.key for row in result))),
+        ensure_10=(lambda config, result: all(row.key for row in result)),
         ensure_13=(lambda config, result: len(result) >= 24),
         ensure_14=(
             lambda config, result: all(
@@ -2710,9 +2710,7 @@ _DEAL_POLICY_16: Final[DealPolicyBuildReport] = DealPolicyBuildReport(
 @deal.post(_DEAL_POLICY_16.post_14)
 @deal.post(_DEAL_POLICY_16.post_15)
 def build_report(result: AssetBuild) -> SimulationPDF:
-    """Run XeLaTeX/BibTeX and Poppler only after Dask has written the
-    assets.
-    """
+    """Run XeLaTeX, BibTeX and Poppler after Dask writes assets."""
     project = result['project']
     stem = {
         PROJECTS[0]: 'hoeflin_simulations',
@@ -2993,7 +2991,7 @@ _DEAL_POLICY_18: Final[DealPolicyR75boundMainPre] = DealPolicyR75boundMainPre(
 # Typed predicates for main; input and result types mirror its signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_main_pre(TypedDict):
+class _R75BoundMainPre(TypedDict):
     """Exact bound pre argument record for main."""
 
     argv: list[str] | None
@@ -3004,10 +3002,10 @@ class DealPolicyR75boundMainEnsure:
 
     """Immutable named validators for R75Bound main ensure."""
 
-    pre_01: Callable[[_R75Bound_main_pre], bool | str]
-    pre_04: Callable[[_R75Bound_main_pre], bool | str]
-    pre_05: Callable[[_R75Bound_main_pre], bool | str]
-    pre_06: Callable[[_R75Bound_main_pre], bool | str]
+    pre_01: Callable[[_R75BoundMainPre], bool | str]
+    pre_04: Callable[[_R75BoundMainPre], bool | str]
+    pre_05: Callable[[_R75BoundMainPre], bool | str]
+    pre_06: Callable[[_R75BoundMainPre], bool | str]
 
 
 _DEAL_POLICY_19: Final[DealPolicyR75boundMainEnsure] = (
@@ -3028,17 +3026,17 @@ _DEAL_POLICY_19: Final[DealPolicyR75boundMainEnsure] = (
         pre_04=(lambda _: _['argv'] is None or len(_['argv']) <= 128),
         pre_05=(
             lambda _: _['argv'] is None
-            or all((bool(arg) for arg in _['argv']))
+            or all(bool(arg) for arg in _['argv'])
         ),
         pre_06=(
             lambda _: _['argv'] is None
-            or all((len(arg) <= 4096 for arg in _['argv']))
+            or all(len(arg) <= 4096 for arg in _['argv'])
         ),
     )
 )
 
 
-class _R75Bound_main_ensure(TypedDict):
+class _R75BoundMainEnsure(TypedDict):
     """Exact bound ensure argument record for main."""
 
     argv: list[str] | None
@@ -3050,9 +3048,9 @@ class DealPolicyMain:
 
     """Immutable named validators for main callable boundaries."""
 
-    r75_check_main_ensure_08: Callable[[_R75Bound_main_ensure], bool | str]
-    r75_check_main_pre_10: Callable[[_R75Bound_main_pre], bool | str]
-    r75_check_main_pre_11: Callable[[_R75Bound_main_pre], bool | str]
+    r75_check_main_ensure_08: Callable[[_R75BoundMainEnsure], bool | str]
+    r75_check_main_pre_10: Callable[[_R75BoundMainPre], bool | str]
+    r75_check_main_pre_11: Callable[[_R75BoundMainPre], bool | str]
     r77_main_frame_01: Callable[[object], bool]
     r77_main_frame_02: Callable[[object], bool]
     r77_main_frame_03: Callable[[object], bool]
@@ -3063,15 +3061,15 @@ class DealPolicyMain:
 _DEAL_POLICY_20: Final[DealPolicyMain] = DealPolicyMain(
     r75_check_main_ensure_08=(
         lambda _: _['argv'] is None
-        or all(('\\x00' not in arg for arg in _['argv']))
+        or all('\\x00' not in arg for arg in _['argv'])
     ),
     r75_check_main_pre_10=(
         lambda _: _['argv'] is None
-        or not any((arg.isspace() for arg in _['argv']))
+        or not any(arg.isspace() for arg in _['argv'])
     ),
     r75_check_main_pre_11=(
         lambda _: _['argv'] is None
-        or all((isinstance(cast(object, arg), str) for arg in _['argv']))
+        or all(isinstance(cast(object, arg), str) for arg in _['argv'])
     ),
     # Closed CLI frame checks remain independent of the supplied argument list.
     r77_main_frame_01=(lambda _: ROOT.is_dir()),
@@ -3113,7 +3111,9 @@ _DEAL_POLICY_20: Final[DealPolicyMain] = DealPolicyMain(
 @deal.pre(_DEAL_POLICY_20.r77_main_frame_04)
 @deal.pre(_DEAL_POLICY_20.r77_main_frame_05)
 def main(argv: list[str] | None = None) -> int:
-    """Execute one shared graph for all three sub-projects, not a case
+    """Execute one shared graph for all three report projects.
+
+    Execute one shared graph for all three sub-projects, not a case
     loop of compute calls.
     """
     parser = argparse.ArgumentParser(description=__doc__)

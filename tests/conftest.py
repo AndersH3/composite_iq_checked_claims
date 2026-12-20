@@ -1,6 +1,4 @@
-"""Load the standalone analysis scripts without confusing their module
-names.
-"""
+"""Load standalone analysis scripts under distinct module names."""
 
 from dataclasses import dataclass
 import ast
@@ -280,9 +278,7 @@ _DEAL_POLICY_01: Final[DealPolicyProtectedHistoryIntact] = (
     lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
 )
 def protected_history_intact() -> bool:
-    """Observe the immutable-input frame used at test entry and normal
-    return.
-    """
+    """Observe the immutable-input frame at test entry and return."""
     try:
         return all(
             path.is_file()
@@ -657,7 +653,9 @@ _DEAL_POLICY_05: Final[DealPolicyHoeflin] = DealPolicyHoeflin(
     lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
 )
 def hoeflin() -> HoeflinNumbers:
-    """Provide the isolated Hoeflin report calculation module for
+    """Provide the isolated Hoeflin calculation module for tests.
+
+    Provide the isolated Hoeflin report calculation module for
     regression tests.
 
     Load the production verifier rather than a test-only approximation.

@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute the report's conditional normal-model results and verify
-its data.
-"""
+"""Recompute conditional normal results and verify report data."""
 
 from dataclasses import dataclass
 import argparse
@@ -96,7 +94,7 @@ _DEAL_POLICY_01: Final[DealPolicyVarianceFactor] = DealPolicyVarianceFactor(
     guard_pre_counts_sorted=(lambda _: tuple(sorted(COUNTS)) == COUNTS),
     guard_pre_counts_unique=(lambda _: len(set(COUNTS)) == len(COUNTS)),
     guard_pre_counts_positive_integers=(
-        lambda _: all((type(n) is int and n >= 1 for n in COUNTS))
+        lambda _: all(type(n) is int and n >= 1 for n in COUNTS)
     ),
     guard_pre_rho_in_unit_interval=(
         lambda _: finite_real(RHO) and 0 <= RHO <= 1
@@ -188,7 +186,9 @@ _DEAL_POLICY_01: Final[DealPolicyVarianceFactor] = DealPolicyVarianceFactor(
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_10)
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_11)
 def variance_factor(n: int, rho: float) -> float:
-    """Variance of an equally weighted mean for the
+    """Compute equally weighted mean variance for nonnegative correlation.
+
+    Variance of an equally weighted mean for the
     nonnegative-correlation model.
     """
     return rho + (1 - rho) / n
@@ -619,7 +619,9 @@ _DEAL_POLICY_04: Final[DealPolicyValidRows] = DealPolicyValidRows(
 @deal.ensure(_DEAL_POLICY_04.ensure_11)
 @deal.ensure(_DEAL_POLICY_04.ensure_12)
 def valid_rows(rows: object) -> bool:
-    """Validate the complete Hoeflin reference-table schema and
+    """Validate Hoeflin reference-table structure and numerical domain.
+
+    Validate the complete Hoeflin reference-table schema and
     numerical domain.
 
     Require exactly the maintained composite-size rows plus the limiting case.
@@ -684,7 +686,7 @@ _DEAL_POLICY_05: Final[DealPolicyThresholds] = DealPolicyThresholds(
             ),
         )
     ),
-    post_04=(lambda result: all((0 <= row[1] <= Q + 2e-14 for row in result))),
+    post_04=(lambda result: all(0 <= row[1] <= Q + 2e-14 for row in result)),
     post_05=(
         lambda result: all(
             (abs(row[2] - (100 + 16 * row[1])) <= 1e-12 for row in result),
@@ -910,7 +912,9 @@ _DEAL_POLICY_07: Final[DealPolicyWriteCsv] = DealPolicyWriteCsv(
 @deal.pre(_DEAL_POLICY_01.guard_pre_csv_suffix)
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
 def write_csv(rows: list[tuple[str, float, float]]) -> None:
-    """Publish the fully validated Hoeflin threshold rows in canonical
+    """Publish validated Hoeflin threshold rows in canonical CSV order.
+
+    Publish the fully validated Hoeflin threshold rows in canonical
     CSV order.
 
     Create the maintained data directory and emit the exact field names
@@ -1005,7 +1009,9 @@ _CHECK_VERIFY_SOURCE_VALUES_ENSURE_01: Final[
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_unit_interval)
 @deal.pre(_DEAL_POLICY_01.guard_pre_quantile_in_domain)
 def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
-    """Cross-check the XeLaTeX report's displayed constants against
+    """Cross-check displayed XeLaTeX constants with computed results.
+
+    Cross-check the XeLaTeX report's displayed constants against
     computed results.
 
     When the optional source exists, inspect its maintained values
@@ -1069,7 +1075,9 @@ _CHECK_VERIFY_EXAMPLES_ENSURE_01: Final[Callable[[None], bool | str]] = (
 @deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
 @deal.pre(lambda: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
 def verify_examples() -> None:
-    """Verify independent Gaussian quantile and finite-composite
+    """Verify Gaussian quantile and finite-composite regression examples.
+
+    Verify independent Gaussian quantile and finite-composite
     regression examples.
 
     Check the extreme-tail normalization and representative
@@ -1133,7 +1141,9 @@ def verify_examples() -> None:
 @deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
 @deal.pre(lambda: finite_real(Q) and 0 < Q <= 10)
 def main() -> None:
-    """Run the Hoeflin reference verifier and optional deterministic CSV
+    """Run the reference verifier and optional deterministic CSV updates.
+
+    Run the Hoeflin reference verifier and optional deterministic CSV
     regeneration.
 
     Parse the explicit write flag and recompute the reference table

@@ -96,9 +96,7 @@ _DEAL_POLICY_01: Final[DealPolicyDigest] = DealPolicyDigest(
 @deal.post(_DEAL_POLICY_01.post_14)
 @deal.post(_DEAL_POLICY_01.post_15)
 def digest(path: Path) -> str:
-    """SHA-256 of exactly the file bytes; no source-version claim is
-    inferred.
-    """
+    """Return the SHA-256 of file bytes without inferring source version."""
     checksum = hashlib.sha256(path.read_bytes()).hexdigest()
     # Runtime remains strict even when the Deal linter substitutes an
     # abstract empty string for an external hashlib call.

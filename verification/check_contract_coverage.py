@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Audit a minimum of fifteen distinct Deal contracts per named Python
+"""Audit at least fifteen distinct Deal contracts per named function.
+
+Audit a minimum of fifteen distinct Deal contracts per named Python
 function.
 """
+from dataclasses import dataclass
 from collections.abc import Callable, Collection
 from typing import Final, cast
 import argparse
@@ -97,115 +100,112 @@ class FileAudit(TypedDict):
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_IS_CONTRACT_PRE_01: Final[Callable[[object, set[str]], bool | str]] = (
-    lambda node, aliases: isinstance(node, ast.expr)
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyIsContract1:
+    """Typed immutable validators for is contract."""
 
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_IS_CONTRACT_PRE_02: Final[Callable[[ast.expr, object], bool | str]] = (
-    lambda node, aliases: isinstance(aliases, set)
-)
+    pre_01: Callable[[object, set[str]], bool | str]
+    # The runtime class check accepts an arbitrary object before any domain
+    # check.
+    pre_02: Callable[[ast.expr, object], bool | str]
+    # Runtime return-class validation must be able to inspect an arbitrary
+    # object.
+    post_03: Callable[[object], bool | str]
+    ensure_06: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_07: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_08: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_09: Callable[[ast.expr, set[str], bool], bool | str]
 
-# Runtime return-class validation must be able to inspect an arbitrary object.
-_CHECK_IS_CONTRACT_POST_03: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, bool)
-)
 
-_CHECK_IS_CONTRACT_ENSURE_06: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Name)
-    or result is False
-)
-
-_CHECK_IS_CONTRACT_ENSURE_07: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Constant)
-    or result is False
-)
-
-_CHECK_IS_CONTRACT_ENSURE_08: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Call)
-    or isinstance(node.func, ast.Attribute)
-    or result is False
-)
-
-_CHECK_IS_CONTRACT_ENSURE_09: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Attribute)
-    or isinstance(node.value, ast.Name)
-    or result is False
-)
-
-_CHECK_IS_CONTRACT_ENSURE_10: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not (
-        isinstance(node, ast.Attribute)
-        and isinstance(node.value, ast.Name)
-        and node.value.id in aliases
-        and node.attr in CONTRACTS
-    )
-    or result is True
-)
-
-_CHECK_IS_CONTRACT_ENSURE_11: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Subscript)
-    or not result
-)
-
-_CHECK_IS_CONTRACT_ENSURE_12: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.BinOp) or not result
-)
-
-_CHECK_IS_CONTRACT_ENSURE_13: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Compare)
-    or not result
-)
-
-_CHECK_IS_CONTRACT_ENSURE_14: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Lambda)
-    or not result
-)
-
-_CHECK_IS_CONTRACT_ENSURE_15: Final[
-    Callable[[ast.expr, set[str], bool], bool | str]
-] = (
-    lambda node, aliases, result: not isinstance(node, ast.Dict) or not result
+_DEAL_POLICY_COV_01: Final[DealPolicyIsContract1] = DealPolicyIsContract1(
+    pre_01=(lambda node, aliases: isinstance(node, ast.expr)),
+    pre_02=(lambda node, aliases: isinstance(aliases, set)),
+    post_03=(lambda result: isinstance(result, bool)),
+    ensure_06=(
+        lambda node, aliases, result: not isinstance(node, ast.Name)
+        or result is False
+    ),
+    ensure_07=(
+        lambda node, aliases, result: not isinstance(node, ast.Constant)
+        or result is False
+    ),
+    ensure_08=(
+        lambda node, aliases, result: not isinstance(node, ast.Call)
+        or isinstance(node.func, ast.Attribute)
+        or result is False
+    ),
+    ensure_09=(
+        lambda node, aliases, result: not isinstance(node, ast.Attribute)
+        or isinstance(node.value, ast.Name)
+        or result is False
+    ),
 )
 
 
-@deal.pre(_CHECK_IS_CONTRACT_PRE_01)
-@deal.pre(_CHECK_IS_CONTRACT_PRE_02)
-@deal.post(_CHECK_IS_CONTRACT_POST_03)
+@dataclass(frozen=True, slots=True)
+class DealPolicyIsContract2:
+    """Typed immutable validators for is contract."""
+
+    ensure_10: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_11: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_12: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_13: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_14: Callable[[ast.expr, set[str], bool], bool | str]
+    ensure_15: Callable[[ast.expr, set[str], bool], bool | str]
+
+
+_DEAL_POLICY_COV_02: Final[DealPolicyIsContract2] = DealPolicyIsContract2(
+    ensure_10=(
+        lambda node, aliases, result: not (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and (node.value.id in aliases)
+            and (node.attr in CONTRACTS)
+        )
+        or result is True
+    ),
+    ensure_11=(
+        lambda node, aliases, result: not isinstance(node, ast.Subscript)
+        or not result
+    ),
+    ensure_12=(
+        lambda node, aliases, result: not isinstance(node, ast.BinOp)
+        or not result
+    ),
+    ensure_13=(
+        lambda node, aliases, result: not isinstance(node, ast.Compare)
+        or not result
+    ),
+    ensure_14=(
+        lambda node, aliases, result: not isinstance(node, ast.Lambda)
+        or not result
+    ),
+    ensure_15=(
+        lambda node, aliases, result: not isinstance(node, ast.Dict)
+        or not result
+    ),
+)
+
+
+@deal.pre(_DEAL_POLICY_COV_01.pre_01)
+@deal.pre(_DEAL_POLICY_COV_01.pre_02)
+@deal.post(_DEAL_POLICY_COV_01.post_03)
 @deal.raises()
 @deal.has()
 # Protect against distinct ways to spoof a Deal decorator in Python AST:
 # bare names, constants, non-attribute call targets and nested attributes.
 # The positive implication separately protects an explicitly imported
 # direct Deal attribute from being overlooked by a later AST refactor.
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_06)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_07)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_08)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_09)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_10)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_11)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_12)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_13)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_14)
-@deal.ensure(_CHECK_IS_CONTRACT_ENSURE_15)
+@deal.ensure(_DEAL_POLICY_COV_01.ensure_06)
+@deal.ensure(_DEAL_POLICY_COV_01.ensure_07)
+@deal.ensure(_DEAL_POLICY_COV_01.ensure_08)
+@deal.ensure(_DEAL_POLICY_COV_01.ensure_09)
+@deal.ensure(_DEAL_POLICY_COV_02.ensure_10)
+@deal.ensure(_DEAL_POLICY_COV_02.ensure_11)
+@deal.ensure(_DEAL_POLICY_COV_02.ensure_12)
+@deal.ensure(_DEAL_POLICY_COV_02.ensure_13)
+@deal.ensure(_DEAL_POLICY_COV_02.ensure_14)
+@deal.ensure(_DEAL_POLICY_COV_02.ensure_15)
 def is_contract(node: ast.expr, aliases: set[str]) -> bool:
     """Identify only AST decorators actually imported from the Deal module.
 
@@ -229,118 +229,150 @@ def is_contract(node: ast.expr, aliases: set[str]) -> bool:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_AUDIT_FUNCTION_PRE_01: Final[
-    Callable[[object, set[str]], bool | str]
-] = lambda node, aliases: isinstance(
-    node, (ast.FunctionDef, ast.AsyncFunctionDef),
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyAuditFunction3:
+    """Typed immutable validators for audit function."""
 
-_CHECK_AUDIT_FUNCTION_PRE_02: Final[
-    Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]
-] = (lambda node, aliases: node.lineno > 0)
-
-_CHECK_AUDIT_FUNCTION_PRE_03: Final[
-    Callable[[ast.FunctionDef | ast.AsyncFunctionDef, object], bool | str]
-] = lambda node, aliases: isinstance(aliases, set) and all(
-    isinstance(a, str) for a in cast(Collection[object], aliases)
-)
-
-# Runtime class checks widen the inspected value to object; no schema
-# or narrower type is asserted, and Deal still evaluates isinstance.
-_CHECK_AUDIT_FUNCTION_PRE_04: Final[
-    Callable[[ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str]
-] = lambda node, aliases: all(
-    isinstance(cast(object, d), ast.expr) for d in node.decorator_list
-)
-
-_CHECK_AUDIT_FUNCTION_POST_05: Final[
-    Callable[[FunctionAudit], bool | str]
-] = lambda result: set(result) == {
-    'name',
-    'line',
-    'documented',
-    'contract_count',
-    'distinct_contract_count',
-    'duplicate_contract_count',
-}
-
-_CHECK_AUDIT_FUNCTION_ENSURE_06: Final[
-    Callable[
+    pre_01: Callable[[object, set[str]], bool | str]
+    pre_02: Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str,
+    ]
+    pre_03: Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, object], bool | str,
+    ]
+    # Runtime class checks widen the inspected value to object; no schema
+    # or narrower type is asserted, and Deal still evaluates isinstance.
+    pre_04: Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str]], bool | str,
+    ]
+    post_05: Callable[[FunctionAudit], bool | str]
+    ensure_06: Callable[
         [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
         bool | str,
     ]
-] = (
-    lambda node, aliases, result: result['name'] == node.name
-)
-
-_CHECK_AUDIT_FUNCTION_ENSURE_07: Final[
-    Callable[
+    ensure_07: Callable[
         [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
         bool | str,
     ]
-] = (
-    lambda node, aliases, result: result['line'] == node.lineno
-)
 
-_CHECK_AUDIT_FUNCTION_ENSURE_08: Final[
-    Callable[
-        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
-        bool | str,
-    ]
-] = lambda node, aliases, result: result['documented'] == (
-    len((ast.get_docstring(node) or '').split()) >= 6
-)
 
-_CHECK_AUDIT_FUNCTION_ENSURE_09: Final[
-    Callable[
-        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
-        bool | str,
-    ]
-] = lambda node, aliases, result: result['contract_count'] == sum(
-    is_contract(d, aliases) for d in node.decorator_list
-)
-
-_CHECK_AUDIT_FUNCTION_POST_10: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result: 0
-    <= result['distinct_contract_count']
-    <= result['contract_count']
-)
-
-_CHECK_AUDIT_FUNCTION_POST_11: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result: result['contract_count'] == 0
-    or result['distinct_contract_count'] > 0
-)
-
-_CHECK_AUDIT_FUNCTION_POST_12: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result: result['duplicate_contract_count']
-    == result['contract_count'] - result['distinct_contract_count']
-)
-
-_CHECK_AUDIT_FUNCTION_POST_13: Final[Callable[[FunctionAudit], bool | str]] = (
-    lambda result: all(
-        type(result[key]) is int
-        for key in (
-            'contract_count',
-            'distinct_contract_count',
-            'duplicate_contract_count',
-        )
+_DEAL_POLICY_COV_03: Final[DealPolicyAuditFunction3] = (
+    DealPolicyAuditFunction3(
+        pre_01=(
+            lambda node, aliases: isinstance(
+                node, (ast.FunctionDef, ast.AsyncFunctionDef),
+            )
+        ),
+        pre_02=(lambda node, aliases: node.lineno > 0),
+        pre_03=(
+            lambda node, aliases: isinstance(aliases, set)
+            and all(
+                (
+                    isinstance(a, str)
+                    for a in cast(Collection[object], aliases)
+                ),
+            )
+        ),
+        pre_04=(
+            lambda node, aliases: all(
+                (
+                    isinstance(cast(object, d), ast.expr)
+                    for d in node.decorator_list
+                ),
+            )
+        ),
+        post_05=(
+            lambda result: set(result)
+            == {
+                'name',
+                'line',
+                'documented',
+                'contract_count',
+                'distinct_contract_count',
+                'duplicate_contract_count',
+            }
+        ),
+        ensure_06=(
+            lambda node, aliases, result: result['name'] == node.name
+        ),
+        ensure_07=(
+            lambda node, aliases, result: result['line'] == node.lineno
+        ),
     )
 )
 
 
-@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_01)
-@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_02)
-@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_03)
-@deal.pre(_CHECK_AUDIT_FUNCTION_PRE_04)
-@deal.post(_CHECK_AUDIT_FUNCTION_POST_05)
-@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_06)
-@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_07)
-@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_08)
-@deal.ensure(_CHECK_AUDIT_FUNCTION_ENSURE_09)
-@deal.post(_CHECK_AUDIT_FUNCTION_POST_10)
-@deal.post(_CHECK_AUDIT_FUNCTION_POST_11)
-@deal.post(_CHECK_AUDIT_FUNCTION_POST_12)
-@deal.post(_CHECK_AUDIT_FUNCTION_POST_13)
+@dataclass(frozen=True, slots=True)
+class DealPolicyAuditFunction4:
+    """Typed immutable validators for audit function."""
+
+    ensure_08: Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
+        bool | str,
+    ]
+    ensure_09: Callable[
+        [ast.FunctionDef | ast.AsyncFunctionDef, set[str], FunctionAudit],
+        bool | str,
+    ]
+    post_10: Callable[[FunctionAudit], bool | str]
+    post_11: Callable[[FunctionAudit], bool | str]
+    post_12: Callable[[FunctionAudit], bool | str]
+    post_13: Callable[[FunctionAudit], bool | str]
+
+
+_DEAL_POLICY_COV_04: Final[DealPolicyAuditFunction4] = (
+    DealPolicyAuditFunction4(
+        ensure_08=(
+            lambda node, aliases, result: result['documented']
+            == (len((ast.get_docstring(node) or '').split()) >= 6)
+        ),
+        ensure_09=(
+            lambda node, aliases, result: result['contract_count']
+            == sum((is_contract(d, aliases) for d in node.decorator_list))
+        ),
+        post_10=(
+            lambda result: 0
+            <= result['distinct_contract_count']
+            <= result['contract_count']
+        ),
+        post_11=(
+            lambda result: result['contract_count'] == 0
+            or result['distinct_contract_count'] > 0
+        ),
+        post_12=(
+            lambda result: result['duplicate_contract_count']
+            == result['contract_count']
+            - result['distinct_contract_count']
+        ),
+        post_13=(
+            lambda result: all(
+                (
+                    type(result[key]) is int
+                    for key in (
+                        'contract_count',
+                        'distinct_contract_count',
+                        'duplicate_contract_count',
+                    )
+                ),
+            )
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_COV_03.pre_01)
+@deal.pre(_DEAL_POLICY_COV_03.pre_02)
+@deal.pre(_DEAL_POLICY_COV_03.pre_03)
+@deal.pre(_DEAL_POLICY_COV_03.pre_04)
+@deal.post(_DEAL_POLICY_COV_03.post_05)
+@deal.ensure(_DEAL_POLICY_COV_03.ensure_06)
+@deal.ensure(_DEAL_POLICY_COV_03.ensure_07)
+@deal.ensure(_DEAL_POLICY_COV_04.ensure_08)
+@deal.ensure(_DEAL_POLICY_COV_04.ensure_09)
+@deal.post(_DEAL_POLICY_COV_04.post_10)
+@deal.post(_DEAL_POLICY_COV_04.post_11)
+@deal.post(_DEAL_POLICY_COV_04.post_12)
+@deal.post(_DEAL_POLICY_COV_04.post_13)
 @deal.raises(ValueError, TypeError)
 @deal.has('import')
 def audit_function(
@@ -477,104 +509,154 @@ def audit_function(
 # A policy is a frozen typed record of individually named validators.
 # Recognize only its canonical, source-visible constructor. Each assertion
 # below is an independent structural or preservation obligation.
-_POLICY_PRE_NODE: Final[Callable[[object], bool | str]] = (
-    lambda statement: isinstance(statement, ast.AnnAssign)
-)
-_POLICY_PRE_TARGET: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.target, ast.Name)
-    and statement.target.id.startswith('_DEAL_POLICY_')
-)
-_POLICY_PRE_FINAL: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.annotation, ast.Subscript)
-    and isinstance(statement.annotation.value, ast.Name)
-    and statement.annotation.value.id == 'Final'
-)
-_POLICY_PRE_TYPE: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.annotation, ast.Subscript)
-    and isinstance(statement.annotation.slice, ast.Name)
-    and statement.annotation.slice.id.startswith('DealPolicy')
-)
-_POLICY_PRE_CONSTRUCTOR: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.value, ast.Call)
-    and isinstance(statement.value.func, ast.Name)
-    and isinstance(statement.annotation, ast.Subscript)
-    and isinstance(statement.annotation.slice, ast.Name)
-    and statement.value.func.id == statement.annotation.slice.id
-)
-_POLICY_PRE_KEYWORDS_ONLY: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.value, ast.Call)
-    and not statement.value.args
-)
-_POLICY_PRE_NONEMPTY: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.value, ast.Call)
-    and bool(statement.value.keywords)
-)
-_POLICY_PRE_FIELD_NAMES: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.value, ast.Call)
-    and all(
-        kw.arg is not None and kw.arg.isidentifier()
-        and not kw.arg.startswith('_')
-        for kw in statement.value.keywords
-    )
-)
-_POLICY_PRE_DISTINCT_FIELDS: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.value, ast.Call)
-    and len({kw.arg for kw in statement.value.keywords})
-    == len(statement.value.keywords)
-)
-_POLICY_PRE_LAMBDAS: Final[Callable[[ast.AnnAssign], bool | str]] = (
-    lambda statement: isinstance(statement.value, ast.Call)
-    and all(
-        isinstance(kw.value, ast.Lambda) for kw in statement.value.keywords
-    )
-)
-_POLICY_POST_MAPPING: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict)
-)
-_POLICY_POST_VALUES: Final[Callable[[dict[str, ast.Lambda]], bool | str]] = (
-    lambda result: all(
-        isinstance(cast(object, value), ast.Lambda)
-        for value in result.values()
-    )
-)
-_POLICY_ENSURE_ORDER: Final[
-    Callable[[ast.AnnAssign, dict[str, ast.Lambda]], bool | str]
-] = (
-    lambda statement, result: isinstance(statement.value, ast.Call)
-    and tuple(result) == tuple(kw.arg for kw in statement.value.keywords)
-)
-_POLICY_ENSURE_IDENTITY: Final[
-    Callable[[ast.AnnAssign, dict[str, ast.Lambda]], bool | str]
-] = (
-    lambda statement, result: isinstance(statement.value, ast.Call)
-    and all(
-        kw.arg is not None and result.get(kw.arg) is kw.value
-        for kw in statement.value.keywords
-    )
-)
-_POLICY_ENSURE_COUNT: Final[
-    Callable[[ast.AnnAssign, dict[str, ast.Lambda]], bool | str]
-] = (
-    lambda statement, result: isinstance(statement.value, ast.Call)
-    and len(result) == len(statement.value.keywords)
+@dataclass(frozen=True, slots=True)
+class DealPolicyPolicy5:
+    """Typed immutable validators for policy."""
+
+    pre_node: Callable[[object], bool | str]
+    pre_target: Callable[[ast.AnnAssign], bool | str]
+    pre_final: Callable[[ast.AnnAssign], bool | str]
+    pre_type: Callable[[ast.AnnAssign], bool | str]
+    pre_constructor: Callable[[ast.AnnAssign], bool | str]
+    pre_keywords_only: Callable[[ast.AnnAssign], bool | str]
+    pre_nonempty: Callable[[ast.AnnAssign], bool | str]
+
+
+_DEAL_POLICY_COV_05: Final[DealPolicyPolicy5] = DealPolicyPolicy5(
+    pre_node=(lambda statement: isinstance(statement, ast.AnnAssign)),
+    pre_target=(
+        lambda statement: isinstance(statement.target, ast.Name)
+        and statement.target.id.startswith('_DEAL_POLICY_')
+    ),
+    pre_final=(
+        lambda statement: isinstance(statement.annotation, ast.Subscript)
+        and isinstance(statement.annotation.value, ast.Name)
+        and (statement.annotation.value.id == 'Final')
+    ),
+    pre_type=(
+        lambda statement: isinstance(statement.annotation, ast.Subscript)
+        and isinstance(statement.annotation.slice, ast.Name)
+        and statement.annotation.slice.id.startswith('DealPolicy')
+    ),
+    pre_constructor=(
+        lambda statement: isinstance(statement.value, ast.Call)
+        and isinstance(statement.value.func, ast.Name)
+        and isinstance(statement.annotation, ast.Subscript)
+        and isinstance(statement.annotation.slice, ast.Name)
+        and (statement.value.func.id == statement.annotation.slice.id)
+    ),
+    pre_keywords_only=(
+        lambda statement: isinstance(statement.value, ast.Call)
+        and (not statement.value.args)
+    ),
+    pre_nonempty=(
+        lambda statement: isinstance(statement.value, ast.Call)
+        and bool(statement.value.keywords)
+    ),
 )
 
 
-@deal.pre(_POLICY_PRE_NODE)
-@deal.pre(_POLICY_PRE_TARGET)
-@deal.pre(_POLICY_PRE_FINAL)
-@deal.pre(_POLICY_PRE_TYPE)
-@deal.pre(_POLICY_PRE_CONSTRUCTOR)
-@deal.pre(_POLICY_PRE_KEYWORDS_ONLY)
-@deal.pre(_POLICY_PRE_NONEMPTY)
-@deal.pre(_POLICY_PRE_FIELD_NAMES)
-@deal.pre(_POLICY_PRE_DISTINCT_FIELDS)
-@deal.pre(_POLICY_PRE_LAMBDAS)
-@deal.post(_POLICY_POST_MAPPING)
-@deal.post(_POLICY_POST_VALUES)
-@deal.ensure(_POLICY_ENSURE_ORDER)
-@deal.ensure(_POLICY_ENSURE_IDENTITY)
-@deal.ensure(_POLICY_ENSURE_COUNT)
+@dataclass(frozen=True, slots=True)
+class DealPolicyPolicy6:
+    """Typed immutable validators for policy."""
+
+    pre_field_names: Callable[[ast.AnnAssign], bool | str]
+    pre_distinct_fields: Callable[[ast.AnnAssign], bool | str]
+    pre_lambdas: Callable[[ast.AnnAssign], bool | str]
+    post_mapping: Callable[[object], bool | str]
+    post_values: Callable[[dict[str, ast.Lambda]], bool | str]
+    ensure_order: Callable[
+        [ast.AnnAssign, dict[str, ast.Lambda]], bool | str,
+    ]
+    ensure_identity: Callable[
+        [ast.AnnAssign, dict[str, ast.Lambda]], bool | str,
+    ]
+
+
+_DEAL_POLICY_COV_06: Final[DealPolicyPolicy6] = DealPolicyPolicy6(
+    pre_field_names=(
+        lambda statement: isinstance(statement.value, ast.Call)
+        and all(
+            (
+                kw.arg is not None
+                and kw.arg.isidentifier()
+                and (not kw.arg.startswith('_'))
+                for kw in statement.value.keywords
+            ),
+        )
+    ),
+    pre_distinct_fields=(
+        lambda statement: isinstance(statement.value, ast.Call)
+        and len({kw.arg for kw in statement.value.keywords})
+        == len(statement.value.keywords)
+    ),
+    pre_lambdas=(
+        lambda statement: isinstance(statement.value, ast.Call)
+        and all(
+            (
+                isinstance(kw.value, ast.Lambda)
+                for kw in statement.value.keywords
+            ),
+        )
+    ),
+    post_mapping=(lambda result: isinstance(result, dict)),
+    post_values=(
+        lambda result: all(
+            (
+                isinstance(cast(object, value), ast.Lambda)
+                for value in result.values()
+            ),
+        )
+    ),
+    ensure_order=(
+        lambda statement, result: isinstance(statement.value, ast.Call)
+        and tuple(result)
+        == tuple((kw.arg for kw in statement.value.keywords))
+    ),
+    ensure_identity=(
+        lambda statement, result: isinstance(statement.value, ast.Call)
+        and all(
+            (
+                kw.arg is not None and result.get(kw.arg) is kw.value
+                for kw in statement.value.keywords
+            ),
+        )
+    ),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyPolicy7:
+    """Typed immutable validators for policy."""
+
+    ensure_count: Callable[
+        [ast.AnnAssign, dict[str, ast.Lambda]], bool | str,
+    ]
+
+
+_DEAL_POLICY_COV_07: Final[DealPolicyPolicy7] = DealPolicyPolicy7(
+    ensure_count=(
+        lambda statement, result: isinstance(statement.value, ast.Call)
+        and len(result) == len(statement.value.keywords)
+    ),
+)
+
+
+@deal.pre(_DEAL_POLICY_COV_05.pre_node)
+@deal.pre(_DEAL_POLICY_COV_05.pre_target)
+@deal.pre(_DEAL_POLICY_COV_05.pre_final)
+@deal.pre(_DEAL_POLICY_COV_05.pre_type)
+@deal.pre(_DEAL_POLICY_COV_05.pre_constructor)
+@deal.pre(_DEAL_POLICY_COV_05.pre_keywords_only)
+@deal.pre(_DEAL_POLICY_COV_05.pre_nonempty)
+@deal.pre(_DEAL_POLICY_COV_06.pre_field_names)
+@deal.pre(_DEAL_POLICY_COV_06.pre_distinct_fields)
+@deal.pre(_DEAL_POLICY_COV_06.pre_lambdas)
+@deal.post(_DEAL_POLICY_COV_06.post_mapping)
+@deal.post(_DEAL_POLICY_COV_06.post_values)
+@deal.ensure(_DEAL_POLICY_COV_06.ensure_order)
+@deal.ensure(_DEAL_POLICY_COV_06.ensure_identity)
+@deal.ensure(_DEAL_POLICY_COV_07.ensure_count)
 @deal.raises(ValueError, TypeError)
 @deal.has()
 def policy_members(statement: ast.AnnAssign) -> dict[str, ast.Lambda]:
@@ -623,92 +705,129 @@ def policy_members(statement: ast.AnnAssign) -> dict[str, ast.Lambda]:
 # Typed predicates for audit_file; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_AUDIT_FILE_PRE_01: Final[Callable[[object], bool | str]] = (
-    lambda path: isinstance(path, Path)
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyAuditFile8:
+    """Typed immutable validators for audit file."""
 
-_CHECK_AUDIT_FILE_PRE_02: Final[Callable[[Path], bool | str]] = (
-    lambda path: path.suffix == '.py'
-)
+    pre_01: Callable[[object], bool | str]
+    pre_02: Callable[[Path], bool | str]
+    post_03: Callable[[FileAudit], bool | str]
+    post_06: Callable[[FileAudit], bool | str]
+    post_07: Callable[[FileAudit], bool | str]
+    post_08: Callable[[FileAudit], bool | str]
+    post_09: Callable[[FileAudit], bool | str]
 
-_CHECK_AUDIT_FILE_POST_03: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result['function_count'] >= 0
-    and isinstance(cast(object, result['missing']), list)
-    and isinstance(cast(object, result['imports_deal']), bool)
-    and result['contract_count'] >= 0
-)
 
-_CHECK_AUDIT_FILE_POST_06: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result['function_count']
-    == len(result['function_contracts'])
-)
-
-_CHECK_AUDIT_FILE_POST_07: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result['contract_count']
-    == sum(row['contract_count'] for row in result['function_contracts'])
-)
-
-_CHECK_AUDIT_FILE_POST_08: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: result['minimum_contracts'] == MINIMUM_CONTRACTS
-)
-
-_CHECK_AUDIT_FILE_POST_09: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: len(result['missing']) <= len(result['insufficient'])
-)
-
-_CHECK_AUDIT_FILE_POST_10: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: len(result['duplicated']) <= result['function_count']
-)
-
-_CHECK_AUDIT_FILE_POST_11: Final[
-    Callable[[FileAudit], bool | str]
-] = lambda result: result['file_distinct_contract_count'] == sum(
-    row['distinct_contract_count'] for row in result['function_contracts']
-)
-
-_CHECK_AUDIT_FILE_POST_12: Final[
-    Callable[[FileAudit], bool | str]
-] = lambda result: result['insufficient_file'] == (
-    result['function_count'] > 0
-    and result['file_distinct_contract_count'] < MINIMUM_FILE_CONTRACTS
-)
-
-_CHECK_AUDIT_FILE_POST_13: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: all(row['line'] > 0 for row in result['function_contracts'])
-)
-
-_CHECK_AUDIT_FILE_POST_14: Final[Callable[[FileAudit], bool | str]] = (
-    lambda result: all(
-        row['contract_count'] >= row['distinct_contract_count'] >= 0
-        for row in result['function_contracts']
-    )
-)
-
-_CHECK_AUDIT_FILE_POST_15: Final[
-    Callable[[FileAudit], bool | str]
-] = lambda result: len(result['insufficient']) == sum(
-    row['distinct_contract_count'] < MINIMUM_CONTRACTS
-    for row in result['function_contracts']
+_DEAL_POLICY_COV_08: Final[DealPolicyAuditFile8] = DealPolicyAuditFile8(
+    pre_01=(lambda path: isinstance(path, Path)),
+    pre_02=(lambda path: path.suffix == '.py'),
+    post_03=(
+        lambda result: result['function_count'] >= 0
+        and isinstance(cast(object, result['missing']), list)
+        and isinstance(cast(object, result['imports_deal']), bool)
+        and (result['contract_count'] >= 0)
+    ),
+    post_06=(
+        lambda result: result['function_count']
+        == len(result['function_contracts'])
+    ),
+    post_07=(
+        lambda result: result['contract_count']
+        == sum(
+            (
+                row['contract_count']
+                for row in result['function_contracts']
+            ),
+        )
+    ),
+    post_08=(
+        lambda result: result['minimum_contracts'] == MINIMUM_CONTRACTS
+    ),
+    post_09=(
+        lambda result: len(result['missing'])
+        <= len(result['insufficient'])
+    ),
 )
 
 
-@deal.pre(_CHECK_AUDIT_FILE_PRE_01)
-@deal.pre(_CHECK_AUDIT_FILE_PRE_02)
-@deal.post(_CHECK_AUDIT_FILE_POST_03)
+@dataclass(frozen=True, slots=True)
+class DealPolicyAuditFile9:
+    """Typed immutable validators for audit file."""
+
+    post_10: Callable[[FileAudit], bool | str]
+    post_11: Callable[[FileAudit], bool | str]
+    post_12: Callable[[FileAudit], bool | str]
+    post_13: Callable[[FileAudit], bool | str]
+    post_14: Callable[[FileAudit], bool | str]
+    post_15: Callable[[FileAudit], bool | str]
+
+
+_DEAL_POLICY_COV_09: Final[DealPolicyAuditFile9] = DealPolicyAuditFile9(
+    post_10=(
+        lambda result: len(result['duplicated'])
+        <= result['function_count']
+    ),
+    post_11=(
+        lambda result: result['file_distinct_contract_count']
+        == sum(
+            (
+                row['distinct_contract_count']
+                for row in result['function_contracts']
+            ),
+        )
+    ),
+    post_12=(
+        lambda result: result['insufficient_file']
+        == (
+            result['function_count'] > 0
+            and result['file_distinct_contract_count']
+            < MINIMUM_FILE_CONTRACTS
+        )
+    ),
+    post_13=(
+        lambda result: all(
+            (row['line'] > 0 for row in result['function_contracts']),
+        )
+    ),
+    post_14=(
+        lambda result: all(
+            (
+                row['contract_count']
+                >= row['distinct_contract_count']
+                >= 0
+                for row in result['function_contracts']
+            ),
+        )
+    ),
+    post_15=(
+        lambda result: len(result['insufficient'])
+        == sum(
+            (
+                row['distinct_contract_count'] < MINIMUM_CONTRACTS
+                for row in result['function_contracts']
+            ),
+        )
+    ),
+)
+
+
+@deal.pre(_DEAL_POLICY_COV_08.pre_01)
+@deal.pre(_DEAL_POLICY_COV_08.pre_02)
+@deal.post(_DEAL_POLICY_COV_08.post_03)
 @deal.raises(OSError, ValueError, SyntaxError, TypeError)
 @deal.has('read', 'import')
 # These invariants protect the audit's quantitative claims rather than merely
 # checking that its dictionary happens to have the expected field types.
-@deal.post(_CHECK_AUDIT_FILE_POST_06)
-@deal.post(_CHECK_AUDIT_FILE_POST_07)
-@deal.post(_CHECK_AUDIT_FILE_POST_08)
-@deal.post(_CHECK_AUDIT_FILE_POST_09)
-@deal.post(_CHECK_AUDIT_FILE_POST_10)
-@deal.post(_CHECK_AUDIT_FILE_POST_11)
-@deal.post(_CHECK_AUDIT_FILE_POST_12)
-@deal.post(_CHECK_AUDIT_FILE_POST_13)
-@deal.post(_CHECK_AUDIT_FILE_POST_14)
-@deal.post(_CHECK_AUDIT_FILE_POST_15)
+@deal.post(_DEAL_POLICY_COV_08.post_06)
+@deal.post(_DEAL_POLICY_COV_08.post_07)
+@deal.post(_DEAL_POLICY_COV_08.post_08)
+@deal.post(_DEAL_POLICY_COV_08.post_09)
+@deal.post(_DEAL_POLICY_COV_09.post_10)
+@deal.post(_DEAL_POLICY_COV_09.post_11)
+@deal.post(_DEAL_POLICY_COV_09.post_12)
+@deal.post(_DEAL_POLICY_COV_09.post_13)
+@deal.post(_DEAL_POLICY_COV_09.post_14)
+@deal.post(_DEAL_POLICY_COV_09.post_15)
 def audit_file(path: Path) -> FileAudit:
     """Audit every named function in a Python module using its parsed AST.
 
@@ -831,84 +950,107 @@ def audit_file(path: Path) -> FileAudit:
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_PYTHON_FILES_PRE_01: Final[Callable[[object], bool | str]] = (
-    lambda root: isinstance(root, Path)
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyPythonFiles10:
+    """Typed immutable validators for python files."""
 
-_CHECK_PYTHON_FILES_PRE_02: Final[Callable[[Path], bool | str]] = (
-    lambda root: root.is_dir()
-)
+    pre_01: Callable[[object], bool | str]
+    pre_02: Callable[[Path], bool | str]
+    post_03: Callable[[list[Path]], bool | str]
+    post_06: Callable[[list[Path]], bool | str]
+    ensure_07: Callable[[Path, list[Path]], bool | str]
+    post_08: Callable[[list[Path]], bool | str]
+    post_09: Callable[[list[Path]], bool | str]
 
-_CHECK_PYTHON_FILES_POST_03: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: isinstance(cast(object, result), list)
-    and len(result) > 0
-    and len(result) == len(set(result))
-    and all(p.suffix == '.py' for p in result)
-)
 
-_CHECK_PYTHON_FILES_POST_06: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: result == sorted(result)
-)
-
-_CHECK_PYTHON_FILES_ENSURE_07: Final[
-    Callable[[Path, list[Path]], bool | str]
-] = lambda root, result: all(path.is_relative_to(root) for path in result)
-
-_CHECK_PYTHON_FILES_POST_08: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: all(path.is_file() for path in result)
-)
-
-_CHECK_PYTHON_FILES_POST_09: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: all(not path.is_symlink() for path in result)
-)
-
-_CHECK_PYTHON_FILES_ENSURE_10: Final[
-    Callable[[Path, list[Path]], bool | str]
-] = lambda root, result: all(
-    '..' not in path.relative_to(root).parts for path in result
-)
-
-_CHECK_PYTHON_FILES_PRE_11: Final[Callable[[Path], bool | str]] = (
-    lambda root: root.is_absolute()
-)
-
-_CHECK_PYTHON_FILES_POST_12: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: all(path.is_absolute() for path in result)
-)
-
-_CHECK_PYTHON_FILES_ENSURE_13: Final[
-    Callable[[Path, list[Path]], bool | str]
-] = lambda root, result: all(
-    path.resolve().is_relative_to(root.resolve()) for path in result
-)
-
-_CHECK_PYTHON_FILES_POST_14: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: all(path.parent.is_dir() for path in result)
-)
-
-_CHECK_PYTHON_FILES_POST_15: Final[Callable[[list[Path]], bool | str]] = (
-    lambda result: all(path.resolve().is_file() for path in result)
+_DEAL_POLICY_COV_10: Final[DealPolicyPythonFiles10] = (
+    DealPolicyPythonFiles10(
+        pre_01=(lambda root: isinstance(root, Path)),
+        pre_02=(lambda root: root.is_dir()),
+        post_03=(
+            lambda result: isinstance(cast(object, result), list)
+            and len(result) > 0
+            and (len(result) == len(set(result)))
+            and all((p.suffix == '.py' for p in result))
+        ),
+        post_06=(lambda result: result == sorted(result)),
+        ensure_07=(
+            lambda root, result: all(
+                (path.is_relative_to(root) for path in result),
+            )
+        ),
+        post_08=(lambda result: all((path.is_file() for path in result))),
+        post_09=(
+            lambda result: all((not path.is_symlink() for path in result))
+        ),
+    )
 )
 
 
-@deal.pre(_CHECK_PYTHON_FILES_PRE_01)
-@deal.pre(_CHECK_PYTHON_FILES_PRE_02)
-@deal.post(_CHECK_PYTHON_FILES_POST_03)
+@dataclass(frozen=True, slots=True)
+class DealPolicyPythonFiles11:
+    """Typed immutable validators for python files."""
+
+    ensure_10: Callable[[Path, list[Path]], bool | str]
+    pre_11: Callable[[Path], bool | str]
+    post_12: Callable[[list[Path]], bool | str]
+    ensure_13: Callable[[Path, list[Path]], bool | str]
+    post_14: Callable[[list[Path]], bool | str]
+    post_15: Callable[[list[Path]], bool | str]
+
+
+_DEAL_POLICY_COV_11: Final[DealPolicyPythonFiles11] = (
+    DealPolicyPythonFiles11(
+        ensure_10=(
+            lambda root, result: all(
+                (
+                    '..' not in path.relative_to(root).parts
+                    for path in result
+                ),
+            )
+        ),
+        pre_11=(lambda root: root.is_absolute()),
+        post_12=(
+            lambda result: all((path.is_absolute() for path in result))
+        ),
+        ensure_13=(
+            lambda root, result: all(
+                (
+                    path.resolve().is_relative_to(root.resolve())
+                    for path in result
+                ),
+            )
+        ),
+        post_14=(
+            lambda result: all((path.parent.is_dir() for path in result))
+        ),
+        post_15=(
+            lambda result: all(
+                (path.resolve().is_file() for path in result),
+            )
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_COV_10.pre_01)
+@deal.pre(_DEAL_POLICY_COV_10.pre_02)
+@deal.post(_DEAL_POLICY_COV_10.post_03)
 @deal.raises(OSError, ValueError, subprocess.SubprocessError)
 @deal.has('read', 'syscall')
 # Enumerated code must be repository-relative, regular, non-symlink
 # Python source and deterministic. A malicious or stale Git index must
 # not silently introduce outside paths or missing files into the audit.
-@deal.post(_CHECK_PYTHON_FILES_POST_06)
-@deal.ensure(_CHECK_PYTHON_FILES_ENSURE_07)
-@deal.post(_CHECK_PYTHON_FILES_POST_08)
-@deal.post(_CHECK_PYTHON_FILES_POST_09)
-@deal.ensure(_CHECK_PYTHON_FILES_ENSURE_10)
-@deal.pre(_CHECK_PYTHON_FILES_PRE_11)
-@deal.post(_CHECK_PYTHON_FILES_POST_12)
-@deal.ensure(_CHECK_PYTHON_FILES_ENSURE_13)
-@deal.post(_CHECK_PYTHON_FILES_POST_14)
-@deal.post(_CHECK_PYTHON_FILES_POST_15)
+@deal.post(_DEAL_POLICY_COV_10.post_06)
+@deal.ensure(_DEAL_POLICY_COV_10.ensure_07)
+@deal.post(_DEAL_POLICY_COV_10.post_08)
+@deal.post(_DEAL_POLICY_COV_10.post_09)
+@deal.ensure(_DEAL_POLICY_COV_11.ensure_10)
+@deal.pre(_DEAL_POLICY_COV_11.pre_11)
+@deal.post(_DEAL_POLICY_COV_11.post_12)
+@deal.ensure(_DEAL_POLICY_COV_11.ensure_13)
+@deal.post(_DEAL_POLICY_COV_11.post_14)
+@deal.post(_DEAL_POLICY_COV_11.post_15)
 def python_files(root: Path) -> list[Path]:
     """Enumerate every relevant tracked Python file within the repository root.
 

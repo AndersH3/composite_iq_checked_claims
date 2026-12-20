@@ -301,7 +301,7 @@ _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
         and set(cast(Mapping[object, object], result)) == {1, 2, 3, 4, 5}
     ),
     post_01=(
-        lambda result: all((len(counts) == 4 for counts in result.values()))
+        lambda result: all(len(counts) == 4 for counts in result.values())
     ),
     ensure_02=(
         lambda seed, block_index, size, reference, result: all(
@@ -705,7 +705,7 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
     # reading the selected summary. Missing keys fail independently; iterating
     # the tiny per-block case map preserves exactly one selected row per block.
     r86_finish_moment_pre_count=(
-        lambda meta, parts, key: all((key in block for block in parts))
+        lambda meta, parts, key: all(key in block for block in parts)
         and sum(
             (
                 row['n']
@@ -717,7 +717,7 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
         == meta['n_samples']
     ),
     r86_finish_moment_ensure_rare=(
-        lambda meta, parts, key, result: all((key in block for block in parts))
+        lambda meta, parts, key, result: all(key in block for block in parts)
         and result['count_rare']
         == sum(
             (
@@ -932,7 +932,7 @@ _DEAL_POLICY_05: Final[DealPolicyFinishEvent] = DealPolicyFinishEvent(
     ),
     pre_06=(
         lambda meta, parts, index, reference: len(reference['cases']) == 5
-        and all((index in block for block in parts))
+        and all(index in block for block in parts)
     ),
     pre_07=(
         lambda meta, parts, index, reference: sum(

@@ -156,10 +156,10 @@ _DEAL_POLICY_01: Final[DealPolicyProbabilityUnion] = (
             )
         ),
         guard_pre_case_a_probabilities=(
-            lambda _: all((0 < row[1] < 1 for row in CASES))
+            lambda _: all(0 < row[1] < 1 for row in CASES)
         ),
         guard_pre_case_b_probabilities=(
-            lambda _: all((0 < row[2] < 1 for row in CASES))
+            lambda _: all(0 < row[2] < 1 for row in CASES)
         ),
         guard_pre_rho_in_quadrature_domain=(
             lambda _: finite_real(RHO) and -0.95 <= RHO <= 0.95
@@ -334,7 +334,7 @@ def conditional_probability(joint: float, marginal: float) -> float:
 # Typed predicates for close; input and result types mirror its signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_close_pre(TypedDict):
+class _R75BoundClosePre(TypedDict):
     """Exact bound pre argument record for close."""
 
     actual: float
@@ -349,7 +349,7 @@ class DealPolicyShared:
 
     """Immutable named validators for shared callable boundaries."""
 
-    r75_check_close_pre_01: Callable[[_R75Bound_close_pre], bool | str]
+    r75_check_close_pre_01: Callable[[_R75BoundClosePre], bool | str]
     check_close_mismatch: Callable[[float, float, str, float, float], bool]
 
 
@@ -377,7 +377,7 @@ _DEAL_POLICY_03: Final[DealPolicyShared] = DealPolicyShared(
 )
 # These are the checked lambda's two named float arguments; partial
 # retains the actual callable, not a substitute or a short validator.
-_check_close_reason: Final[Callable[..., bool]] = partial(
+_CHECK_CLOSE_REASON: Final[Callable[..., bool]] = partial(
     cast(Callable[..., bool], _DEAL_POLICY_03.check_close_mismatch),
     atol=5e-14, rtol=2e-12,
 )
@@ -386,7 +386,7 @@ _check_close_reason: Final[Callable[..., bool]] = partial(
 @deal.pre(_DEAL_POLICY_03.r75_check_close_pre_01)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.raises(ValueError)
-@deal.reason(ValueError, _check_close_reason)
+@deal.reason(ValueError, _CHECK_CLOSE_REASON)
 @deal.has('network')
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
@@ -407,7 +407,9 @@ def close(
     atol: float = 5e-14,
     rtol: float = 2e-12,
 ) -> None:
-    """Check that a recomputed Towers reference agrees within declared
+    """Check recomputed Towers references within declared tolerances.
+
+    Check that a recomputed Towers reference agrees within declared
     tolerances.
 
     Use both the absolute and relative bounds appropriate to small
@@ -429,7 +431,7 @@ _R72_CHECK_JOINT_TAIL_POST_02: Final[Callable[[float], bool | str]] = (
 # Typed predicates for joint_tail; input and result types mirror its signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_joint_tail_pre(TypedDict):
+class _R75BoundJointTailPre(TypedDict):
     """Exact bound pre argument record for joint_tail."""
 
     a: float
@@ -438,7 +440,7 @@ class _R75Bound_joint_tail_pre(TypedDict):
 
 
 _R75_CHECK_JOINT_TAIL_PRE_01: Final[
-    Callable[[_R75Bound_joint_tail_pre], bool | str]
+    Callable[[_R75BoundJointTailPre], bool | str]
 ] = lambda _: (
     finite_real(_['a'])
     and finite_real(_['b'])
@@ -449,7 +451,7 @@ _R75_CHECK_JOINT_TAIL_PRE_01: Final[
 )
 
 
-class _R75Bound_joint_tail_ensure(TypedDict):
+class _R75BoundJointTailEnsure(TypedDict):
     """Exact bound ensure argument record for joint_tail."""
 
     a: float
@@ -464,7 +466,7 @@ class DealPolicyJointTail:
     """Immutable named validators for joint tail."""
 
     r75_check_joint_tail_ensure_03: Callable[
-        [_R75Bound_joint_tail_ensure], bool | str,
+        [_R75BoundJointTailEnsure], bool | str,
     ]
     r77_density_pre_01: Callable[[float], bool]
     r77_density_pre_02: Callable[[float], bool]
@@ -524,9 +526,7 @@ _DEAL_POLICY_04: Final[DealPolicyJointTail] = DealPolicyJointTail(
 @deal.pre(_DEAL_POLICY_01.guard_pre_admission_fields_unique_eleven)
 @deal.pre(_DEAL_POLICY_01.guard_pre_grid_fields_unique_eleven)
 def joint_tail(a: float, b: float, rho: float = RHO) -> float:
-    """Integrate over X and independently check with Plackett's rho
-    integral.
-    """
+    """Integrate over X and cross-check with Plackett's rho integral."""
     scale = math.sqrt(1 - rho * rho)
     value, error = quad(
         lambda x: norm.pdf(x) * norm.sf((b - rho * x) / scale),
@@ -554,7 +554,9 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_12)
     @deal.post(_DEAL_POLICY_04.r77_density_post_13)
     def density_at_cutoffs(r: float) -> float:
-        """Evaluate the correlation derivative of the bivariate Gaussian
+        """Evaluate the Gaussian upper-tail correlation derivative.
+
+        Evaluate the correlation derivative of the bivariate Gaussian
         upper tail.
 
         The Plackett integrand is evaluated at fixed cutoff coordinates
@@ -943,7 +945,7 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
-            and all((row['rho'] == RHO for row in rows))
+            and all(row['rho'] == RHO for row in rows)
         )
     ),
     ensure_09=(
@@ -1065,7 +1067,9 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
 @deal.ensure(_DEAL_POLICY_06.ensure_12)
 @deal.ensure(_DEAL_POLICY_06.ensure_13)
 def valid_admissions(rows: object) -> bool:
-    """Validate every expected admission-case record and its probability
+    """Validate admission-case record structure and probability domain.
+
+    Validate every expected admission-case record and its probability
     domain.
 
     Enforce the maintained case order, marginal probabilities, and
@@ -1160,7 +1164,7 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
-            and tuple((row['cutoff_iq'] for row in rows)) == (133, 150, 164)
+            and tuple(row['cutoff_iq'] for row in rows) == (133, 150, 164)
         )
     ),
     ensure_02=(
@@ -1271,7 +1275,7 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
-            and all((finite_real(row['published_joint']) for row in rows))
+            and all(finite_real(row['published_joint']) for row in rows)
         )
     ),
     ensure_12=(
@@ -1375,7 +1379,7 @@ _DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = DealPolicyAdmissionRows(
         lambda result: not result
         or [row['case'] for row in result] == [label for label, _, _ in CASES]
     ),
-    post_03=(lambda result: all((row['rho'] == RHO for row in result))),
+    post_03=(lambda result: all(row['rho'] == RHO for row in result)),
     post_04=(
         lambda result: not result
         or (
@@ -1531,7 +1535,7 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
     post_01=(lambda result: not result or len(result) == 3),
     post_02=(
         lambda result: not result
-        or tuple((row['cutoff_iq'] for row in result)) == (133, 150, 164)
+        or tuple(row['cutoff_iq'] for row in result) == (133, 150, 164)
     ),
     post_03=(
         lambda result: all(
@@ -1576,7 +1580,7 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
             ),
         )
     ),
-    post_08=(lambda result: all((row['grid_marginal'] > 0 for row in result))),
+    post_08=(lambda result: all(row['grid_marginal'] > 0 for row in result)),
     post_09=(
         lambda result: all(
             (row['published_rounded_denominator'] > 0 for row in result),
@@ -1796,6 +1800,90 @@ def write_csv(
         writer.writerows(rows)
 
 
+# A CSV cell is checked independently from the file schema and row count.
+# Keep malformed stored values within the body so their existing labeled
+# errors, conversion order, and numeric tolerances remain unchanged.
+@dataclass(frozen=True, slots=True)
+class DealPolicyVerifyStoredCell:
+    """Validate one exact label or finite numerical reference cell."""
+
+    path: Callable[[object, str, Mapping[str, str], object], bool | str]
+    field: Callable[[Path, object, Mapping[str, str], object], bool | str]
+    row: Callable[[Path, str, object, object], bool | str]
+    present: Callable[[Path, str, Mapping[str, str], object], bool | str]
+    label: Callable[[Path, str, Mapping[str, str], object, None], bool | str]
+    numeric: Callable[[Path, str, Mapping[str, str], object, None], bool | str]
+
+
+_DEAL_POLICY_CSV_CELL: Final[DealPolicyVerifyStoredCell] = (
+    DealPolicyVerifyStoredCell(
+        path=lambda path, field, stored, value: isinstance(path, Path),
+        field=lambda path, field, stored, value: (
+            isinstance(field, str) and bool(field)
+        ),
+        row=lambda path, field, stored, value: isinstance(stored, Mapping),
+        present=lambda path, field, stored, value: field in stored,
+        label=lambda path, field, stored, value, result: (
+            not isinstance(value, str) or stored.get(field) == value
+        ),
+        numeric=lambda path, field, stored, value, result: (
+            isinstance(value, str)
+            or finite_real(value) and field in stored
+            and finite_real(float(stored[field]))
+            and math.isclose(
+                float(stored[field]), float(value),
+                abs_tol=5e-14, rel_tol=2e-12,
+            )
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_CSV_CELL.path)
+@deal.pre(_DEAL_POLICY_CSV_CELL.field)
+@deal.pre(_DEAL_POLICY_CSV_CELL.row)
+# DictReader supplies every header key, even for a short input row.
+@deal.pre(_DEAL_POLICY_CSV_CELL.present)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.ensure(_DEAL_POLICY_CSV_CELL.label)
+@deal.ensure(_DEAL_POLICY_CSV_CELL.numeric)
+@deal.raises(ValueError)
+@deal.has('network')
+# Apply the same independent reference-model obligations as verify_csv.
+@deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+@deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+@deal.pre(_DEAL_POLICY_01.guard_pre_four_cases)
+@deal.pre(_DEAL_POLICY_01.guard_pre_unique_case_names)
+@deal.pre(_DEAL_POLICY_01.guard_pre_valid_case_names)
+@deal.pre(_DEAL_POLICY_01.guard_pre_case_a_probabilities)
+@deal.pre(_DEAL_POLICY_01.guard_pre_case_b_probabilities)
+@deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_quadrature_domain)
+@deal.pre(_DEAL_POLICY_01.guard_pre_admission_fields_unique_eleven)
+@deal.pre(_DEAL_POLICY_01.guard_pre_grid_fields_unique_eleven)
+def _verify_stored_cell(
+    path: Path, field: str, stored: Mapping[str, str], value: object,
+) -> None:
+    """Check one CSV label or calibrated numerical observation.
+
+    Missing cells and nonfinite values retain their original labeled errors.
+    Numeric comparisons call the existing shared tolerance boundary rather
+    than using a new approximate-equality implementation.
+    """
+    if isinstance(value, str):
+        if stored[field] != value:
+            raise ValueError(f'Mismatched row label in {path.name}')
+    else:
+        try:
+            number = float(stored[field])
+        except (TypeError, KeyError) as error:
+            raise ValueError(f'Missing numeric CSV value: {field}') from error
+        if not finite_real(number):
+            raise ValueError(f'Non-finite CSV value: {field}')
+        if not finite_real(value):
+            raise ValueError(f'Invalid calculated numeric value: {field}')
+        close(number, float(value), f'{path.name}: {field}')
+
+
 # Typed predicates for verify_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
@@ -1842,7 +1930,9 @@ def verify_csv(
     fields: tuple[str, ...],
     expected: Sequence[Mapping[str, object]],
 ) -> None:
-    """Compare a published Towers CSV with independently computed
+    """Compare a published Towers CSV with computed reference rows.
+
+    Compare a published Towers CSV with independently computed
     reference rows.
 
     Check field order and numerical values for every admissions or grid record.
@@ -1858,24 +1948,7 @@ def verify_csv(
         raise ValueError(f'Unexpected row count in {path.name}')
     for stored, calculated in zip(actual, expected, strict=True):
         for field in fields:
-            value = calculated[field]
-            if isinstance(value, str):
-                if stored[field] != value:
-                    raise ValueError(f'Mismatched row label in {path.name}')
-            else:
-                try:
-                    number = float(stored[field])
-                except (TypeError, KeyError) as error:
-                    raise ValueError(
-                        f'Missing numeric CSV value: {field}',
-                    ) from error
-                if not finite_real(number):
-                    raise ValueError(f'Non-finite CSV value: {field}')
-                if not finite_real(value):
-                    raise ValueError(
-                        f'Invalid calculated numeric value: {field}',
-                    )
-                close(number, float(value), f'{path.name}: {field}')
+            _verify_stored_cell(path, field, stored, calculated[field])
 
 
 # Typed predicates for verify_known_results: preserve the original
@@ -2020,7 +2093,9 @@ def verify_known_results(
 )
 @deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def main() -> None:
-    """Execute deterministic Towers recomputation, checks, and optional
+    """Run the reference verifier and optional deterministic CSV updates.
+
+    Execute deterministic Towers recomputation, checks, and optional
     CSV updates.
 
     The command-line write mode is explicit so verification does not

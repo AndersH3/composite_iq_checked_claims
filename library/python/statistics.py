@@ -698,7 +698,7 @@ _DEAL_POLICY_04: Final[DealPolicyR75boundMomentResultPre] = (
 # signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_moment_result_pre(TypedDict):
+class _R75BoundMomentResultPre(TypedDict):
     """Exact bound pre argument record for moment_result."""
 
     meta: Mapping[str, object]
@@ -713,9 +713,9 @@ class DealPolicyR75boundMomentResultEnsure:
 
     """Immutable named validators for R75Bound moment result ensure."""
 
-    pre_01: Callable[[_R75Bound_moment_result_pre], bool | str]
-    pre_02: Callable[[_R75Bound_moment_result_pre], bool | str]
-    pre_03: Callable[[_R75Bound_moment_result_pre], bool | str]
+    pre_01: Callable[[_R75BoundMomentResultPre], bool | str]
+    pre_02: Callable[[_R75BoundMomentResultPre], bool | str]
+    pre_03: Callable[[_R75BoundMomentResultPre], bool | str]
 
 
 _DEAL_POLICY_05: Final[DealPolicyR75boundMomentResultEnsure] = (
@@ -733,7 +733,7 @@ _DEAL_POLICY_05: Final[DealPolicyR75boundMomentResultEnsure] = (
 )
 
 
-class _R75Bound_moment_result_ensure(TypedDict):
+class _R75BoundMomentResultEnsure(TypedDict):
     """Exact bound ensure argument record for moment_result."""
 
     meta: Mapping[str, object]
@@ -749,9 +749,9 @@ class DealPolicyMomentResult:
 
     """Immutable named validators for moment result."""
 
-    ensure_05: Callable[[_R75Bound_moment_result_ensure], bool | str]
-    ensure_06: Callable[[_R75Bound_moment_result_ensure], bool | str]
-    ensure_07: Callable[[_R75Bound_moment_result_ensure], bool | str]
+    ensure_05: Callable[[_R75BoundMomentResultEnsure], bool | str]
+    ensure_06: Callable[[_R75BoundMomentResultEnsure], bool | str]
+    ensure_07: Callable[[_R75BoundMomentResultEnsure], bool | str]
 
 
 _DEAL_POLICY_06: Final[DealPolicyMomentResult] = DealPolicyMomentResult(
@@ -968,7 +968,7 @@ _DEAL_POLICY_07: Final[DealPolicyConditionalWilson] = (
         ),
         ensure_03=(
             lambda both, selected, result: selected == 0
-            or all((isinstance(value, float) for value in result))
+            or all(isinstance(value, float) for value in result)
         ),
         ensure_04=(
             lambda both, selected, result: selected == 0
@@ -1215,7 +1215,9 @@ def event_estimates(
     counts: Sequence[object],
     meta: Mapping[str, object],
 ) -> EventEstimates:
-    """Compute event statistics from validated integer cells and real
+    """Compute statistics from validated count cells and probabilities.
+
+    Compute event statistics from validated integer cells and real
     probabilities.
 
     Validate the partition before any interval or rate calculation. Reuse
@@ -1382,7 +1384,7 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
         and isinstance(cast(Mapping[object, object], result)['_meta'], dict)
     ),
     ensure_01=(
-        lambda meta, counts, result: sum((int(count) for count in counts))
+        lambda meta, counts, result: sum(int(count) for count in counts)
         == result['n_samples']
     ),
     ensure_02=(
@@ -1577,7 +1579,7 @@ _DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
     ),
     check_pool_moment_group_pre_05=(
         lambda meta, group: meta['n_samples']
-        == sum((part['n'] for part in group))
+        == sum(part['n'] for part in group)
     ),
     # Runtime return-class validation must be able to inspect an arbitrary
     # object.
@@ -1595,29 +1597,29 @@ _DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
     ),
     check_pool_moment_group_ensure_02=(
         lambda meta, group, result: result['count2']
-        == sum((part['counts'][0] for part in group))
+        == sum(part['counts'][0] for part in group)
     ),
     check_pool_moment_group_ensure_03=(
         lambda meta, group, result: result['count3']
-        == sum((part['counts'][1] for part in group))
+        == sum(part['counts'][1] for part in group)
     ),
     check_pool_moment_group_ensure_04=(
         lambda meta, group, result: result['count_rare']
-        == sum((part['counts'][2] for part in group))
+        == sum(part['counts'][2] for part in group)
     ),
     # Typed predicates for _pool_moment_group; input and result types mirror
     # its signature.
     # Preserve the complete original lambda and its runtime argument names.
     r72_check_pool_moment_group_ensure_09=(
         lambda meta, group, result: result['mean']
-        == math.fsum((part['n'] * part['mean'] for part in group))
-        / sum((part['n'] for part in group))
+        == math.fsum(part['n'] * part['mean'] for part in group)
+        / sum(part['n'] for part in group)
     ),
     r72_check_pool_moment_group_ensure_10=(
         lambda meta, group, result: isinstance(result['mean'], float)
         and result['variance']
         == (
-            math.fsum((part['m2'] for part in group))
+            math.fsum(part['m2'] for part in group)
             + math.fsum(
                 (
                     part['n'] * (part['mean'] - result['mean']) ** 2
@@ -1625,12 +1627,12 @@ _DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
                 ),
             )
         )
-        / (sum((part['n'] for part in group)) - 1)
+        / (sum(part['n'] for part in group) - 1)
     ),
     r72_check_pool_moment_group_ensure_11=(
         lambda meta, group, result: result['mse']
-        == math.fsum((part['mse_sum'] for part in group))
-        / sum((part['n'] for part in group))
+        == math.fsum(part['mse_sum'] for part in group)
+        / sum(part['n'] for part in group)
     ),
 )
 
@@ -1679,6 +1681,392 @@ def _pool_moment_group(
     return moment_result(meta, merged['mean'], variance, mse, merged['counts'])
 
 
+# Individual event partitions and moment summaries are checked before
+# pooling, so corruption cannot be hidden by compensation across replicates.
+_PoolingRow = Mapping[str, object]
+_PoolingRowPre = Callable[[_PoolingRow, int], bool | str]
+_Partition = tuple[int, int, int, int]
+_PartitionPost = Callable[[_Partition], bool | str]
+_PartitionEnsure = Callable[[_PoolingRow, int, _Partition], bool | str]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyReplicatePartition:
+    """Check exact count types, conservation, and every partition cell."""
+
+    row_type: Callable[[object, int], bool | str]
+    size_type: Callable[[_PoolingRow, object], bool | str]
+    size_domain: _PoolingRowPre
+    tuple_type: Callable[[object], bool | str]
+    cell_count: _PartitionPost
+    integer_cells: _PartitionPost
+    nonnegative_cells: _PartitionPost
+    total: _PartitionEnsure
+    bounds: _PartitionEnsure
+    neither: _PartitionEnsure
+    a_only: _PartitionEnsure
+    b_only: _PartitionEnsure
+    both: _PartitionEnsure
+    input_counts: _PartitionEnsure
+
+
+_DEAL_POLICY_PARTITION: Final[DealPolicyReplicatePartition] = (
+    DealPolicyReplicatePartition(
+        row_type=lambda row, size: isinstance(row, Mapping),
+        size_type=lambda row, size: type(size) is int,
+        size_domain=lambda row, size: size >= 2,
+        tuple_type=lambda result: isinstance(result, tuple),
+        cell_count=lambda result: len(result) == 4,
+        integer_cells=lambda result: all(type(cell) is int for cell in result),
+        nonnegative_cells=lambda result: all(cell >= 0 for cell in result),
+        total=lambda row, size, result: sum(result) == size,
+        bounds=lambda row, size, result: all(cell <= size for cell in result),
+        neither=lambda row, size, result: result[0] == row['neither'],
+        a_only=lambda row, size, result: result[1] == row['a_only'],
+        b_only=lambda row, size, result: result[2] == row['b_only'],
+        both=lambda row, size, result: result[3] == row['both'],
+        input_counts=lambda row, size, result: all(
+            isinstance(row[key], numbers.Integral)
+            and not isinstance(row[key], bool)
+            for key in ('neither', 'a_only', 'b_only', 'both')
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_PARTITION.row_type)
+@deal.pre(_DEAL_POLICY_PARTITION.size_type)
+@deal.pre(_DEAL_POLICY_PARTITION.size_domain)
+@deal.post(_DEAL_POLICY_PARTITION.tuple_type)
+@deal.post(_DEAL_POLICY_PARTITION.cell_count)
+@deal.post(_DEAL_POLICY_PARTITION.integer_cells)
+@deal.post(_DEAL_POLICY_PARTITION.nonnegative_cells)
+@deal.ensure(_DEAL_POLICY_PARTITION.total)
+@deal.ensure(_DEAL_POLICY_PARTITION.bounds)
+@deal.ensure(_DEAL_POLICY_PARTITION.neither)
+@deal.ensure(_DEAL_POLICY_PARTITION.a_only)
+@deal.ensure(_DEAL_POLICY_PARTITION.b_only)
+@deal.ensure(_DEAL_POLICY_PARTITION.both)
+@deal.ensure(_DEAL_POLICY_PARTITION.input_counts)
+@deal.raises(ValueError, TypeError, KeyError, OverflowError)
+@deal.has('network')
+def _replicate_partition(row: _PoolingRow, size: int) -> _Partition:
+    """Recover one disjoint four-cell count partition without coercion.
+
+    Verify each input before converting to a Python integer. The sum and
+    original cell order must match that replicate's exact sample count.
+    No aggregation can hide an individually invalid partition.
+    """
+    cells: list[int] = []
+    for name in ('neither', 'a_only', 'b_only', 'both'):
+        count = row[name]
+        if (
+            isinstance(count, bool)
+            or not isinstance(count, numbers.Integral)
+            or not 0 <= int(count) <= size
+        ):
+            raise ValueError(
+                'An individual replicate has an invalid event '
+                'partition',
+            )
+        cells.append(int(count))
+    if sum(cells) != size:
+        raise ValueError(
+            'An individual replicate has an invalid event '
+            'partition',
+        )
+    return cells[0], cells[1], cells[2], cells[3]
+
+
+_MomentPartPost = Callable[[MomentSummary], bool | str]
+_MomentPartEnsure = Callable[[_PoolingRow, int, MomentSummary], bool | str]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyReplicateMoments:
+    """Protect one replicate's exact centered sufficient statistics."""
+
+    fields: _MomentPartPost
+    sample_count: _MomentPartEnsure
+    mean: _MomentPartEnsure
+    mean_finite: _MomentPartPost
+    centered_moment: _MomentPartEnsure
+    prediction_error: _MomentPartEnsure
+    count_types: _MomentPartPost
+    tail_order: _MomentPartPost
+    tail_bounds: _MomentPartEnsure
+    count_two: _MomentPartEnsure
+    count_three: _MomentPartEnsure
+    rare_count: _MomentPartEnsure
+
+
+_DEAL_POLICY_REPLICATE_MOMENTS: Final[DealPolicyReplicateMoments] = (
+    DealPolicyReplicateMoments(
+        fields=lambda result: set(result) == {
+            'n', 'mean', 'm2', 'mse_sum', 'counts',
+        },
+        sample_count=lambda row, size, result: result['n'] == size,
+        mean=lambda row, size, result: result['mean'] == row['mean'],
+        mean_finite=lambda result: math.isfinite(result['mean']),
+        centered_moment=lambda row, size, result: (
+            isinstance(variance := row['variance'], (int, float))
+            and result['m2'] == (size - 1) * variance
+        ),
+        prediction_error=lambda row, size, result: (
+            isinstance(mse := row['mse'], (int, float))
+            and result['mse_sum'] == size * mse
+        ),
+        count_types=lambda result: all(
+            type(cell) is int for cell in result['counts']
+        ),
+        tail_order=lambda result: (
+            result['counts'][0] >= result['counts'][1]
+            >= result['counts'][2] >= 0
+        ),
+        tail_bounds=lambda row, size, result: all(
+            cell <= size for cell in result['counts']
+        ),
+        count_two=lambda row, size, result: (
+            result['counts'][0] == row['count2']
+        ),
+        count_three=lambda row, size, result: (
+            result['counts'][1] == row['count3']
+        ),
+        rare_count=lambda row, size, result: (
+            result['counts'][2] == row['count_rare']
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_PARTITION.row_type)
+@deal.pre(_DEAL_POLICY_PARTITION.size_type)
+@deal.pre(_DEAL_POLICY_PARTITION.size_domain)
+@deal.post(_DEAL_POLICY_REPLICATE_MOMENTS.fields)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.sample_count)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.mean)
+@deal.post(_DEAL_POLICY_REPLICATE_MOMENTS.mean_finite)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.centered_moment)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.prediction_error)
+@deal.post(_DEAL_POLICY_REPLICATE_MOMENTS.count_types)
+@deal.post(_DEAL_POLICY_REPLICATE_MOMENTS.tail_order)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.tail_bounds)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.count_two)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.count_three)
+@deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.rare_count)
+@deal.raises(ValueError, TypeError, KeyError, OverflowError)
+@deal.has('network')
+def _replicate_moments(row: _PoolingRow, size: int) -> MomentSummary:
+    """Reconstruct centered and nested statistics for a single replicate.
+
+    Validate the original scalar domain, then convert sample variance and
+    mean squared error to the sufficient statistics used by merge_moments.
+    Preserve exact integer events and the previous validation order.
+    """
+    mean, variance, mse = (
+        row[name] for name in ('mean', 'variance', 'mse')
+    )
+    if (
+        isinstance(mean, bool)
+        or not isinstance(mean, (int, float))
+        or isinstance(variance, bool)
+        or not isinstance(variance, (int, float))
+        or isinstance(mse, bool)
+        or not isinstance(mse, (int, float))
+        or not all(
+            math.isfinite(value) for value in (mean, variance, mse)
+        )
+        or variance < 0
+        or mse < 0
+    ):
+        raise ValueError(
+            'An individual replicate has invalid moment summaries',
+        )
+    tails: list[int] = []
+    for name in ('count2', 'count3', 'count_rare'):
+        count = row[name]
+        if (
+            isinstance(count, bool)
+            or not isinstance(count, numbers.Integral)
+            or not 0 <= int(count) <= size
+        ):
+            raise ValueError(
+                'An individual replicate has invalid nested '
+                'event counts',
+            )
+        tails.append(int(count))
+    c2, c3, rare = tails
+    # Compare exact Python ints, not mixed signed/unsigned
+    # NumPy scalars.
+    if not c2 >= c3 >= rare:
+        raise ValueError(
+            'An individual replicate has invalid nested event '
+            'counts',
+        )
+    return {
+        'n': size,
+        'mean': mean,
+        'm2': (size - 1) * variance,
+        'mse_sum': size * mse,
+        'counts': (c2, c3, rare),
+    }
+
+
+_PoolingGroup = list[_PoolingRow]
+_PoolingGroupPre = Callable[[str, _PoolingGroup], bool | str]
+_PoolingGroupPost = Callable[[dict[str, object]], bool | str]
+_PoolingGroupEnsure = Callable[
+    [str, _PoolingGroup, dict[str, object]], bool | str,
+]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyPoolCase:
+    """Check a complete case's identity, totals, and stream provenance."""
+
+    project: _PoolingGroupPre
+    group_type: Callable[[str, object], bool | str]
+    nonempty: _PoolingGroupPre
+    project_matches: _PoolingGroupPre
+    result_type: Callable[[object], bool | str]
+    project_preserved: _PoolingGroupEnsure
+    aggregate_samples: _PoolingGroupEnsure
+    pooled_replicate: _PoolingGroupPost
+    pooled_seed: _PoolingGroupPost
+    group_size: _PoolingGroupEnsure
+    stream_order: _PoolingGroupEnsure
+    metadata_type: _PoolingGroupPost
+    count_fields: _PoolingGroupPost
+
+
+_DEAL_POLICY_POOL_CASE: Final[DealPolicyPoolCase] = DealPolicyPoolCase(
+    project=lambda project, group: project in PROJECTS,
+    group_type=lambda project, group: isinstance(group, list),
+    nonempty=lambda project, group: bool(group),
+    project_matches=lambda project, group: all(
+        row.get('project') == project for row in group
+    ),
+    result_type=lambda result: isinstance(result, dict),
+    project_preserved=lambda project, group, result: (
+        result.get('project') == project
+    ),
+    aggregate_samples=lambda project, group, result: (
+        result.get('n_samples') == sum(
+            sample_identifiers(row)[0] for row in group
+        )
+    ),
+    pooled_replicate=lambda result: result.get('replicate') == 0,
+    pooled_seed=lambda result: result.get('seed') == 0,
+    group_size=lambda project, group, result: (
+        result.get('replicates') == len(group)
+    ),
+    stream_order=lambda project, group, result: (
+        result.get('seeds') == [
+            seed for _, _, seed in sorted(
+                (sample_identifiers(row) for row in group),
+                key=lambda item: item[1],
+            )
+        ]
+    ),
+    metadata_type=lambda result: isinstance(result.get('_meta'), dict),
+    count_fields=lambda result: (
+        {'n_samples', 'replicate', 'seed'} <= result.keys()
+    ),
+)
+
+
+@deal.pre(_DEAL_POLICY_POOL_CASE.project)
+@deal.pre(_DEAL_POLICY_POOL_CASE.group_type)
+@deal.pre(_DEAL_POLICY_POOL_CASE.nonempty)
+@deal.pre(_DEAL_POLICY_POOL_CASE.project_matches)
+@deal.post(_DEAL_POLICY_POOL_CASE.result_type)
+@deal.ensure(_DEAL_POLICY_POOL_CASE.project_preserved)
+@deal.ensure(_DEAL_POLICY_POOL_CASE.aggregate_samples)
+@deal.post(_DEAL_POLICY_POOL_CASE.pooled_replicate)
+@deal.post(_DEAL_POLICY_POOL_CASE.pooled_seed)
+@deal.ensure(_DEAL_POLICY_POOL_CASE.group_size)
+@deal.ensure(_DEAL_POLICY_POOL_CASE.stream_order)
+@deal.post(_DEAL_POLICY_POOL_CASE.metadata_type)
+@deal.post(_DEAL_POLICY_POOL_CASE.count_fields)
+@deal.raises(ValueError, TypeError, KeyError, OverflowError)
+@deal.has('network')
+def _pool_case_group(project: str, group: _PoolingGroup) -> dict[str, object]:
+    """Pool one already identified case and preserve its stream ordering.
+
+    Reject duplicate stream identifiers before validating each row. Keep
+    the existing metadata compatibility, parameter identity, and analytic
+    estimators; do not collapse invalid individual records into totals.
+    """
+    identifiers = [sample_identifiers(row) for row in group]
+    if len({replicate for _, replicate, _ in identifiers}) != len(group):
+        raise ValueError('A case contains duplicate replicate identifiers')
+    if len({seed for _, _, seed in identifiers}) != len(group):
+        raise ValueError('A case contains duplicate stream seeds')
+    first = group[0]
+    meta: dict[str, object]
+    # Preserve legacy records that predate the nested metadata field.
+    if '_meta' not in first:
+        required = (
+            EVENT_META
+            if project == TOWERS
+            else MOMENT_META
+            | (
+                {'n', 'theory_sd', 'theory_mse'}
+                if project == HOEFLIN
+                else {'r', 'k', 'mode'}
+            )
+        )
+        meta = {name: first[name] for name in required}
+    else:
+        raw_meta = first['_meta']
+        if not isinstance(raw_meta, dict):
+            raise ValueError(
+                'Replicate metadata must be a dictionary with string keys',
+            )
+        # Validate every key before narrowing the read-only mapping.
+        raw_mapping = cast(Mapping[object, object], raw_meta)
+        if not all(isinstance(name, str) for name in raw_mapping):
+            raise ValueError(
+                'Replicate metadata must be a dictionary with string keys',
+            )
+        meta = dict(cast(Mapping[str, object], raw_mapping))
+    identity = {
+        name: value
+        for name, value in meta.items()
+        if name not in {'n_samples', 'replicate', 'seed'}
+    }
+    parts: list[MomentSummary] = []
+    event_totals = [0, 0, 0, 0]
+    for row, (size, _, _) in zip(group, identifiers, strict=True):
+        if any(row.get(name) != value for name, value in identity.items()):
+            raise ValueError(
+                'Replicates disagree about their case identity or '
+                'theoretical model',
+            )
+        if project == TOWERS:
+            cells = _replicate_partition(row, size)
+            # The four exact integer additions retain the old cell order.
+            event_totals = [
+                left + right for left, right in zip(
+                    event_totals, cells, strict=True,
+                )
+            ]
+        else:
+            parts.append(_replicate_moments(row, size))
+    total = sum(size for size, _, _ in identifiers)
+    meta.update(n_samples=total, replicate=0, seed=0)
+    if project == TOWERS:
+        pooled = event_result(meta, tuple(event_totals))
+    else:
+        pooled = _pool_moment_group(meta, parts)
+    # Report seed order follows exact replicate indices, not input order.
+    ordered = sorted(identifiers, key=lambda identity: identity[1])
+    pooled.update(
+        replicates=len(group), seeds=[seed for _, _, seed in ordered],
+    )
+    return pooled
+
+
 # Typed predicates for pool_rows: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
@@ -1721,7 +2109,7 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
     check_pool_rows_pre_02=(
         lambda project, rows: isinstance(rows, list)
         and bool(rows)
-        and all((isinstance(row, dict) for row in rows))
+        and all(isinstance(row, dict) for row in rows)
     ),
     check_pool_rows_pre_03=(
         lambda project, rows: all(
@@ -1740,7 +2128,7 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
         lambda project, rows, result: sum(
             (sample_identifiers(row)[0] for row in result),
         )
-        == sum((sample_identifiers(row)[0] for row in rows))
+        == sum(sample_identifiers(row)[0] for row in rows)
     ),
     check_pool_rows_ensure_02=(
         lambda project, rows, result: bool(result) and len(result) <= len(rows)
@@ -1762,7 +2150,7 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
         )
     ),
     check_pool_rows_post_05=(
-        lambda result: all((row['project'] in PROJECTS for row in result))
+        lambda result: all(row['project'] in PROJECTS for row in result)
     ),
     check_pool_rows_post_06=(
         lambda result: all(
@@ -1821,7 +2209,9 @@ def pool_rows(
     project: str,
     rows: Sequence[Mapping[str, object]],
 ) -> list[dict[str, object]]:
-    """Pool complete equal-design replicates without losing between-run
+    """Pool equal-design replicates without losing between-run variation.
+
+    Pool complete equal-design replicates without losing between-run
     variation.
 
     Validate case keys, stream identities and individual partitions before
@@ -1868,136 +2258,7 @@ def pool_rows(
         groups.setdefault(key, []).append(row)
     result: list[dict[str, object]] = []
     for key in sorted(groups):
-        group = groups[key]
-        identifiers = [sample_identifiers(row) for row in group]
-        if len({replicate for _, replicate, _ in identifiers}) != len(group):
-            raise ValueError('A case contains duplicate replicate identifiers')
-        if len({seed for _, _, seed in identifiers}) != len(group):
-            raise ValueError('A case contains duplicate stream seeds')
-        first = group[0]
-        meta: dict[str, object]
-        # Preserve legacy records that predate the nested metadata field.
-        if '_meta' not in first:
-            required = (
-                EVENT_META
-                if project == TOWERS
-                else MOMENT_META
-                | (
-                    {'n', 'theory_sd', 'theory_mse'}
-                    if project == HOEFLIN
-                    else {'r', 'k', 'mode'}
-                )
-            )
-            meta = {name: first[name] for name in required}
-        else:
-            raw_meta = first['_meta']
-            if not isinstance(raw_meta, dict):
-                raise ValueError(
-                    'Replicate metadata must be a dictionary with string keys',
-                )
-            # Validate every key before narrowing the read-only mapping.
-            raw_mapping = cast(Mapping[object, object], raw_meta)
-            if not all(isinstance(name, str) for name in raw_mapping):
-                raise ValueError(
-                    'Replicate metadata must be a dictionary with string keys',
-                )
-            meta = dict(cast(Mapping[str, object], raw_mapping))
-        identity = {
-            name: value
-            for name, value in meta.items()
-            if name not in {'n_samples', 'replicate', 'seed'}
-        }
-        parts: list[MomentSummary] = []
-        event_totals = [0, 0, 0, 0]
-        for row, (size, _, _) in zip(group, identifiers, strict=True):
-            if any(row.get(name) != value for name, value in identity.items()):
-                raise ValueError(
-                    'Replicates disagree about their case identity or '
-                    'theoretical model',
-                )
-            if project == TOWERS:
-                cells: list[int] = []
-                for name in ('neither', 'a_only', 'b_only', 'both'):
-                    count = row[name]
-                    if (
-                        isinstance(count, bool)
-                        or not isinstance(count, numbers.Integral)
-                        or not 0 <= int(count) <= size
-                    ):
-                        raise ValueError(
-                            'An individual replicate has an invalid event '
-                            'partition',
-                        )
-                    cells.append(int(count))
-                if sum(cells) != size:
-                    raise ValueError(
-                        'An individual replicate has an invalid event '
-                        'partition',
-                    )
-                for j, cell in enumerate(cells):
-                    event_totals[j] += cell
-            else:
-                mean, variance, mse = (
-                    row[name] for name in ('mean', 'variance', 'mse')
-                )
-                if (
-                    isinstance(mean, bool)
-                    or not isinstance(mean, (int, float))
-                    or isinstance(variance, bool)
-                    or not isinstance(variance, (int, float))
-                    or isinstance(mse, bool)
-                    or not isinstance(mse, (int, float))
-                    or not all(
-                        math.isfinite(value) for value in (mean, variance, mse)
-                    )
-                    or variance < 0
-                    or mse < 0
-                ):
-                    raise ValueError(
-                        'An individual replicate has invalid moment summaries',
-                    )
-                tails: list[int] = []
-                for name in ('count2', 'count3', 'count_rare'):
-                    count = row[name]
-                    if (
-                        isinstance(count, bool)
-                        or not isinstance(count, numbers.Integral)
-                        or not 0 <= int(count) <= size
-                    ):
-                        raise ValueError(
-                            'An individual replicate has invalid nested '
-                            'event counts',
-                        )
-                    tails.append(int(count))
-                c2, c3, rare = tails
-                # Compare exact Python ints, not mixed signed/unsigned
-                # NumPy scalars.
-                if not c2 >= c3 >= rare:
-                    raise ValueError(
-                        'An individual replicate has invalid nested event '
-                        'counts',
-                    )
-                parts.append(
-                    {
-                        'n': size,
-                        'mean': mean,
-                        'm2': (size - 1) * variance,
-                        'mse_sum': size * mse,
-                        'counts': (c2, c3, rare),
-                    },
-                )
-        total = sum(size for size, _, _ in identifiers)
-        meta.update(n_samples=total, replicate=0, seed=0)
-        if project == TOWERS:
-            pooled = event_result(meta, tuple(event_totals))
-        else:
-            pooled = _pool_moment_group(meta, parts)
-        # Report seed order follows exact replicate indices, not input order.
-        ordered = sorted(identifiers, key=lambda identity: identity[1])
-        pooled.update(
-            replicates=len(group), seeds=[seed for _, _, seed in ordered],
-        )
-        result.append(pooled)
+        result.append(_pool_case_group(project, groups[key]))
     return result
 
 

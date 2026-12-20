@@ -1,4 +1,6 @@
-"""Chunked synthetic IQ-gap experiments with worker-local sufficient
+"""Chunked IQ-gap simulations with worker-local sufficient statistics.
+
+Chunked synthetic IQ-gap experiments with worker-local sufficient
 statistics.
 
 Anders Hellström requested the comparison of independent people and correlated
@@ -247,7 +249,7 @@ _DEAL_POLICY_01: Final[DealPolicySimulateBlock] = DealPolicySimulateBlock(
             ),
         )
     ),
-    post_20=(lambda result: all((row['m2'] >= 0 for row in result))),
+    post_20=(lambda result: all(row['m2'] >= 0 for row in result)),
     post_21=(
         lambda result: 0
         <= result[0]['mean']
@@ -263,9 +265,9 @@ _DEAL_POLICY_01: Final[DealPolicySimulateBlock] = DealPolicySimulateBlock(
         )
     ),
     post_24=(
-        lambda result: all((row['counts'] == (0, 0, 0) for row in result))
+        lambda result: all(row['counts'] == (0, 0, 0) for row in result)
     ),
-    post_25=(lambda result: all((row['mse_sum'] == 0 for row in result))),
+    post_25=(lambda result: all(row['mse_sum'] == 0 for row in result)),
     ensure_26=(
         lambda seed, n, k, rho, mu, sigma, mode, result: k != 2
         or result[0] == result[1]
@@ -277,7 +279,7 @@ _DEAL_POLICY_01: Final[DealPolicySimulateBlock] = DealPolicySimulateBlock(
     ensure_28=(
         lambda seed, n, k, rho, mu, sigma, mode, result: mode != 'Gaussian'
         or rho != 1
-        or all((row['mean'] == row['m2'] == 0 for row in result))
+        or all(row['mean'] == row['m2'] == 0 for row in result)
     ),
 )
 

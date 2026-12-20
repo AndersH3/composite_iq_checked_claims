@@ -17,11 +17,16 @@ from types import ModuleType
 
 from collections.abc import Callable
 from typing import Final, cast
+from unittest import TestCase
 import deal
 
 from hypothesis import given, settings, strategies as st
 import pytest
 from scipy.stats import norm
+
+
+# Standard-library value assertions remain active under Python -O.
+_CHECK: Final[TestCase] = TestCase()
 
 PROPERTY = settings(max_examples=40, derandomize=True, deadline=None)
 UNIT = st.floats(
@@ -185,7 +190,9 @@ def test_variance_rejects_invalid_domain(
     n: int | float,
     rho: float,
 ) -> None:
-    """Reject sample-size and correlation values outside the Gaussian
+    """Reject sample sizes and correlations outside the Gaussian domain.
+
+    Reject sample-size and correlation values outside the Gaussian
     variance domain.
 
     Parametrized invalid cases must raise Deal's runtime precondition error.
@@ -229,7 +236,9 @@ def test_threshold_rejects_invalid_quantile(
     hoeflin: HoeflinNumbers,
     quantile: float,
 ) -> None:
-    """Reject invalid quantiles before computing the Hoeflin component
+    """Reject invalid quantiles before computing Hoeflin thresholds.
+
+    Reject invalid quantiles before computing the Hoeflin component
     threshold.
 
     The required positive finite upper-tail cutoff is part of the model domain.
@@ -272,7 +281,9 @@ def test_variance_between_independent_and_identical_limits(
     n: int,
     rho: float,
 ) -> None:
-    """Bound composite variance between independent and completely
+    """Bound composite variance by independent and fully shared limits.
+
+    Bound composite variance between independent and completely
     shared limits.
 
     For the maintained nonnegative-correlation model, the factor must be
@@ -280,10 +291,16 @@ def test_variance_between_independent_and_identical_limits(
     Check the exact interpolation law over the parametrized sample counts.
     """
     factor = hoeflin.variance_factor(n, rho)
-    assert 1 / n - 2e-15 <= factor <= 1 + 2e-15
-    assert rho - 2e-15 <= factor
-    assert hoeflin.variance_factor(n, 0.0) == scalar_approx(1 / n, abs=2e-15)
-    assert hoeflin.variance_factor(n, 1.0) == scalar_approx(1.0, abs=2e-15)
+    _CHECK.assertTrue(1 / n - 2e-15 <= factor <= 1 + 2e-15)
+    _CHECK.assertLessEqual(rho - 2e-15, factor)
+    _CHECK.assertEqual(
+        hoeflin.variance_factor(n, 0.0),
+        scalar_approx(1 / n, abs=2e-15),
+    )
+    _CHECK.assertEqual(
+        hoeflin.variance_factor(n, 1.0),
+        scalar_approx(1.0, abs=2e-15),
+    )
 
 
 @PROPERTY
@@ -326,8 +343,9 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
     This regression guards the composite variance denominator and
     square-root direction.
     """
-    assert hoeflin.mean_threshold(n + extra, rho, 4.753424308822899) <= (
-        hoeflin.mean_threshold(n, rho, 4.753424308822899) + 2e-14
+    _CHECK.assertLessEqual(
+        hoeflin.mean_threshold(n + extra, rho, 4.753424308822899),
+        hoeflin.mean_threshold(n, rho, 4.753424308822899) + 2e-14,
     )
 
 
@@ -371,9 +389,13 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     Its mean threshold must therefore equal the requested
     standard-normal quantile.
     """
-    assert hoeflin.variance_factor(1, rho) == scalar_approx(1.0, abs=2e-15)
-    assert hoeflin.mean_threshold(1, rho, quantile) == scalar_approx(
-        quantile, abs=2e-14,
+    _CHECK.assertEqual(
+        hoeflin.variance_factor(1, rho),
+        scalar_approx(1.0, abs=2e-15),
+    )
+    _CHECK.assertEqual(
+        hoeflin.mean_threshold(1, rho, quantile),
+        scalar_approx(quantile, abs=2e-14),
     )
 
 
@@ -424,8 +446,8 @@ def test_corrected_hundred_test_threshold_and_stored_table(
     roundoff drift.
     """
     z = hoeflin.mean_threshold(100, 0.6, float(norm.isf(1e-6)))
-    assert z == scalar_approx(3.69423953831691, abs=2e-13)
-    assert not math.isclose(z, 3.71, abs_tol=0.001)
+    _CHECK.assertEqual(z, scalar_approx(3.69423953831691, abs=2e-13))
+    _CHECK.assertFalse(math.isclose(z, 3.71, abs_tol=0.001))
     rows = hoeflin.thresholds()
     hoeflin.verify_csv(rows)
     hoeflin.verify_source_values(rows)
@@ -668,15 +690,18 @@ def test_independent_gaussian_tail_factorizes(
     a: float,
     b: float,
 ) -> None:
-    """Verify that zero correlation yields a product of two Gaussian
+    """Verify that independent Gaussian upper tails factorize.
+
+    Verify that zero correlation yields a product of two Gaussian
     upper tails.
 
     The SciPy survival functions serve as an independent closed-form
     comparison.
     This catches a sign or quadrant error in bivariate integration.
     """
-    assert towers.joint_tail(a, b, 0.0) == scalar_approx(
-        norm.sf(a) * norm.sf(b), abs=1e-14,
+    _CHECK.assertEqual(
+        towers.joint_tail(a, b, 0.0),
+        scalar_approx(norm.sf(a) * norm.sf(b), abs=1e-14),
     )
 
 
@@ -723,8 +748,11 @@ def test_joint_tail_is_symmetric_and_bounded(
     The joint mass remains between zero and the smaller marginal survival mass.
     """
     result = towers.joint_tail(a, b, rho)
-    assert result == scalar_approx(towers.joint_tail(b, a, rho), abs=1e-14)
-    assert 0 <= result <= min(norm.sf(a), norm.sf(b)) + 1e-14
+    _CHECK.assertEqual(
+        result,
+        scalar_approx(towers.joint_tail(b, a, rho), abs=1e-14),
+    )
+    _CHECK.assertTrue(0 <= result <= min(norm.sf(a), norm.sf(b)) + 1e-14)
 
 
 @pytest.mark.parametrize(
@@ -765,7 +793,9 @@ def test_admission_reference_overlaps(
     p_b: float,
     expected: float,
 ) -> None:
-    """Compare selected Towers admission overlaps to independent numeric
+    """Compare Towers admission overlaps with independent numeric anchors.
+
+    Compare selected Towers admission overlaps to independent numeric
     anchors.
 
     Translate each marginal probability into its normal survival cutoff.
@@ -773,7 +803,7 @@ def test_admission_reference_overlaps(
     accurately.
     """
     result = towers.joint_tail(float(norm.isf(p_a)), float(norm.isf(p_b)), 0.7)
-    assert result == scalar_approx(expected, abs=1e-14)
+    _CHECK.assertEqual(result, scalar_approx(expected, abs=1e-14))
 
 
 # Typed predicates for test_higher_correlation_increases_mixed_overlap;
@@ -819,7 +849,7 @@ def test_higher_correlation_increases_mixed_overlap(
     """
     a, b = float(norm.isf(0.02)), float(norm.isf(0.001))
     results = [towers.joint_tail(a, b, r) for r in (0.3, 0.5, 0.7, 0.9)]
-    assert all(left < right for left, right in pairwise(results))
+    _CHECK.assertTrue(all((left < right for left, right in pairwise(results))))
 
 
 # Typed predicates for test_towers_reference_csvs; input and result
@@ -858,7 +888,9 @@ _R72_CHECK_TEST_TOWERS_REFERENCE_CSVS_PRE_01: Final[
 def test_towers_reference_csvs(
     towers: TowersNumbers,
 ) -> None:
-    """Verify that published Towers admission and grid CSVs match
+    """Verify published Towers admission and grid CSVs by recalculation.
+
+    Verify that published Towers admission and grid CSVs match
     recalculation.
 
     The analytic tail and historical BASIC grid are independent
@@ -869,15 +901,16 @@ def test_towers_reference_csvs(
     admissions, grid = towers.admission_rows(), towers.basic_grid()
     # Independent table-level provenance and arithmetic laws: these
     # guards fail even if a stale CSV happens to contain plausible totals.
-    assert [row['case'] for row in admissions] == [
-        label for label, _, _ in towers.CASES
-    ]
-    assert all(row['rho'] == towers.RHO for row in admissions)
+    _CHECK.assertEqual(
+        [row['case'] for row in admissions],
+        [label for label, _, _ in towers.CASES],
+    )
+    _CHECK.assertTrue(all((row['rho'] == towers.RHO for row in admissions)))
     assert all(
         row['union'] == row['p_a'] + row['p_b'] - row['joint']
         for row in admissions
     )
-    assert [row['cutoff_iq'] for row in grid] == [133, 150, 164]
+    _CHECK.assertEqual([row['cutoff_iq'] for row in grid], [133, 150, 164])
     assert all(
         row['grid_minus_published']
         == row['grid_joint'] - row['published_joint']
@@ -889,11 +922,13 @@ def test_towers_reference_csvs(
     )
     # Negative controls: the admissions validator must reject individually
     # corrupted correlations, feasible-mass bounds and derived probabilities.
-    assert towers.valid_admissions(admissions)
+    _CHECK.assertTrue(towers.valid_admissions(admissions))
     # Cardinality errors must reject the table without a zip exception.
-    assert not towers.valid_admissions([])
-    assert not towers.valid_admissions(admissions[:-1])
-    assert not towers.valid_admissions([*admissions, dict(admissions[-1])])
+    _CHECK.assertFalse(towers.valid_admissions([]))
+    _CHECK.assertFalse(towers.valid_admissions(admissions[:-1]))
+    _CHECK.assertFalse(
+        towers.valid_admissions([*admissions, dict(admissions[-1])]),
+    )
     bad_value: object
     for field, bad_value in (
         ('rho', 0.6),
@@ -942,7 +977,7 @@ def test_towers_reference_csvs(
     bad_grid[0]['grid_minus_published'] = (
         bad_grid[0]['grid_joint'] - bad_grid[0]['published_joint']
     )
-    assert towers.valid_grid(bad_grid)
+    _CHECK.assertTrue(towers.valid_grid(bad_grid))
     with pytest.raises(
         ValueError, match='near-reproduction of published BASIC result',
     ):
@@ -1017,7 +1052,7 @@ def test_deal_generated_contract_cases(
         assert isinstance(result, (int, float)) and not isinstance(
             result, bool,
         )
-        assert math.isfinite(result) and 0 <= result <= 1
+        _CHECK.assertTrue(math.isfinite(result) and 0 <= result <= 1)
 
 
 @pytest.mark.parametrize(
@@ -1147,8 +1182,8 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     rows = hoeflin.thresholds()
     # The predicate accepts both supported outer containers and rejects
     # malformed external objects without evaluating unsafe postconditions.
-    assert hoeflin.valid_rows(rows)
-    assert hoeflin.valid_rows(tuple(rows))
+    _CHECK.assertTrue(hoeflin.valid_rows(rows))
+    _CHECK.assertTrue(hoeflin.valid_rows(tuple(rows)))
     # Deliberately heterogeneous invalid inputs cross an object boundary.
     invalid_rows: tuple[object, ...] = (
         None,
@@ -1166,10 +1201,11 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     hoeflin.write_csv(rows)
     with destination.open(newline='', encoding='utf-8') as stream:
         stored = list(csv.reader(stream))
-    assert stored[0] == list(hoeflin.FIELDS)
-    assert stored[1:] == [
-        [name, f'{z:.12f}', f'{score:.12f}'] for name, z, score in rows
-    ]
+    _CHECK.assertEqual(stored[0], list(hoeflin.FIELDS))
+    _CHECK.assertEqual(
+        stored[1:],
+        [[name, f'{z:.12f}', f'{score:.12f}'] for name, z, score in rows],
+    )
     assert len(stored) == len(rows) + 1
 
 
@@ -1210,9 +1246,9 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
         {'case': 'second', 'rho': 0.5, 'source notes': 'has,comma'},
     ]
     # Both supported outer containers use the shared schema guard.
-    assert towers.valid_fields_rows(records, fields)
-    assert towers.valid_fields_rows(tuple(records), fields)
-    assert towers.valid_fields_rows([], fields)
+    _CHECK.assertTrue(towers.valid_fields_rows(records, fields))
+    _CHECK.assertTrue(towers.valid_fields_rows(tuple(records), fields))
+    _CHECK.assertTrue(towers.valid_fields_rows([], fields))
     # Deliberately heterogeneous invalid inputs cross an object boundary.
     invalid_rows: tuple[object, ...] = (
         None,
@@ -1231,8 +1267,8 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     # Model-specific numerical checks remain separate from generic CSV shape.
     admissions = towers.admission_rows()
     grid = towers.basic_grid()
-    assert towers.valid_admissions(tuple(admissions))
-    assert towers.valid_grid(tuple(grid))
+    _CHECK.assertTrue(towers.valid_admissions(tuple(admissions)))
+    _CHECK.assertTrue(towers.valid_grid(tuple(grid)))
     for bad_rows in (
         None,
         [],
@@ -1256,7 +1292,7 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     towers.write_csv(path, fields, records)
     with path.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
-        assert reader.fieldnames == list(fields)
+        _CHECK.assertEqual(reader.fieldnames, list(fields))
         assert list(reader) == [
             {column: str(row[column]) for column in fields} for row in records
         ]

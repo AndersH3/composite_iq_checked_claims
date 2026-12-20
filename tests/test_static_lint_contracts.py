@@ -9,12 +9,17 @@ import sys
 
 from collections.abc import Callable, Mapping, Sequence
 from typing import Final, Protocol, cast, runtime_checkable
+from unittest import TestCase
 import deal
 
 import pytest
 
 from conftest import ROOT, load_script
 from verification.check_static_lint import LintReport
+
+
+# Standard-library value assertions remain active under Python -O.
+_CHECK: Final[TestCase] = TestCase()
 
 
 @runtime_checkable
@@ -365,15 +370,18 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     """
     # Check the actual dynamically imported module and its canonical source.
     assert isinstance(lint_checker, ModuleType)
-    assert lint_checker.__name__ == 'checked_static_lint'
+    _CHECK.assertEqual(lint_checker.__name__, 'checked_static_lint')
     assert isinstance(lint_checker.__file__, str)
-    assert Path(lint_checker.__file__).resolve() == ROOT.joinpath(
-        'verification', 'check_static_lint.py',
+    _CHECK.assertEqual(
+        Path(lint_checker.__file__).resolve(),
+        ROOT.joinpath('verification', 'check_static_lint.py'),
     )
     positive, negative = control_reports
-    assert positive['returncode'] == 0 and positive['diagnostics'] == []
-    assert negative['returncode'] == 1
-    assert lint_checker.accepted(positive, negative)
+    _CHECK.assertTrue(
+        positive['returncode'] == 0 and positive['diagnostics'] == [],
+    )
+    _CHECK.assertEqual(negative['returncode'], 1)
+    _CHECK.assertTrue(lint_checker.accepted(positive, negative))
 
     # Change one field at a time in copies of the actual diagnostic.
     # A matching count and exit code must not conceal an incorrect identity,
@@ -393,7 +401,7 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
         diagnostic = dict(actual_mapping)
         diagnostic[field] = corrupted
         altered['diagnostics'] = [diagnostic]
-        assert not lint_checker.accepted(positive, altered)
+        _CHECK.assertFalse(lint_checker.accepted(positive, altered))
 
     # R35 exposed a subprocess-only import failure when Deal evaluated
     # the small_config fixture's integrity postconditions. Exercise the
@@ -405,11 +413,11 @@ def test_real_positive_and_negative_lint_controls_are_accepted(
     fixture_report: LintReport = lint_checker.lint_paths(
         ROOT, [ROOT.joinpath(path) for path in fixture_paths],
     )
-    assert fixture_report['paths'] == fixture_paths
+    _CHECK.assertEqual(fixture_report['paths'], fixture_paths)
     assert fixture_report['returncode'] == 0, fixture_report['stderr']
-    assert fixture_report['stderr'] == ''
-    assert fixture_report['stdout'] == ''
-    assert fixture_report['diagnostics'] == []
+    _CHECK.assertEqual(fixture_report['stderr'], '')
+    _CHECK.assertEqual(fixture_report['stdout'], '')
+    _CHECK.assertEqual(fixture_report['diagnostics'], [])
 
 
 @pytest.mark.parametrize(
@@ -451,7 +459,9 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
     field: str,
     value: object,
 ) -> None:
-    """Reject a diagnostic record with a missing or corrupted expected
+    """Reject missing or corrupted expected negative-control findings.
+
+    Reject a diagnostic record with a missing or corrupted expected
     violation.
 
     Mutate isolated control reports without altering the real negative fixture.
@@ -474,7 +484,7 @@ def test_missing_or_broken_negative_diagnostic_cannot_pass(
         negative['stderr'] = value
     else:
         raise AssertionError(f'Unexpected negative-control mutation: {field}')
-    assert not lint_checker.accepted(positive, negative)
+    _CHECK.assertFalse(lint_checker.accepted(positive, negative))
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -503,7 +513,9 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     tmp_path: Path,
     control_reports: tuple[LintReport, LintReport],
 ) -> None:
-    """Ensure newly introduced unsafe source is detected by the actual
+    """Require the actual Deal linter to detect newly unsafe source.
+
+    Ensure newly introduced unsafe source is detected by the actual
     Deal linter.
 
     Construct a disposable example and inspect the returned error diagnostics.
@@ -515,7 +527,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         'def reciprocal():\n    return 1.0 / 0.0\n',
     )
     positive = lint_checker.lint_paths(tmp_path, [broken])
-    assert positive['returncode'] != 0
+    _CHECK.assertNotEqual(positive['returncode'], 0)
     assert any(
         isinstance(row, dict)
         and cast(Mapping[object, object], row).get('code') == 'DEL021'
@@ -523,7 +535,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         == 'ZeroDivisionError'
         for row in positive['diagnostics']
     )
-    assert not lint_checker.accepted(positive, control_reports[1])
+    _CHECK.assertFalse(lint_checker.accepted(positive, control_reports[1]))
 
     # The actual linter must still inspect an annotated named validator,
     # rather than merely accept a syntactically present decorator.
@@ -537,7 +549,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         encoding='utf-8',
     )
     named_report = lint_checker.lint_paths(tmp_path, [named])
-    assert named_report['returncode'] != 0
+    _CHECK.assertNotEqual(named_report['returncode'], 0)
     assert any(
         isinstance(row, dict)
         and cast(Mapping[object, object], row).get('code') == 'DEL012'
@@ -559,8 +571,8 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         encoding='utf-8',
     )
     grouped_report = lint_checker.lint_paths(tmp_path, [grouped])
-    assert grouped_report['returncode'] == 1
-    assert grouped_report['stderr'] == ''
+    _CHECK.assertEqual(grouped_report['returncode'], 1)
+    _CHECK.assertEqual(grouped_report['stderr'], '')
     assert any(
         isinstance(row, dict)
         and cast(Mapping[object, object], row).get('code') == 'DEL012'
@@ -573,8 +585,10 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         encoding='utf-8',
     )
     valid_grouped = lint_checker.lint_paths(tmp_path, [grouped])
-    assert valid_grouped['returncode'] == 0
-    assert valid_grouped['stderr'] == '' and valid_grouped['diagnostics'] == []
+    _CHECK.assertEqual(valid_grouped['returncode'], 0)
+    _CHECK.assertTrue(
+        valid_grouped['stderr'] == '' and valid_grouped['diagnostics'] == [],
+    )
 
     # A caller in another module must resolve the callee's own policy,
     # rather than search for a coincidentally named group in the caller.
@@ -595,7 +609,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         encoding='utf-8',
     )
     imported = lint_checker.lint_paths(tmp_path, [caller, callee])
-    assert imported['returncode'] == 1 and imported['stderr'] == ''
+    _CHECK.assertTrue(imported['returncode'] == 1 and imported['stderr'] == '')
     assert any(
         isinstance(row, dict)
         and cast(Mapping[object, object], row).get('code') == 'DEL011'
@@ -609,7 +623,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         encoding='utf-8',
     )
     unresolved = lint_checker.lint_paths(tmp_path, [grouped])
-    assert unresolved['returncode'] != 0 and unresolved['stderr']
+    _CHECK.assertTrue(unresolved['returncode'] != 0 and unresolved['stderr'])
 
     # Deal's CheckPre is a FuncRule: it analyzes calls inside contracted
     # function bodies, not arbitrary module-level expressions. Match the
@@ -669,7 +683,10 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                 assert record['path'] == probe.name, (style, case, report)
                 content: object = record['content']
                 assert isinstance(content, str), (style, case, report)
-                assert content.strip() == f'return checked({argument})'
+                _CHECK.assertEqual(
+                    content.strip(),
+                    f'return checked({argument})',
+                )
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -698,7 +715,9 @@ def test_missing_negative_control_cannot_pass(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Fail the static-lint acceptance gate when its required negative
+    """Fail lint acceptance when the required negative control is absent.
+
+    Fail the static-lint acceptance gate when its required negative
     control is absent.
 
     A passing positive file alone is insufficient to certify the checker.
@@ -755,13 +774,14 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
     Contract refactoring must never change numerical meaning to satisfy lint.
     """
     assert isinstance(division_probe, ModuleType)
-    assert division_probe.__name__ == 'checked_lint_positive'
+    _CHECK.assertEqual(division_probe.__name__, 'checked_lint_positive')
     assert isinstance(division_probe.__file__, str)
-    assert Path(division_probe.__file__).resolve() == ROOT.joinpath(
-        'tests', 'fixtures', 'nonzero_division_lint_probe.py',
+    _CHECK.assertEqual(
+        Path(division_probe.__file__).resolve(),
+        ROOT.joinpath('tests', 'fixtures', 'nonzero_division_lint_probe.py'),
     )
-    assert division_probe.safe_half() == 0.5
-    assert division_probe.positive_ratio(1.0, 1.5) == 1.0 / 1.5
+    _CHECK.assertEqual(division_probe.safe_half(), 0.5)
+    _CHECK.assertEqual(division_probe.positive_ratio(1.0, 1.5), 1.0 / 1.5)
     with pytest.raises(deal.PreContractError):
         division_probe.positive_ratio(1.0, 0.0)
 
@@ -774,8 +794,8 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
     root_missing: Callable[[object], bool] = lambda _: not ROOT.is_dir()
     accepts = deal.pre(root_exists)(isclose)
     rejects = deal.pre(root_missing)(isclose)
-    assert accepts(1.0, 1.0)
-    assert accepts(a=1.0, b=1.0, abs_tol=0.0)
+    _CHECK.assertTrue(accepts(1.0, 1.0))
+    _CHECK.assertTrue(accepts(a=1.0, b=1.0, abs_tol=0.0))
     with pytest.raises(deal.PreContractError):
         rejects(1.0, 1.0)
     with pytest.raises(deal.PreContractError):

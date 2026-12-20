@@ -6,11 +6,16 @@ from conftest import CoverageChecker
 from conftest import protected_history_intact, reference_inputs_intact
 from collections.abc import Callable
 from typing import Final
+from unittest import TestCase
 import deal
 
 import pytest
 
 from conftest import ROOT
+
+
+# Standard-library value assertions remain active under Python -O.
+_CHECK: Final[TestCase] = TestCase()
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -113,10 +118,18 @@ def test_coverage_finds_a_missing_function_contract(
     path.write_text('import deal\n\ndef unchecked(value):\n    return value\n')
     report = coverage_checker.audit_file(path)
     assert report['imports_deal'] is True
-    assert report['function_count'] == 1 and report['contract_count'] == 0
-    assert [row['name'] for row in report['missing']] == ['unchecked']
-    assert not report['module_documented']
-    assert [row['name'] for row in report['undocumented']] == ['unchecked']
+    _CHECK.assertTrue(
+        report['function_count'] == 1 and report['contract_count'] == 0,
+    )
+    _CHECK.assertEqual(
+        [row['name'] for row in report['missing']],
+        ['unchecked'],
+    )
+    _CHECK.assertFalse(report['module_documented'])
+    _CHECK.assertEqual(
+        [row['name'] for row in report['undocumented']],
+        ['unchecked'],
+    )
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -159,7 +172,10 @@ def unchecked(value):
     )
     report = coverage_checker.audit_file(path)
     assert report['imports_deal'] is False and report['contract_count'] == 0
-    assert [row['name'] for row in report['missing']] == ['unchecked']
+    _CHECK.assertEqual(
+        [row['name'] for row in report['missing']],
+        ['unchecked'],
+    )
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -203,12 +219,14 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
     )
     report = coverage_checker.audit_file(path)
     assert report['imports_deal'] is True
-    assert report['function_count'] == 1 and report['contract_count'] == 5
-    assert report['missing'] == []
+    _CHECK.assertTrue(
+        report['function_count'] == 1 and report['contract_count'] == 5,
+    )
+    _CHECK.assertEqual(report['missing'], [])
     assert len(report['insufficient']) == 1
-    assert report['insufficient'][0]['distinct_contract_count'] == 5
+    _CHECK.assertEqual(report['insufficient'][0]['distinct_contract_count'], 5)
     assert report['insufficient_file'] is True
-    assert report['file_distinct_contract_count'] == 5
+    _CHECK.assertEqual(report['file_distinct_contract_count'], 5)
     # Check the exact AST classification boundaries, not just aggregated
     # counts: only direct imported Deal attribute calls qualify.
     is_deal = coverage_checker.is_contract
@@ -272,8 +290,13 @@ def test_coverage_checks_nested_functions(
         '    return unchecked_inner\n',
     )
     report = coverage_checker.audit_file(path)
-    assert report['function_count'] == 2 and report['contract_count'] == 5
-    assert [row['name'] for row in report['missing']] == ['unchecked_inner']
+    _CHECK.assertTrue(
+        report['function_count'] == 2 and report['contract_count'] == 5,
+    )
+    _CHECK.assertEqual(
+        [row['name'] for row in report['missing']],
+        ['unchecked_inner'],
+    )
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -299,7 +322,9 @@ def test_coverage_checks_nested_functions(
 def test_every_repository_python_function_has_a_real_contract(
     coverage_checker: CoverageChecker,
 ) -> None:
-    """Audit every tracked Python source against the canonical Deal
+    """Audit tracked Python sources against canonical Deal requirements.
+
+    Audit every tracked Python source against the canonical Deal
     requirements.
 
     Require at least fifteen distinct decorator contracts per applicable
@@ -363,7 +388,7 @@ def test_every_repository_python_function_has_a_real_contract(
         # every new exception requires an explicit source-ownership review.
         if not report['function_count']:
             assert relpath in import_only, relpath
-            assert report['contract_count'] == 0
+            _CHECK.assertEqual(report['contract_count'], 0)
             continue
         assert report['imports_deal'], path
         assert not report['missing'], (path, report['missing'])
@@ -374,8 +399,8 @@ def test_every_repository_python_function_has_a_real_contract(
             report['file_distinct_contract_count'],
         )
         assert report['file_distinct_contract_count'] >= 15, path
-        assert report['minimum_file_contracts'] == 15
-        assert report['minimum_contracts'] == 15
+        _CHECK.assertEqual(report['minimum_file_contracts'], 15)
+        _CHECK.assertEqual(report['minimum_contracts'], 15)
         counts = {
             entry['name']: entry['distinct_contract_count']
             for entry in report['function_contracts']
@@ -411,7 +436,9 @@ def test_every_repository_python_function_has_a_real_contract(
 def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
     coverage_checker: CoverageChecker, tmp_path: Path, count: int,
 ) -> None:
-    """Accept fifteen or more distinct decorators without requiring an
+    """Accept fifteen or more distinct decorators, not an exact count.
+
+    Accept fifteen or more distinct decorators without requiring an
     exact count.
 
     Construct several small, fully parsed source files around the mandatory
@@ -440,10 +467,13 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
     )
     report = coverage_checker.audit_file(path)
     assert bool(report['insufficient']) is (count < 15)
-    assert report['minimum_contracts'] == 15
+    _CHECK.assertEqual(report['minimum_contracts'], 15)
     assert report['insufficient_file'] is (count < 15)
-    assert report['contract_count'] == count
-    assert report['function_contracts'][0]['distinct_contract_count'] == count
+    _CHECK.assertEqual(report['contract_count'], count)
+    _CHECK.assertEqual(
+        report['function_contracts'][0]['distinct_contract_count'],
+        count,
+    )
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -488,10 +518,10 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
             parts.extend([f'def {name}():', '    return 1', ''])
         path.write_text('\n'.join(parts), encoding='utf-8')
         report = coverage_checker.audit_file(path)
-        assert report['function_count'] == 2
+        _CHECK.assertEqual(report['function_count'], 2)
         assert len(report['insufficient']) == 2
-        assert not report['duplicated']
-        assert report['file_distinct_contract_count'] == 7 + last
+        _CHECK.assertFalse(report['duplicated'])
+        _CHECK.assertEqual(report['file_distinct_contract_count'], 7 + last)
         assert report['insufficient_file'] is (last == 7)
 
 
@@ -518,7 +548,9 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
 def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
-    """Reject duplicate AST-equivalent Deal contracts despite formatting
+    """Reject duplicate Deal contracts despite formatting differences.
+
+    Reject duplicate AST-equivalent Deal contracts despite formatting
     differences.
 
     Repeated equivalent predicates or import aliases do not increase coverage.
@@ -534,13 +566,13 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
         'def checked():\n    return 1\n',
     )
     report = coverage_checker.audit_file(path)
-    assert report['contract_count'] == 5
+    _CHECK.assertEqual(report['contract_count'], 5)
     (row,) = report['function_contracts']
-    assert row['distinct_contract_count'] == 4
-    assert row['duplicate_contract_count'] == 1
-    assert report['insufficient'] == [row]
+    _CHECK.assertEqual(row['distinct_contract_count'], 4)
+    _CHECK.assertEqual(row['duplicate_contract_count'], 1)
+    _CHECK.assertEqual(report['insufficient'], [row])
     assert report['insufficient_file'] is True
-    assert report['duplicated'] == [row]
+    _CHECK.assertEqual(report['duplicated'], [row])
 
     # A closed predicate must not evade duplicate detection by changing only
     # its unused lambda signature or by accepting arbitrary keyword arguments.
@@ -554,9 +586,9 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     )
     closed_report = coverage_checker.audit_file(closed)
     (closed_row,) = closed_report['function_contracts']
-    assert closed_row['duplicate_contract_count'] == 1
-    assert closed_row['distinct_contract_count'] == 2
-    assert closed_report['duplicated'] == [closed_row]
+    _CHECK.assertEqual(closed_row['duplicate_contract_count'], 1)
+    _CHECK.assertEqual(closed_row['distinct_contract_count'], 2)
+    _CHECK.assertEqual(closed_report['duplicated'], [closed_row])
 
     # Moving a closed predicate into a Final annotated lambda does not
     # manufacture a new obligation. Compare the same body through two
@@ -573,10 +605,10 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     )
     named_report = coverage_checker.audit_file(named)
     (named_row,) = named_report['function_contracts']
-    assert named_row['contract_count'] == 3
-    assert named_row['distinct_contract_count'] == 1
-    assert named_row['duplicate_contract_count'] == 2
-    assert named_report['duplicated'] == [named_row]
+    _CHECK.assertEqual(named_row['contract_count'], 3)
+    _CHECK.assertEqual(named_row['distinct_contract_count'], 1)
+    _CHECK.assertEqual(named_row['duplicate_contract_count'], 2)
+    _CHECK.assertEqual(named_report['duplicated'], [named_row])
 
     # Separately named fields still carry the original lambda obligation.
     # A frozen typed policy must not manufacture distinct contracts.
@@ -598,10 +630,10 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     )
     grouped_report = coverage_checker.audit_file(grouped)
     (grouped_row,) = grouped_report['function_contracts']
-    assert grouped_row['contract_count'] == 3
-    assert grouped_row['distinct_contract_count'] == 1
-    assert grouped_row['duplicate_contract_count'] == 2
-    assert grouped_report['duplicated'] == [grouped_row]
+    _CHECK.assertEqual(grouped_row['contract_count'], 3)
+    _CHECK.assertEqual(grouped_row['distinct_contract_count'], 1)
+    _CHECK.assertEqual(grouped_row['duplicate_contract_count'], 2)
+    _CHECK.assertEqual(grouped_report['duplicated'], [grouped_row])
     # Unknown fields and bindings are hard failures, not novel identities.
     grouped.write_text(
         grouped.read_text(encoding='utf-8').replace(
@@ -629,13 +661,13 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     )
     boundary_report = coverage_checker.audit_file(boundaries)
     (boundary_row,) = boundary_report['function_contracts']
-    assert boundary_row['name'] == 'checked'
+    _CHECK.assertEqual(boundary_row['name'], 'checked')
     assert boundary_row['documented'] is True
-    assert boundary_row['contract_count'] == 5
-    assert boundary_row['distinct_contract_count'] == 3
-    assert boundary_row['duplicate_contract_count'] == 2
-    assert boundary_report['duplicated'] == [boundary_row]
-    assert boundary_report['insufficient'] == [boundary_row]
+    _CHECK.assertEqual(boundary_row['contract_count'], 5)
+    _CHECK.assertEqual(boundary_row['distinct_contract_count'], 3)
+    _CHECK.assertEqual(boundary_row['duplicate_contract_count'], 2)
+    _CHECK.assertEqual(boundary_report['duplicated'], [boundary_row])
+    _CHECK.assertEqual(boundary_report['insufficient'], [boundary_row])
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -694,9 +726,7 @@ def test_empty_python_inventory_cannot_establish_coverage(
 def test_python_source_enumeration_rejects_ignored_and_outside_files(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
-    """A local fallback scan retains only deterministic regular Python
-    sources.
-    """
+    """Retain deterministic regular Python sources in fallback scans."""
     first = tmp_path / 'first.py'
     nested = tmp_path / 'nested' / 'second.py'
     ignored = tmp_path / '__pycache__' / 'ignored.py'
@@ -704,7 +734,7 @@ def test_python_source_enumeration_rejects_ignored_and_outside_files(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('pass\n', encoding='utf-8')
     report = coverage_checker.python_files(tmp_path)
-    assert report == [first, nested]
+    _CHECK.assertEqual(report, [first, nested])
     assert all(
         path.is_file()
         and path.is_relative_to(tmp_path)

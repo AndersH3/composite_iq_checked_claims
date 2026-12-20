@@ -4320,6 +4320,88 @@ runtime/static negative controls, and pass all mandatory
 gates. The R61 five-metric acceptance bounds remain
 4, 29, 947, 860, and 874, respectively.
 
+## R101 measured R64 validation; R102 exact type boundary and second remediation batch
+
+The clean R101 commit
+`f1d09a217eaf6bb8eb68779dbadeca3b6535b682`
+was validated on computer10. The R64 archive SHA-256 is
+`8da0bf03070bf5c834d7cc3a4367aa2dca50067d20745f0e2b354b2c5ea53901`.
+The complete make check exited 0 in 457.41 seconds with 901412 KiB peak
+resident memory, no swaps, and two independent 134-test runs (42.03 and
+41.47 seconds). All mandatory gates, including Mypy, Deal lint, runtime
+controls, and the original source-inventory checks, passed.
+
+| Analyzer metric | R61 baseline | R64 actual | Reduction | Next target |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained-code Flake8 | 9 | 4 | 55.56% | 2 |
+| Complete-inventory Flake8 | 59 | 4 | 93.22% | 2 |
+| Ruff | 1894 | 892 | 52.90% | 446 |
+| Prospector | 1721 | 834 | 51.54% | 417 |
+| Pylint | 1748 | 570 | 67.39% | 285 |
+
+All five independent metrics met the R61-to-R64 reduction objective.
+R64 annotated BasedPyright nevertheless reported 15 errors (12 unintended
+diagnostics plus three deliberate control findings); the independent raw
+upstream run reported 2452. This is not a claim of clean strict typing.
+The twelve unexpected diagnostics arise from an overly broad class registry
+annotation in the Deal AST compatibility adapter. R102 checks and retains
+the exact seven required classes, then narrows the validated registry to
+`Mapping[str, type[object]]`. No diagnostic suppression or altered runtime
+class identity comparison is used.
+
+R102 addresses four independent root causes:
+
+* Extract the per-replicate count partition, centered moments, and per-case
+  pooling operations; extract the single-cell Towers reference verifier.
+  Retain existing numerical validation order, exact integer arithmetic,
+  tolerance, labels, sorted case ordering, and all original public
+  contracts. Each new helper has at least fifteen distinct contracts.
+* Consolidate 126 existing verification-tool callbacks into 20 small
+  frozen, slotted, explicitly typed policy records. Their original
+  predicate ASTs, parameter names, decorator uses and ordering were checked
+  by an exact inverse AST transformation. Runtime and native Deal controls
+  remain mandatory.
+* With the requester's explicit approval, migrate 311 ordinary test
+  comparisons and truth checks to standard-library unittest.TestCase
+  methods. Check an exact inverse AST of every migrated test condition.
+  Retain the other 199 assertions, including explicit type narrowing,
+  message-bearing and complex cases. Unlike assert statements, these
+  unittest checks run under Python -O; failure presentation can differ.
+  Both deliberate negative-control fixture files are byte-identical.
+* Apply the 70 actual R64 safe UP034 edits with exact AST equivalence.
+  Improve 52 wrapped docstring summaries without removing explanatory
+  content, and rename 17 private class/constant identifiers to their
+  conventional case with exact inverse lexical/AST comparison.
+
+Local verification with the pinned-compatible actual Flake8 components
+(Pyflakes, pycodestyle, McCabe, flake8-commas, flake8-quotes) reports two
+C901 findings, one in the IQ-gap command entry point and one in the
+campaign main function, and zero other findings across all 27 sources.
+The structural contract audit found 169 named functions and 2707 distinct
+contracts, no insufficient or duplicate contracts or undocumented functions.
+The actual Deal linter accepted the changed verification tools, pooling
+module, and Towers verifier and safe-division probe; the original deliberate
+failure retained exactly DEL012. In the local numerical differential,
+all 104 pooling cases (including retained full summaries for all three
+projects and invalid rows) and all 13 CSV verification cases produced
+identical serialized results or exception outcomes in R101 and R102.
+The 100-entry random.org catalog is byte-identical with SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`;
+the default of eight replicates and maximum of 100 are unchanged.
+
+The AST assertion count falls from 510 to 199 and lambda assignments from
+237 to 111. Together with the 70 confirmed parenthesis edits, these
+address 507 R64 Ruff findings before new diagnostics; holding other rules
+constant projects 385 findings, below the target 446. This is not a pinned
+Ruff measurement. The remaining exact type checks and contradictory
+Prospector docstring findings are not exemptions; preserve exact scientific
+domains and informative documentation instead of satisfying a diagnostic
+by weakening or deleting a check. Prospector and Pylint reductions of 50%
+are not established for R102. All five targets and strict typing require
+measurement on computer10 in R65 before acceptance of a new baseline.
+No analyzer inventory, rules, dependency pins, or deliberate controls were
+removed or suppressed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

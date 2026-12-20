@@ -132,7 +132,9 @@ _DEAL_POLICY_01: Final[DealPolicyFiniteReal] = DealPolicyFiniteReal(
 @deal.ensure(_DEAL_POLICY_01.ensure_14)
 @deal.ensure(_DEAL_POLICY_01.ensure_15)
 def finite_real(value: object) -> TypeGuard[int | float]:
-    """Recognize only finite Python real numbers within the numerical
+    """Recognize finite Python reals in the numerical working range.
+
+    Recognize only finite Python real numbers within the numerical
     working range.
 
     Reject booleans despite their integer subclass, strings, NaN, and
@@ -169,7 +171,7 @@ _R72_CHECK_VALID_SEED_VALUES_POST_04: Final[Callable[[bool], bool | str]] = (
 # its signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_valid_seed_values_pre(TypedDict):
+class _R75BoundValidSeedValuesPre(TypedDict):
     """Exact bound pre argument record for valid_seed_values."""
 
     seeds: Collection[object]
@@ -182,8 +184,8 @@ class DealPolicyR75boundValidSeedValuesEnsure:
     """Immutable named validators for R75Bound valid seed values ensure."""
 
     pre_01: Callable[[Mapping[str, object]], bool | str]
-    pre_02: Callable[[_R75Bound_valid_seed_values_pre], bool | str]
-    pre_03: Callable[[_R75Bound_valid_seed_values_pre], bool | str]
+    pre_02: Callable[[_R75BoundValidSeedValuesPre], bool | str]
+    pre_03: Callable[[_R75BoundValidSeedValuesPre], bool | str]
 
 
 _DEAL_POLICY_02: Final[DealPolicyR75boundValidSeedValuesEnsure] = (
@@ -195,7 +197,7 @@ _DEAL_POLICY_02: Final[DealPolicyR75boundValidSeedValuesEnsure] = (
 )
 
 
-class _R75Bound_valid_seed_values_ensure(TypedDict):
+class _R75BoundValidSeedValuesEnsure(TypedDict):
     """Exact bound ensure argument record for valid_seed_values."""
 
     seeds: Collection[object]
@@ -208,15 +210,15 @@ class DealPolicyValidSeedValues:
 
     """Immutable named validators for valid seed values."""
 
-    ensure_07: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_08: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_09: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_10: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_11: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_12: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_13: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_14: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
-    ensure_15: Callable[[_R75Bound_valid_seed_values_ensure], bool | str]
+    ensure_07: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_08: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_09: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_10: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_11: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_12: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_13: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_14: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_15: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
 
 
 _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
@@ -232,11 +234,11 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
         or _['result'] is True
     ),
     ensure_09=(
-        lambda _: not any((type(seed) is bool for seed in _['seeds']))
+        lambda _: not any(type(seed) is bool for seed in _['seeds'])
         or _['result'] is False
     ),
     ensure_10=(
-        lambda _: not any((isinstance(seed, float) for seed in _['seeds']))
+        lambda _: not any(isinstance(seed, float) for seed in _['seeds'])
         or _['result'] is False
     ),
     ensure_11=(
@@ -364,10 +366,10 @@ _DEAL_POLICY_04: Final[DealPolicyParseRandomSeeds] = (
         record=(lambda result: isinstance(result, RandomSeedCatalog)),
         count=(lambda result: len(result.seeds) == RANDOM_SEED_COUNT),
         integer=(
-            lambda result: all((type(seed) is int for seed in result.seeds))
+            lambda result: all(type(seed) is int for seed in result.seeds)
         ),
         unique=(lambda result: len(set(result.seeds)) == len(result.seeds)),
-        lower=(lambda result: all((seed >= 0 for seed in result.seeds))),
+        lower=(lambda result: all(seed >= 0 for seed in result.seeds)),
         upper=(
             lambda result: all(
                 (seed < 2**32 - _MAX_SEED_OFFSET for seed in result.seeds),

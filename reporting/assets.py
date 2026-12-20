@@ -110,7 +110,7 @@ _DEAL_POLICY_01: Final[DealPolicyR75boundFormatNumberPre] = (
 # signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_format_number_pre(TypedDict):
+class _R75BoundFormatNumberPre(TypedDict):
     """Exact bound pre argument record for format_number."""
 
     value: int | float | None
@@ -124,9 +124,9 @@ class DealPolicyR75boundFormatNumberEnsure:
 
     """Immutable named validators for R75Bound format number ensure."""
 
-    pre_01: Callable[[_R75Bound_format_number_pre], bool | str]
-    pre_02: Callable[[_R75Bound_format_number_pre], bool | str]
-    pre_03: Callable[[_R75Bound_format_number_pre], bool | str]
+    pre_01: Callable[[_R75BoundFormatNumberPre], bool | str]
+    pre_02: Callable[[_R75BoundFormatNumberPre], bool | str]
+    pre_03: Callable[[_R75BoundFormatNumberPre], bool | str]
 
 
 _DEAL_POLICY_02: Final[DealPolicyR75boundFormatNumberEnsure] = (
@@ -147,7 +147,7 @@ _DEAL_POLICY_02: Final[DealPolicyR75boundFormatNumberEnsure] = (
 )
 
 
-class _R75Bound_format_number_ensure(TypedDict):
+class _R75BoundFormatNumberEnsure(TypedDict):
     """Exact bound ensure argument record for format_number."""
 
     value: int | float | None
@@ -160,11 +160,11 @@ class DealPolicyFormatNumber:
 
     """Immutable named validators for format number."""
 
-    ensure_06: Callable[[_R75Bound_format_number_ensure], bool | str]
-    ensure_07: Callable[[_R75Bound_format_number_ensure], bool | str]
-    ensure_13: Callable[[_R75Bound_format_number_ensure], bool | str]
-    ensure_14: Callable[[_R75Bound_format_number_ensure], bool | str]
-    ensure_15: Callable[[_R75Bound_format_number_ensure], bool | str]
+    ensure_06: Callable[[_R75BoundFormatNumberEnsure], bool | str]
+    ensure_07: Callable[[_R75BoundFormatNumberEnsure], bool | str]
+    ensure_13: Callable[[_R75BoundFormatNumberEnsure], bool | str]
+    ensure_14: Callable[[_R75BoundFormatNumberEnsure], bool | str]
+    ensure_15: Callable[[_R75BoundFormatNumberEnsure], bool | str]
 
 
 _DEAL_POLICY_03: Final[DealPolicyFormatNumber] = DealPolicyFormatNumber(
@@ -208,7 +208,9 @@ _DEAL_POLICY_03: Final[DealPolicyFormatNumber] = DealPolicyFormatNumber(
 @deal.ensure(_DEAL_POLICY_03.ensure_14)
 @deal.ensure(_DEAL_POLICY_03.ensure_15)
 def format_number(value: int | float | None, digits: int = 6) -> str:
-    """Render a finite scalar, with explicit missing values and TeX-safe
+    """Render finite scalars with explicit missing values and TeX-safe powers.
+
+    Render a finite scalar, with explicit missing values and TeX-safe
     powers.
 
     The scalar range excludes nonfinite or astronomically large inputs. A
@@ -267,7 +269,7 @@ _DEAL_POLICY_04: Final[DealPolicyWriteCsv] = DealPolicyWriteCsv(
     pre_02=(
         lambda path, rows: isinstance(rows, list)
         and bool(rows)
-        and all((isinstance(row, dict) and bool(row) for row in rows))
+        and all(isinstance(row, dict) and bool(row) for row in rows)
     ),
     pre_03=(
         lambda path, rows: all(
@@ -279,7 +281,7 @@ _DEAL_POLICY_04: Final[DealPolicyWriteCsv] = DealPolicyWriteCsv(
         )
     ),
     pre_04=(
-        lambda path, rows: all((row.keys() == rows[0].keys() for row in rows))
+        lambda path, rows: all(row.keys() == rows[0].keys() for row in rows)
     ),
     post_01=(lambda result: result is None),
     ensure_01=(
@@ -556,7 +558,7 @@ class DealPolicyPublicScalarRows:
 _DEAL_POLICY_06: Final[DealPolicyPublicScalarRows] = (
     DealPolicyPublicScalarRows(
         pre_01=(lambda rows: isinstance(rows, list)),
-        pre_02=(lambda rows: all((isinstance(row, dict) for row in rows))),
+        pre_02=(lambda rows: all(isinstance(row, dict) for row in rows)),
         pre_03=(
             lambda rows: all(
                 (
@@ -571,7 +573,7 @@ _DEAL_POLICY_06: Final[DealPolicyPublicScalarRows] = (
         post_01=(lambda result: isinstance(result, list)),
         ensure_01=(lambda rows, result: len(result) == len(rows)),
         post_02=(
-            lambda result: all((isinstance(row, dict) for row in result))
+            lambda result: all(isinstance(row, dict) for row in result)
         ),
         post_03=(
             lambda result: all(
@@ -709,12 +711,12 @@ _DEAL_POLICY_07: Final[DealPolicyNumericFields] = DealPolicyNumericFields(
     # check.
     pre_02=(lambda row, keys: isinstance(keys, tuple)),
     pre_03=(lambda row, keys: bool(keys)),
-    pre_04=(lambda row, keys: all((isinstance(key, str) for key in keys))),
-    pre_05=(lambda row, keys: all((bool(key) for key in keys))),
+    pre_04=(lambda row, keys: all(isinstance(key, str) for key in keys)),
+    pre_05=(lambda row, keys: all(bool(key) for key in keys)),
     pre_06=(lambda row, keys: len(set(keys)) == len(keys)),
-    pre_07=(lambda row, keys: all((not key.startswith('_') for key in keys))),
-    pre_08=(lambda row, keys: all((key in row for key in keys))),
-    pre_09=(lambda row, keys: all((finite_real(row[key]) for key in keys))),
+    pre_07=(lambda row, keys: all(not key.startswith('_') for key in keys)),
+    pre_08=(lambda row, keys: all(key in row for key in keys)),
+    pre_09=(lambda row, keys: all(finite_real(row[key]) for key in keys)),
     # Runtime return-class validation must be able to inspect an arbitrary
     # object.
     post_01=(lambda result: isinstance(result, dict)),
@@ -817,12 +819,12 @@ _DEAL_POLICY_08: Final[DealPolicyCountFields] = DealPolicyCountFields(
     # check.
     pre_02=(lambda row, keys: isinstance(keys, tuple)),
     pre_03=(lambda row, keys: bool(keys)),
-    pre_04=(lambda row, keys: all((isinstance(key, str) for key in keys))),
-    pre_05=(lambda row, keys: all((bool(key) for key in keys))),
+    pre_04=(lambda row, keys: all(isinstance(key, str) for key in keys)),
+    pre_05=(lambda row, keys: all(bool(key) for key in keys)),
     pre_06=(lambda row, keys: len(set(keys)) == len(keys)),
-    pre_07=(lambda row, keys: all((not key.startswith('_') for key in keys))),
-    pre_08=(lambda row, keys: all((key in row for key in keys))),
-    pre_09=(lambda row, keys: all((type(row[key]) is int for key in keys))),
+    pre_07=(lambda row, keys: all(not key.startswith('_') for key in keys)),
+    pre_08=(lambda row, keys: all(key in row for key in keys)),
+    pre_09=(lambda row, keys: all(type(row[key]) is int for key in keys)),
     pre_10=(
         lambda row, keys: all(
             (
@@ -2191,7 +2193,7 @@ _DEAL_POLICY_12: Final[DealPolicyAssetDiagnostics] = (
             lambda result: finite_real(result.max_event)
             and result.max_event >= result.max_mean
         ),
-        sd=(lambda result: all((value >= 0 for value in result.sd_ratios))),
+        sd=(lambda result: all(value >= 0 for value in result.sd_ratios)),
         variance=(
             lambda result: all(
                 (value >= 0 for value in result.variance_ratios),
@@ -2398,7 +2400,7 @@ _DEAL_POLICY_13: Final[DealPolicyWriteAssets] = DealPolicyWriteAssets(
     post_02=(
         lambda result: bool(result['files'])
         and len(result['files']) == len(set(result['files']))
-        and all((Path(path).is_file() for path in result['files']))
+        and all(Path(path).is_file() for path in result['files'])
     ),
     ensure_03=(lambda project, data, result: len(result['files']) >= 3),
     ensure_04=(

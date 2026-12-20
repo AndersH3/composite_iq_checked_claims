@@ -82,7 +82,7 @@ _DEAL_POLICY_01: Final[DealPolicyR75boundPartialMomentPre] = (
 # signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_partial_moment_pre(TypedDict):
+class _R75BoundPartialMomentPre(TypedDict):
     """Exact bound pre argument record for partial_moment."""
 
     values: FloatArray
@@ -96,12 +96,12 @@ class DealPolicyR75boundPartialMomentEnsure:
     """Immutable named validators for R75Bound partial moment ensure."""
 
     pre_01: Callable[[Mapping[str, object]], bool | str]
-    pre_02: Callable[[_R75Bound_partial_moment_pre], bool | str]
-    pre_03: Callable[[_R75Bound_partial_moment_pre], bool | str]
-    pre_04: Callable[[_R75Bound_partial_moment_pre], bool | str]
-    pre_05: Callable[[_R75Bound_partial_moment_pre], bool | str]
-    pre_06: Callable[[_R75Bound_partial_moment_pre], bool | str]
-    pre_07: Callable[[_R75Bound_partial_moment_pre], bool | str]
+    pre_02: Callable[[_R75BoundPartialMomentPre], bool | str]
+    pre_03: Callable[[_R75BoundPartialMomentPre], bool | str]
+    pre_04: Callable[[_R75BoundPartialMomentPre], bool | str]
+    pre_05: Callable[[_R75BoundPartialMomentPre], bool | str]
+    pre_06: Callable[[_R75BoundPartialMomentPre], bool | str]
+    pre_07: Callable[[_R75BoundPartialMomentPre], bool | str]
 
 
 _DEAL_POLICY_02: Final[DealPolicyR75boundPartialMomentEnsure] = (
@@ -135,7 +135,7 @@ _DEAL_POLICY_02: Final[DealPolicyR75boundPartialMomentEnsure] = (
 )
 
 
-class _R75Bound_partial_moment_ensure(TypedDict):
+class _R75BoundPartialMomentEnsure(TypedDict):
     """Exact bound ensure argument record for partial_moment."""
 
     values: FloatArray
@@ -149,10 +149,10 @@ class DealPolicyPartialMoment:
 
     """Immutable named validators for partial moment."""
 
-    ensure_08: Callable[[_R75Bound_partial_moment_ensure], bool | str]
-    ensure_12: Callable[[_R75Bound_partial_moment_ensure], bool | str]
-    ensure_13: Callable[[_R75Bound_partial_moment_ensure], bool | str]
-    ensure_15: Callable[[_R75Bound_partial_moment_ensure], bool | str]
+    ensure_08: Callable[[_R75BoundPartialMomentEnsure], bool | str]
+    ensure_12: Callable[[_R75BoundPartialMomentEnsure], bool | str]
+    ensure_13: Callable[[_R75BoundPartialMomentEnsure], bool | str]
+    ensure_15: Callable[[_R75BoundPartialMomentEnsure], bool | str]
 
 
 _DEAL_POLICY_03: Final[DealPolicyPartialMoment] = DealPolicyPartialMoment(
@@ -261,7 +261,7 @@ _DEAL_POLICY_04: Final[DealPolicyR75boundMergeMomentsPre] = (
 # signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_merge_moments_pre(TypedDict):
+class _R75BoundMergeMomentsPre(TypedDict):
     """Exact bound pre argument record for merge_moments."""
 
     parts: list[MomentSummary]
@@ -273,14 +273,14 @@ class DealPolicyR75boundMergeMomentsEnsure:
 
     """Immutable named validators for R75Bound merge moments ensure."""
 
-    pre_01: Callable[[_R75Bound_merge_moments_pre], bool | str]
+    pre_01: Callable[[_R75BoundMergeMomentsPre], bool | str]
     pre_02: Callable[[Mapping[str, object]], bool | str]
-    pre_03: Callable[[_R75Bound_merge_moments_pre], bool | str]
-    pre_04: Callable[[_R75Bound_merge_moments_pre], bool | str]
-    pre_05: Callable[[_R75Bound_merge_moments_pre], bool | str]
-    pre_06: Callable[[_R75Bound_merge_moments_pre], bool | str]
-    pre_07: Callable[[_R75Bound_merge_moments_pre], bool | str]
-    pre_08: Callable[[_R75Bound_merge_moments_pre], bool | str]
+    pre_03: Callable[[_R75BoundMergeMomentsPre], bool | str]
+    pre_04: Callable[[_R75BoundMergeMomentsPre], bool | str]
+    pre_05: Callable[[_R75BoundMergeMomentsPre], bool | str]
+    pre_06: Callable[[_R75BoundMergeMomentsPre], bool | str]
+    pre_07: Callable[[_R75BoundMergeMomentsPre], bool | str]
+    pre_08: Callable[[_R75BoundMergeMomentsPre], bool | str]
 
 
 _DEAL_POLICY_05: Final[DealPolicyR75boundMergeMomentsEnsure] = (
@@ -326,7 +326,7 @@ _DEAL_POLICY_05: Final[DealPolicyR75boundMergeMomentsEnsure] = (
             )
         ),
         pre_07=(
-            lambda _: all((len(item['counts']) == 3 for item in _['parts']))
+            lambda _: all(len(item['counts']) == 3 for item in _['parts'])
         ),
         pre_08=(
             lambda _: all(
@@ -343,7 +343,7 @@ _DEAL_POLICY_05: Final[DealPolicyR75boundMergeMomentsEnsure] = (
 )
 
 
-class _R75Bound_merge_moments_ensure(TypedDict):
+class _R75BoundMergeMomentsEnsure(TypedDict):
     """Exact bound ensure argument record for merge_moments."""
 
     parts: list[MomentSummary]
@@ -356,15 +356,15 @@ class DealPolicyMergeMoments:
 
     """Immutable named validators for merge moments."""
 
-    ensure_09: Callable[[_R75Bound_merge_moments_ensure], bool | str]
-    ensure_12: Callable[[_R75Bound_merge_moments_ensure], bool | str]
-    ensure_13: Callable[[_R75Bound_merge_moments_ensure], bool | str]
-    ensure_15: Callable[[_R75Bound_merge_moments_ensure], bool | str]
+    ensure_09: Callable[[_R75BoundMergeMomentsEnsure], bool | str]
+    ensure_12: Callable[[_R75BoundMergeMomentsEnsure], bool | str]
+    ensure_13: Callable[[_R75BoundMergeMomentsEnsure], bool | str]
+    ensure_15: Callable[[_R75BoundMergeMomentsEnsure], bool | str]
 
 
 _DEAL_POLICY_06: Final[DealPolicyMergeMoments] = DealPolicyMergeMoments(
     ensure_09=(
-        lambda _: _['result']['n'] == sum((item['n'] for item in _['parts']))
+        lambda _: _['result']['n'] == sum(item['n'] for item in _['parts'])
     ),
     ensure_12=(
         lambda _: _['result']['counts']
@@ -378,7 +378,7 @@ _DEAL_POLICY_06: Final[DealPolicyMergeMoments] = DealPolicyMergeMoments(
     ensure_13=(
         lambda _: math.isclose(
             _['result']['mse_sum'],
-            math.fsum((item['mse_sum'] for item in _['parts'])),
+            math.fsum(item['mse_sum'] for item in _['parts']),
             rel_tol=1e-13,
             abs_tol=1e-12,
         )
@@ -386,7 +386,7 @@ _DEAL_POLICY_06: Final[DealPolicyMergeMoments] = DealPolicyMergeMoments(
     ensure_15=(
         lambda _: _['method'] != 'two_pass'
         or _['result']['mean']
-        == math.fsum((item['n'] * item['mean'] for item in _['parts']))
+        == math.fsum(item['n'] * item['mean'] for item in _['parts'])
         / _['result']['n']
     ),
 )

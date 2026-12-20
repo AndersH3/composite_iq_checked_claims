@@ -11,6 +11,7 @@ from fractions import Fraction as F
 
 from collections.abc import Callable, Sequence
 from typing import Final, cast
+from unittest import TestCase
 import deal
 
 import numpy as np
@@ -23,6 +24,10 @@ from library.python.sequential import (
     admissible_equicorrelation,
     equal_initial_scores,
 )
+
+
+# Standard-library value assertions remain active under Python -O.
+_CHECK: Final[TestCase] = TestCase()
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -194,11 +199,11 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
     expected: tuple[F, F, F, F],
 ) -> None:
     """Check eight exact cases and an independent finite-matrix calculation."""
-    assert admissible_equicorrelation(n, k, a, c)
+    _CHECK.assertTrue(admissible_equicorrelation(n, k, a, c))
     observed = equal_initial_scores(n, k, a, c)
-    assert observed['initial_count'] == n
-    assert observed['future_count'] == k
-    assert observed['total_count'] == n + k
+    _CHECK.assertEqual(observed['initial_count'], n)
+    _CHECK.assertEqual(observed['future_count'], k)
+    _CHECK.assertEqual(observed['total_count'], n + k)
     # Explicit literal keys retain the distinct fields of SequentialMoments.
     assert (
         observed['next_prediction'],
@@ -230,17 +235,18 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         numerical_conditional_variance = float(
             weights @ covariance @ weights - cross_covariance @ regression,
         )
-        assert numerical_mean == scalar_approx(
-            float(observed['inclusive_mean']), abs=2e-12,
+        _CHECK.assertEqual(
+            numerical_mean,
+            scalar_approx(float(observed['inclusive_mean']), abs=2e-12),
         )
-        assert numerical_conditional_variance == scalar_approx(
-            float(observed['conditional_variance']),
-            abs=2e-12,
+        _CHECK.assertEqual(
+            numerical_conditional_variance,
+            scalar_approx(float(observed['conditional_variance']), abs=2e-12),
         )
     else:
-        assert observed['next_prediction'] == a
-        assert observed['inclusive_mean'] == a
-        assert observed['conditional_variance'] == 0
+        _CHECK.assertEqual(observed['next_prediction'], a)
+        _CHECK.assertEqual(observed['inclusive_mean'], a)
+        _CHECK.assertEqual(observed['conditional_variance'], 0)
 
     # Test rejection of count, value, type and covariance-domain violations.
     # n=5 is deliberately beyond the recorded n=1,2,3 Dask grid.
@@ -263,11 +269,15 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
                 admissible_equicorrelation(n, k, a, exact_correlation)
                 is accepted
             )
-        assert admissible_equicorrelation(1, 1, a, F(-1))
-        assert not admissible_equicorrelation(1, 1, a, F(-1) - epsilon)
+        _CHECK.assertTrue(admissible_equicorrelation(1, 1, a, F(-1)))
+        _CHECK.assertFalse(
+            admissible_equicorrelation(1, 1, a, F(-1) - epsilon),
+        )
         # The count cap is legal exactly at one million observations.
         # This predicate performs scalar arithmetic, not matrix allocation.
-        assert admissible_equicorrelation(999_999, 1, a, -F(1, 999_999))
+        _CHECK.assertTrue(
+            admissible_equicorrelation(999999, 1, a, -F(1, 999999)),
+        )
         bad_inputs = (
             (0, k, a, c),
             (n, 0, a, c),

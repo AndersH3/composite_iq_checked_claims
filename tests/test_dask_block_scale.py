@@ -20,6 +20,7 @@ from collections.abc import Callable, Mapping, Sized
 from functools import partial
 from importlib import import_module
 from typing import Final, cast
+from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
 import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
@@ -39,6 +40,10 @@ from library.python.numeric import (
     parse_random_seeds,
     valid_seed_values,
 )
+
+
+# Standard-library value assertions remain active under Python -O.
+_CHECK: Final[TestCase] = TestCase()
 
 # Keep Dask's public compute function; its inferred variadic interface
 # is incomplete in the pinned release. Resolve the real results only at
@@ -135,10 +140,13 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     merged = block_simulations.merge_moments(partials)
     combined = np.concatenate((left, right))
     assert merged['n'] == len(combined)
-    assert merged['mean'] == scalar_approx(float(combined.mean()), abs=1e-10)
-    assert merged['m2'] / (merged['n'] - 1) == scalar_approx(
-        float(combined.var(ddof=1)),
-        abs=1e-10,
+    _CHECK.assertEqual(
+        merged['mean'],
+        scalar_approx(float(combined.mean()), abs=1e-10),
+    )
+    _CHECK.assertEqual(
+        merged['m2'] / (merged['n'] - 1),
+        scalar_approx(float(combined.var(ddof=1)), abs=1e-10),
     )
     # Check the second strategy against the independent raw-sample oracle,
     # including unequal block sizes, nonzero MSE and nested event counts.
@@ -151,18 +159,21 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     for method in ('chan', 'two_pass'):
         summary = moments.merge_moments(parts, method=method)
         assert summary['n'] == len(combined)
-        assert summary['mean'] == scalar_approx(
-            float(combined.mean()), rel=0, abs=1e-9,
+        _CHECK.assertEqual(
+            summary['mean'],
+            scalar_approx(float(combined.mean()), rel=0, abs=1e-09),
         )
-        assert summary['m2'] / (summary['n'] - 1) == scalar_approx(
-            float(combined.var(ddof=1)), rel=1e-9, abs=1e-9,
+        _CHECK.assertEqual(
+            summary['m2'] / (summary['n'] - 1),
+            scalar_approx(float(combined.var(ddof=1)), rel=1e-09, abs=1e-09),
         )
         raw_mse: object = cast(object, np.sum(np.square(combined - 1_000_000)))
         assert isinstance(raw_mse, (float, np.float64))
-        assert summary['mse_sum'] == float(raw_mse)
-        assert summary['counts'] == (5, 5, 5)
-    assert moments.merge_moments(parts) == moments.merge_moments(
-        parts, method='chan',
+        _CHECK.assertEqual(summary['mse_sum'], float(raw_mse))
+        _CHECK.assertEqual(summary['counts'], (5, 5, 5))
+    _CHECK.assertEqual(
+        moments.merge_moments(parts),
+        moments.merge_moments(parts, method='chan'),
     )
     with pytest.raises(deal.PreContractError):
         moments.merge_moments(parts, method='unknown')
@@ -171,9 +182,9 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     first = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     second = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     third = block_simulations.hoeflin_block(20261114, 1, 1000, threshold)
-    assert first == second
-    assert first != third
-    assert all(entry['n'] == 1000 for entry in first.values())
+    _CHECK.assertEqual(first, second)
+    _CHECK.assertNotEqual(first, third)
+    _CHECK.assertTrue(all((entry['n'] == 1000 for entry in first.values())))
 
     # Inject malformed summaries at the worker boundary rather than
     # relying on the inner partial_moment contracts to reject them.
@@ -214,10 +225,10 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
         'theory_mse': 0.25,
     }
     finalized = block_simulations.finish_moment(meta, [first, third], 2)
-    assert finalized['n_samples'] == 2000
-    assert (
-        finalized['count_rare']
-        == first[2]['counts'][2] + third[2]['counts'][2]
+    _CHECK.assertEqual(finalized['n_samples'], 2000)
+    _CHECK.assertEqual(
+        finalized['count_rare'],
+        first[2]['counts'][2] + third[2]['counts'][2],
     )
     with pytest.raises((ValueError, deal.PreContractError)):
         block_simulations.finish_moment(
@@ -252,7 +263,7 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     exact_finalized = block_simulations.finish_moment(
         exact_meta, exact_parts, selected,
     )
-    assert exact_finalized['count_rare'] == 5
+    _CHECK.assertEqual(exact_finalized['count_rare'], 5)
     corrupt_finalized = dict(exact_finalized, count_rare=4)
     with patch.object(
         block_simulations, 'moment_result', return_value=corrupt_finalized,
@@ -323,46 +334,59 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     assert len(graphs[1]) == 5 * 8
     assert len(graphs[2]) == 24 * 8
     assert tasks < 5_000, tasks
-    assert tasks < 31_254  # Former recorded 4x1M/50k Dask Array run.
+    _CHECK.assertLess(tasks, 31254)  # Former recorded 4x1M/50k Dask Array run.
 
     # Independently reconstruct the scalar coefficients for every ordered
     # report case. Exact equality protects both graph engines' metadata
     # against rounding or accidental changes to the shared model tables.
     batteries = simulate.HOEFLIN_MODEL_COEFFICIENTS
-    assert (
-        tuple(battery.battery_size for battery in batteries)
-        == block_simulations.COUNTS
+    _CHECK.assertEqual(
+        tuple((battery.battery_size for battery in batteries)),
+        block_simulations.COUNTS,
     )
     for battery in batteries:
         residual_variance = 0.4 / battery.battery_size
         variance = 0.6 + residual_variance
-        assert battery.variance == variance
-        assert battery.residual_weight == math.sqrt(residual_variance)
-        assert battery.sd == math.sqrt(variance)
-        assert battery.mse == 1 - 0.6 / variance
+        _CHECK.assertEqual(battery.variance, variance)
+        _CHECK.assertEqual(
+            battery.residual_weight,
+            math.sqrt(residual_variance),
+        )
+        _CHECK.assertEqual(battery.sd, math.sqrt(variance))
+        _CHECK.assertEqual(battery.mse, 1 - 0.6 / variance)
     initials = simulate.SEQUENTIAL_MODEL_COEFFICIENTS
-    assert tuple(initial.r for initial in initials) == (1, 2, 3)
-    assert simulate.STANDARDIZED_INITIAL_SCORE == 10.0 / 3.0
+    _CHECK.assertEqual(tuple((initial.r for initial in initials)), (1, 2, 3))
+    _CHECK.assertEqual(simulate.STANDARDIZED_INITIAL_SCORE, 10.0 / 3.0)
     for initial in initials:
         r = initial.r
         dr = 1 + (r - 1) * 0.6
-        assert initial.posterior_mean == r * math.sqrt(0.6) * (10.0 / 3.0) / dr
-        assert initial.posterior_sd == math.sqrt(0.4 / dr)
-        assert tuple(case.k for case in initial.cases) == (1, 2, 10, 0)
+        _CHECK.assertEqual(
+            initial.posterior_mean,
+            r * math.sqrt(0.6) * (10.0 / 3.0) / dr,
+        )
+        _CHECK.assertEqual(initial.posterior_sd, math.sqrt(0.4 / dr))
+        _CHECK.assertEqual(
+            tuple((case.k for case in initial.cases)),
+            (1, 2, 10, 0),
+        )
         for case in initial.cases:
             k = case.k
             if k:
                 total = r + k
                 dn = 1 + (total - 1) * 0.6
-                assert case.mean == r * dn * (10.0 / 3.0) / (total * dr)
-                assert case.population_variance == dn / total
-                assert case.conditional_variance == k * 0.4 * dn / (
-                    total * total * dr
+                _CHECK.assertEqual(
+                    case.mean,
+                    r * dn * (10.0 / 3.0) / (total * dr),
+                )
+                _CHECK.assertEqual(case.population_variance, dn / total)
+                _CHECK.assertEqual(
+                    case.conditional_variance,
+                    k * 0.4 * dn / (total * total * dr),
                 )
             else:
-                assert case.mean == r * 0.6 * (10.0 / 3.0) / dr
-                assert case.population_variance == 0.6
-                assert case.conditional_variance == 0.24 / dr
+                _CHECK.assertEqual(case.mean, r * 0.6 * (10.0 / 3.0) / dr)
+                _CHECK.assertEqual(case.population_variance, 0.6)
+                _CHECK.assertEqual(case.conditional_variance, 0.24 / dr)
 
     # Verify the ordered catalog and its hash independently from the
     # graph. Preserve the original eight-replicate default workload.
@@ -374,8 +398,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
             raw_catalog.decode('ascii').splitlines()[1:],
         ).split()
     )
-    assert catalog.seeds == expected_roots == simulate.SEEDS
-    assert catalog.sha256 == hashlib.sha256(raw_catalog).hexdigest()
+    _CHECK.assertTrue(catalog.seeds == expected_roots == simulate.SEEDS)
+    _CHECK.assertEqual(catalog.sha256, hashlib.sha256(raw_catalog).hexdigest())
     assert catalog.seeds[:8] == (
         279356035,
         238969418,
@@ -386,7 +410,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         287950918,
         669225339,
     )
-    assert valid_seed_values(catalog.seeds, offset=2300)
+    _CHECK.assertTrue(valid_seed_values(catalog.seeds, offset=2300))
     # All legacy model-specific generator offsets are distinct for this
     # supplied catalog, including between different roots.
     derived = [
@@ -413,17 +437,17 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
 
     # Test seed validity independently of the graph and worker implementation.
     # Exact upper endpoints are legal; shifting by one more must fail early.
-    assert valid_seed_values([], offset=2300)
-    assert valid_seed_values([0, 2**32 - 1])
-    assert not valid_seed_values([True])
-    assert not valid_seed_values([1.0])
-    assert not valid_seed_values([np.int64(1)])
-    assert not valid_seed_values(['1'])
-    assert not valid_seed_values([-1])
-    assert valid_seed_values([2**32 - 1001], offset=1000)
-    assert not valid_seed_values([2**32 - 1000], offset=1000)
-    assert valid_seed_values([2**32 - 2301], offset=2300)
-    assert not valid_seed_values([2**32 - 2300], offset=2300)
+    _CHECK.assertTrue(valid_seed_values([], offset=2300))
+    _CHECK.assertTrue(valid_seed_values([0, 2 ** 32 - 1]))
+    _CHECK.assertFalse(valid_seed_values([True]))
+    _CHECK.assertFalse(valid_seed_values([1.0]))
+    _CHECK.assertFalse(valid_seed_values([np.int64(1)]))
+    _CHECK.assertFalse(valid_seed_values(['1']))
+    _CHECK.assertFalse(valid_seed_values([-1]))
+    _CHECK.assertTrue(valid_seed_values([2 ** 32 - 1001], offset=1000))
+    _CHECK.assertFalse(valid_seed_values([2 ** 32 - 1000], offset=1000))
+    _CHECK.assertTrue(valid_seed_values([2 ** 32 - 2301], offset=2300))
+    _CHECK.assertFalse(valid_seed_values([2 ** 32 - 2300], offset=2300))
     # These are lazy graph operations: no samples or production assets change.
     boundary: simulate.GraphConfig = {
         'trials': 2,
@@ -446,13 +470,13 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     plan = simulate.execution_plan(config, tasks)
     # Retain the complete configuration and measured lazy graph size.
     assert plan['config'] is config
-    assert plan['graph_tasks'] == tasks
-    assert plan['samples_per_case'] == 40_000_000
-    assert plan['expected_rare_events_per_case'] == 40.0
-    assert plan['blocks_per_replicate'] == 10
-    assert (
-        plan['estimated_gaussian_input_bytes_per_sequential_block']
-        == 96_000_000
+    _CHECK.assertEqual(plan['graph_tasks'], tasks)
+    _CHECK.assertEqual(plan['samples_per_case'], 40000000)
+    _CHECK.assertEqual(plan['expected_rare_events_per_case'], 40.0)
+    _CHECK.assertEqual(plan['blocks_per_replicate'], 10)
+    _CHECK.assertEqual(
+        plan['estimated_gaussian_input_bytes_per_sequential_block'],
+        96000000,
     )
 
 
@@ -523,7 +547,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     # Checked container/key schema only; each arithmetic operand is
     # independently narrowed rather than reusing production projections.
     rows = cast(tuple[dict[str, object], ...], resolved)
-    assert all(row['n_samples'] == 12000 for row in rows)
+    _CHECK.assertTrue(all((row['n_samples'] == 12000 for row in rows)))
     for row in rows:
         if 'variance' in row:
             variance, theory, error = (
@@ -537,15 +561,15 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
                 and theory > 0
             )
             assert isinstance(error, float)
-            assert 0.8 <= variance / theory <= 1.2
-            assert error < 6
+            _CHECK.assertTrue(0.8 <= variance / theory <= 1.2)
+            _CHECK.assertLess(error, 6)
         else:
             cells: list[int] = []
             for key in ('neither', 'a_only', 'b_only', 'both'):
                 cell = row[key]
                 assert type(cell) is int
                 cells.append(cell)
-            assert sum(cells) == 12000
+            _CHECK.assertEqual(sum(cells), 12000)
             low, joint, high = (
                 row['joint_low'],
                 row['joint'],
@@ -556,7 +580,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
                 and isinstance(joint, float)
                 and isinstance(high, float)
             )
-            assert low <= joint <= high
+            _CHECK.assertTrue(low <= joint <= high)
     ho = [row for row in rows if row['project'] == 'hoeflin-ferguson']
     tw = [
         row
@@ -570,16 +594,16 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     for row in ho:
         c2, c3, rare_count = row['count2'], row['count3'], row['count_rare']
         assert type(c2) is int and type(c3) is int and type(rare_count) is int
-        assert c2 >= c3 >= rare_count
+        _CHECK.assertTrue(c2 >= c3 >= rare_count)
     example = next(
         row
         for row in sq
         if (row['r'], row['k'], row['mode']) == (2, 10, 'conditional')
     )
-    assert example['theory_mean_iq'] == scalar_approx(1675 / 12)
+    _CHECK.assertEqual(example['theory_mean_iq'], scalar_approx(1675 / 12))
     theory_sd = example['theory_sd_iq']
     assert isinstance(theory_sd, float)
-    assert theory_sd**2 == scalar_approx(475 / 16)
+    _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
 
     # A valid final partition is insufficient when an individual worker
     # emits a negative cell or an empty block. Exercise actual worker
@@ -599,8 +623,8 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     assert tuple(
         finished[name] for name in ('neither', 'a_only', 'b_only', 'both')
     ) == (7, 1, 1, 1)
-    assert finished['joint'] == scalar_approx(0.1)
-    assert finished['union'] == scalar_approx(0.3)
+    _CHECK.assertEqual(finished['joint'], scalar_approx(0.1))
+    _CHECK.assertEqual(finished['union'], scalar_approx(0.3))
     # Both corruptions retain the same aggregate cells and nominal size.
     negative: list[dict[int, block_simulations.EventCounts]] = [
         {1: (4, -1, 0, 0)},
@@ -748,22 +772,22 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     raw_report: object = cast(object, json.loads(capsys.readouterr().out))
     assert isinstance(raw_report, dict)
     report = cast(dict[object, object], raw_report)
-    assert report['samples_per_case'] == 40_000_000
-    assert report['blocks_per_replicate'] == 10
+    _CHECK.assertEqual(report['samples_per_case'], 40000000)
+    _CHECK.assertEqual(report['blocks_per_replicate'], 10)
     graph_tasks = report['graph_tasks']
     assert type(graph_tasks) is int and graph_tasks < 5_000
     raw_config = report['config']
     assert isinstance(raw_config, dict)
     config = cast(dict[object, object], raw_config)
-    assert config['engine'] == 'blocks'
-    assert config['scheduler'] == 'processes'
-    assert config['replicates'] == 8
-    assert config['seeds'] == list(simulate.SEEDS[:8])
+    _CHECK.assertEqual(config['engine'], 'blocks')
+    _CHECK.assertEqual(config['scheduler'], 'processes')
+    _CHECK.assertEqual(config['replicates'], 8)
+    _CHECK.assertEqual(config['seeds'], list(simulate.SEEDS[:8]))
     expected_source = {
         'path': 'random_seeds.txt',
         'sha256': hashlib.sha256(RANDOM_SEED_PATH.read_bytes()).hexdigest(),
     }
-    assert config['seed_source'] == expected_source
+    _CHECK.assertEqual(config['seed_source'], expected_source)
 
     # All 100 roots must be accepted without a production run. A tiny
     # lazy graph exercises the expanded CLI limit without sampling.
@@ -776,16 +800,16 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     raw_full_plan: object = cast(object, json.loads(capsys.readouterr().out))
     assert isinstance(raw_full_plan, dict)
     full_plan = cast(dict[object, object], raw_full_plan)
-    assert full_plan['samples_per_case'] == 200
+    _CHECK.assertEqual(full_plan['samples_per_case'], 200)
     raw_full_config = full_plan['config']
     assert isinstance(raw_full_config, dict)
     full_config = cast(dict[object, object], raw_full_config)
-    assert full_config['seeds'] == list(simulate.SEEDS)
-    assert full_config['seed_source'] == expected_source
+    _CHECK.assertEqual(full_config['seeds'], list(simulate.SEEDS))
+    _CHECK.assertEqual(full_config['seed_source'], expected_source)
     with pytest.raises(SystemExit) as invalid_replicates:
         simulate.main(['--plan', '--replicates', '101'])
-    assert invalid_replicates.value.code == 2
-    assert 'invalid choice' in capsys.readouterr().err
+    _CHECK.assertEqual(invalid_replicates.value.code, 2)
+    _CHECK.assertIn('invalid choice', capsys.readouterr().err)
 
     # Both explicit diagnostics options require the same optional import
     # before graph construction. Keep the manifest byte-for-byte unchanged.
@@ -815,7 +839,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
             simulate.graph_hoeflin_blocks(
                 {'trials': 12, 'chunk': 6, 'seeds': [simulate.SEEDS[0]]},
             )
-    assert manifest.read_bytes() == original_manifest
+    _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
     # Reject a malformed dynamic numerical-export schema before any
     # integration or production graph construction takes place.
     for exports in (
@@ -841,8 +865,9 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                 Mock(return_value=impossible_probability), 0.0, 0.0, 0.7,
             )
     valid_scalar = Mock(return_value=0.25)
-    assert (
-        simulate.checked_reference_joint(valid_scalar, 0.0, 0.0, 0.7) == 0.25
+    _CHECK.assertEqual(
+        simulate.checked_reference_joint(valid_scalar, 0.0, 0.0, 0.7),
+        0.25,
     )
     valid_scalar.assert_called_once_with(0.0, 0.0, 0.7)
     with patch.object(
@@ -857,9 +882,9 @@ def test_dry_run_reports_scaling_without_touching_published_results(
             ):
                 with pytest.raises(SystemExit) as error:
                     simulate.main(['--scheduler', 'distributed', flag, value])
-                assert error.value.code == 2
-                assert 'requires Bokeh' in capsys.readouterr().err
-            assert missing.call_count == 2
+                _CHECK.assertEqual(error.value.code, 2)
+                _CHECK.assertIn('requires Bokeh', capsys.readouterr().err)
+            _CHECK.assertEqual(missing.call_count, 2)
             graph.assert_not_called()
         # A dry run does not need the optional package, even when the
         # requested eventual execution would generate a performance report.
@@ -888,12 +913,12 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         raw_plan: object = cast(object, json.loads(capsys.readouterr().out))
         assert isinstance(raw_plan, dict)
         plan = cast(dict[object, object], raw_plan)
-        assert plan['samples_per_case'] == 24000
+        _CHECK.assertEqual(plan['samples_per_case'], 24000)
         raw_plan_config = plan['config']
         assert isinstance(raw_plan_config, dict)
         plan_config = cast(dict[object, object], raw_plan_config)
-        assert plan_config['scheduler'] == 'distributed'
-    assert manifest.read_bytes() == original_manifest
+        _CHECK.assertEqual(plan_config['scheduler'], 'distributed')
+    _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
 
     # Use the actual public Future and LocalCluster classes as the
     # nominal mock specifications. Patch the Dask reexported constructor,
@@ -959,7 +984,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         cluster_exit.assert_called_once()
         client_constructor.assert_not_called()
         compute_call.assert_not_called()
-        assert manifest.read_bytes() == original_manifest
+        _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
 
         # Isolate the subsequent lifecycle counts without losing the
         # existing malformed-Future, invalid-manifest and success controls.
@@ -985,16 +1010,20 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         compute_call.reset_mock()
         returned_manifest = {'test_only': True}
         result_call.return_value = returned_manifest
-        assert simulate.main(arguments) == 0
+        _CHECK.assertEqual(simulate.main(arguments), 0)
         result_call.assert_called_once_with()
         compute_call.assert_called_once()
         raw_output: object = cast(object, json.loads(capsys.readouterr().out))
         assert isinstance(raw_output, dict)
         output = cast(dict[object, object], raw_output)
-        assert output['report_manifest'] == returned_manifest
-        assert output['samples_per_case'] == 12
-        assert cluster_enter.call_count == client_enter.call_count == 3
-        assert cluster_exit.call_count == client_exit.call_count == 3
+        _CHECK.assertEqual(output['report_manifest'], returned_manifest)
+        _CHECK.assertEqual(output['samples_per_case'], 12)
+        _CHECK.assertTrue(
+            cluster_enter.call_count == client_enter.call_count == 3,
+        )
+        _CHECK.assertTrue(
+            cluster_exit.call_count == client_exit.call_count == 3,
+        )
         cluster_constructor.assert_called_with(
             n_workers=1,
             threads_per_worker=1,
@@ -1060,4 +1089,4 @@ def test_dry_run_reports_scaling_without_touching_published_results(
             'exit_client',
             'exit_cluster',
         ]
-    assert manifest.read_bytes() == original_manifest
+    _CHECK.assertEqual(manifest.read_bytes(), original_manifest)

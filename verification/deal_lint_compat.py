@@ -7,6 +7,7 @@ their exact lambda nodes; all native mathematical/effect rules still run.
 Requesting researcher: Anders Hellström. AI-assisted implementation.
 """
 
+from dataclasses import dataclass
 from collections.abc import Callable, Mapping
 from typing import Final, Protocol, cast, runtime_checkable
 import ast
@@ -23,107 +24,133 @@ from verification.check_contract_coverage import policy_members
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_01: Final[
-    Callable[[object], bool | str]
-] = lambda contract: isinstance(contract, Contract)
+@dataclass(frozen=True, slots=True)
+class DealPolicyCompileFixedLocations1:
+    """Typed immutable validators for compile fixed locations."""
 
-# Runtime class checks widen the inspected value to object; no schema
-# or narrower type is asserted, and Deal still evaluates isinstance.
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_02: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(cast(object, contract.category), Category)
+    pre_01: Callable[[object], bool | str]
+    # Runtime class checks widen the inspected value to object; no schema
+    # or narrower type is asserted, and Deal still evaluates isinstance.
+    pre_02: Callable[[Contract], bool | str]
+    pre_03: Callable[[Contract], bool | str]
+    pre_04: Callable[[Contract], bool | str]
+    pre_05: Callable[[Contract], bool | str]
+    pre_06: Callable[[Contract], bool | str]
+    pre_07: Callable[[Contract], bool | str]
 
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_03: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(cast(object, contract.args), tuple)
 
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_04: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(cast(object, contract.kwargs), tuple)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_05: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(cast(object, contract.context), dict)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_06: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(
-    cast(object, contract.func_args), ast.arguments,
+_DEAL_POLICY_COMPAT_01: Final[DealPolicyCompileFixedLocations1] = (
+    DealPolicyCompileFixedLocations1(
+        pre_01=(lambda contract: isinstance(contract, Contract)),
+        pre_02=(
+            lambda contract: isinstance(
+                cast(object, contract.category), Category,
+            )
+        ),
+        pre_03=(
+            lambda contract: isinstance(
+                cast(object, contract.args), tuple,
+            )
+        ),
+        pre_04=(
+            lambda contract: isinstance(
+                cast(object, contract.kwargs), tuple,
+            )
+        ),
+        pre_05=(
+            lambda contract: isinstance(
+                cast(object, contract.context), dict,
+            )
+        ),
+        pre_06=(
+            lambda contract: isinstance(
+                cast(object, contract.func_args), ast.arguments,
+            )
+        ),
+        pre_07=(
+            lambda contract: isinstance(cast(object, contract.line), int)
+        ),
+    )
 )
 
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_07: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(cast(object, contract.line), int)
 
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_08: Final[
-    Callable[[Contract], bool | str]
-] = (lambda contract: contract.line >= 0)
+@dataclass(frozen=True, slots=True)
+class DealPolicyCompileFixedLocations2:
+    """Typed immutable validators for compile fixed locations."""
 
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_09: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(cast(object, contract.module), ast.Module)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_10: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: isinstance(cast(object, contract.module.body), list)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_PRE_11: Final[
-    Callable[[Contract], bool | str]
-] = lambda contract: bool(contract.module.body)
-
-# Runtime return-class validation must be able to inspect an arbitrary object.
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_12: Final[
-    Callable[[object], bool | str]
-] = lambda result: isinstance(result, CodeType)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_13: Final[
-    Callable[[CodeType], bool | str]
-] = (lambda result: result.co_filename == '<ast>')
-
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_14: Final[
-    Callable[[CodeType], bool | str]
-] = (lambda result: result.co_name == '<module>')
-
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_15: Final[
-    Callable[[CodeType], bool | str]
-] = (lambda result: result.co_argcount == 0)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_16: Final[
-    Callable[[CodeType], bool | str]
-] = (lambda result: result.co_posonlyargcount == 0)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_17: Final[
-    Callable[[CodeType], bool | str]
-] = (lambda result: result.co_kwonlyargcount == 0)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_18: Final[
-    Callable[[CodeType], bool | str]
-] = (lambda result: result.co_nlocals == 0)
-
-_CHECK_COMPILE_FIXED_LOCATIONS_POST_19: Final[
-    Callable[[CodeType], bool | str]
-] = lambda result: bool(result.co_code)
+    pre_08: Callable[[Contract], bool | str]
+    pre_09: Callable[[Contract], bool | str]
+    pre_10: Callable[[Contract], bool | str]
+    pre_11: Callable[[Contract], bool | str]
+    # Runtime return-class validation must be able to inspect an arbitrary
+    # object.
+    post_12: Callable[[object], bool | str]
+    post_13: Callable[[CodeType], bool | str]
+    post_14: Callable[[CodeType], bool | str]
 
 
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_01)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_02)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_03)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_04)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_05)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_06)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_07)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_08)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_09)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_10)
-@deal.pre(_CHECK_COMPILE_FIXED_LOCATIONS_PRE_11)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_12)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_13)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_14)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_15)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_16)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_17)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_18)
-@deal.post(_CHECK_COMPILE_FIXED_LOCATIONS_POST_19)
+_DEAL_POLICY_COMPAT_02: Final[DealPolicyCompileFixedLocations2] = (
+    DealPolicyCompileFixedLocations2(
+        pre_08=(lambda contract: contract.line >= 0),
+        pre_09=(
+            lambda contract: isinstance(
+                cast(object, contract.module), ast.Module,
+            )
+        ),
+        pre_10=(
+            lambda contract: isinstance(
+                cast(object, contract.module.body), list,
+            )
+        ),
+        pre_11=(lambda contract: bool(contract.module.body)),
+        post_12=(lambda result: isinstance(result, CodeType)),
+        post_13=(lambda result: result.co_filename == '<ast>'),
+        post_14=(lambda result: result.co_name == '<module>'),
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyCompileFixedLocations3:
+    """Typed immutable validators for compile fixed locations."""
+
+    post_15: Callable[[CodeType], bool | str]
+    post_16: Callable[[CodeType], bool | str]
+    post_17: Callable[[CodeType], bool | str]
+    post_18: Callable[[CodeType], bool | str]
+    post_19: Callable[[CodeType], bool | str]
+
+
+_DEAL_POLICY_COMPAT_03: Final[DealPolicyCompileFixedLocations3] = (
+    DealPolicyCompileFixedLocations3(
+        post_15=(lambda result: result.co_argcount == 0),
+        post_16=(lambda result: result.co_posonlyargcount == 0),
+        post_17=(lambda result: result.co_kwonlyargcount == 0),
+        post_18=(lambda result: result.co_nlocals == 0),
+        post_19=(lambda result: bool(result.co_code)),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_01)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_02)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_03)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_04)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_05)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_06)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_07)
+@deal.pre(_DEAL_POLICY_COMPAT_02.pre_08)
+@deal.pre(_DEAL_POLICY_COMPAT_02.pre_09)
+@deal.pre(_DEAL_POLICY_COMPAT_02.pre_10)
+@deal.pre(_DEAL_POLICY_COMPAT_02.pre_11)
+@deal.post(_DEAL_POLICY_COMPAT_02.post_12)
+@deal.post(_DEAL_POLICY_COMPAT_02.post_13)
+@deal.post(_DEAL_POLICY_COMPAT_02.post_14)
+@deal.post(_DEAL_POLICY_COMPAT_03.post_15)
+@deal.post(_DEAL_POLICY_COMPAT_03.post_16)
+@deal.post(_DEAL_POLICY_COMPAT_03.post_17)
+@deal.post(_DEAL_POLICY_COMPAT_03.post_18)
+@deal.post(_DEAL_POLICY_COMPAT_03.post_19)
 @deal.raises(SyntaxError, ValueError, TypeError)
 @deal.has('import')
 def compile_fixed_locations(contract: Contract) -> CodeType:
@@ -220,18 +247,25 @@ class _KeywordNode(Protocol):
     value: object
 
 
-# Widen the dynamic module namespace to objects, and verify the nominal
-# node classes before using them. No type-ignore or unchecked narrowing
-# of an arbitrary AST expression is needed.
-_NODE_TYPES: Final[Mapping[str, object]] = cast(
+# The dynamic module namespace contains unrelated objects. Select exactly
+# the seven nominal classes required by the resolver and validate every
+# value before exposing the read-only, class-typed registry. This ensures
+# exact class identity checks are meaningful to strict type checkers.
+_NODE_CLASS_NAMES = (
+    'Attribute', 'Name', 'AssignName', 'AnnAssign',
+    'Call', 'Keyword', 'Lambda',
+)
+_raw_node_namespace: Mapping[str, object] = cast(
     Mapping[str, object], vars(import_module('astroid.nodes')),
 )
-if not all(
-    isinstance(_NODE_TYPES.get(name), type)
-    for name in ('Attribute', 'Name', 'AssignName', 'AnnAssign',
-                 'Call', 'Keyword', 'Lambda')
-):
+_selected_node_types = {
+    name: _raw_node_namespace.get(name) for name in _NODE_CLASS_NAMES
+}
+if not all(isinstance(value, type) for value in _selected_node_types.values()):
     raise TypeError('Expected pinned astroid source node classes')
+_NODE_TYPES: Final[Mapping[str, type[object]]] = cast(
+    Mapping[str, type[object]], _selected_node_types,
+)
 
 # The pinned private hook already resolves a direct named lambda into its
 # definition. The original implementation handles every non-policy node.
@@ -242,98 +276,131 @@ _UPSTREAM_RESOLVER: Final[Callable[[SourceNode], object]] = cast(
     Callable[[SourceNode], object], _raw_resolver,
 )
 
-_RESOLVE_PRE_NODE: Final[Callable[[object], bool | str]] = (
-    lambda node: isinstance(node, SourceNode)
-    and type(node).__module__.startswith('astroid.')
-)
-_RESOLVE_PRE_PARENT: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: node.parent is None
-    or isinstance(node.parent, SourceNode)
-)
-_RESOLVE_PRE_LINE: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: node.lineno is None or node.lineno >= 0
-)
-_RESOLVE_PRE_COLUMN: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: node.col_offset is None or node.col_offset >= 0
-)
-_RESOLVE_PRE_END_LINE: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: node.end_lineno is None or node.end_lineno >= 0
-)
-_RESOLVE_PRE_END_COLUMN: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: node.end_col_offset is None or node.end_col_offset >= 0
-)
-_RESOLVE_PRE_ATTRIBUTE: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: type(node) is not _NODE_TYPES['Attribute']
-    or isinstance(node, _AttributeNode) and node.attrname.isidentifier()
-)
-_RESOLVE_PRE_ATTR_BASE: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: type(node) is not _NODE_TYPES['Attribute']
-    or isinstance(node, _AttributeNode) and isinstance(node.expr, SourceNode)
-)
-_RESOLVE_PRE_NAME: Final[Callable[[SourceNode], bool | str]] = (
-    lambda node: type(node) is not _NODE_TYPES['Name']
-    or isinstance(node, _NameNode) and node.name.isidentifier()
-)
-_RESOLVE_POST_NODE: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, SourceNode)
-    and type(result).__module__.startswith('astroid.')
-)
-_RESOLVE_ENSURE_UNCHANGED: Final[
-    Callable[[SourceNode, SourceNode], bool | str]
-] = (
-    lambda node, result: type(node) in (
-        _NODE_TYPES['Name'], _NODE_TYPES['Attribute'],
-    ) or result is node
-)
-_RESOLVE_ENSURE_POLICY_LAMBDA: Final[
-    Callable[[SourceNode, SourceNode], bool | str]
-] = (
-    lambda node, result: not (
-        isinstance(node, _AttributeNode)
-        and isinstance(node.expr, _NameNode)
-        and node.expr.name.startswith('_DEAL_POLICY_')
-    ) or type(result) is _NODE_TYPES['Lambda']
-)
-_RESOLVE_ENSURE_POLICY_FIELD: Final[
-    Callable[[SourceNode, SourceNode], bool | str]
-] = (
-    lambda node, result: not (
-        isinstance(node, _AttributeNode)
-        and isinstance(node.expr, _NameNode)
-        and node.expr.name.startswith('_DEAL_POLICY_')
-    ) or (
-        type(result.parent) is _NODE_TYPES['Keyword']
-        and isinstance(result.parent, _KeywordNode)
-        and result.parent.arg == node.attrname
-        and result.parent.value is result
-    )
-)
-_RESOLVE_ENSURE_OTHER_ATTRIBUTE: Final[
-    Callable[[SourceNode, SourceNode], bool | str]
-] = (
-    lambda node, result: type(node) is not _NODE_TYPES['Attribute']
-    or (
-        isinstance(node, _AttributeNode)
-        and isinstance(node.expr, _NameNode)
-        and node.expr.name.startswith('_DEAL_POLICY_')
-    ) or result is node
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyResolve4:
+    """Typed immutable validators for resolve."""
+
+    pre_node: Callable[[object], bool | str]
+    pre_parent: Callable[[SourceNode], bool | str]
+    pre_line: Callable[[SourceNode], bool | str]
+    pre_column: Callable[[SourceNode], bool | str]
+    pre_end_line: Callable[[SourceNode], bool | str]
+    pre_end_column: Callable[[SourceNode], bool | str]
+    pre_attribute: Callable[[SourceNode], bool | str]
+
+
+_DEAL_POLICY_COMPAT_04: Final[DealPolicyResolve4] = DealPolicyResolve4(
+    pre_node=(
+        lambda node: isinstance(node, SourceNode)
+        and type(node).__module__.startswith('astroid.')
+    ),
+    pre_parent=(
+        lambda node: node.parent is None
+        or isinstance(node.parent, SourceNode)
+    ),
+    pre_line=(lambda node: node.lineno is None or node.lineno >= 0),
+    pre_column=(
+        lambda node: node.col_offset is None or node.col_offset >= 0
+    ),
+    pre_end_line=(
+        lambda node: node.end_lineno is None or node.end_lineno >= 0
+    ),
+    pre_end_column=(
+        lambda node: node.end_col_offset is None
+        or node.end_col_offset >= 0
+    ),
+    pre_attribute=(
+        lambda node: type(node) is not _NODE_TYPES['Attribute']
+        or (
+            isinstance(node, _AttributeNode)
+            and node.attrname.isidentifier()
+        )
+    ),
 )
 
 
-@deal.pre(_RESOLVE_PRE_NODE)
-@deal.pre(_RESOLVE_PRE_PARENT)
-@deal.pre(_RESOLVE_PRE_LINE)
-@deal.pre(_RESOLVE_PRE_COLUMN)
-@deal.pre(_RESOLVE_PRE_END_LINE)
-@deal.pre(_RESOLVE_PRE_END_COLUMN)
-@deal.pre(_RESOLVE_PRE_ATTRIBUTE)
-@deal.pre(_RESOLVE_PRE_ATTR_BASE)
-@deal.pre(_RESOLVE_PRE_NAME)
-@deal.post(_RESOLVE_POST_NODE)
-@deal.ensure(_RESOLVE_ENSURE_UNCHANGED)
-@deal.ensure(_RESOLVE_ENSURE_POLICY_LAMBDA)
-@deal.ensure(_RESOLVE_ENSURE_POLICY_FIELD)
-@deal.ensure(_RESOLVE_ENSURE_OTHER_ATTRIBUTE)
+@dataclass(frozen=True, slots=True)
+class DealPolicyResolve5:
+    """Typed immutable validators for resolve."""
+
+    pre_attr_base: Callable[[SourceNode], bool | str]
+    pre_name: Callable[[SourceNode], bool | str]
+    post_node: Callable[[object], bool | str]
+    ensure_unchanged: Callable[[SourceNode, SourceNode], bool | str]
+    ensure_policy_lambda: Callable[[SourceNode, SourceNode], bool | str]
+    ensure_policy_field: Callable[[SourceNode, SourceNode], bool | str]
+    ensure_other_attribute: Callable[[SourceNode, SourceNode], bool | str]
+
+
+_DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
+    pre_attr_base=(
+        lambda node: type(node) is not _NODE_TYPES['Attribute']
+        or (
+            isinstance(node, _AttributeNode)
+            and isinstance(node.expr, SourceNode)
+        )
+    ),
+    pre_name=(
+        lambda node: type(node) is not _NODE_TYPES['Name']
+        or (isinstance(node, _NameNode) and node.name.isidentifier())
+    ),
+    post_node=(
+        lambda result: isinstance(result, SourceNode)
+        and type(result).__module__.startswith('astroid.')
+    ),
+    ensure_unchanged=(
+        lambda node, result: type(node)
+        in (_NODE_TYPES['Name'], _NODE_TYPES['Attribute'])
+        or result is node
+    ),
+    ensure_policy_lambda=(
+        lambda node, result: not (
+            isinstance(node, _AttributeNode)
+            and isinstance(node.expr, _NameNode)
+            and node.expr.name.startswith('_DEAL_POLICY_')
+        )
+        or type(result) is _NODE_TYPES['Lambda']
+    ),
+    ensure_policy_field=(
+        lambda node, result: not (
+            isinstance(node, _AttributeNode)
+            and isinstance(node.expr, _NameNode)
+            and node.expr.name.startswith('_DEAL_POLICY_')
+        )
+        or (
+            type(result.parent) is _NODE_TYPES['Keyword']
+            and isinstance(result.parent, _KeywordNode)
+            and (result.parent.arg == node.attrname)
+            and (result.parent.value is result)
+        )
+    ),
+    ensure_other_attribute=(
+        lambda node, result: type(node) is not _NODE_TYPES['Attribute']
+        or (
+            isinstance(node, _AttributeNode)
+            and isinstance(node.expr, _NameNode)
+            and node.expr.name.startswith('_DEAL_POLICY_')
+        )
+        or result is node
+    ),
+)
+
+
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_node)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_parent)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_line)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_column)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_end_line)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_end_column)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_attribute)
+@deal.pre(_DEAL_POLICY_COMPAT_05.pre_attr_base)
+@deal.pre(_DEAL_POLICY_COMPAT_05.pre_name)
+@deal.post(_DEAL_POLICY_COMPAT_05.post_node)
+@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_unchanged)
+@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_policy_lambda)
+@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_policy_field)
+@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_other_attribute)
 @deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
 @deal.has('read', 'import', 'global')
 def resolve_policy_member(node: SourceNode) -> SourceNode:

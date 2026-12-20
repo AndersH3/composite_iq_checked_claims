@@ -643,7 +643,7 @@ _DEAL_POLICY_03: Final[DealPolicyRecordRevision] = DealPolicyRecordRevision(
     post_07=(lambda result: result['simulation_rerun'] is False),
     post_08=(
         lambda result: bool(result['reports'])
-        and all((len(r['sha256']) == 64 for r in result['reports']))
+        and all(len(r['sha256']) == 64 for r in result['reports'])
     ),
     ensure_09=(
         lambda results, retained, graph_tasks, result: result['reports']
@@ -756,7 +756,7 @@ _DEAL_POLICY_04: Final[DealPolicyR75boundMainPre] = DealPolicyR75boundMainPre(
 # Typed predicates for main; input and result types mirror its signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75Bound_main_pre(TypedDict):
+class _R75BoundMainPre(TypedDict):
     """Exact bound pre argument record for main."""
 
     argv: list[str] | None
@@ -767,7 +767,7 @@ class DealPolicyMain:
 
     """Immutable named validators for main callable boundaries."""
 
-    r75_check_main_pre_01: Callable[[_R75Bound_main_pre], bool | str]
+    r75_check_main_pre_01: Callable[[_R75BoundMainPre], bool | str]
     r77_main_frame_01: Callable[[object], bool]
     r77_main_frame_02: Callable[[object], bool]
     r77_main_frame_03: Callable[[object], bool]
@@ -831,7 +831,7 @@ _DEAL_POLICY_05: Final[DealPolicyMain] = DealPolicyMain(
         )
     ),
     r77_main_frame_10=(
-        lambda _: all((' ' not in package for package in REQUIRED_PACKAGES))
+        lambda _: all(' ' not in package for package in REQUIRED_PACKAGES)
     ),
 )
 
