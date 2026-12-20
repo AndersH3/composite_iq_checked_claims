@@ -4874,6 +4874,147 @@ computer10. R70 is recovery from failed R69, not a new validated
 50-percent baseline; the independent R68 targets remain
 3, 3, 88, 312 and 178, with supplemental coherent target 172.
 
+### R70 measured recovery and R108 IQ-gap staged validation
+
+R70 fully validated clean R107 commit
+`d134e8dd15b26b0cde72b4a7d97770dc6e658558`, tree
+`a1162eb0aa458db2b86955bebb7fa7399a91793b` on computer10.
+The supplied `python-analysis-r70.tar.gz` archive SHA-256 is
+`82d6f27949d25f3173eb88e8be4a3bed412a493da7ed3c23a948bdb9ca1a5ebf`.
+All mandatory gates succeeded, including the repaired inline-control
+generator and exact annotated BasedPyright control gate. Both 134-test
+runs passed (42.87 s and 42.55 s). Complete make check elapsed 487.76 s,
+maximum RSS 922780 KiB, no swaps, exit 0. The coverage audit retained
+27 Python files, 173 documented functions, 2767 distinct contracts,
+and minimum 15; actual Deal accepted 26 positive files and retained
+exactly DEL012 on return -1. Annotated BasedPyright: three deliberate,
+zero unintended errors; unmodified upstream scan: 2557 diagnostics.
+
+| Metric | R68 fully measured | R70 fully measured | R68 maximum | R71 maximum (half R70) |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 7 | 1 | 3 | 0 |
+| Complete Flake8 | 7 | 1 | 3 | 0 |
+| Ruff | 177 | 65 | 88 | 32 |
+| Prospector (raw) | 624 | 629 | 312 | 314 |
+| Pylint | 357 | 363 | 178 | 181 |
+| Prospector (coherent, supplemental) | 345 | 223 | 172 | 111 |
+
+R70 is a successful mandatory recovery and the latest fully validated
+measurement, not a successful all-five reduction cycle. Raw Prospector
+and Pylint rose compared with R68 and the coherent half-count target
+was also missed. The raw/coherent multiset equivalence gate identified
+406 mutually contradictory D203/D213 findings in the original raw
+report; do not subtract them from that series. The unchanged class and
+docstring structure already exceeds the R71 raw target.
+
+The R70 scratch construction probe gives an actionable direction for
+the unsolved wide-policy-record design counts. Both positional and
+keyword NamedTuple constructors leave lambda inputs unknown to
+BasedPyright. In contrast, the explicitly annotated tuple of Callable
+arguments passed to a NamedTuple constructor via unpacking contextualizes
+the two valid lambdas and detects the intentionally invalid float
+.upper() call. Mypy identifies the intentional error in all four
+patterns; BasedPyright detects the concrete invalid float attribute in
+the dataclass and typed-tuple variants only. The typed-tuple approach
+requires extending and independently testing source resolution and the
+inline-control generator before a maintained migration; no further
+blanket representation change is made in R108.
+
+R108 addresses the one remaining Flake8 C901 finding, the remaining
+Ruff batches, and repeated source-local contract declarations:
+
+* Extract the standalone IQ-gap campaign's ordered lazy block construction
+  and checked result-schema boundary into two documented, individually
+  contracted helpers (17 and 16 distinct Deal contracts respectively).
+  Preserve root/tag/scenario/block entropy addresses, uint64 conversion,
+  original delayed tasks and scheduler, precise result checks, arithmetic,
+  and publication order. The result-schema boundary returns the original
+  tuple by identity. Guard both divisors inside their own predicates;
+  Deal need not evaluate related preconditions in declaration order.
+  Rename command-local bindings to avoid collisions with helper locals.
+* Reuse 70 identical earlier same-module named predicates across eleven
+  source modules. Require identical callable annotation AST and exact
+  lambda AST, no defaults, preceding immutable definition, direct
+  decorator-only uses, and preserve declarations bearing comments.
+  Resolve every affected function's named members back to the original
+  lambda AST and compare all function bodies, signatures and decorator
+  order against the pre-deduplication candidate: exact equality.
+  These are removed repeated storage fields, not removed contracts.
+* Apply 17 of the actual safe R70 Ruff I001, SIM300, and B009 fixes
+  (the other three B009/B010 fixes would break the precise AST/private
+  Deal interface typing). Inline the scalar root-finding closure at its
+  typed numerical call site; contextually type the two Deal test callbacks
+  as a tuple instead of two untyped inline call arguments. Convert 14
+  ordinary or type-sensitive test assertions to unittest checks while
+  preserving their predicates, maintaining narrowing through already
+  checked casts where needed. Such checks continue under Python -O.
+  Retain the remaining complex independent assertions and the explicit
+  exact-class checks rather than weakening the test or numerical domains.
+  Neither deliberate fixture, analyzer inventory, rule set, dependency
+  pin, nor shell script changes.
+
+Local Python 3.13.5 tests use the actual pinned primary analyzer and
+runtime versions (Deal 4.24.6, Astroid 3.3.11, Dask 2026.8.0,
+NumPy 2.5.4, SciPy 1.18.1, Pytest 8.4.2, Mypy 2.4.1,
+BasedPyright 1.40.2, Ruff 0.15.10, Flake8 7.3.0, Pylint 3.3.8,
+Prospector 1.17.3). Source snapshots were verified against original
+Git blob hashes. The scratch environment is not computer10's complete
+dependency lock or checkout. Every tracked Python source parses; the
+structural audit gives 175 documented functions and 2800 distinct
+contracts, zero problems and minimum 15. Native Deal lint accepted the
+26 positive sources and retained precisely DEL012 (row 147, value -1)
+on the unchanged negative fixture; the 134-test local regression
+suite passed. Independent plain and upstream Deal-plugin Mypy scans
+of the three standalone entries and 24-file core passed. The annotated
+BasedPyright report matches the exact three deliberate R70 diagnostics
+(including spans and message, with only the scratch root relocated).
+The two proof/control fixtures remain byte-identical, as does the seed
+catalog SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+Eight default and 100 maximum replicates are unchanged.
+
+A real CLI differential used two roots, 1000 rows per replicate,
+500-row blocks and two workers: all ten scenario records, including
+both replicate means, and both generated LaTeX tables are identical
+to R107. Only elapsed time and source/reducer/seed-parser provenance
+hashes differ. With Deal enabled and disabled the result-schema helper
+returns the valid object by identity and rejects 15 different malformed
+worker collections (size, type, fields, and nested counts). A real
+four-task lazy graph has four distinct keys; seven malformed graph
+configurations are rejected by Deal preconditions, including zero
+block size and one test in the correlation domain. These additional
+IQ-gap checks were disposable scratch tests, not new tracked tests.
+
+Native local scans with the unchanged 27-source inventory and exact
+commands give the following candidate counts. Flake8 includes the
+same plugins and bootstrap, with no findings; the final guard-only
+change was rechecked in the edited module. Prospector's actual raw
+and coherent scans satisfy exact diagnostic multiset equivalence;
+the 414 contradictory messages remain included in the raw count.
+
+| Metric | R70 actual | R108 local candidate | Reduction | R71 target |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 1 | 0 | 100.00% | 0 |
+| Complete Flake8 | 1 | 0 | 100.00% | 0 |
+| Ruff | 65 | 31 | 52.31% | 32 |
+| Prospector (raw) | 629 | 625 | 0.64% | 314 |
+| Pylint | 363 | 352 | 3.03% | 181 |
+| Prospector (coherent, supplemental) | 223 | 211 | 5.38% | 111 |
+
+The two remaining Pylint and Prospector raw reduction objectives are
+not achieved; the coherent supplemental target is also missed.
+The raw structured-documentation conflict is unresolved and the
+new documented helpers add some contradictory layout diagnostics.
+R108 is a partial candidate. It has not run full make check in the
+complete computer10 checkout, including the upstream raw BasedPyright
+scan and all patched Deal plugin and auxiliary analyzer controls;
+do not advance the validated baseline before R71. No report or proof
+source or historical simulation artifact was modified. The appropriate
+next step is to measure R71 on computer10 using the existing
+ShellCheck-first validation instructions, then investigate the
+typed-tuple policy representation with independent native lint,
+coverage, runtime, and strict typing controls.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

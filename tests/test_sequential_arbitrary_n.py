@@ -7,8 +7,8 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
 from collections.abc import Callable, Sequence
-from fractions import Fraction as F
 from dataclasses import dataclass
+from fractions import Fraction as F
 from typing import Final, cast
 from unittest import TestCase
 

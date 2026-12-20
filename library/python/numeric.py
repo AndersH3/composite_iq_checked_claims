@@ -134,7 +134,6 @@ def exact_python_int(value: object) -> TypeGuard[int]:
 class DealPolicyFiniteReal:
     """Immutable named validators for finite real."""
 
-    post_01: Callable[[object], bool | str]
     ensure_04: Callable[[object, bool], bool | str]
     ensure_05: Callable[[object, bool], bool | str]
     ensure_06: Callable[[object, bool], bool | str]
@@ -150,7 +149,6 @@ class DealPolicyFiniteReal:
 
 
 _DEAL_POLICY_01: Final[DealPolicyFiniteReal] = DealPolicyFiniteReal(
-    post_01=(lambda result: isinstance(result, bool)),
     ensure_04=(
         lambda value, result: not result
         or (isinstance(value, (int, float)) and (not isinstance(value, bool)))
@@ -211,7 +209,7 @@ _DEAL_POLICY_01: Final[DealPolicyFiniteReal] = DealPolicyFiniteReal(
 )
 
 
-@deal.post(_DEAL_POLICY_01.post_01)
+@deal.post(_DEAL_POLICY_INTEGER_ACCEPT.result_type)
 @deal.has()
 @deal.raises()
 @deal.ensure(_DEAL_POLICY_01.ensure_04)

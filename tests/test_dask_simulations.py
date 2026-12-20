@@ -13,8 +13,8 @@ import copy
 import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
-from fractions import Fraction
 from dataclasses import dataclass
+from fractions import Fraction
 from functools import partial
 from importlib import import_module
 from operator import getitem, methodcaller
@@ -62,7 +62,7 @@ compute: Final[Callable[..., object]] = cast(
 # the returned wrapper's callability and each graph checks its actual
 # resulting task. No result schema or concrete task type is asserted here.
 _raw_delayed_factory: object = cast(
-    object, getattr(import_module('dask.delayed'), 'delayed'),
+    object, import_module('dask.delayed').delayed,
 )
 if not callable(_raw_delayed_factory):
     raise TypeError('Dask delayed factory must be callable')
@@ -706,14 +706,14 @@ def test_conditional_intervals_use_observed_marginal_denominators(
             no_overlap[direction] == no_overlap[direction + '_low'] == 0,
         )
         upper = no_overlap[direction + '_high']
-        assert isinstance(upper, float) and upper > 0
+        _CHECK.assertTrue(isinstance(upper, float) and upper > 0)
         _CHECK.assertTrue(
             full_selection[direction]
             == full_selection[direction + '_high']
             == 1,
         )
         lower = full_selection[direction + '_low']
-        assert isinstance(lower, float) and lower < 1
+        _CHECK.assertTrue(isinstance(lower, float) and lower < 1)
 
 
 # Typed predicates for test_event_partition_corruption_is_rejected;
@@ -768,16 +768,12 @@ def test_event_partition_corruption_is_rejected(
 class DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5:
     """Immutable named validators for the following callable boundary."""
 
-    pre_01: Callable[[dict[str, str | int | float]], bool | str]
-    pre_02: Callable[[dict[str, str | int | float]], bool | str]
     pre_03: Callable[[dict[str, str | int | float]], bool | str]
 
 
 _DEAL_POLICY_05: Final[
     DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5
 ] = DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5(
-    pre_01=(lambda event_meta: protected_history_intact()),
-    pre_02=(lambda event_meta: reference_inputs_intact()),
     # Runtime class checks widen the inspected value to object; no schema
     # or narrower type is asserted, and Deal still evaluates isinstance.
     pre_03=(
@@ -789,10 +785,10 @@ _DEAL_POLICY_05: Final[
 
 
 @deal.pre(
-    _DEAL_POLICY_05.pre_01,
+    _DEAL_POLICY_04.pre_01,
 )
 @deal.pre(
-    _DEAL_POLICY_05.pre_02,
+    _DEAL_POLICY_04.pre_02,
 )
 @deal.pre(
     _DEAL_POLICY_05.pre_03,
@@ -913,7 +909,8 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     estimates = moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
     _CHECK.assertEqual(len(estimates), 21)
     scale = moment_meta['theory_sd']
-    assert isinstance(scale, float)
+    _CHECK.assertIsInstance(scale, float)
+    scale = cast(float, scale)
     for key, value in estimates.items():
         if key == 'observed_sd':
             _CHECK.assertEqual(expected[key], estimates['observed_sd'] * scale)
@@ -1472,7 +1469,8 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             scalar_approx(1675 / 12),
         )
         theory_sd = specific['theory_sd_iq']
-        assert isinstance(theory_sd, float)
+        _CHECK.assertIsInstance(theory_sd, float)
+        theory_sd = cast(float, theory_sd)
         _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
         # Check the observed IQ scale using independent numerical operands.
         for row in first:
@@ -2207,21 +2205,21 @@ def test_hoeflin_retained_rare_count_range(
             raise AssertionError
         elements = cast(list[object], group)
         for element in elements:
-            assert isinstance(element, dict)
+            _CHECK.assertIsInstance(element, dict)
             row_mapping = cast(dict[object, object], element)
             _CHECK.assertTrue(
                 all(isinstance(key, str) for key in row_mapping),
             )
     configuration = record['config']
-    assert isinstance(configuration, dict)
+    _CHECK.assertIsInstance(configuration, dict)
     config_mapping = cast(dict[object, object], configuration)
     _CHECK.assertTrue(all(isinstance(key, str) for key in config_mapping))
     if 'sources' in record:
         sources = record['sources']
-        assert isinstance(sources, list)
+        _CHECK.assertIsInstance(sources, list)
         entries = cast(list[object], sources)
         for entry in entries:
-            assert isinstance(entry, dict)
+            _CHECK.assertIsInstance(entry, dict)
             source_mapping = cast(dict[object, object], entry)
             _CHECK.assertTrue(
                 all(

@@ -294,13 +294,11 @@ def protected_history_intact() -> bool:
 class DealPolicyReferenceInputsIntact:
     """Immutable named validators for reference inputs intact."""
 
-    post_02: Callable[[object], bool | str]
     ensure_03: Callable[[bool], bool | str]
 
 
 _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
     DealPolicyReferenceInputsIntact(
-        post_02=(lambda result: isinstance(result, bool)),
         ensure_03=(
             lambda result: not result
             or all(
@@ -326,7 +324,7 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
         for path, digest in _REFERENCE_HASHES
     ),
 )
-@deal.post(_DEAL_POLICY_02.post_02)
+@deal.post(_DEAL_POLICY_01.r72_check_protected_history_intact_post_02)
 @deal.ensure(_DEAL_POLICY_02.ensure_03)
 @deal.has('read')
 @deal.raises()

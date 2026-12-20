@@ -46,7 +46,7 @@ compute: Final[Callable[..., object]] = cast(
 # the returned wrapper's callability and each graph checks its actual
 # resulting task. No result schema or concrete task type is asserted here.
 _raw_delayed_factory: object = cast(
-    object, getattr(import_module('dask.delayed'), 'delayed'),
+    object, import_module('dask.delayed').delayed,
 )
 if not callable(_raw_delayed_factory):
     raise TypeError('Dask delayed factory must be callable')

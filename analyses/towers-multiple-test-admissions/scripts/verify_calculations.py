@@ -841,7 +841,6 @@ def valid_fields_rows(
 class DealPolicyValidAdmissions:
     """Immutable named validators for valid admissions."""
 
-    post_01: Callable[[object], bool | str]
     ensure_01: Callable[[object, bool], bool | str]
     ensure_02: Callable[[object, bool], bool | str]
     ensure_03: Callable[[object, bool], bool | str]
@@ -858,7 +857,6 @@ class DealPolicyValidAdmissions:
 
 
 _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
-    post_01=(lambda result: isinstance(result, bool)),
     ensure_01=(
         lambda rows, result: not result
         or (
@@ -1034,7 +1032,7 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
 )
 
 
-@deal.post(_DEAL_POLICY_06.post_01)
+@deal.post(_DEAL_POLICY_05.post_01)
 @deal.has('network')
 @deal.raises()
 # Successful rows must satisfy the shared schema before each independent
@@ -1128,7 +1126,6 @@ def valid_admissions(rows: object) -> bool:
 class DealPolicyValidGrid:
     """Immutable named validators for valid grid."""
 
-    post_01: Callable[[object], bool | str]
     ensure_01: Callable[[object, bool], bool | str]
     ensure_02: Callable[[object, bool], bool | str]
     ensure_03: Callable[[object, bool], bool | str]
@@ -1144,7 +1141,6 @@ class DealPolicyValidGrid:
 
 
 _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
-    post_01=(lambda result: isinstance(result, bool)),
     ensure_01=(
         lambda rows, result: not result
         or (
@@ -1278,7 +1274,7 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
 )
 
 
-@deal.post(_DEAL_POLICY_07.post_01)
+@deal.post(_DEAL_POLICY_05.post_01)
 @deal.has('network')
 @deal.raises()
 # Reuse the same typed schema boundary for the historical grid.

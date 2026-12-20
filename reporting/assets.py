@@ -359,7 +359,6 @@ class DealPolicyWriteTable:
         [Path, list[str], Sequence[Sequence[object]], str], bool | str,
     ]
     pre_05: Callable[[Path, list[str], list[list[str]], object], bool | str]
-    post_01: Callable[[None], bool | str]
     ensure_01: Callable[
         [Path, list[str], list[list[str]], str, None], bool | str,
     ]
@@ -423,7 +422,6 @@ _DEAL_POLICY_05: Final[DealPolicyWriteTable] = DealPolicyWriteTable(
         and bool(title)
         and ('\n' not in title)
     ),
-    post_01=(lambda result: result is None),
     ensure_01=(
         lambda path, headers, rows, title, result: path.is_file()
         and path.read_text(encoding='utf-8').count('\\toprule') == 1
@@ -468,7 +466,7 @@ _DEAL_POLICY_05: Final[DealPolicyWriteTable] = DealPolicyWriteTable(
 @deal.pre(_DEAL_POLICY_05.pre_03)
 @deal.pre(_DEAL_POLICY_05.pre_04)
 @deal.pre(_DEAL_POLICY_05.pre_05)
-@deal.post(_DEAL_POLICY_05.post_01)
+@deal.post(_DEAL_POLICY_04.post_01)
 @deal.ensure(_DEAL_POLICY_05.ensure_01)
 @deal.raises(OSError)
 @deal.has('network', 'write', 'read')
@@ -786,14 +784,7 @@ def numeric_fields(
 class DealPolicyCountFields:
     """Immutable named validators for count fields."""
 
-    pre_01: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
     pre_02: Callable[[Mapping[str, object], object], bool | str]
-    pre_03: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-    pre_04: Callable[[Mapping[str, object], Sequence[object]], bool | str]
-    pre_05: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-    pre_06: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-    pre_07: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-    pre_08: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
     pre_09: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
     pre_10: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
     ensure_01: Callable[
@@ -808,16 +799,9 @@ class DealPolicyCountFields:
 
 
 _DEAL_POLICY_08: Final[DealPolicyCountFields] = DealPolicyCountFields(
-    pre_01=(lambda row, keys: isinstance(row, dict)),
     # The runtime class check accepts an arbitrary object before any domain
     # check.
     pre_02=(lambda row, keys: isinstance(keys, tuple)),
-    pre_03=(lambda row, keys: bool(keys)),
-    pre_04=(lambda row, keys: all(isinstance(key, str) for key in keys)),
-    pre_05=(lambda row, keys: all(bool(key) for key in keys)),
-    pre_06=(lambda row, keys: len(set(keys)) == len(keys)),
-    pre_07=(lambda row, keys: all(not key.startswith('_') for key in keys)),
-    pre_08=(lambda row, keys: all(key in row for key in keys)),
     pre_09=(lambda row, keys: all(exact_python_int(row[key]) for key in keys)),
     pre_10=(
         lambda row, keys: all(
@@ -837,14 +821,14 @@ _DEAL_POLICY_08: Final[DealPolicyCountFields] = DealPolicyCountFields(
 )
 
 
-@deal.pre(_DEAL_POLICY_08.pre_01)
+@deal.pre(_DEAL_POLICY_07.pre_01)
 @deal.pre(_DEAL_POLICY_08.pre_02)
-@deal.pre(_DEAL_POLICY_08.pre_03)
-@deal.pre(_DEAL_POLICY_08.pre_04)
-@deal.pre(_DEAL_POLICY_08.pre_05)
-@deal.pre(_DEAL_POLICY_08.pre_06)
-@deal.pre(_DEAL_POLICY_08.pre_07)
-@deal.pre(_DEAL_POLICY_08.pre_08)
+@deal.pre(_DEAL_POLICY_07.pre_03)
+@deal.pre(_DEAL_POLICY_07.pre_04)
+@deal.pre(_DEAL_POLICY_07.pre_05)
+@deal.pre(_DEAL_POLICY_07.pre_06)
+@deal.pre(_DEAL_POLICY_07.pre_07)
+@deal.pre(_DEAL_POLICY_07.pre_08)
 @deal.pre(_DEAL_POLICY_08.pre_09)
 @deal.pre(_DEAL_POLICY_08.pre_10)
 @deal.ensure(_DEAL_POLICY_08.ensure_01)
@@ -936,7 +920,6 @@ class DealPolicyWriteHoeflinTables:
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-    post_01: Callable[[None], bool | str]
     ensure_01: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
@@ -1007,7 +990,6 @@ _DEAL_POLICY_09: Final[DealPolicyWriteHoeflinTables] = (
             )
             and bool(cast(Sequence[object], config['seeds']))
         ),
-        post_01=(lambda result: result is None),
         ensure_01=(
             lambda directory, pooled, replicas, config, result:
             directory.joinpath('moments.csv').is_file()
@@ -1048,7 +1030,7 @@ _DEAL_POLICY_09: Final[DealPolicyWriteHoeflinTables] = (
 @deal.pre(_DEAL_POLICY_09.pre_08)
 @deal.pre(_DEAL_POLICY_09.pre_09)
 @deal.pre(_DEAL_POLICY_09.pre_10)
-@deal.post(_DEAL_POLICY_09.post_01)
+@deal.post(_DEAL_POLICY_04.post_01)
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
@@ -1735,48 +1717,11 @@ def write_towers_tables(
 class DealPolicyWriteSequentialTables:
     """Immutable named validators for write sequential tables."""
 
-    pre_01: Callable[
-        [object, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
-        bool | str,
-    ]
-    pre_02: Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
-        bool | str,
-    ]
     pre_03: Callable[
         [Path, object, list[ScalarRow], Mapping[str, object]], bool | str,
     ]
-    pre_04: Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
-        bool | str,
-    ]
-    pre_05: Callable[
-        [Path, Sequence[object], list[ScalarRow], Mapping[str, object]],
-        bool | str,
-    ]
     pre_06: Callable[
         [Path, list[ScalarRow], object, Mapping[str, object]], bool | str,
-    ]
-    pre_07: Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
-        bool | str,
-    ]
-    pre_08: Callable[
-        [Path, list[ScalarRow], Sequence[object], Mapping[str, object]],
-        bool | str,
-    ]
-    pre_09: Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
-        bool | str,
-    ]
-    pre_10: Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
-        bool | str,
-    ]
-    post_01: Callable[[None], bool | str]
-    ensure_01: Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
-        bool | str,
     ]
     ensure_02: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
@@ -1798,25 +1743,11 @@ class DealPolicyWriteSequentialTables:
 
 _DEAL_POLICY_11: Final[DealPolicyWriteSequentialTables] = (
     DealPolicyWriteSequentialTables(
-        pre_01=(
-            lambda directory, pooled, replicas, config: isinstance(
-                directory, Path,
-            )
-        ),
-        pre_02=(
-            lambda directory, pooled, replicas, config: directory.is_dir()
-        ),
         # The runtime class check accepts an arbitrary object before any domain
         # check.
         pre_03=(
             lambda directory, pooled, replicas, config: isinstance(
                 pooled, list,
-            )
-        ),
-        pre_04=(lambda directory, pooled, replicas, config: bool(pooled)),
-        pre_05=(
-            lambda directory, pooled, replicas, config: all(
-                (isinstance(row, dict) for row in pooled),
             )
         ),
         # The runtime class check accepts an arbitrary object before any domain
@@ -1825,29 +1756,6 @@ _DEAL_POLICY_11: Final[DealPolicyWriteSequentialTables] = (
             lambda directory, pooled, replicas, config: isinstance(
                 replicas, list,
             )
-        ),
-        pre_07=(lambda directory, pooled, replicas, config: bool(replicas)),
-        pre_08=(
-            lambda directory, pooled, replicas, config: all(
-                (isinstance(row, dict) for row in replicas),
-            )
-        ),
-        pre_09=(
-            lambda directory, pooled, replicas, config: isinstance(
-                config, dict,
-            )
-            and 'seeds' in config
-        ),
-        pre_10=(
-            lambda directory, pooled, replicas, config: isinstance(
-                config['seeds'], (list, tuple),
-            )
-            and bool(cast(Sequence[object], config['seeds']))
-        ),
-        post_01=(lambda result: result is None),
-        ensure_01=(
-            lambda directory, pooled, replicas, config, result:
-            directory.joinpath('moments.csv').is_file()
         ),
         ensure_02=(
             lambda directory, pooled, replicas, config, result: all(
@@ -1887,22 +1795,22 @@ _DEAL_POLICY_11: Final[DealPolicyWriteSequentialTables] = (
 )
 
 
-@deal.pre(_DEAL_POLICY_11.pre_01)
-@deal.pre(_DEAL_POLICY_11.pre_02)
+@deal.pre(_DEAL_POLICY_09.pre_01)
+@deal.pre(_DEAL_POLICY_09.pre_02)
 @deal.pre(_DEAL_POLICY_11.pre_03)
-@deal.pre(_DEAL_POLICY_11.pre_04)
-@deal.pre(_DEAL_POLICY_11.pre_05)
+@deal.pre(_DEAL_POLICY_09.pre_04)
+@deal.pre(_DEAL_POLICY_09.pre_05)
 @deal.pre(_DEAL_POLICY_11.pre_06)
-@deal.pre(_DEAL_POLICY_11.pre_07)
-@deal.pre(_DEAL_POLICY_11.pre_08)
-@deal.pre(_DEAL_POLICY_11.pre_09)
-@deal.pre(_DEAL_POLICY_11.pre_10)
-@deal.post(_DEAL_POLICY_11.post_01)
+@deal.pre(_DEAL_POLICY_09.pre_07)
+@deal.pre(_DEAL_POLICY_09.pre_08)
+@deal.pre(_DEAL_POLICY_09.pre_09)
+@deal.pre(_DEAL_POLICY_09.pre_10)
+@deal.post(_DEAL_POLICY_04.post_01)
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
 @deal.has('network', 'write', 'read')
-@deal.ensure(_DEAL_POLICY_11.ensure_01)
+@deal.ensure(_DEAL_POLICY_09.ensure_01)
 @deal.ensure(_DEAL_POLICY_11.ensure_02)
 @deal.ensure(_DEAL_POLICY_11.ensure_03)
 @deal.ensure(_DEAL_POLICY_11.ensure_04)

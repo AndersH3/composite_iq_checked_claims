@@ -9,8 +9,8 @@ import json
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from json import JSONDecodeError
 from dataclasses import dataclass
+from json import JSONDecodeError
 from pathlib import Path
 from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, TypedDict, cast

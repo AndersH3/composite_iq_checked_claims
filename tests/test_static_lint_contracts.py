@@ -850,8 +850,13 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
     # not the existing contracted fixture (which Deal could modify in place).
     # Both positional and named calls must evaluate the closed predicate,
     # including when a keyword-only tolerance is supplied.
-    root_exists: Callable[[object], bool] = lambda _: ROOT.is_dir()
-    root_missing: Callable[[object], bool] = lambda _: not ROOT.is_dir()
+    # The contextual tuple annotation checks both callbacks without
+    # relying on the variadic Deal interface to infer their parameters.
+    predicates: tuple[Callable[[object], bool], Callable[[object], bool]] = (
+        lambda _: ROOT.is_dir(),
+        lambda _: not ROOT.is_dir(),
+    )
+    root_exists, root_missing = predicates
     accepts = deal.pre(root_exists)(isclose)
     rejects = deal.pre(root_missing)(isclose)
     _CHECK.assertTrue(accepts(1.0, 1.0))

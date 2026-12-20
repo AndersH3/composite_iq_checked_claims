@@ -54,7 +54,7 @@ compute: Final[Callable[..., object]] = cast(
 # the returned wrapper's callability and each graph checks its actual
 # resulting task. No result schema or concrete task type is asserted here.
 _raw_delayed_factory: object = cast(
-    object, getattr(import_module('dask.delayed'), 'delayed'),
+    object, import_module('dask.delayed').delayed,
 )
 if not callable(_raw_delayed_factory):
     raise TypeError('Dask delayed factory must be callable')
@@ -555,6 +555,415 @@ def analytic_means(
     return np.array([gap, 2 * sigma * scale * a, 0.0])
 
 
+# Explicit typed signatures preserve Deal's argument binding at each boundary.
+_IQScenario = tuple[int, int, float, str]
+_IQGraphPre = Callable[[_IQArguments, list[int], int, _IQScenario], bool]
+_IQGraphEnsure = Callable[
+    [_IQArguments, list[int], int, _IQScenario, list[Delayed]],
+    bool,
+]
+_IQResultsPre = Callable[[object, int, int], bool]
+_IQResults = tuple[tuple[MomentSummary, MomentSummary, MomentSummary], ...]
+_IQResultsPost = Callable[[_IQResults], bool]
+_IQResultsEnsure = Callable[[object, int, int, _IQResults], bool]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyGraph1:
+    """Typed validators for the graph boundary."""
+
+    bounded_block: _IQGraphPre
+    rows_cover_block: _IQGraphPre
+    whole_blocks: _IQGraphPre
+    block_count: _IQGraphPre
+    replicate_count: _IQGraphPre
+    minimum_replicates: _IQGraphPre
+
+
+_DEAL_POLICY_IQ_GRAPH_1: Final[DealPolicyGraph1] = (
+    DealPolicyGraph1(
+        bounded_block=(
+            lambda args, seeds, blocks, scenario: 2 <= args.block <= 1_000_000
+        ),
+        rows_cover_block=(
+            lambda args, seeds, blocks, scenario: (
+                args.rows_per_replicate >= args.block
+            )
+        ),
+        whole_blocks=(
+            lambda args, seeds, blocks, scenario: (
+                args.block > 0
+                and args.rows_per_replicate % args.block == 0
+            )
+        ),
+        block_count=(
+            lambda args, seeds, blocks, scenario: (
+                args.block > 0
+                and blocks == args.rows_per_replicate // args.block
+            )
+        ),
+        replicate_count=(
+            lambda args, seeds, blocks, scenario: len(seeds) == args.replicates
+        ),
+        minimum_replicates=(
+            lambda args, seeds, blocks, scenario: len(seeds) >= 2
+        ),
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyGraph2:
+    """Typed validators for the graph boundary."""
+
+    unique_roots: _IQGraphPre
+    exact_roots: _IQGraphPre
+    root_domain: _IQGraphPre
+    scenario_index: _IQGraphPre
+    test_count: _IQGraphPre
+    correlation: _IQGraphPre
+
+
+_DEAL_POLICY_IQ_GRAPH_2: Final[DealPolicyGraph2] = (
+    DealPolicyGraph2(
+        unique_roots=(
+            lambda args, seeds, blocks, scenario: len(set(seeds)) == len(seeds)
+        ),
+        exact_roots=(
+            lambda args, seeds, blocks, scenario: (
+                all(exact_python_int(seed) for seed in seeds)
+            )
+        ),
+        root_domain=(
+            lambda args, seeds, blocks, scenario: (
+                all(0 <= seed < 2**32 for seed in seeds)
+            )
+        ),
+        scenario_index=(
+            lambda args, seeds, blocks, scenario: scenario[0] >= 0
+        ),
+        test_count=(
+            lambda args, seeds, blocks, scenario: scenario[1] >= 2
+        ),
+        correlation=(
+            lambda args, seeds, blocks, scenario: (
+                scenario[1] >= 2
+                and -1 / (scenario[1] - 1) <= scenario[2] <= 1
+            )
+        ),
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyGraph3:
+    """Typed validators for the graph boundary."""
+
+    model: _IQGraphPre
+    graph_size: _IQGraphEnsure
+    task_class: Callable[[list[Delayed]], bool]
+    task_identity: Callable[[list[Delayed]], bool]
+
+
+_DEAL_POLICY_IQ_GRAPH_3: Final[DealPolicyGraph3] = (
+    DealPolicyGraph3(
+        model=(
+            lambda args, seeds, blocks, scenario: scenario[3] in MODES
+        ),
+        graph_size=(
+            lambda args, seeds, blocks, scenario, result: (
+                len(result) == len(seeds) * blocks
+            )
+        ),
+        task_class=(
+            lambda result: all(
+                isinstance(task, Delayed)
+                for task in cast(Sequence[object], result)
+            )
+        ),
+        task_identity=(
+            lambda result: (
+                len({cast(object, task.key) for task in result})
+                == len(result)
+            )
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.bounded_block)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.rows_cover_block)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.whole_blocks)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.block_count)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.replicate_count)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.minimum_replicates)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.unique_roots)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.exact_roots)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.root_domain)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.scenario_index)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.test_count)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.correlation)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_3.model)
+@deal.ensure(_DEAL_POLICY_IQ_GRAPH_3.graph_size)
+@deal.post(_DEAL_POLICY_IQ_GRAPH_3.task_class)
+@deal.post(_DEAL_POLICY_IQ_GRAPH_3.task_identity)
+@deal.raises(TypeError, ValueError, OverflowError)
+def _iq_block_tasks(
+    args: _IQArguments,
+    seeds: list[int],
+    blocks: int,
+    scenario: _IQScenario,
+) -> list[Delayed]:
+    """Build the ordered delayed blocks for exactly one IQ-gap scenario.
+
+    Each root owns its replicate; scenario and block indexes identify the
+    unchanged SeedSequence stream. No scheduler is executed here.
+    """
+    index, k, rho, mode = scenario
+    # Each selected file root owns its replicate. Domain-separate by
+    # model tag, scenario and block rather than changing the child-stream
+    # numbering when the CLI replicate count or scheduling order changes.
+    tasks: list[Delayed] = []
+    for seed in seeds:
+        for j in range(blocks):
+            # Preserve the exact root/tag/scenario/block address and
+            # uint64 request. NumPy's tolist converts the one word to
+            # a Python integer without a floating-point conversion.
+            state = np.random.SeedSequence(
+                (seed, 1004, index, j),
+            ).generate_state(1, dtype=np.uint64)
+            if state.shape != (1,) or cast(
+                object, state.dtype,
+            ) != np.dtype(np.uint64):
+                raise TypeError(
+                    'IQ substream state must be one native uint64',
+                )
+            raw_words: object = cast(object, state.tolist())
+            if not isinstance(raw_words, list):
+                raise TypeError('IQ substream state must contain one word')
+            words = cast(Sequence[object], raw_words)
+            if len(words) != 1:
+                raise ValueError(
+                    'IQ substream state must contain exactly one word',
+                )
+            seed_word = words[0]
+            if not exact_python_int(seed_word) or not 0 <= seed_word < 2**64:
+                raise TypeError(
+                    'IQ substream seed must be an unsigned 64-bit word',
+                )
+            raw_task: object = delayed(simulate_block, pure=False)(
+                seed_word, args.block, k, rho, 100.0, 15.0, mode,
+            )
+            if not isinstance(raw_task, Delayed):
+                raise TypeError(
+                    'IQ simulation block must be a Delayed task',
+                )
+            tasks.append(raw_task)
+    return tasks
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyResults1:
+    """Typed validators for the results boundary."""
+
+    expected_integer: _IQResultsPre
+    expected_positive: _IQResultsPre
+    block_integer: _IQResultsPre
+    block_domain: _IQResultsPre
+    same_result: _IQResultsEnsure
+    expected_size: _IQResultsEnsure
+
+
+_DEAL_POLICY_IQ_RESULTS_1: Final[DealPolicyResults1] = (
+    DealPolicyResults1(
+        expected_integer=(
+            lambda raw_resolved, expected_count, block_size: (
+                exact_python_int(expected_count)
+            )
+        ),
+        expected_positive=(
+            lambda raw_resolved, expected_count, block_size: expected_count > 0
+        ),
+        block_integer=(
+            lambda raw_resolved, expected_count, block_size: (
+                exact_python_int(block_size)
+            )
+        ),
+        block_domain=(
+            lambda raw_resolved, expected_count, block_size: (
+                2 <= block_size <= 1_000_000
+            )
+        ),
+        same_result=(
+            lambda raw_resolved, expected_count, block_size, result: (
+                result is raw_resolved
+            )
+        ),
+        expected_size=(
+            lambda raw_resolved, expected_count, block_size, result: (
+                len(result) == expected_count
+            )
+        ),
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyResults2:
+    """Typed validators for the results boundary."""
+
+    triple: _IQResultsPost
+    complete_schema: _IQResultsPost
+    count_integer: _IQResultsPost
+    sample_count: _IQResultsEnsure
+    mean_scalar: _IQResultsPost
+    m2_scalar: _IQResultsPost
+
+
+_DEAL_POLICY_IQ_RESULTS_2: Final[DealPolicyResults2] = (
+    DealPolicyResults2(
+        triple=(
+            lambda result: all(len(block) == 3 for block in result)
+        ),
+        complete_schema=(
+            lambda result: all(
+                set(row) == {'n', 'mean', 'm2', 'mse_sum', 'counts'}
+                for block in result for row in block
+            )
+        ),
+        count_integer=(
+            lambda result: all(
+                exact_python_int(row['n'])
+                for block in result for row in block
+            )
+        ),
+        sample_count=(
+            lambda raw_resolved, expected_count, block_size, result: all(
+                row['n'] == block_size for block in result for row in block
+            )
+        ),
+        mean_scalar=(
+            lambda result: all(
+                type(row['mean']) in (int, float)
+                for block in result for row in block
+            )
+        ),
+        m2_scalar=(
+            lambda result: all(
+                type(row['m2']) in (int, float)
+                for block in result for row in block
+            )
+        ),
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyResults3:
+    """Typed validators for the results boundary."""
+
+    mse_scalar: _IQResultsPost
+    counts_shape: _IQResultsPost
+    counts_integer: _IQResultsPost
+
+
+_DEAL_POLICY_IQ_RESULTS_3: Final[DealPolicyResults3] = (
+    DealPolicyResults3(
+        mse_scalar=(
+            lambda result: all(
+                type(row['mse_sum']) in (int, float)
+                for block in result for row in block
+            )
+        ),
+        counts_shape=(
+            lambda result: all(
+                len(row['counts']) == 3
+                for block in result for row in block
+            )
+        ),
+        counts_integer=(
+            lambda result: all(
+                exact_python_int(count)
+                for block in result for row in block for count in row['counts']
+            )
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_IQ_RESULTS_1.expected_integer)
+@deal.pre(_DEAL_POLICY_IQ_RESULTS_1.expected_positive)
+@deal.pre(_DEAL_POLICY_IQ_RESULTS_1.block_integer)
+@deal.pre(_DEAL_POLICY_IQ_RESULTS_1.block_domain)
+@deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.same_result)
+@deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.expected_size)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_2.triple)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_2.complete_schema)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_2.count_integer)
+@deal.ensure(_DEAL_POLICY_IQ_RESULTS_2.sample_count)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_2.mean_scalar)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_2.m2_scalar)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_3.mse_scalar)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_3.counts_shape)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_3.counts_integer)
+@deal.raises(ValueError)
+def _checked_iq_results(
+    raw_resolved: object,
+    expected_count: int,
+    block_size: int,
+) -> tuple[tuple[MomentSummary, MomentSummary, MomentSummary], ...]:
+    """Check resolved IQ-gap block schemas before the shared moment merge.
+
+    Validate the exact number of tasks, three summaries per block, the
+    complete field set, numerical scalar types and nested count shape.
+    Do not coerce, reorder or silently discard a worker result.
+    """
+    if not isinstance(raw_resolved, tuple):
+        raise ValueError('Dask must return a tuple of IQ block results')
+    resolved = cast(tuple[object, ...], raw_resolved)
+    if len(resolved) != expected_count:
+        raise ValueError('Dask returned the wrong number of IQ blocks')
+    # Validate the exact worker result schema before the typed merge.
+    # The shared merge_moments contracts additionally check the
+    # numerical domain and conservation of the sufficient statistics.
+    for block in resolved:
+        if not isinstance(block, tuple):
+            raise ValueError(
+                'IQ block must contain three moment summaries',
+            )
+        summaries = cast(Sequence[object], block)
+        if len(summaries) != 3:
+            raise ValueError(
+                'IQ block must contain three moment summaries',
+            )
+        for raw_summary in summaries:
+            if not isinstance(raw_summary, dict):
+                raise ValueError('Malformed IQ block moment summary')
+            summary = cast(Mapping[object, object], raw_summary)
+            if (
+                set(summary) != {'n', 'mean', 'm2', 'mse_sum', 'counts'}
+                or type(summary['n']) is not int
+                or summary['n'] != block_size
+                or not all(
+                    type(summary[key]) in (int, float)
+                    for key in ('mean', 'm2', 'mse_sum')
+                )
+                or not isinstance(counts := summary['counts'], tuple)
+                or len(cast(Sequence[object], counts)) != 3
+                or not all(
+                    type(count) is int
+                    for count in cast(Sequence[object], counts)
+                )
+            ):
+                raise ValueError('Malformed IQ block moment summary')
+    # Every tuple and dictionary field was checked above. This cast
+    # does not modify data or substitute for the merge contracts.
+    return cast(
+        tuple[tuple[MomentSummary, MomentSummary, MomentSummary], ...],
+        resolved,
+    )
+
+
 if __name__ == '__main__':
     # Eight separately seeded replicates of five million rows per scenario.
     # Explicit worker count and bounded blocks limit memory and
@@ -584,21 +993,21 @@ if __name__ == '__main__':
         default=Path(__file__).resolve().parent / 'simulation-data',
         help='Separate smoke evidence from production datasets',
     )
-    args = _IQArguments()
-    parser.parse_args(namespace=args)
+    cli_args = _IQArguments()
+    parser.parse_args(namespace=cli_args)
     if not (
-        2 <= args.block <= 1_000_000
-        and args.rows_per_replicate >= args.block
-        and args.rows_per_replicate % args.block == 0
-        and args.replicates >= 2
-        and args.workers >= 1
+        2 <= cli_args.block <= 1_000_000
+        and cli_args.rows_per_replicate >= cli_args.block
+        and cli_args.rows_per_replicate % cli_args.block == 0
+        and cli_args.replicates >= 2
+        and cli_args.workers >= 1
     ):
         parser.error(
             'Require >=2 replicates, positive workers and exact bounded '
             'blocks',
         )
     deal.enable()
-    seeds = list(seed_catalog.seeds[: args.replicates])
+    cli_seeds = list(seed_catalog.seeds[: cli_args.replicates])
     scenarios = [
         ('Independent people', 2, 0.0, 'Gaussian'),
         ('Two tests', 2, 0.6, 'Gaussian'),
@@ -611,102 +1020,30 @@ if __name__ == '__main__':
         ('First score 145', 2, 0.6, 'Conditional'),
         ('Ten tests', 10, 0.6, 'Gaussian'),
     ]
-    blocks = args.rows_per_replicate // args.block
-    total = args.replicates * args.rows_per_replicate
+    blocks_per_replicate = cli_args.rows_per_replicate // cli_args.block
+    total = cli_args.replicates * cli_args.rows_per_replicate
     rows: list[_IQScenarioRow] = []
     started = time.perf_counter()
-    for index, (label, k, rho, mode) in enumerate(scenarios):
-        # Each selected file root owns its replicate. Domain-separate by
-        # model tag, scenario and block rather than changing the child-stream
-        # numbering when the CLI replicate count or scheduling order changes.
-        tasks: list[Delayed] = []
-        for seed in seeds:
-            for j in range(blocks):
-                # Preserve the exact root/tag/scenario/block address and
-                # uint64 request. NumPy's tolist converts the one word to
-                # a Python integer without a floating-point conversion.
-                state = np.random.SeedSequence(
-                    (seed, 1004, index, j),
-                ).generate_state(1, dtype=np.uint64)
-                if state.shape != (1,) or cast(
-                    object, state.dtype,
-                ) != np.dtype(np.uint64):
-                    raise TypeError(
-                        'IQ substream state must be one native uint64',
-                    )
-                raw_words: object = cast(object, state.tolist())
-                if not isinstance(raw_words, list):
-                    raise TypeError('IQ substream state must contain one word')
-                words = cast(Sequence[object], raw_words)
-                if len(words) != 1:
-                    raise ValueError(
-                        'IQ substream state must contain exactly one word',
-                    )
-                seed_word = words[0]
-                if type(seed_word) is not int or not 0 <= seed_word < 2**64:
-                    raise TypeError(
-                        'IQ substream seed must be an unsigned 64-bit word',
-                    )
-                raw_task: object = delayed(simulate_block, pure=False)(
-                    seed_word, args.block, k, rho, 100.0, 15.0, mode,
-                )
-                if not isinstance(raw_task, Delayed):
-                    raise TypeError(
-                        'IQ simulation block must be a Delayed task',
-                    )
-                tasks.append(raw_task)
+    for scenario_index, (label, scenario_k, scenario_rho, scenario_mode) in (
+        enumerate(scenarios)
+    ):
+        scenario_tasks = _iq_block_tasks(
+            cli_args, cli_seeds, blocks_per_replicate,
+            (scenario_index, scenario_k, scenario_rho, scenario_mode),
+        )
         # Bind the unchanged scheduler settings. The external API returns
         # one object per submitted task, in submission order.
         # The external callable is variadic and may yield arbitrary objects.
         # Check the actual tuple result rather than inferring its contents.
         execute = cast(
             Callable[..., object],
-            partial(compute, scheduler='threads', num_workers=args.workers),
+            partial(
+                compute, scheduler='threads', num_workers=cli_args.workers,
+            ),
         )
-        raw_resolved = execute(*tasks)
-        if not isinstance(raw_resolved, tuple):
-            raise ValueError('Dask must return a tuple of IQ block results')
-        resolved = cast(tuple[object, ...], raw_resolved)
-        if len(resolved) != len(tasks):
-            raise ValueError('Dask returned the wrong number of IQ blocks')
-        # Validate the exact worker result schema before the typed merge.
-        # The shared merge_moments contracts additionally check the
-        # numerical domain and conservation of the sufficient statistics.
-        for block in resolved:
-            if not isinstance(block, tuple):
-                raise ValueError(
-                    'IQ block must contain three moment summaries',
-                )
-            summaries = cast(Sequence[object], block)
-            if len(summaries) != 3:
-                raise ValueError(
-                    'IQ block must contain three moment summaries',
-                )
-            for raw_summary in summaries:
-                if not isinstance(raw_summary, dict):
-                    raise ValueError('Malformed IQ block moment summary')
-                summary = cast(Mapping[object, object], raw_summary)
-                if (
-                    set(summary) != {'n', 'mean', 'm2', 'mse_sum', 'counts'}
-                    or type(summary['n']) is not int
-                    or summary['n'] != args.block
-                    or not all(
-                        type(summary[key]) in (int, float)
-                        for key in ('mean', 'm2', 'mse_sum')
-                    )
-                    or not isinstance(counts := summary['counts'], tuple)
-                    or len(cast(Sequence[object], counts)) != 3
-                    or not all(
-                        type(count) is int
-                        for count in cast(Sequence[object], counts)
-                    )
-                ):
-                    raise ValueError('Malformed IQ block moment summary')
-        # Every tuple and dictionary field was checked above. This cast
-        # does not modify data or substitute for the merge contracts.
-        results = cast(
-            tuple[tuple[MomentSummary, MomentSummary, MomentSummary], ...],
-            resolved,
+        raw_scenario_results = execute(*scenario_tasks)
+        results = _checked_iq_results(
+            raw_scenario_results, len(scenario_tasks), cli_args.block,
         )
         # Pool in submission order, first within each replicate and then across
         # replicates. Shared merge_moments retains between-block variation.
@@ -715,12 +1052,15 @@ if __name__ == '__main__':
                 merge_moments(
                     [
                         row[j]
-                        for row in results[rep * blocks:(rep + 1) * blocks]
+                        for row in results[
+                            rep * blocks_per_replicate:
+                            (rep + 1) * blocks_per_replicate
+                        ]
                     ],
                 )
                 for j in range(3)
             ]
-            for rep in range(args.replicates)
+            for rep in range(cli_args.replicates)
         ]
         aggregate = [
             merge_moments([row[j] for row in per_rep]) for j in range(3)
@@ -734,7 +1074,9 @@ if __name__ == '__main__':
         ]
         means = np.array(mean_values)
         se = np.array(se_values)
-        exact = analytic_means(k, rho, 100.0, 15.0, mode)
+        exact = analytic_means(
+            scenario_k, scenario_rho, 100.0, 15.0, scenario_mode,
+        )
         passed = bool(np.all(np.abs(means - exact) <= 6 * se + 1e-8))
         # ndarray.tolist converts NumPy floating values to Python floats.
         # Check the three scalar elements before publishing any JSON.
@@ -755,9 +1097,9 @@ if __name__ == '__main__':
         rows.append(
             {
                 'label': label,
-                'k': k,
-                'rho': rho,
-                'mode': mode,
+                'k': scenario_k,
+                'rho': scenario_rho,
+                'mode': scenario_mode,
                 'means': mean_values,
                 'analytic': analytic_values,
                 'mcse': se_values,
@@ -769,19 +1111,19 @@ if __name__ == '__main__':
         )
     if digest(RANDOM_SEED_PATH) != seed_catalog.sha256:
         raise ValueError('Random seed catalog changed during simulation')
-    output = args.output_dir.resolve()
+    output = cli_args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     # Keep the same four parser settings and omit the output directory.
     settings = {
-        'rows_per_replicate': args.rows_per_replicate,
-        'replicates': args.replicates,
-        'block': args.block,
-        'workers': args.workers,
+        'rows_per_replicate': cli_args.rows_per_replicate,
+        'replicates': cli_args.replicates,
+        'block': cli_args.block,
+        'workers': cli_args.workers,
     }
     # Bind the new experiment to the exact seed file and ordered root
     # prefix. Old summary.json files retain their historical single seed.
     metadata = dict(
-        seeds=seeds,
+        seeds=cli_seeds,
         seed_source={
             'path': 'random_seeds.txt',
             'sha256': seed_catalog.sha256,
@@ -825,8 +1167,8 @@ if __name__ == '__main__':
     )
     (output / 'run.tex').write_text(
         f'Executed {total:,} rows per scenario in '
-        f'{args.replicates} replicates; '
-        f'block size {args.block:,}, {args.workers} threads; '
+        f'{cli_args.replicates} replicates; '
+        f'block size {cli_args.block:,}, {cli_args.workers} threads; '
         'ordered root seeds and '
         'catalog SHA-256 are recorded in the generated summary.json.\n',
         encoding='utf-8',

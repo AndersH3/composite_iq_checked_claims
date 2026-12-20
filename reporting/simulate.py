@@ -97,7 +97,7 @@ compute: Final[Callable[..., object]] = cast(
 # the returned wrapper's callability and each graph checks its actual
 # resulting task. No result schema or concrete task type is asserted here.
 _raw_delayed_factory: object = cast(
-    object, getattr(import_module('dask.delayed'), 'delayed'),
+    object, import_module('dask.delayed').delayed,
 )
 if not callable(_raw_delayed_factory):
     raise TypeError('Dask delayed factory must be callable')
@@ -627,12 +627,14 @@ def reference_data(project: str) -> ReferenceData:
         # admits 2% overall. Solve the latter against the reference integral.
         # Validate the scalar quadrature result directly; no synthetic map
         # or unchecked return-type assertion is needed for run_path.
-        objective: Callable[[float], float] = lambda q: (
-            2 * float(stats.norm.sf(q))
-            - checked_reference_joint(joint_tail, q, q, 0.7)
-            - 0.02
+        cutoff = optimize.brentq(
+            lambda q: (
+                2 * float(stats.norm.sf(q))
+                - checked_reference_joint(joint_tail, q, q, 0.7)
+                - 0.02
+            ),
+            1.5, 3.0, xtol=1e-13,
         )
-        cutoff = optimize.brentq(objective, 1.5, 3.0, xtol=1e-13)
         for index, ((name, p_a, p_b), label) in enumerate(
             zip(checked_cases, ('E2', 'E0.1', 'Rare', 'Mixed'), strict=True),
             1,
@@ -1015,10 +1017,6 @@ class DealPolicyTowersArrayCase:
     pre_select: _TowersCasePre
     pre_first: _TowersCasePre
     pre_second: _TowersCasePre
-    post_delayed: Callable[[object], bool | str]
-    post_key_type: Callable[[Delayed], bool | str]
-    post_key_nonempty: Callable[[Delayed], bool | str]
-    post_graph: Callable[[Delayed], bool | str]
 
 
 _DEAL_POLICY_05: Final[DealPolicyTowersArrayCase] = DealPolicyTowersArrayCase(
@@ -1046,10 +1044,6 @@ _DEAL_POLICY_05: Final[DealPolicyTowersArrayCase] = DealPolicyTowersArrayCase(
     pre_second=(
         lambda request: cast(object, request.y.shape) == (request.stream.n,)
     ),
-    post_delayed=(lambda result: isinstance(result, Delayed)),
-    post_key_type=(lambda result: isinstance(result.key, str)),
-    post_key_nonempty=(lambda result: bool(cast(object, result.key))),
-    post_graph=(lambda result: bool(cast(object, result.dask))),
 )
 
 
@@ -1063,10 +1057,10 @@ _DEAL_POLICY_05: Final[DealPolicyTowersArrayCase] = DealPolicyTowersArrayCase(
 @deal.pre(_DEAL_POLICY_05.pre_select)
 @deal.pre(_DEAL_POLICY_05.pre_first)
 @deal.pre(_DEAL_POLICY_05.pre_second)
-@deal.post(_DEAL_POLICY_05.post_delayed)
-@deal.post(_DEAL_POLICY_05.post_key_type)
-@deal.post(_DEAL_POLICY_05.post_key_nonempty)
-@deal.post(_DEAL_POLICY_05.post_graph)
+@deal.post(_DEAL_POLICY_03.post_delayed)
+@deal.post(_DEAL_POLICY_03.post_key_type)
+@deal.post(_DEAL_POLICY_03.post_key_nonempty)
+@deal.post(_DEAL_POLICY_03.post_graph)
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has('network', 'read', 'import', 'random')
 def _towers_array_case(request: _TowersArrayInput) -> Delayed:
@@ -1317,9 +1311,7 @@ class DealPolicySequentialModeTask:
     mean_finite: _SequentialModePre
     variance_domain: _SequentialModePre
     array_shape: _SequentialModePre
-    return_type: Callable[[object], bool | str]
     return_key: Callable[[Delayed], bool | str]
-    return_graph: Callable[[Delayed], bool | str]
 
 
 _DEAL_POLICY_07: Final[DealPolicySequentialModeTask] = (
@@ -1350,11 +1342,9 @@ _DEAL_POLICY_07: Final[DealPolicySequentialModeTask] = (
             lambda request: cast(object, request.values.shape)
             == (request.stream.n,)
         ),
-        return_type=(lambda result: isinstance(result, Delayed)),
         return_key=(
             lambda result: isinstance(result.key, str) and bool(result.key)
         ),
-        return_graph=(lambda result: bool(cast(object, result.dask))),
     )
 )
 
@@ -1370,9 +1360,9 @@ _DEAL_POLICY_07: Final[DealPolicySequentialModeTask] = (
 @deal.pre(_DEAL_POLICY_07.mean_finite)
 @deal.pre(_DEAL_POLICY_07.variance_domain)
 @deal.pre(_DEAL_POLICY_07.array_shape)
-@deal.post(_DEAL_POLICY_07.return_type)
+@deal.post(_DEAL_POLICY_03.post_delayed)
 @deal.post(_DEAL_POLICY_07.return_key)
-@deal.post(_DEAL_POLICY_07.return_graph)
+@deal.post(_DEAL_POLICY_03.post_graph)
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has('network', 'read', 'import', 'random')
 def _sequential_mode_task(request: _SequentialModeInput) -> Delayed:
@@ -1624,35 +1614,15 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
 class DealPolicyGraphSequential:
     """Immutable named validators for graph sequential."""
 
-    pre_01: Callable[[object], bool | str]
-    pre_02: Callable[[GraphConfig], bool | str]
-    pre_03: Callable[[GraphConfig], bool | str]
     pre_04: Callable[[GraphConfig], bool | str]
     ensure_05: Callable[[GraphConfig, object], bool | str]
     ensure_06: Callable[[GraphConfig, list[Delayed]], bool | str]
-    pre_09: Callable[[GraphConfig], bool | str]
-    pre_10: Callable[[GraphConfig], bool | str]
-    ensure_11: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_12: Callable[[GraphConfig, list[Delayed]], bool | str]
     ensure_13: Callable[[GraphConfig, list[Delayed]], bool | str]
     ensure_14: Callable[[GraphConfig, list[Delayed]], bool | str]
     ensure_15: Callable[[GraphConfig, list[Delayed]], bool | str]
 
 
 _DEAL_POLICY_09: Final[DealPolicyGraphSequential] = DealPolicyGraphSequential(
-    pre_01=(
-        lambda config: isinstance(config, dict)
-        and {'trials', 'chunk', 'seeds'}
-        <= cast(Mapping[object, object], config).keys()
-    ),
-    pre_02=(
-        lambda config: exact_python_int(config['trials'])
-        and 2 <= config['trials'] <= 1000000
-    ),
-    pre_03=(
-        lambda config: exact_python_int(config['chunk'])
-        and 1 <= config['chunk'] <= config['trials']
-    ),
     pre_04=(
         lambda config: bool(config['seeds'])
         and len(set(config['seeds'])) == len(config['seeds'])
@@ -1669,34 +1639,24 @@ _DEAL_POLICY_09: Final[DealPolicyGraphSequential] = DealPolicyGraphSequential(
     ensure_06=(
         lambda config, result: len(result) == 24 * len(config['seeds'])
     ),
-    pre_09=(lambda config: valid_seed_values(config['seeds'])),
-    pre_10=(lambda config: 1 <= len(config['seeds']) <= len(SEEDS)),
-    ensure_11=(
-        lambda config, result: all(
-            (isinstance(row.key, str) and bool(row.key) for row in result),
-        )
-    ),
-    ensure_12=(
-        lambda config, result: len({row.key for row in result}) == len(result)
-    ),
     ensure_13=(lambda config, result: len(result) % 24 == 0),
     ensure_14=(lambda config, result: bool(result)),
     ensure_15=(lambda config, result: len(result) >= 24),
 )
 
 
-@deal.pre(_DEAL_POLICY_09.pre_01)
-@deal.pre(_DEAL_POLICY_09.pre_02)
-@deal.pre(_DEAL_POLICY_09.pre_03)
+@deal.pre(_DEAL_POLICY_04.pre_01)
+@deal.pre(_DEAL_POLICY_04.pre_02)
+@deal.pre(_DEAL_POLICY_04.pre_03)
 @deal.pre(_DEAL_POLICY_09.pre_04)
 @deal.ensure(_DEAL_POLICY_09.ensure_05)
 @deal.ensure(_DEAL_POLICY_09.ensure_06)
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
 @deal.has('network', 'read', 'import', 'random')
-@deal.pre(_DEAL_POLICY_09.pre_09)
-@deal.pre(_DEAL_POLICY_09.pre_10)
-@deal.ensure(_DEAL_POLICY_09.ensure_11)
-@deal.ensure(_DEAL_POLICY_09.ensure_12)
+@deal.pre(_DEAL_POLICY_04.pre_09)
+@deal.pre(_DEAL_POLICY_04.pre_10)
+@deal.ensure(_DEAL_POLICY_04.ensure_11)
+@deal.ensure(_DEAL_POLICY_04.ensure_12)
 @deal.ensure(_DEAL_POLICY_09.ensure_13)
 @deal.ensure(_DEAL_POLICY_09.ensure_14)
 @deal.ensure(_DEAL_POLICY_09.ensure_15)
@@ -1855,28 +1815,17 @@ def block_sizes(trials: int, chunk: int) -> list[int]:
 class DealPolicyGraphHoeflinBlocks:
     """Immutable named validators for graph hoeflin blocks."""
 
-    pre_01: Callable[[object], bool | str]
     pre_02: Callable[[GraphConfig], bool | str]
     pre_03: Callable[[GraphConfig], bool | str]
-    pre_04: Callable[[GraphConfig], bool | str]
-    pre_05: Callable[[GraphConfig], bool | str]
     pre_06: Callable[[GraphConfig], bool | str]
     ensure_07: Callable[[GraphConfig, object], bool | str]
     ensure_08: Callable[[GraphConfig, Sequence[object]], bool | str]
-    ensure_09: Callable[[GraphConfig, list[Delayed]], bool | str]
     ensure_10: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_13: Callable[[GraphConfig, list[Delayed]], bool | str]
     ensure_14: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_15: Callable[[GraphConfig, list[Delayed]], bool | str]
 
 
 _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
     DealPolicyGraphHoeflinBlocks(
-        pre_01=(
-            lambda config: isinstance(config, dict)
-            and {'trials', 'chunk', 'seeds'}
-            <= cast(Mapping[object, object], config).keys()
-        ),
         pre_02=(
             lambda config: exact_python_int(config['trials'])
             and 2 <= config['trials'] <= 100000000
@@ -1885,11 +1834,6 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
             lambda config: exact_python_int(config['chunk'])
             and 1 <= config['chunk'] <= 2000000
         ),
-        pre_04=(
-            lambda config: bool(config['seeds'])
-            and len(set(config['seeds'])) == len(config['seeds'])
-        ),
-        pre_05=(lambda config: valid_seed_values(config['seeds'])),
         pre_06=(
             lambda config: (config['trials'] + config['chunk'] - 1)
             // config['chunk']
@@ -1905,31 +1849,25 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
                 (isinstance(row, Delayed) for row in result),
             )
         ),
-        ensure_09=(
-            lambda config, result: len({row.key for row in result})
-            == len(result)
-        ),
         ensure_10=(lambda config, result: all(row.key for row in result)),
-        ensure_13=(lambda config, result: len(result) >= len(COUNTS)),
         ensure_14=(
             lambda config, result: all(
                 (isinstance(row.key, str) for row in result),
             )
         ),
-        ensure_15=(lambda config, result: len(result) % len(COUNTS) == 0),
     )
 )
 
 
-@deal.pre(_DEAL_POLICY_11.pre_01)
+@deal.pre(_DEAL_POLICY_04.pre_01)
 @deal.pre(_DEAL_POLICY_11.pre_02)
 @deal.pre(_DEAL_POLICY_11.pre_03)
-@deal.pre(_DEAL_POLICY_11.pre_04)
-@deal.pre(_DEAL_POLICY_11.pre_05)
+@deal.pre(_DEAL_POLICY_09.pre_04)
+@deal.pre(_DEAL_POLICY_04.pre_09)
 @deal.pre(_DEAL_POLICY_11.pre_06)
 @deal.ensure(_DEAL_POLICY_11.ensure_07)
 @deal.ensure(_DEAL_POLICY_11.ensure_08)
-@deal.ensure(_DEAL_POLICY_11.ensure_09)
+@deal.ensure(_DEAL_POLICY_04.ensure_12)
 @deal.ensure(_DEAL_POLICY_11.ensure_10)
 @deal.raises(
     ValueError,
@@ -1940,9 +1878,9 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
     NotImplementedError,
 )
 @deal.has('network', 'import')
-@deal.ensure(_DEAL_POLICY_11.ensure_13)
+@deal.ensure(_DEAL_POLICY_04.ensure_15)
 @deal.ensure(_DEAL_POLICY_11.ensure_14)
-@deal.ensure(_DEAL_POLICY_11.ensure_15)
+@deal.ensure(_DEAL_POLICY_04.ensure_14)
 def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     """Create one Dask task per common-random-number block and replicate.
 
@@ -1992,28 +1930,19 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
 class DealPolicyGraphTowersBlocks:
     """Immutable named validators for graph towers blocks."""
 
-    pre_01: Callable[[object, Delayed], bool | str]
     pre_02: Callable[[GraphConfig, object], bool | str]
     pre_03: Callable[[GraphConfig, Delayed], bool | str]
     pre_04: Callable[[GraphConfig, Delayed], bool | str]
-    pre_05: Callable[[GraphConfig, Delayed], bool | str]
     pre_06: Callable[[GraphConfig, Delayed], bool | str]
     ensure_07: Callable[[GraphConfig, Delayed, object], bool | str]
     ensure_08: Callable[[GraphConfig, Delayed, Sequence[object]], bool | str]
-    ensure_09: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
     ensure_10: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
     pre_13: Callable[[GraphConfig, Delayed], bool | str]
     ensure_14: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
-    ensure_15: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
 
 
 _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
     DealPolicyGraphTowersBlocks(
-        pre_01=(
-            lambda config, reference: isinstance(config, dict)
-            and {'trials', 'chunk', 'seeds'}
-            <= cast(Mapping[object, object], config).keys()
-        ),
         # The runtime class check accepts an arbitrary object before any domain
         # check.
         pre_02=(lambda config, reference: isinstance(reference, Delayed)),
@@ -2024,10 +1953,6 @@ _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
         pre_04=(
             lambda config, reference: exact_python_int(config['chunk'])
             and 1 <= config['chunk'] <= 2000000
-        ),
-        pre_05=(
-            lambda config, reference: bool(config['seeds'])
-            and len(set(config['seeds'])) == len(config['seeds'])
         ),
         pre_06=(
             lambda config, reference: (config['trials'] + config['chunk'] - 1)
@@ -2043,10 +1968,6 @@ _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
                 (isinstance(row, Delayed) for row in result),
             )
         ),
-        ensure_09=(
-            lambda config, reference, result: len({row.key for row in result})
-            == len(result)
-        ),
         ensure_10=(
             lambda config, reference, result: all(row.key for row in result)
         ),
@@ -2060,20 +1981,19 @@ _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
                 (isinstance(row.key, str) for row in result),
             )
         ),
-        ensure_15=(lambda config, reference, result: len(result) % 5 == 0),
     )
 )
 
 
-@deal.pre(_DEAL_POLICY_12.pre_01)
+@deal.pre(_DEAL_POLICY_06.pre_01)
 @deal.pre(_DEAL_POLICY_12.pre_02)
 @deal.pre(_DEAL_POLICY_12.pre_03)
 @deal.pre(_DEAL_POLICY_12.pre_04)
-@deal.pre(_DEAL_POLICY_12.pre_05)
+@deal.pre(_DEAL_POLICY_06.pre_04)
 @deal.pre(_DEAL_POLICY_12.pre_06)
 @deal.ensure(_DEAL_POLICY_12.ensure_07)
 @deal.ensure(_DEAL_POLICY_12.ensure_08)
-@deal.ensure(_DEAL_POLICY_12.ensure_09)
+@deal.ensure(_DEAL_POLICY_06.ensure_13)
 @deal.ensure(_DEAL_POLICY_12.ensure_10)
 @deal.raises(
     ValueError, TypeError, OverflowError, KeyError, NotImplementedError,
@@ -2082,7 +2002,7 @@ _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
 # The worker receives seed + 1000, not the unshifted base seed.
 @deal.pre(_DEAL_POLICY_12.pre_13)
 @deal.ensure(_DEAL_POLICY_12.ensure_14)
-@deal.ensure(_DEAL_POLICY_12.ensure_15)
+@deal.ensure(_DEAL_POLICY_06.ensure_14)
 def graph_towers_blocks(
     config: GraphConfig, reference: Delayed,
 ) -> list[Delayed]:
@@ -2121,85 +2041,35 @@ def graph_towers_blocks(
 class DealPolicyGraphSequentialBlocks:
     """Immutable named validators for graph sequential blocks."""
 
-    pre_01: Callable[[object], bool | str]
-    pre_02: Callable[[GraphConfig], bool | str]
-    pre_03: Callable[[GraphConfig], bool | str]
-    pre_04: Callable[[GraphConfig], bool | str]
     pre_05: Callable[[GraphConfig], bool | str]
-    pre_06: Callable[[GraphConfig], bool | str]
     ensure_07: Callable[[GraphConfig, object], bool | str]
-    ensure_08: Callable[[GraphConfig, Sequence[object]], bool | str]
-    ensure_09: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_10: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_13: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_14: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_15: Callable[[GraphConfig, list[Delayed]], bool | str]
 
 
 _DEAL_POLICY_13: Final[DealPolicyGraphSequentialBlocks] = (
     DealPolicyGraphSequentialBlocks(
-        pre_01=(
-            lambda config: isinstance(config, dict)
-            and {'trials', 'chunk', 'seeds'}
-            <= cast(Mapping[object, object], config).keys()
-        ),
-        pre_02=(
-            lambda config: exact_python_int(config['trials'])
-            and 2 <= config['trials'] <= 100000000
-        ),
-        pre_03=(
-            lambda config: exact_python_int(config['chunk'])
-            and 1 <= config['chunk'] <= 2000000
-        ),
-        pre_04=(
-            lambda config: bool(config['seeds'])
-            and len(set(config['seeds'])) == len(config['seeds'])
-        ),
         pre_05=(
             lambda config: valid_seed_values(config['seeds'], offset=2300)
-        ),
-        pre_06=(
-            lambda config: (config['trials'] + config['chunk'] - 1)
-            // config['chunk']
-            <= 1024
         ),
         ensure_07=(
             lambda config, result: isinstance(result, list)
             and len(cast(Sequence[object], result))
             == 24 * len(config['seeds'])
         ),
-        ensure_08=(
-            lambda config, result: all(
-                (isinstance(row, Delayed) for row in result),
-            )
-        ),
-        ensure_09=(
-            lambda config, result: len({row.key for row in result})
-            == len(result)
-        ),
-        ensure_10=(lambda config, result: all(row.key for row in result)),
-        ensure_13=(lambda config, result: len(result) >= 24),
-        ensure_14=(
-            lambda config, result: all(
-                (isinstance(row.key, str) for row in result),
-            )
-        ),
-        ensure_15=(lambda config, result: len(result) % 24 == 0),
     )
 )
 
 
-@deal.pre(_DEAL_POLICY_13.pre_01)
-@deal.pre(_DEAL_POLICY_13.pre_02)
-@deal.pre(_DEAL_POLICY_13.pre_03)
-@deal.pre(_DEAL_POLICY_13.pre_04)
+@deal.pre(_DEAL_POLICY_04.pre_01)
+@deal.pre(_DEAL_POLICY_11.pre_02)
+@deal.pre(_DEAL_POLICY_11.pre_03)
+@deal.pre(_DEAL_POLICY_09.pre_04)
 # The largest history offset is 2000 + 100 * 3.
 @deal.pre(_DEAL_POLICY_13.pre_05)
-@deal.pre(_DEAL_POLICY_13.pre_06)
+@deal.pre(_DEAL_POLICY_11.pre_06)
 @deal.ensure(_DEAL_POLICY_13.ensure_07)
-@deal.ensure(_DEAL_POLICY_13.ensure_08)
-@deal.ensure(_DEAL_POLICY_13.ensure_09)
-@deal.ensure(_DEAL_POLICY_13.ensure_10)
+@deal.ensure(_DEAL_POLICY_11.ensure_08)
+@deal.ensure(_DEAL_POLICY_04.ensure_12)
+@deal.ensure(_DEAL_POLICY_11.ensure_10)
 @deal.raises(
     ValueError,
     TypeError,
@@ -2209,9 +2079,9 @@ _DEAL_POLICY_13: Final[DealPolicyGraphSequentialBlocks] = (
     NotImplementedError,
 )
 @deal.has('network', 'import')
-@deal.ensure(_DEAL_POLICY_13.ensure_13)
-@deal.ensure(_DEAL_POLICY_13.ensure_14)
-@deal.ensure(_DEAL_POLICY_13.ensure_15)
+@deal.ensure(_DEAL_POLICY_09.ensure_15)
+@deal.ensure(_DEAL_POLICY_11.ensure_14)
+@deal.ensure(_DEAL_POLICY_09.ensure_13)
 def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     """Generate finite score vectors within each worker, never across workers.
 

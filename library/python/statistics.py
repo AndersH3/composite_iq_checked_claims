@@ -719,7 +719,7 @@ _DEAL_POLICY_05: Final[DealPolicyR75boundMomentResultEnsure] = (
     DealPolicyR75boundMomentResultEnsure(
         pre_01=(lambda _: isinstance(_['meta'], dict)),
         pre_02=(
-            lambda _: MOMENT_META <= _['meta'].keys()
+            lambda _: _['meta'].keys() >= MOMENT_META
             and _['meta']['project'] in (HOEFLIN, SEQUENTIAL)
         ),
         pre_03=(
@@ -811,7 +811,7 @@ def moment_result(
     division by a zero standard error.
     """
     # Preserve the public case-domain checks even when Deal is disabled.
-    if not MOMENT_META <= meta.keys() or meta.get('project') not in (
+    if not meta.keys() >= MOMENT_META or meta.get('project') not in (
         HOEFLIN,
         SEQUENTIAL,
     ):
@@ -908,7 +908,6 @@ class DealPolicyConditionalWilson:
     pre_02: Callable[[int, int], bool | str]
     pre_03: Callable[[int, int], bool | str]
     pre_04: Callable[[int, int], bool | str]
-    post_01: Callable[[object], bool | str]
     ensure_01: Callable[
         [int, int, tuple[float, float, float] | tuple[None, None, None]],
         bool | str,
@@ -949,10 +948,6 @@ _DEAL_POLICY_07: Final[DealPolicyConditionalWilson] = (
         pre_02=(lambda both, selected: exact_python_int(selected)),
         pre_03=(lambda both, selected: both >= 0),
         pre_04=(lambda both, selected: both <= selected),
-        post_01=(
-            lambda result: isinstance(result, tuple)
-            and len(cast(Sequence[object], result)) == 3
-        ),
         ensure_01=(
             lambda both, selected, result: selected != 0
             or result == (None, None, None)
@@ -1004,7 +999,7 @@ _DEAL_POLICY_07: Final[DealPolicyConditionalWilson] = (
 @deal.pre(_DEAL_POLICY_07.pre_02)
 @deal.pre(_DEAL_POLICY_07.pre_03)
 @deal.pre(_DEAL_POLICY_07.pre_04)
-@deal.post(_DEAL_POLICY_07.post_01)
+@deal.post(_DEAL_POLICY_01.post_01)
 @deal.ensure(_DEAL_POLICY_07.ensure_01)
 @deal.ensure(_DEAL_POLICY_07.ensure_02)
 @deal.ensure(_DEAL_POLICY_07.ensure_03)
@@ -1335,7 +1330,6 @@ class DealPolicyEventResult:
     pre_03: Callable[
         [Mapping[str, object], Sequence[SupportsIndex]], bool | str,
     ]
-    post_01: Callable[[object], bool | str]
     ensure_01: Callable[
         [Mapping[str, object], Sequence[SupportsIndex], dict[str, object]],
         bool | str,
@@ -1365,16 +1359,12 @@ class DealPolicyEventResult:
 _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
     pre_01=(
         lambda meta, counts: isinstance(meta, dict)
-        and EVENT_META <= meta.keys()
+        and meta.keys() >= EVENT_META
     ),
     pre_02=(lambda meta, counts: meta['project'] == TOWERS),
     pre_03=(
         lambda meta, counts: isinstance(counts, (tuple, list))
         and len(counts) == 4
-    ),
-    post_01=(
-        lambda result: isinstance(result, dict)
-        and isinstance(cast(Mapping[object, object], result)['_meta'], dict)
     ),
     ensure_01=(
         lambda meta, counts, result: sum(int(count) for count in counts)
@@ -1449,7 +1439,7 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
 @deal.pre(_DEAL_POLICY_09.pre_01)
 @deal.pre(_DEAL_POLICY_09.pre_02)
 @deal.pre(_DEAL_POLICY_09.pre_03)
-@deal.post(_DEAL_POLICY_09.post_01)
+@deal.post(_DEAL_POLICY_04.post_04)
 @deal.ensure(_DEAL_POLICY_09.ensure_01)
 @deal.ensure(_DEAL_POLICY_09.ensure_02)
 @deal.ensure(_DEAL_POLICY_09.ensure_03)
@@ -1472,7 +1462,7 @@ def event_result(
     binomial inversion. Neither interpretation proves pseudorandom normality.
     """
     # Reject a wrong analysis identity even when Deal is disabled.
-    if meta.get('project') != TOWERS or not EVENT_META <= meta.keys():
+    if meta.get('project') != TOWERS or not meta.keys() >= EVENT_META:
         raise ValueError(
             'Event metadata must identify the complete Towers case',
         )
@@ -1556,7 +1546,7 @@ class DealPolicyPoolMomentGroup:
 _DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
     check_pool_moment_group_pre_01=(
         lambda meta, group: isinstance(meta, dict)
-        and MOMENT_META <= meta.keys()
+        and meta.keys() >= MOMENT_META
     ),
     check_pool_moment_group_pre_02=(
         lambda meta, group: meta['project'] in (HOEFLIN, SEQUENTIAL)
@@ -1922,7 +1912,6 @@ class DealPolicyPoolCase:
     group_type: Callable[[str, object], bool | str]
     nonempty: _PoolingGroupPre
     project_matches: _PoolingGroupPre
-    result_type: Callable[[object], bool | str]
     project_preserved: _PoolingGroupEnsure
     aggregate_samples: _PoolingGroupEnsure
     pooled_replicate: _PoolingGroupPost
@@ -1940,7 +1929,6 @@ _DEAL_POLICY_POOL_CASE: Final[DealPolicyPoolCase] = DealPolicyPoolCase(
     project_matches=lambda project, group: all(
         row.get('project') == project for row in group
     ),
-    result_type=lambda result: isinstance(result, dict),
     project_preserved=lambda project, group, result: (
         result.get('project') == project
     ),
@@ -1973,7 +1961,7 @@ _DEAL_POLICY_POOL_CASE: Final[DealPolicyPoolCase] = DealPolicyPoolCase(
 @deal.pre(_DEAL_POLICY_POOL_CASE.group_type)
 @deal.pre(_DEAL_POLICY_POOL_CASE.nonempty)
 @deal.pre(_DEAL_POLICY_POOL_CASE.project_matches)
-@deal.post(_DEAL_POLICY_POOL_CASE.result_type)
+@deal.post(_DEAL_POLICY_10.check_pool_moment_group_post_01)
 @deal.ensure(_DEAL_POLICY_POOL_CASE.project_preserved)
 @deal.ensure(_DEAL_POLICY_POOL_CASE.aggregate_samples)
 @deal.post(_DEAL_POLICY_POOL_CASE.pooled_replicate)

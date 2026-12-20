@@ -16,8 +16,8 @@ import math
 import runpy
 import subprocess
 from collections.abc import Callable, Mapping, Sized
-from enum import IntEnum
 from dataclasses import dataclass
+from enum import IntEnum
 from functools import partial
 from importlib import import_module
 from json import JSONDecodeError
@@ -63,7 +63,7 @@ compute: Final[Callable[..., object]] = cast(
 # the returned wrapper's callability and each graph checks its actual
 # resulting task. No result schema or concrete task type is asserted here.
 _raw_delayed_factory: object = cast(
-    object, getattr(import_module('dask.delayed'), 'delayed'),
+    object, import_module('dask.delayed').delayed,
 )
 if not callable(_raw_delayed_factory):
     raise TypeError('Dask delayed factory must be callable')
@@ -331,8 +331,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     if not isinstance(raw_terminal, Delayed):
         raise AssertionError
     graph: object = cast(object, raw_terminal.dask)
-    assert isinstance(graph, Sized)
-    tasks = len(graph)
+    _CHECK.assertIsInstance(graph, Sized)
+    tasks = len(cast(Sized, graph))
     _CHECK.assertEqual(len(graphs[0]), 8 * 8)
     _CHECK.assertEqual(len(graphs[1]), 5 * 8)
     _CHECK.assertEqual(len(graphs[2]), 24 * 8)
@@ -593,7 +593,8 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
                 and theory > 0
             ):
                 raise AssertionError
-            assert isinstance(error, float)
+            _CHECK.assertIsInstance(error, float)
+            error = cast(float, error)
             _CHECK.assertTrue(0.8 <= variance / theory <= 1.2)
             _CHECK.assertLess(error, 6)
         else:
@@ -635,7 +636,8 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     )
     _CHECK.assertEqual(example['theory_mean_iq'], scalar_approx(1675 / 12))
     theory_sd = example['theory_sd_iq']
-    assert isinstance(theory_sd, float)
+    _CHECK.assertIsInstance(theory_sd, float)
+    theory_sd = cast(float, theory_sd)
     _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
 
     # A valid final partition is insufficient when an individual worker
@@ -956,11 +958,11 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         )
         missing.assert_not_called()
         raw_plan: object = cast(object, json.loads(capsys.readouterr().out))
-        assert isinstance(raw_plan, dict)
+        _CHECK.assertIsInstance(raw_plan, dict)
         plan = cast(dict[object, object], raw_plan)
         _CHECK.assertEqual(plan['samples_per_case'], 24000)
         raw_plan_config = plan['config']
-        assert isinstance(raw_plan_config, dict)
+        _CHECK.assertIsInstance(raw_plan_config, dict)
         plan_config = cast(dict[object, object], raw_plan_config)
         _CHECK.assertEqual(plan_config['scheduler'], 'distributed')
     _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
@@ -1059,7 +1061,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         result_call.assert_called_once_with()
         compute_call.assert_called_once()
         raw_output: object = cast(object, json.loads(capsys.readouterr().out))
-        assert isinstance(raw_output, dict)
+        _CHECK.assertIsInstance(raw_output, dict)
         output = cast(dict[object, object], raw_output)
         _CHECK.assertEqual(output['report_manifest'], returned_manifest)
         _CHECK.assertEqual(output['samples_per_case'], 12)

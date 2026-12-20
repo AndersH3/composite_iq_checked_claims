@@ -1141,8 +1141,7 @@ def python_files(root: Path) -> list[Path]:
     lambda: bool(sys.argv) and isinstance(cast(object, sys.argv[0]), str),
 )
 @deal.pre(
-    lambda: CONTRACTS
-    <= {
+    lambda: {
         'pre',
         'post',
         'ensure',
@@ -1154,7 +1153,8 @@ def python_files(root: Path) -> list[Path]:
         'inv',
         'example',
         'chain',
-    },
+    }
+    >= CONTRACTS,
 )
 def main() -> None:
     """Run the fail-closed repository-wide Deal contract compliance audit.

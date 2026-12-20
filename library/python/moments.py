@@ -228,7 +228,6 @@ class DealPolicyR75boundMergeMomentsPre:
     """Immutable named validators for R75Bound merge moments pre."""
 
     post_10: Callable[[MomentSummary], bool | str]
-    post_11: Callable[[MomentSummary], bool | str]
     post_14: Callable[[MomentSummary], bool | str]
 
 
@@ -238,10 +237,6 @@ _DEAL_POLICY_04: Final[DealPolicyR75boundMergeMomentsPre] = (
             lambda result: result['n'] > 0
             and result['m2'] >= 0
             and (result['mse_sum'] >= 0)
-        ),
-        post_11=(
-            lambda result: math.isfinite(result['mean'])
-            and math.isfinite(result['m2'])
         ),
         post_14=(
             lambda result: 0
@@ -397,7 +392,7 @@ _DEAL_POLICY_06: Final[DealPolicyMergeMoments] = DealPolicyMergeMoments(
 @deal.pre(_DEAL_POLICY_05.pre_08)
 @deal.ensure(_DEAL_POLICY_06.ensure_09)
 @deal.post(_DEAL_POLICY_04.post_10)
-@deal.post(_DEAL_POLICY_04.post_11)
+@deal.post(_DEAL_POLICY_01.post_09)
 @deal.ensure(_DEAL_POLICY_06.ensure_12)
 @deal.ensure(_DEAL_POLICY_06.ensure_13)
 @deal.post(_DEAL_POLICY_04.post_14)

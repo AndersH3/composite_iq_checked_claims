@@ -19,8 +19,8 @@ AI disclosure: OpenAI assisted the formal derivation, implementation and tests.
 """
 
 from collections.abc import Callable
-from fractions import Fraction
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Final, TypedDict
 
 import deal
@@ -175,11 +175,6 @@ def admissible_equicorrelation(
 class DealPolicyEqualInitialScores:
     """Immutable named validators for equal initial scores."""
 
-    pre_01: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-    pre_02: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-    pre_03: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-    pre_04: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-    pre_05: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
     ensure_01: Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
@@ -232,15 +227,6 @@ class DealPolicyEqualInitialScores:
 
 _DEAL_POLICY_02: Final[DealPolicyEqualInitialScores] = (
     DealPolicyEqualInitialScores(
-        pre_01=(lambda n, k, a, c: exact_python_int(n) and n >= 1),
-        pre_02=(lambda n, k, a, c: exact_python_int(k) and k >= 1),
-        pre_03=(
-            lambda n, k, a, c: exact_python_int(n)
-            and exact_python_int(k)
-            and (n + k <= 1000000)
-        ),
-        pre_04=(lambda n, k, a, c: type(a) in (Fraction, int)),
-        pre_05=(lambda n, k, a, c: type(c) in (Fraction, int)),
         ensure_01=(
             lambda n, k, a, c, result: set(result)
             == {
@@ -316,11 +302,11 @@ _DEAL_POLICY_02: Final[DealPolicyEqualInitialScores] = (
 )
 
 
-@deal.pre(_DEAL_POLICY_02.pre_01)
-@deal.pre(_DEAL_POLICY_02.pre_02)
-@deal.pre(_DEAL_POLICY_02.pre_03)
-@deal.pre(_DEAL_POLICY_02.pre_04)
-@deal.pre(_DEAL_POLICY_02.pre_05)
+@deal.pre(_DEAL_POLICY_01.pre_01)
+@deal.pre(_DEAL_POLICY_01.pre_02)
+@deal.pre(_DEAL_POLICY_01.pre_03)
+@deal.pre(_DEAL_POLICY_01.pre_04)
+@deal.pre(_DEAL_POLICY_01.pre_05)
 @deal.pre(admissible_equicorrelation)
 @deal.ensure(_DEAL_POLICY_02.ensure_01)
 @deal.ensure(_DEAL_POLICY_02.ensure_02)

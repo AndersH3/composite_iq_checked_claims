@@ -3,8 +3,8 @@
 import csv
 import math
 from collections.abc import Callable
-from itertools import pairwise
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 from types import ModuleType
 from typing import Final, cast
@@ -408,14 +408,12 @@ class DealPolicyNumericalTestInputs:
 
     hundred_test_pre: Callable[[HoeflinNumbers], bool | str]
     mixed_overlap_pre: Callable[[TowersNumbers], bool | str]
-    towers_reference_pre: Callable[[TowersNumbers], bool | str]
 
 
 _DEAL_POLICY_NUMERIC_INPUTS: Final[DealPolicyNumericalTestInputs] = (
     DealPolicyNumericalTestInputs(
         hundred_test_pre=lambda hoeflin: protected_history_intact(),
         mixed_overlap_pre=lambda towers: protected_history_intact(),
-        towers_reference_pre=lambda towers: protected_history_intact(),
     )
 )
 
@@ -867,7 +865,7 @@ def test_higher_correlation_increases_mixed_overlap(
 # Preserve the complete original lambda and its runtime argument names.
 
 
-@deal.pre(_DEAL_POLICY_NUMERIC_INPUTS.towers_reference_pre)
+@deal.pre(_DEAL_POLICY_NUMERIC_INPUTS.mixed_overlap_pre)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.post_returns_none)

@@ -929,16 +929,12 @@ class DealPolicyVerifierOutputs:
     """Preserve CSV, report-source, and example verification obligations."""
 
     csv_ensure: Callable[[list[tuple[str, float, float]], None], bool | str]
-    source_values_ensure: Callable[
-        [list[tuple[str, float, float]], None], bool | str,
-    ]
     examples_ensure: Callable[[None], bool | str]
 
 
 _DEAL_POLICY_VERIFIER_OUTPUTS: Final[DealPolicyVerifierOutputs] = (
     DealPolicyVerifierOutputs(
         csv_ensure=lambda rows, result: valid_rows(rows),
-        source_values_ensure=lambda rows, result: valid_rows(rows),
         examples_ensure=lambda result: math.isclose(
             Q, 4.753424308822899, rel_tol=0, abs_tol=1e-09,
         ),
@@ -1001,7 +997,7 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.has('read', 'stdout')
 @deal.raises(OSError, ValueError)
-@deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.source_values_ensure)
+@deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.csv_ensure)
 # Independent domain, reference-model and data-integrity obligations.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
