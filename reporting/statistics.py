@@ -5,15 +5,15 @@ here; Hoeflin/Ferguson, Towers and Sequential statistics share the same code.
 """
 
 from library.python.statistics import (
-    HOEFLIN,
-    TOWERS,
-    SEQUENTIAL,
-    PROJECTS,
     COMMON,
-    MOMENT_META,
     EVENT_META,
-    moment_result,
+    HOEFLIN,
+    MOMENT_META,
+    PROJECTS,
+    SEQUENTIAL,
+    TOWERS,
     event_result,
+    moment_result,
     pool_rows,
 )
 

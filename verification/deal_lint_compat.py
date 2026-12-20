@@ -7,12 +7,12 @@ their exact lambda nodes; all native mathematical/effect rules still run.
 Requesting researcher: Anders Hellström. AI-assisted implementation.
 """
 
-from dataclasses import dataclass
-from collections.abc import Callable, Mapping
-from typing import Final, Protocol, cast, runtime_checkable
 import ast
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from importlib import import_module
 from types import CodeType
+from typing import Final, Protocol, cast, runtime_checkable
 
 import deal
 from deal.linter._contract import Category, Contract

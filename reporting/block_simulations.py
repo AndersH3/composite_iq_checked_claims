@@ -19,22 +19,26 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
-from dataclasses import dataclass
 import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Final, TypeVar, TypedDict, cast
+from dataclasses import dataclass
+from typing import Final, TypedDict, TypeVar, cast
 
 import deal
 import numpy as np
 
-from library.python.statistics import event_result, moment_result
-
 # Public compatibility imports preserve the original worker/test interface.
 from library.python.moments import (
     MomentSummary,
-    partial_moment as partial_moment,
+)
+from library.python.moments import (
     merge_moments as merge_moments,
 )
+from library.python.moments import (
+    partial_moment as partial_moment,
+)
+from library.python.statistics import event_result, moment_result
+from library.python.numeric import exact_python_int
 
 # Vectorized worker tasks own these blocks; only dictionaries of scalar
 # sufficient statistics are transferred to the Dask scheduler.
@@ -115,16 +119,17 @@ class DealPolicyHoeflinBlock:
 
 _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
     pre_01=(
-        lambda seed, block_index, size, rare_threshold: type(seed) is int
+        lambda seed, block_index, size, rare_threshold: exact_python_int(seed)
         and 0 <= seed < 2**32
     ),
     pre_02=(
-        lambda seed, block_index, size, rare_threshold: type(block_index)
-        is int
+        lambda seed, block_index, size, rare_threshold: exact_python_int(
+            block_index,
+        )
         and block_index >= 0
     ),
     pre_03=(
-        lambda seed, block_index, size, rare_threshold: type(size) is int
+        lambda seed, block_index, size, rare_threshold: exact_python_int(size)
         and 1 <= size <= 2000000
     ),
     pre_04=(
@@ -142,7 +147,7 @@ _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
     ensure_02=(
         lambda seed, block_index, size, rare_threshold, result: all(
             (
-                type(row['n']) is int and row['n'] == size
+                exact_python_int(row['n']) and row['n'] == size
                 for row in result.values()
             ),
         )
@@ -182,7 +187,7 @@ _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
         lambda result: all(
             (
                 len(row['counts']) == 3
-                and all((type(count) is int for count in row['counts']))
+                and all((exact_python_int(count) for count in row['counts']))
                 for row in result.values()
             ),
         )
@@ -267,15 +272,17 @@ class DealPolicyTowersBlock:
 
 _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
     pre_01=(
-        lambda seed, block_index, size, reference: type(seed) is int
+        lambda seed, block_index, size, reference: exact_python_int(seed)
         and 0 <= seed < 2**32
     ),
     pre_02=(
-        lambda seed, block_index, size, reference: type(block_index) is int
+        lambda seed, block_index, size, reference: exact_python_int(
+            block_index,
+        )
         and block_index >= 0
     ),
     pre_03=(
-        lambda seed, block_index, size, reference: type(size) is int
+        lambda seed, block_index, size, reference: exact_python_int(size)
         and 1 <= size <= 2000000
     ),
     pre_04=(
@@ -311,7 +318,7 @@ _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
     post_02=(
         lambda result: all(
             (
-                all((type(count) is int and count >= 0 for count in counts))
+                all(exact_python_int(count) and count >= 0 for count in counts)
                 for counts in result.values()
             ),
         )
@@ -413,19 +420,20 @@ class DealPolicySequentialBlock:
 
 _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
     pre_01=(
-        lambda seed, block_index, size, r: type(seed) is int
+        lambda seed, block_index, size, r: exact_python_int(seed)
         and 0 <= seed < 2**32
     ),
     pre_02=(
-        lambda seed, block_index, size, r: type(block_index) is int
+        lambda seed, block_index, size, r: exact_python_int(block_index)
         and block_index >= 0
     ),
     pre_03=(
-        lambda seed, block_index, size, r: type(size) is int
+        lambda seed, block_index, size, r: exact_python_int(size)
         and 1 <= size <= 2000000
     ),
     pre_04=(
-        lambda seed, block_index, size, r: type(r) is int and r in (1, 2, 3)
+        lambda seed, block_index, size, r: exact_python_int(r)
+        and r in (1, 2, 3)
     ),
     # Runtime return-class validation must be able to inspect an arbitrary
     # object.
@@ -441,7 +449,7 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
     ensure_02=(
         lambda seed, block_index, size, r, result: all(
             (
-                type(row['n']) is int and row['n'] == size
+                exact_python_int(row['n']) and row['n'] == size
                 for row in result.values()
             ),
         )
@@ -470,7 +478,7 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
         lambda result: all(
             (
                 isinstance(cast(object, row['counts']), tuple)
-                and all((type(count) is int for count in row['counts']))
+                and all((exact_python_int(count) for count in row['counts']))
                 for row in result.values()
             ),
         )
@@ -647,7 +655,7 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
         )
     ),
     r78_finish_moment_pre_04=(
-        lambda meta, parts, key: type(meta['n_samples']) is int
+        lambda meta, parts, key: exact_python_int(meta['n_samples'])
         and meta['n_samples'] >= 2
     ),
     r78_finish_moment_pre_05=(
@@ -671,9 +679,9 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
         )
     ),
     r78_finish_moment_ensure_08=(
-        lambda meta, parts, key, result: type(result['count2']) is int
-        and type(result['count3']) is int
-        and (type(result['count_rare']) is int)
+        lambda meta, parts, key, result: exact_python_int(result['count2'])
+        and exact_python_int(result['count3'])
+        and (exact_python_int(result['count_rare']))
         and (result['count2'] >= result['count3'] >= result['count_rare'] >= 0)
     ),
     r78_finish_moment_ensure_09=(
@@ -922,7 +930,7 @@ _DEAL_POLICY_05: Final[DealPolicyFinishEvent] = DealPolicyFinishEvent(
         and bool(parts)
     ),
     pre_04=(
-        lambda meta, parts, index, reference: type(index) is int
+        lambda meta, parts, index, reference: exact_python_int(index)
         and 1 <= index <= 5
     ),
     pre_05=(

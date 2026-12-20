@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
 """Recompute conditional normal results and verify report data."""
 
-from dataclasses import dataclass
 import argparse
 import csv
 import math
-from pathlib import Path
 import re
-
 import sys
-
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Final, cast
+
 import deal
-
 from scipy.stats import norm
-
 
 # Resolve the shared library for direct script execution as well as imports.
 # Perform only the conditional import bootstrap before the local imports;
@@ -25,7 +22,7 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
-from library.python.numeric import finite_real as finite_real
+from library.python.numeric import exact_python_int, finite_real as finite_real
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]
@@ -94,7 +91,7 @@ _DEAL_POLICY_01: Final[DealPolicyVarianceFactor] = DealPolicyVarianceFactor(
     guard_pre_counts_sorted=(lambda _: tuple(sorted(COUNTS)) == COUNTS),
     guard_pre_counts_unique=(lambda _: len(set(COUNTS)) == len(COUNTS)),
     guard_pre_counts_positive_integers=(
-        lambda _: all(type(n) is int and n >= 1 for n in COUNTS)
+        lambda _: all(exact_python_int(n) and n >= 1 for n in COUNTS)
     ),
     guard_pre_rho_in_unit_interval=(
         lambda _: finite_real(RHO) and 0 <= RHO <= 1
@@ -735,7 +732,7 @@ _DEAL_POLICY_05: Final[DealPolicyThresholds] = DealPolicyThresholds(
 @deal.pre(
     lambda: bool(COUNTS)
     and len(COUNTS) == len(set(COUNTS))
-    and all(type(n) is int and 1 <= n <= 1_000_000 for n in COUNTS),
+    and all(exact_python_int(n) and 1 <= n <= 1_000_000 for n in COUNTS),
 )
 @deal.pre(
     lambda: finite_real(RHO)
@@ -1071,7 +1068,7 @@ _CHECK_VERIFY_EXAMPLES_ENSURE_01: Final[Callable[[None], bool | str]] = (
 @deal.pre(lambda: len(COUNTS) == 8)
 @deal.pre(lambda: tuple(sorted(COUNTS)) == COUNTS)
 @deal.pre(lambda: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda: all(type(n) is int and n >= 1 for n in COUNTS))
+@deal.pre(lambda: all(exact_python_int(n) and n >= 1 for n in COUNTS))
 @deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
 @deal.pre(lambda: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
 def verify_examples() -> None:
@@ -1137,7 +1134,7 @@ def verify_examples() -> None:
 @deal.pre(lambda: len(COUNTS) == 8)
 @deal.pre(lambda: tuple(sorted(COUNTS)) == COUNTS)
 @deal.pre(lambda: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda: all(type(n) is int and n >= 1 for n in COUNTS))
+@deal.pre(lambda: all(exact_python_int(n) and n >= 1 for n in COUNTS))
 @deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
 @deal.pre(lambda: finite_real(Q) and 0 < Q <= 10)
 def main() -> None:

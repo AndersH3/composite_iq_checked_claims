@@ -18,13 +18,14 @@ Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI assisted the formal derivation, implementation and tests.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Final, TypedDict
 
-from collections.abc import Callable
-
 import deal
+
+from library.python.numeric import exact_python_int
 
 
 class SequentialMoments(TypedDict):
@@ -87,11 +88,11 @@ class DealPolicyAdmissibleEquicorrelation:
 
 _DEAL_POLICY_01: Final[DealPolicyAdmissibleEquicorrelation] = (
     DealPolicyAdmissibleEquicorrelation(
-        pre_01=(lambda n, k, a, c: type(n) is int and n >= 1),
-        pre_02=(lambda n, k, a, c: type(k) is int and k >= 1),
+        pre_01=(lambda n, k, a, c: exact_python_int(n) and n >= 1),
+        pre_02=(lambda n, k, a, c: exact_python_int(k) and k >= 1),
         pre_03=(
-            lambda n, k, a, c: type(n) is int
-            and type(k) is int
+            lambda n, k, a, c: exact_python_int(n)
+            and exact_python_int(k)
             and (n + k <= 1000000)
         ),
         pre_04=(lambda n, k, a, c: type(a) in (Fraction, int)),
@@ -155,8 +156,8 @@ def admissible_equicorrelation(
     The observed value does not affect positive semidefiniteness.
     """
     if (
-        type(n) is not int
-        or type(k) is not int
+        not exact_python_int(n)
+        or not exact_python_int(k)
         or n < 1
         or k < 1
         or n + k > 1_000_000
@@ -233,11 +234,11 @@ class DealPolicyEqualInitialScores:
 
 _DEAL_POLICY_02: Final[DealPolicyEqualInitialScores] = (
     DealPolicyEqualInitialScores(
-        pre_01=(lambda n, k, a, c: type(n) is int and n >= 1),
-        pre_02=(lambda n, k, a, c: type(k) is int and k >= 1),
+        pre_01=(lambda n, k, a, c: exact_python_int(n) and n >= 1),
+        pre_02=(lambda n, k, a, c: exact_python_int(k) and k >= 1),
         pre_03=(
-            lambda n, k, a, c: type(n) is int
-            and type(k) is int
+            lambda n, k, a, c: exact_python_int(n)
+            and exact_python_int(k)
             and (n + k <= 1000000)
         ),
         pre_04=(lambda n, k, a, c: type(a) in (Fraction, int)),

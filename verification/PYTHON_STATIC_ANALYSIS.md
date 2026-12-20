@@ -4402,6 +4402,122 @@ measurement on computer10 in R65 before acceptance of a new baseline.
 No analyzer inventory, rules, dependency pins, or deliberate controls were
 removed or suppressed.
 
+## R102 measured R65 validation; R103 exact numerical predicates and campaign stages
+
+The clean R102 commit
+`3dfbd13b17d5a0f672d9eca2f4feefbb430d068e`
+completed computer10's full make check in 462.09 seconds, peak RSS
+905452 KiB, zero swaps, exit 0. Both runtime suites passed all 134 tests
+(42.08 and 41.72 seconds), and all mandatory native Deal, Mypy and
+positive/negative control gates passed. R65 archive SHA-256:
+`9f5acf6b37e0a7c1668fd7a7b0064d5090db3aefe5e7dad3471f16180435d4cb`.
+
+| Metric | R64 actual | R65 actual | Reduction | R64 target | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Maintained Flake8 | 4 | 2 | 50.00% | 2 | met |
+| Complete Flake8 | 4 | 2 | 50.00% | 2 | met |
+| Ruff | 892 | 399 | 55.27% | 446 | met |
+| Prospector | 834 | 705 | 15.47% | 417 | missed |
+| Pylint | 570 | 554 | 2.81% | 285 | missed |
+
+This is a successful mandatory validation, but not a successful full
+five-metric reduction cycle. Pylint score 9.04/10 is not an error count.
+Annotated BasedPyright now reports only the three original deliberate
+negative-control diagnostics, zero unintended errors (15 to 3 total).
+Raw upstream diagnostic count increased from 2452 to 2499 and is
+retained separately; no change in rules or inventory is authorized.
+
+R103 targets the measured R65 root causes: 150 full Pylint C0123
+findings (130 in Prospector), 62 Pylint invalid names (51 private
+fixture identifiers), ungrouped/wrong-order imports, test assertions,
+and the complex campaign entry point.
+
+* Introduce the shared exact_python_int TypeGuard with 15 distinct
+  contracts covering exact class, sign domains, excluded scalar and
+  container classes, exceptions and effects. Centralize 96 original
+  exact-class comparisons in numerical predicates and the two pure
+  domains for seed and rational-score validation. Preserve the
+  location-independent inverse AST of those expressions. Keep
+  time-sensitive Dask worker body guards and independent test oracles
+  unchanged, avoiding new worker-side socket monkeypatches. Test 25
+  representative values with contracts on and off, including int
+  subclasses, IntEnum, NumPy signed/unsigned integers, bool, a spoofed
+  __class__ property, and huge exact integers.
+* With the requester's explicit approval, rename only 51 private
+  predicate identifiers in the two deliberate-control fixtures to
+  conventional uppercase. An exact inverse lexical/AST transformation
+  verifies every original predicate, decorator, argument and failure
+  remains intact. Actual Deal linter continues to report precisely
+  DEL012 in the negative fixture and accepts the positive division probe.
+* Extract the campaign parser, lazy graph construction, and scheduler
+  execution into three documented 15-contract stages. Check exact
+  inverse AST reconstruction of the original main function and original
+  statement ordering before safe import formatting. Keep the original
+  dynamic checks, diagnostic error handling, graph construction, scheduler
+  lifetime, and final record semantics. Avoid socket effect patchers
+  around the scheduler. The dictionary-class result check remains an
+  ensure, since native Deal infers the initially None local rather than
+  its scheduler assignments. The actual native lint accepts the stages.
+* Apply 27 actual safe R65 I001 edits (excluding fixture import reordering)
+  and all 15 UP034 edits with AST equivalence for executable statements
+  and the complete inventory of imports. Preserve import bootstrap
+  boundaries. Give seven pytest fixture factories explicit registered
+  names, preserving the injected argument names, parameters, scope,
+  test conditions, and original Deal declarations. Remove one redundant
+  local import of the already imported nominal Delayed class.
+* Migrate another 106 ordinary test conditions to standard-library
+  unittest assertions with exact AST verification of conditions and
+  messages. Keep 93 assertions for explicit type narrowing or other
+  sensitive cases. Explicit test messages that are transferred contain
+  only literals or already-bound locals, not effectful expressions.
+  Failure formatting may differ; no check is deleted.
+
+Local checks using the actual pinned-compatible Python 3.13 Deal
+and Flake8 components found 173 documented named functions, 2767
+distinct contracts, no below-floor or duplicate contracts, and one
+remaining C901 finding (standalone IQ-gap entry point, complexity 25).
+There are no other Flake8 component findings. All 225 numerical
+differential observations matched R102 (full and malformed pooling,
+seed boundaries, exact equicorrelation cases, and catalog). All 16
+parser cases matched R102's extracted original parsing code with real
+argparse and Deal, including argument errors, help and missing optional
+diagnostic support. Local native Deal lint accepted 24 positive source files and
+retained the deliberate DEL012 finding. Two positive test-file scans
+(test_dask_simulations.py and test_static_lint_contracts.py) could not
+complete locally because pytest is unavailable; the same scans produce
+identical missing-pytest tracebacks at R102 in this environment. These
+are not counted as clean local executions. This does not substitute for
+Dask execution or the pinned full make check. The 100-element random.org catalog remains
+byte-identical with SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+Eight default replicates and the maximum of 100 remain unchanged.
+
+For historical R65 diagnostics, 106 S101 assertions, 27 I001 import
+blocks, 15 UP034 and one named-function C901 are addressed before
+accounting for new diagnostics. A constant-other-rules estimate is
+250 Ruff findings, not a measured Ruff result. No 50% Prospector
+or Pylint result is asserted.
+
+Prospector 1.17.3's high strictness pydocstyle profile invokes the
+checker on all source files with an ignore list not excluding D203,
+D211, D212 or D213. The pairs D203/D211 and D212/D213 demand
+mutually exclusive docstring layouts. R65 retains 205 class-spacing
+findings and 179 multiline-summary findings: at least 384 findings
+from those pairs for that documented source structure. The 352
+half-of-R65 target cannot be attained solely by fixing the other
+findings without changing the documented structure or rules. Do not
+remove substantive docstrings or hide rules to claim a reduction.
+These are actual baseline findings, not exceptions. If a future
+request explicitly authorizes a separate coherent diagnostic profile,
+retain the unchanged raw counts alongside it and do not compare the
+normalized count as though it were the original metric.
+
+R66 must measure all five metrics and confirm zero unintended strict
+type findings and unchanged negative controls. Relative to R65,
+the 50% maximum counts are 1, 1, 199, 352, and 277. The previous
+unmet R64-to-next-cycle bounds for Prospector and Pylint were 417
+and 285; neither was met at R65. All reductions remain independent.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

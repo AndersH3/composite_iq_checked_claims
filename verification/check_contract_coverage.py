@@ -4,18 +4,16 @@
 Audit a minimum of fifteen distinct Deal contracts per named Python
 function.
 """
-from dataclasses import dataclass
-from collections.abc import Callable, Collection
-from typing import Final, cast
 import argparse
 import ast
 import json
-from pathlib import Path
-from typing import TypedDict
 import subprocess
-from subprocess import CalledProcessError
-
 import sys
+from collections.abc import Callable, Collection
+from dataclasses import dataclass
+from pathlib import Path
+from subprocess import CalledProcessError
+from typing import Final, TypedDict, cast
 
 import deal
 
@@ -328,7 +326,7 @@ _DEAL_POLICY_COV_04: Final[DealPolicyAuditFunction4] = (
         ),
         ensure_09=(
             lambda node, aliases, result: result['contract_count']
-            == sum((is_contract(d, aliases) for d in node.decorator_list))
+            == sum(is_contract(d, aliases) for d in node.decorator_list)
         ),
         post_10=(
             lambda result: 0
@@ -611,7 +609,7 @@ _DEAL_POLICY_COV_06: Final[DealPolicyPolicy6] = DealPolicyPolicy6(
     ensure_order=(
         lambda statement, result: isinstance(statement.value, ast.Call)
         and tuple(result)
-        == tuple((kw.arg for kw in statement.value.keywords))
+        == tuple(kw.arg for kw in statement.value.keywords)
     ),
     ensure_identity=(
         lambda statement, result: isinstance(statement.value, ast.Call)
@@ -971,7 +969,7 @@ _DEAL_POLICY_COV_10: Final[DealPolicyPythonFiles10] = (
             lambda result: isinstance(cast(object, result), list)
             and len(result) > 0
             and (len(result) == len(set(result)))
-            and all((p.suffix == '.py' for p in result))
+            and all(p.suffix == '.py' for p in result)
         ),
         post_06=(lambda result: result == sorted(result)),
         ensure_07=(
@@ -979,9 +977,9 @@ _DEAL_POLICY_COV_10: Final[DealPolicyPythonFiles10] = (
                 (path.is_relative_to(root) for path in result),
             )
         ),
-        post_08=(lambda result: all((path.is_file() for path in result))),
+        post_08=(lambda result: all(path.is_file() for path in result)),
         post_09=(
-            lambda result: all((not path.is_symlink() for path in result))
+            lambda result: all(not path.is_symlink() for path in result)
         ),
     )
 )
@@ -1011,7 +1009,7 @@ _DEAL_POLICY_COV_11: Final[DealPolicyPythonFiles11] = (
         ),
         pre_11=(lambda root: root.is_absolute()),
         post_12=(
-            lambda result: all((path.is_absolute() for path in result))
+            lambda result: all(path.is_absolute() for path in result)
         ),
         ensure_13=(
             lambda root, result: all(
@@ -1022,7 +1020,7 @@ _DEAL_POLICY_COV_11: Final[DealPolicyPythonFiles11] = (
             )
         ),
         post_14=(
-            lambda result: all((path.parent.is_dir() for path in result))
+            lambda result: all(path.parent.is_dir() for path in result)
         ),
         post_15=(
             lambda result: all(

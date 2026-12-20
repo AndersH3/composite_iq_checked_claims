@@ -9,38 +9,42 @@ Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI assisted the performance refactor and test construction.
 """
 
-from dataclasses import dataclass
+import csv
 import hashlib
 import json
 import math
 import runpy
-from json import JSONDecodeError
-import csv
+import subprocess
 from collections.abc import Callable, Mapping, Sized
+from dataclasses import dataclass
+from enum import IntEnum
 from functools import partial
 from importlib import import_module
+from json import JSONDecodeError
+from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, cast
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
-import subprocess
-from subprocess import CalledProcessError, TimeoutExpired
 
 import dask.base as dask_base
-from dask.delayed import Delayed
 import deal
 import numpy as np
 import pytest
+from conftest import (
+    protected_history_intact,
+    reference_inputs_intact,
+    scalar_approx,
+)
+from dask.delayed import Delayed
 
-from conftest import scalar_approx
-from conftest import protected_history_intact, reference_inputs_intact
-from reporting import block_simulations, simulate
 from library.python import moments
 from library.python.numeric import (
     RANDOM_SEED_PATH,
+    exact_python_int,
     parse_random_seeds,
     valid_seed_values,
 )
-
+from reporting import block_simulations, simulate
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
@@ -129,17 +133,17 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     left = np.array([1_000_001.0, 1_000_003.0])
     right = np.array([1_000_011.0, 1_000_013.0, 1_000_015.0])
     # Legacy worker imports must resolve to the canonical contracted functions.
-    assert block_simulations.partial_moment is moments.partial_moment
-    assert block_simulations.merge_moments is moments.merge_moments
+    _CHECK.assertIs(block_simulations.partial_moment, moments.partial_moment)
+    _CHECK.assertIs(block_simulations.merge_moments, moments.merge_moments)
     # Production and the independent test use the original public factory,
     # not a replacement scheduler or task-building wrapper.
-    assert simulate.delayed is delayed
+    _CHECK.assertIs(simulate.delayed, delayed)
     partials = [
         block_simulations.partial_moment(values) for values in (left, right)
     ]
     merged = block_simulations.merge_moments(partials)
     combined = np.concatenate((left, right))
-    assert merged['n'] == len(combined)
+    _CHECK.assertEqual(merged['n'], len(combined))
     _CHECK.assertEqual(
         merged['mean'],
         scalar_approx(float(combined.mean()), abs=1e-10),
@@ -158,7 +162,7 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     ]
     for method in ('chan', 'two_pass'):
         summary = moments.merge_moments(parts, method=method)
-        assert summary['n'] == len(combined)
+        _CHECK.assertEqual(summary['n'], len(combined))
         _CHECK.assertEqual(
             summary['mean'],
             scalar_approx(float(combined.mean()), rel=0, abs=1e-09),
@@ -184,7 +188,7 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     third = block_simulations.hoeflin_block(20261114, 1, 1000, threshold)
     _CHECK.assertEqual(first, second)
     _CHECK.assertNotEqual(first, third)
-    _CHECK.assertTrue(all((entry['n'] == 1000 for entry in first.values())))
+    _CHECK.assertTrue(all(entry['n'] == 1000 for entry in first.values()))
 
     # Inject malformed summaries at the worker boundary rather than
     # relying on the inner partial_moment contracts to reject them.
@@ -242,11 +246,11 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     other = (3, 'population')
     pair_first = {selected: first[2], other: first[3]}
     pair_third = {selected: third[2], other: third[3]}
-    assert (
+    _CHECK.assertEqual(
         block_simulations.finish_moment(
             meta, [pair_first, pair_third], selected,
-        )
-        == finalized
+        ),
+        finalized,
     )
     with pytest.raises(deal.PreContractError):
         block_simulations.finish_moment(
@@ -330,10 +334,10 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     graph: object = cast(object, raw_terminal.dask)
     assert isinstance(graph, Sized)
     tasks = len(graph)
-    assert len(graphs[0]) == 8 * 8
-    assert len(graphs[1]) == 5 * 8
-    assert len(graphs[2]) == 24 * 8
-    assert tasks < 5_000, tasks
+    _CHECK.assertEqual(len(graphs[0]), 8 * 8)
+    _CHECK.assertEqual(len(graphs[1]), 5 * 8)
+    _CHECK.assertEqual(len(graphs[2]), 24 * 8)
+    _CHECK.assertTrue(tasks < 5000, tasks)
     _CHECK.assertLess(tasks, 31254)  # Former recorded 4x1M/50k Dask Array run.
 
     # Independently reconstruct the scalar coefficients for every ordered
@@ -341,7 +345,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     # against rounding or accidental changes to the shared model tables.
     batteries = simulate.HOEFLIN_MODEL_COEFFICIENTS
     _CHECK.assertEqual(
-        tuple((battery.battery_size for battery in batteries)),
+        tuple(battery.battery_size for battery in batteries),
         block_simulations.COUNTS,
     )
     for battery in batteries:
@@ -355,7 +359,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         _CHECK.assertEqual(battery.sd, math.sqrt(variance))
         _CHECK.assertEqual(battery.mse, 1 - 0.6 / variance)
     initials = simulate.SEQUENTIAL_MODEL_COEFFICIENTS
-    _CHECK.assertEqual(tuple((initial.r for initial in initials)), (1, 2, 3))
+    _CHECK.assertEqual(tuple(initial.r for initial in initials), (1, 2, 3))
     _CHECK.assertEqual(simulate.STANDARDIZED_INITIAL_SCORE, 10.0 / 3.0)
     for initial in initials:
         r = initial.r
@@ -366,7 +370,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         )
         _CHECK.assertEqual(initial.posterior_sd, math.sqrt(0.4 / dr))
         _CHECK.assertEqual(
-            tuple((case.k for case in initial.cases)),
+            tuple(case.k for case in initial.cases),
             (1, 2, 10, 0),
         )
         for case in initial.cases:
@@ -400,15 +404,18 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     )
     _CHECK.assertTrue(catalog.seeds == expected_roots == simulate.SEEDS)
     _CHECK.assertEqual(catalog.sha256, hashlib.sha256(raw_catalog).hexdigest())
-    assert catalog.seeds[:8] == (
-        279356035,
-        238969418,
-        591556508,
-        956554283,
-        276455876,
-        941625465,
-        287950918,
-        669225339,
+    _CHECK.assertEqual(
+        catalog.seeds[:8],
+        (
+            279356035,
+            238969418,
+            591556508,
+            956554283,
+            276455876,
+            941625465,
+            287950918,
+            669225339,
+        ),
     )
     _CHECK.assertTrue(valid_seed_values(catalog.seeds, offset=2300))
     # All legacy model-specific generator offsets are distinct for this
@@ -418,7 +425,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         for seed in catalog.seeds
         for offset in (0, 1000, 2100, 2200, 2300)
     ]
-    assert len(set(derived)) == len(derived) == 500
+    _CHECK.assertTrue(len(set(derived)) == len(derived) == 500)
     first = str(catalog.seeds[0]).encode('ascii')
     second = str(catalog.seeds[1]).encode('ascii')
     for malformed in (
@@ -435,6 +442,20 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         with pytest.raises(ValueError):
             parse_random_seeds(malformed)
 
+    # Independently exercise the exact built-in boundary, including integer
+    # subclasses and NumPy scalars that mere isinstance checks could accept.
+    class SeedExample(IntEnum):
+        """An integer subclass that must not become a persisted root."""
+
+        ROOT = 1
+
+    for value in (-2**100, -1, 0, 1, 2**100):
+        _CHECK.assertTrue(exact_python_int(value))
+    for invalid_value in (
+        True, False, 1.0, np.int64(1), np.uint64(1), SeedExample.ROOT,
+        '1', b'1', None, [], {}, 1j,
+    ):
+        _CHECK.assertFalse(exact_python_int(invalid_value))
     # Test seed validity independently of the graph and worker implementation.
     # Exact upper endpoints are legal; shifting by one more must fail early.
     _CHECK.assertTrue(valid_seed_values([], offset=2300))
@@ -454,22 +475,22 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         'chunk': 2,
         'seeds': [2**32 - 1001],
     }
-    assert len(simulate.graph_towers_blocks(boundary, ref)) == 5
+    _CHECK.assertEqual(len(simulate.graph_towers_blocks(boundary, ref)), 5)
     with pytest.raises(deal.PreContractError):
         simulate.graph_towers_blocks(
             {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 1000]}, ref,
         )
     boundary = {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 2301]}
-    assert len(simulate.graph_sequential_blocks(boundary)) == 24
+    _CHECK.assertEqual(len(simulate.graph_sequential_blocks(boundary)), 24)
     with pytest.raises(deal.PreContractError):
         simulate.graph_sequential_blocks(
             {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 2300]},
         )
 
-    assert config['trials'] * len(config['seeds']) == 40_000_000
+    _CHECK.assertEqual(config['trials'] * len(config['seeds']), 40000000)
     plan = simulate.execution_plan(config, tasks)
     # Retain the complete configuration and measured lazy graph size.
-    assert plan['config'] is config
+    _CHECK.assertIs(plan['config'], config)
     _CHECK.assertEqual(plan['graph_tasks'], tasks)
     _CHECK.assertEqual(plan['samples_per_case'], 40000000)
     _CHECK.assertEqual(plan['expected_rare_events_per_case'], 40.0)
@@ -537,17 +558,24 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     assert isinstance(raw_resolved, tuple)
     resolved = cast(tuple[object, ...], raw_resolved)
     assert len(resolved) == 37
-    assert all(
-        isinstance(item, dict)
-        and all(
-            isinstance(key, str) for key in cast(Mapping[object, object], item)
-        )
-        for item in resolved
+    _CHECK.assertTrue(
+        all(
+            (
+                isinstance(item, dict)
+                and all(
+                    (
+                        isinstance(key, str)
+                        for key in cast(Mapping[object, object], item)
+                    ),
+                )
+                for item in resolved
+            ),
+        ),
     )
     # Checked container/key schema only; each arithmetic operand is
     # independently narrowed rather than reusing production projections.
     rows = cast(tuple[dict[str, object], ...], resolved)
-    _CHECK.assertTrue(all((row['n_samples'] == 12000 for row in rows)))
+    _CHECK.assertTrue(all(row['n_samples'] == 12000 for row in rows))
     for row in rows:
         if 'variance' in row:
             variance, theory, error = (
@@ -590,7 +618,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     sq = [
         row for row in rows if row['project'] == 'sequential-conditional-means'
     ]
-    assert len(ho) == 8 and len(tw) == 5 and len(sq) == 24
+    _CHECK.assertTrue(len(ho) == 8 and len(tw) == 5 and (len(sq) == 24))
     for row in ho:
         c2, c3, rare_count = row['count2'], row['count3'], row['count_rare']
         assert type(c2) is int and type(c3) is int and type(rare_count) is int
@@ -620,9 +648,15 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
         {1: (3, 0, 1, 1)},
     ]
     finished = block_simulations.finish_event(meta, good, 1, reference)
-    assert tuple(
-        finished[name] for name in ('neither', 'a_only', 'b_only', 'both')
-    ) == (7, 1, 1, 1)
+    _CHECK.assertEqual(
+        tuple(
+            (
+                finished[name]
+                for name in ('neither', 'a_only', 'b_only', 'both')
+            ),
+        ),
+        (7, 1, 1, 1),
+    )
     _CHECK.assertEqual(finished['joint'], scalar_approx(0.1))
     _CHECK.assertEqual(finished['union'], scalar_approx(0.3))
     # Both corruptions retain the same aggregate cells and nominal size.
@@ -755,7 +789,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     synchronous client returns exercise manifest checks without starting
     any workers or executing a publication task.
     """
-    assert (
+    _CHECK.assertEqual(
         simulate.main(
             [
                 '--plan',
@@ -766,8 +800,8 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                 '--workers',
                 '4',
             ],
-        )
-        == 0
+        ),
+        0,
     )
     raw_report: object = cast(object, json.loads(capsys.readouterr().out))
     assert isinstance(raw_report, dict)
@@ -791,11 +825,11 @@ def test_dry_run_reports_scaling_without_touching_published_results(
 
     # All 100 roots must be accepted without a production run. A tiny
     # lazy graph exercises the expanded CLI limit without sampling.
-    assert (
+    _CHECK.assertEqual(
         simulate.main(
             ['--plan', '--trials', '2', '--chunk', '2', '--replicates', '100'],
-        )
-        == 0
+        ),
+        0,
     )
     raw_full_plan: object = cast(object, json.loads(capsys.readouterr().out))
     assert isinstance(raw_full_plan, dict)
@@ -889,7 +923,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         # A dry run does not need the optional package, even when the
         # requested eventual execution would generate a performance report.
         missing.reset_mock()
-        assert (
+        _CHECK.assertEqual(
             simulate.main(
                 [
                     '--plan',
@@ -906,8 +940,8 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                     '--workers',
                     '2',
                 ],
-            )
-            == 0
+            ),
+            0,
         )
         missing.assert_not_called()
         raw_plan: object = cast(object, json.loads(capsys.readouterr().out))
@@ -1058,7 +1092,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                 new=diagnostic_constructor,
             ),
         ):
-            assert (
+            _CHECK.assertEqual(
                 simulate.main(
                     arguments
                     + [
@@ -1067,8 +1101,8 @@ def test_dry_run_reports_scaling_without_touching_published_results(
                         '--performance-report',
                         'unused.html',
                     ],
-                )
-                == 0
+                ),
+                0,
             )
         diagnostic_constructor.assert_called_once_with(filename='unused.html')
         cluster_constructor.assert_called_with(
@@ -1078,15 +1112,18 @@ def test_dry_run_reports_scaling_without_touching_published_results(
             memory_limit='2GiB',
             dashboard_address='localhost:8787',
         )
-        assert [entry[0] for entry in lifecycle.mock_calls] == [
-            'enter_cluster',
-            'enter_client',
-            'open_diagnostic',
-            'enter_diagnostic',
-            'compute',
-            'result',
-            'exit_diagnostic',
-            'exit_client',
-            'exit_cluster',
-        ]
+        _CHECK.assertEqual(
+            [entry[0] for entry in lifecycle.mock_calls],
+            [
+                'enter_cluster',
+                'enter_client',
+                'open_diagnostic',
+                'enter_diagnostic',
+                'compute',
+                'result',
+                'exit_diagnostic',
+                'exit_client',
+                'exit_cluster',
+            ],
+        )
     _CHECK.assertEqual(manifest.read_bytes(), original_manifest)

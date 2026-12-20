@@ -1,18 +1,19 @@
 """Audit decorators as syntax, rather than trusting mentions in text."""
 
 import ast
-from pathlib import Path
-from conftest import CoverageChecker
-from conftest import protected_history_intact, reference_inputs_intact
 from collections.abc import Callable
+from pathlib import Path
 from typing import Final
 from unittest import TestCase
+
 import deal
-
 import pytest
-
-from conftest import ROOT
-
+from conftest import (
+    ROOT,
+    CoverageChecker,
+    protected_history_intact,
+    reference_inputs_intact,
+)
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
@@ -117,7 +118,7 @@ def test_coverage_finds_a_missing_function_contract(
     path = tmp_path / 'missing.py'
     path.write_text('import deal\n\ndef unchecked(value):\n    return value\n')
     report = coverage_checker.audit_file(path)
-    assert report['imports_deal'] is True
+    _CHECK.assertIs(report['imports_deal'], True)
     _CHECK.assertTrue(
         report['function_count'] == 1 and report['contract_count'] == 0,
     )
@@ -171,7 +172,9 @@ def unchecked(value):
 ''',
     )
     report = coverage_checker.audit_file(path)
-    assert report['imports_deal'] is False and report['contract_count'] == 0
+    _CHECK.assertTrue(
+        report['imports_deal'] is False and report['contract_count'] == 0,
+    )
     _CHECK.assertEqual(
         [row['name'] for row in report['missing']],
         ['unchecked'],
@@ -218,36 +221,48 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
         'def checked():\n    return 1\n',
     )
     report = coverage_checker.audit_file(path)
-    assert report['imports_deal'] is True
+    _CHECK.assertIs(report['imports_deal'], True)
     _CHECK.assertTrue(
         report['function_count'] == 1 and report['contract_count'] == 5,
     )
     _CHECK.assertEqual(report['missing'], [])
-    assert len(report['insufficient']) == 1
+    _CHECK.assertEqual(len(report['insufficient']), 1)
     _CHECK.assertEqual(report['insufficient'][0]['distinct_contract_count'], 5)
-    assert report['insufficient_file'] is True
+    _CHECK.assertIs(report['insufficient_file'], True)
     _CHECK.assertEqual(report['file_distinct_contract_count'], 5)
     # Check the exact AST classification boundaries, not just aggregated
     # counts: only direct imported Deal attribute calls qualify.
     is_deal = coverage_checker.is_contract
-    assert is_deal(
-        ast.parse('contracts.post(lambda result: True)', mode='eval').body,
-        {'contracts'},
+    _CHECK.assertTrue(
+        is_deal(
+            ast.parse('contracts.post(lambda result: True)', mode='eval').body,
+            {'contracts'},
+        ),
     )
-    assert not is_deal(
-        ast.parse('not_deal.post(lambda result: True)', mode='eval').body,
-        {'contracts'},
+    _CHECK.assertFalse(
+        is_deal(
+            ast.parse('not_deal.post(lambda result: True)', mode='eval').body,
+            {'contracts'},
+        ),
     )
-    assert not is_deal(
-        ast.parse('post(lambda result: True)', mode='eval').body,
-        {'contracts'},
+    _CHECK.assertFalse(
+        is_deal(
+            ast.parse('post(lambda result: True)', mode='eval').body,
+            {'contracts'},
+        ),
     )
-    assert not is_deal(
-        ast.parse('contracts.wrapped.post(lambda x: True)', mode='eval').body,
-        {'contracts'},
+    _CHECK.assertFalse(
+        is_deal(
+            ast.parse(
+                'contracts.wrapped.post(lambda x: True)', mode='eval',
+            ).body,
+            {'contracts'},
+        ),
     )
-    assert not is_deal(
-        ast.parse("'@contracts.post'", mode='eval').body, {'contracts'},
+    _CHECK.assertFalse(
+        is_deal(
+            ast.parse("'@contracts.post'", mode='eval').body, {'contracts'},
+        ),
     )
 
 
@@ -360,14 +375,20 @@ def test_every_repository_python_function_has_a_real_contract(
             'basic_grid',
             'write_csv',
         },
-        'library/python/numeric.py': {'finite_real', 'parse_random_seeds'},
+        'library/python/numeric.py': {
+            'exact_python_int', 'finite_real', 'parse_random_seeds',
+        },
         'verification/check_contract_coverage.py': {
             'audit_file',
             'is_contract',
             'python_files',
         },
         'reporting/provenance.py': {'digest', 'dump'},
-        'reporting/simulate.py': {'reference_data', 'checked_reference_joint'},
+        'reporting/simulate.py': {
+            'reference_data', 'checked_reference_joint',
+            '_campaign_arguments', '_campaign_graph',
+            '_compute_campaign_manifest',
+        },
         'reporting/assets.py': {'write_assets'},
     }
     import_only = {
@@ -378,19 +399,19 @@ def test_every_repository_python_function_has_a_real_contract(
     for path in files:
         report = coverage_checker.audit_file(path)
         relpath = path.relative_to(ROOT).as_posix()
-        assert report['module_documented'], (
-            path,
-            'missing file-purpose docstring',
+        _CHECK.assertTrue(
+            report['module_documented'],
+            (path, 'missing file-purpose docstring'),
         )
         assert not report['undocumented'], (path, report['undocumented'])
         # A module with no named function has no Deal contracts to attach.
         # Reject any other source that silently becomes import-only:
         # every new exception requires an explicit source-ownership review.
         if not report['function_count']:
-            assert relpath in import_only, relpath
+            _CHECK.assertIn(relpath, import_only, relpath)
             _CHECK.assertEqual(report['contract_count'], 0)
             continue
-        assert report['imports_deal'], path
+        _CHECK.assertTrue(report['imports_deal'], path)
         assert not report['missing'], (path, report['missing'])
         assert not report['insufficient'], (path, report['insufficient'])
         assert not report['duplicated'], (path, report['duplicated'])
@@ -398,18 +419,22 @@ def test_every_repository_python_function_has_a_real_contract(
             path,
             report['file_distinct_contract_count'],
         )
-        assert report['file_distinct_contract_count'] >= 15, path
+        _CHECK.assertTrue(report['file_distinct_contract_count'] >= 15, path)
         _CHECK.assertEqual(report['minimum_file_contracts'], 15)
         _CHECK.assertEqual(report['minimum_contracts'], 15)
         counts = {
             entry['name']: entry['distinct_contract_count']
             for entry in report['function_contracts']
         }
-        assert all(count >= 15 for count in counts.values()), (path, counts)
-        assert report['contract_count'] > 0, path
+        _CHECK.assertTrue(
+            all((count >= 15 for count in counts.values())), (path, counts),
+        )
+        _CHECK.assertTrue(report['contract_count'] > 0, path)
         target_names = targeted.get(path.relative_to(ROOT).as_posix(), set())
-        assert target_names <= counts.keys(), path
-        assert all(counts[name] >= 15 for name in target_names), (path, counts)
+        _CHECK.assertTrue(target_names <= counts.keys(), path)
+        _CHECK.assertTrue(
+            all((counts[name] >= 15 for name in target_names)), (path, counts),
+        )
 
 
 @pytest.mark.parametrize('count', (0, 1, 5, 10, 14, 15, 16, 17))
@@ -466,9 +491,9 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
         + '\ndef checked(value):\n    return value + 1\n',
     )
     report = coverage_checker.audit_file(path)
-    assert bool(report['insufficient']) is (count < 15)
+    _CHECK.assertIs(bool(report['insufficient']), count < 15)
     _CHECK.assertEqual(report['minimum_contracts'], 15)
-    assert report['insufficient_file'] is (count < 15)
+    _CHECK.assertIs(report['insufficient_file'], count < 15)
     _CHECK.assertEqual(report['contract_count'], count)
     _CHECK.assertEqual(
         report['function_contracts'][0]['distinct_contract_count'],
@@ -519,10 +544,10 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
         path.write_text('\n'.join(parts), encoding='utf-8')
         report = coverage_checker.audit_file(path)
         _CHECK.assertEqual(report['function_count'], 2)
-        assert len(report['insufficient']) == 2
+        _CHECK.assertEqual(len(report['insufficient']), 2)
         _CHECK.assertFalse(report['duplicated'])
         _CHECK.assertEqual(report['file_distinct_contract_count'], 7 + last)
-        assert report['insufficient_file'] is (last == 7)
+        _CHECK.assertIs(report['insufficient_file'], last == 7)
 
 
 @deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
@@ -571,7 +596,7 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     _CHECK.assertEqual(row['distinct_contract_count'], 4)
     _CHECK.assertEqual(row['duplicate_contract_count'], 1)
     _CHECK.assertEqual(report['insufficient'], [row])
-    assert report['insufficient_file'] is True
+    _CHECK.assertIs(report['insufficient_file'], True)
     _CHECK.assertEqual(report['duplicated'], [row])
 
     # A closed predicate must not evade duplicate detection by changing only
@@ -662,7 +687,7 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     boundary_report = coverage_checker.audit_file(boundaries)
     (boundary_row,) = boundary_report['function_contracts']
     _CHECK.assertEqual(boundary_row['name'], 'checked')
-    assert boundary_row['documented'] is True
+    _CHECK.assertIs(boundary_row['documented'], True)
     _CHECK.assertEqual(boundary_row['contract_count'], 5)
     _CHECK.assertEqual(boundary_row['distinct_contract_count'], 3)
     _CHECK.assertEqual(boundary_row['duplicate_contract_count'], 2)
@@ -735,9 +760,13 @@ def test_python_source_enumeration_rejects_ignored_and_outside_files(
         path.write_text('pass\n', encoding='utf-8')
     report = coverage_checker.python_files(tmp_path)
     _CHECK.assertEqual(report, [first, nested])
-    assert all(
-        path.is_file()
-        and path.is_relative_to(tmp_path)
-        and not path.is_symlink()
-        for path in report
+    _CHECK.assertTrue(
+        all(
+            (
+                path.is_file()
+                and path.is_relative_to(tmp_path)
+                and (not path.is_symlink())
+                for path in report
+            ),
+        ),
     )

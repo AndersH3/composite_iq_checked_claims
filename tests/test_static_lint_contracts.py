@@ -1,22 +1,24 @@
 """Exercise the actual lint process and its fail-closed acceptance boundary."""
 
-from conftest import protected_history_intact, reference_inputs_intact
+import sys
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from math import isclose
 from pathlib import Path
 from types import ModuleType
-import sys
-
-from collections.abc import Callable, Mapping, Sequence
 from typing import Final, Protocol, cast, runtime_checkable
 from unittest import TestCase
+
 import deal
-
 import pytest
+from conftest import (
+    ROOT,
+    load_script,
+    protected_history_intact,
+    reference_inputs_intact,
+)
 
-from conftest import ROOT, load_script
 from verification.check_static_lint import LintReport
-
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
@@ -131,7 +133,7 @@ _R72_CHECK_LINT_CHECKER_ENSURE_05: Final[Callable[[object], bool | str]] = (
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-@pytest.fixture(scope='module')
+@pytest.fixture(name='lint_checker', scope='module')
 @deal.pre(lambda: protected_history_intact())
 @deal.post(_GUARD_POST_PROTECTED_HISTORY)
 @deal.post(_GUARD_POST_REFERENCE_INPUTS)
@@ -179,7 +181,7 @@ _R72_CHECK_LINT_CHECKER_ENSURE_05: Final[Callable[[object], bool | str]] = (
 )
 @deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
 @deal.pre(lambda: ROOT.joinpath('reporting', 'provenance.py').is_file())
-def lint_checker() -> LintChecker:
+def _lint_checker_fixture() -> LintChecker:
     """Import the maintained Deal static-lint verification utility into pytest.
 
     Use the real source module so lint regressions cannot hide behind mocks.
@@ -215,7 +217,7 @@ _R72_CHECK_DIVISION_PROBE_ENSURE_05: Final[Callable[[object], bool | str]] = (
 )
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(name='division_probe', scope='module')
 @deal.pre(lambda: protected_history_intact())
 @deal.post(_GUARD_POST_PROTECTED_HISTORY)
 @deal.post(_GUARD_POST_REFERENCE_INPUTS)
@@ -262,7 +264,7 @@ _R72_CHECK_DIVISION_PROBE_ENSURE_05: Final[Callable[[object], bool | str]] = (
 )
 @deal.pre(lambda: ROOT.joinpath('reporting', 'simulate.py').is_file())
 @deal.pre(lambda: ROOT.joinpath('reporting', 'provenance.py').is_file())
-def division_probe() -> DivisionProbe:
+def _division_probe_fixture() -> DivisionProbe:
     """Import the positive contracted-division control into pytest.
 
     Use the original arithmetic source rather than duplicating its calculation.
@@ -298,7 +300,7 @@ _R72_CHECK_CONTROL_REPORTS_POST_05: Final[Callable[[object], bool | str]] = (
 )
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(name='control_reports', scope='module')
 @deal.pre(_R72_CHECK_CONTROL_REPORTS_PRE_02)
 @deal.post(_GUARD_POST_PROTECTED_HISTORY)
 @deal.post(_GUARD_POST_REFERENCE_INPUTS)
@@ -320,7 +322,7 @@ _R72_CHECK_CONTROL_REPORTS_POST_05: Final[Callable[[object], bool | str]] = (
 @deal.pre(_GUARD_PRE_LIBRARY_PYTHON_STATISTICS_PY_FILE)
 @deal.pre(_GUARD_PRE_REPORTING_SIMULATE_PY_FILE)
 @deal.pre(_GUARD_PRE_REPORTING_PROVENANCE_PY_FILE)
-def control_reports(
+def _control_reports_fixture(
     lint_checker: LintChecker,
 ) -> tuple[LintReport, LintReport]:
     """Run the real Deal linter on positive and deliberately negative controls.
@@ -528,12 +530,18 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     )
     positive = lint_checker.lint_paths(tmp_path, [broken])
     _CHECK.assertNotEqual(positive['returncode'], 0)
-    assert any(
-        isinstance(row, dict)
-        and cast(Mapping[object, object], row).get('code') == 'DEL021'
-        and cast(Mapping[object, object], row).get('value')
-        == 'ZeroDivisionError'
-        for row in positive['diagnostics']
+    _CHECK.assertTrue(
+        any(
+            (
+                isinstance(row, dict)
+                and cast(Mapping[object, object], row).get('code') == 'DEL021'
+                and (
+                    cast(Mapping[object, object], row).get('value')
+                    == 'ZeroDivisionError'
+                )
+                for row in positive['diagnostics']
+            ),
+        ),
     )
     _CHECK.assertFalse(lint_checker.accepted(positive, control_reports[1]))
 
@@ -550,10 +558,14 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     )
     named_report = lint_checker.lint_paths(tmp_path, [named])
     _CHECK.assertNotEqual(named_report['returncode'], 0)
-    assert any(
-        isinstance(row, dict)
-        and cast(Mapping[object, object], row).get('code') == 'DEL012'
-        for row in named_report['diagnostics']
+    _CHECK.assertTrue(
+        any(
+            (
+                isinstance(row, dict)
+                and cast(Mapping[object, object], row).get('code') == 'DEL012'
+                for row in named_report['diagnostics']
+            ),
+        ),
     )
 
     # A grouped policy must be checked by the same native postcondition
@@ -573,10 +585,14 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     grouped_report = lint_checker.lint_paths(tmp_path, [grouped])
     _CHECK.assertEqual(grouped_report['returncode'], 1)
     _CHECK.assertEqual(grouped_report['stderr'], '')
-    assert any(
-        isinstance(row, dict)
-        and cast(Mapping[object, object], row).get('code') == 'DEL012'
-        for row in grouped_report['diagnostics']
+    _CHECK.assertTrue(
+        any(
+            (
+                isinstance(row, dict)
+                and cast(Mapping[object, object], row).get('code') == 'DEL012'
+                for row in grouped_report['diagnostics']
+            ),
+        ),
     )
     grouped.write_text(
         grouped.read_text(encoding='utf-8').replace(
@@ -610,10 +626,14 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     )
     imported = lint_checker.lint_paths(tmp_path, [caller, callee])
     _CHECK.assertTrue(imported['returncode'] == 1 and imported['stderr'] == '')
-    assert any(
-        isinstance(row, dict)
-        and cast(Mapping[object, object], row).get('code') == 'DEL011'
-        for row in imported['diagnostics']
+    _CHECK.assertTrue(
+        any(
+            (
+                isinstance(row, dict)
+                and cast(Mapping[object, object], row).get('code') == 'DEL011'
+                for row in imported['diagnostics']
+            ),
+        ),
     )
     # A missing policy field cannot silently become a skipped validator.
     grouped.write_text(
@@ -668,19 +688,33 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
                 encoding='utf-8',
             )
             report = lint_checker.lint_paths(tmp_path, [probe])
-            assert report['stderr'] == '', (style, case, report)
+            _CHECK.assertEqual(report['stderr'], '', (style, case, report))
             if expected_value is None:
-                assert report['returncode'] == 0, (style, case, report)
-                assert report['diagnostics'] == [], (style, case, report)
+                _CHECK.assertEqual(
+                    report['returncode'], 0, (style, case, report),
+                )
+                _CHECK.assertEqual(
+                    report['diagnostics'], [], (style, case, report),
+                )
             else:
-                assert report['returncode'] == 1, (style, case, report)
-                assert len(report['diagnostics']) == 1, (style, case, report)
+                _CHECK.assertEqual(
+                    report['returncode'], 1, (style, case, report),
+                )
+                _CHECK.assertEqual(
+                    len(report['diagnostics']), 1, (style, case, report),
+                )
                 finding = report['diagnostics'][0]
                 assert isinstance(finding, dict), (style, case, report)
                 record = cast(Mapping[object, object], finding)
-                assert record['code'] == 'DEL011', (style, case, report)
-                assert record['value'] == expected_value, (style, case, report)
-                assert record['path'] == probe.name, (style, case, report)
+                _CHECK.assertEqual(
+                    record['code'], 'DEL011', (style, case, report),
+                )
+                _CHECK.assertEqual(
+                    record['value'], expected_value, (style, case, report),
+                )
+                _CHECK.assertEqual(
+                    record['path'], probe.name, (style, case, report),
+                )
                 content: object = record['content']
                 assert isinstance(content, str), (style, case, report)
                 _CHECK.assertEqual(

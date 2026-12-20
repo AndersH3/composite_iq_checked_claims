@@ -10,22 +10,20 @@ values, Dask schedules bounded blocks, and Deal checks callable boundaries.
 No participant data enter this module. The CLI records run-specific provenance.
 """
 
-from dataclasses import dataclass
-from typing import Final, TypedDict
 import argparse
 import math
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
-from typing import cast
 from pathlib import Path
+from typing import Final, TypedDict, cast
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
-
 import dask.base as dask_base
-from dask.delayed import Delayed
 import deal
 import numpy as np
+from dask.delayed import Delayed
 from scipy.integrate import quad
 from scipy.stats import foldnorm, norm
 
@@ -35,7 +33,11 @@ from library.python.moments import (
     merge_moments,
     partial_moment,
 )
-from library.python.numeric import RANDOM_SEED_PATH, parse_random_seeds
+from library.python.numeric import (
+    exact_python_int,
+    parse_random_seeds,
+    RANDOM_SEED_PATH,
+)
 from reporting.provenance import digest, dump
 
 # Keep Dask's public compute function; its inferred variadic interface
@@ -203,11 +205,11 @@ class DealPolicySimulateBlock:
 
 
 _DEAL_POLICY_01: Final[DealPolicySimulateBlock] = DealPolicySimulateBlock(
-    pre_01=(lambda seed, n, k, rho, mu, sigma, mode: type(seed) is int),
+    pre_01=(lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(seed)),
     pre_02=(lambda seed, n, k, rho, mu, sigma, mode: 0 <= seed < 2**64),
-    pre_03=(lambda seed, n, k, rho, mu, sigma, mode: type(n) is int),
+    pre_03=(lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(n)),
     pre_04=(lambda seed, n, k, rho, mu, sigma, mode: 2 <= n <= 1000000),
-    pre_05=(lambda seed, n, k, rho, mu, sigma, mode: type(k) is int),
+    pre_05=(lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(k)),
     pre_06=(lambda seed, n, k, rho, mu, sigma, mode: 2 <= k <= 100),
     pre_07=(
         lambda seed, n, k, rho, mu, sigma, mode: type(rho) in (float, int)
@@ -427,7 +429,7 @@ class DealPolicyAnalyticMeans:
 
 
 _DEAL_POLICY_02: Final[DealPolicyAnalyticMeans] = DealPolicyAnalyticMeans(
-    pre_01=(lambda k, rho, mu, sigma, mode: type(k) is int),
+    pre_01=(lambda k, rho, mu, sigma, mode: exact_python_int(k)),
     pre_02=(lambda k, rho, mu, sigma, mode: 2 <= k <= 100),
     pre_03=(lambda k, rho, mu, sigma, mode: type(rho) in (float, int)),
     pre_04=(lambda k, rho, mu, sigma, mode: -1 <= rho <= 1),

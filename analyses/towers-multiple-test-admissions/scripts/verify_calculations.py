@@ -3,25 +3,22 @@
 
 # A Dask worker's async communication thread shares this process; explicit
 # transport permission avoids Deal's process-wide socket monkeypatch.
-from dataclasses import dataclass
 import argparse
 import csv
-from functools import partial
 import io
 import math
-from pathlib import Path
-from collections.abc import Callable, Mapping, Sequence
-from typing import Final, TypeGuard, TypedDict, cast
-
 import sys
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from functools import partial
+from pathlib import Path
+from typing import Final, TypedDict, TypeGuard, cast
 
 import deal
-
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
 from scipy.stats import norm
-
 
 # Resolve the shared library for direct script execution as well as imports.
 # Perform only the conditional import bootstrap before the local imports;

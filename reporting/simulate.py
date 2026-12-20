@@ -13,32 +13,39 @@ Dask delayed tasks. No expensive computation happens during graph creation.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
-from dataclasses import dataclass
-from typing import Final, cast
 import argparse
 import csv
-from collections.abc import Callable, Mapping, Sequence
-from functools import partial
-from operator import getitem, methodcaller
-from importlib import import_module
 import importlib.metadata
 import json
+import math
 import os
-from pathlib import Path
 import runpy
 import subprocess
-from subprocess import CalledProcessError, TimeoutExpired
 import sys
-import math
 import time
-from typing import Literal, NamedTuple, Protocol, TypedDict, runtime_checkable
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from functools import partial
+from importlib import import_module
+from operator import getitem, methodcaller
+from pathlib import Path
+from subprocess import CalledProcessError, TimeoutExpired
+from typing import (
+    Final,
+    Literal,
+    NamedTuple,
+    Protocol,
+    TypedDict,
+    cast,
+    runtime_checkable,
+)
 
-import dask.base as dask_base
-from dask.highlevelgraph import HighLevelGraph
 import dask.array as da
-from dask.delayed import Delayed
-from dask.multiprocessing import RemoteException
+import dask.base as dask_base
 import deal
+from dask.delayed import Delayed
+from dask.highlevelgraph import HighLevelGraph
+from dask.multiprocessing import RemoteException
 from scipy import optimize, stats
 
 # Direct execution starts with reporting/ on sys.path. Keep the checkout
@@ -49,11 +56,12 @@ if sys.path[:1] != [str(Path(__file__).resolve().parents[1])]:
 
 from library.python.numeric import (
     RANDOM_SEED_PATH,
+    exact_python_int,
     finite_real,
     parse_random_seeds,
     valid_seed_values,
 )
-from library.python.statistics import moment_result, event_result, pool_rows
+from library.python.statistics import event_result, moment_result, pool_rows
 from reporting.assets import (
     AssetBuild,
     AssetData,
@@ -61,17 +69,17 @@ from reporting.assets import (
     numeric_fields,
     write_assets,
 )
-from reporting.provenance import InputDigest, digest, dump
 from reporting.block_simulations import (
     COUNTS,
     ReferenceCase,
     ReferenceData,
-    hoeflin_block,
-    towers_block,
-    sequential_block,
-    finish_moment,
     finish_event,
+    finish_moment,
+    hoeflin_block,
+    sequential_block,
+    towers_block,
 )
+from reporting.provenance import InputDigest, digest, dump
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -538,7 +546,7 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceData] = DealPolicyReferenceData(
     post_14=(
         lambda result: all(
             (
-                type(case['case_index']) is int
+                exact_python_int(case['case_index'])
                 and 1 <= case['case_index'] <= 5
                 for case in result['cases']
             ),
@@ -878,11 +886,11 @@ _DEAL_POLICY_04: Final[DealPolicyGraphHoeflin] = DealPolicyGraphHoeflin(
         <= cast(Mapping[object, object], config).keys()
     ),
     pre_02=(
-        lambda config: type(config['trials']) is int
+        lambda config: exact_python_int(config['trials'])
         and 2 <= config['trials'] <= 1000000
     ),
     pre_03=(
-        lambda config: type(config['chunk']) is int
+        lambda config: exact_python_int(config['chunk'])
         and 1 <= config['chunk'] <= config['trials']
     ),
     pre_04=(lambda config: len(set(config['seeds'])) == len(config['seeds'])),
@@ -1178,11 +1186,11 @@ _DEAL_POLICY_06: Final[DealPolicyGraphTowers] = DealPolicyGraphTowers(
         <= cast(Mapping[object, object], config).keys()
     ),
     pre_02=(
-        lambda config, reference: type(config['trials']) is int
+        lambda config, reference: exact_python_int(config['trials'])
         and 2 <= config['trials'] <= 1000000
     ),
     pre_03=(
-        lambda config, reference: type(config['chunk']) is int
+        lambda config, reference: exact_python_int(config['chunk'])
         and 1 <= config['chunk'] <= config['trials']
     ),
     pre_04=(
@@ -1647,11 +1655,11 @@ _DEAL_POLICY_09: Final[DealPolicyGraphSequential] = DealPolicyGraphSequential(
         <= cast(Mapping[object, object], config).keys()
     ),
     pre_02=(
-        lambda config: type(config['trials']) is int
+        lambda config: exact_python_int(config['trials'])
         and 2 <= config['trials'] <= 1000000
     ),
     pre_03=(
-        lambda config: type(config['chunk']) is int
+        lambda config: exact_python_int(config['chunk'])
         and 1 <= config['chunk'] <= config['trials']
     ),
     pre_04=(
@@ -1784,10 +1792,11 @@ class DealPolicyBlockSizes:
 
 _DEAL_POLICY_10: Final[DealPolicyBlockSizes] = DealPolicyBlockSizes(
     pre_01=(
-        lambda trials, chunk: type(trials) is int and 2 <= trials <= 100000000
+        lambda trials, chunk: exact_python_int(trials)
+        and 2 <= trials <= 100000000
     ),
     pre_02=(
-        lambda trials, chunk: type(chunk) is int and 1 <= chunk <= 2000000
+        lambda trials, chunk: exact_python_int(chunk) and 1 <= chunk <= 2000000
     ),
     pre_03=(lambda trials, chunk: (trials + chunk - 1) // chunk <= 1024),
     post_04=(
@@ -1795,7 +1804,7 @@ _DEAL_POLICY_10: Final[DealPolicyBlockSizes] = DealPolicyBlockSizes(
     ),
     post_05=(
         lambda result: all(
-            (type(value) is int and value >= 1 for value in result),
+            (exact_python_int(value) and value >= 1 for value in result),
         )
     ),
     ensure_06=(lambda trials, chunk, result: sum(result) == trials),
@@ -1880,11 +1889,11 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
             <= cast(Mapping[object, object], config).keys()
         ),
         pre_02=(
-            lambda config: type(config['trials']) is int
+            lambda config: exact_python_int(config['trials'])
             and 2 <= config['trials'] <= 100000000
         ),
         pre_03=(
-            lambda config: type(config['chunk']) is int
+            lambda config: exact_python_int(config['chunk'])
             and 1 <= config['chunk'] <= 2000000
         ),
         pre_04=(
@@ -2021,11 +2030,11 @@ _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
         # check.
         pre_02=(lambda config, reference: isinstance(reference, Delayed)),
         pre_03=(
-            lambda config, reference: type(config['trials']) is int
+            lambda config, reference: exact_python_int(config['trials'])
             and 2 <= config['trials'] <= 100000000
         ),
         pre_04=(
-            lambda config, reference: type(config['chunk']) is int
+            lambda config, reference: exact_python_int(config['chunk'])
             and 1 <= config['chunk'] <= 2000000
         ),
         pre_05=(
@@ -2148,11 +2157,11 @@ _DEAL_POLICY_13: Final[DealPolicyGraphSequentialBlocks] = (
             <= cast(Mapping[object, object], config).keys()
         ),
         pre_02=(
-            lambda config: type(config['trials']) is int
+            lambda config: exact_python_int(config['trials'])
             and 2 <= config['trials'] <= 100000000
         ),
         pre_03=(
-            lambda config: type(config['chunk']) is int
+            lambda config: exact_python_int(config['chunk'])
             and 1 <= config['chunk'] <= 2000000
         ),
         pre_04=(
@@ -2295,14 +2304,15 @@ _DEAL_POLICY_14: Final[DealPolicyExecutionPlan] = DealPolicyExecutionPlan(
         <= cast(Mapping[object, object], config).keys()
     ),
     pre_02=(
-        lambda config, task_count: type(task_count) is int and task_count > 0
+        lambda config, task_count: exact_python_int(task_count)
+        and task_count > 0
     ),
     pre_03=(
-        lambda config, task_count: type(config['trials']) is int
+        lambda config, task_count: exact_python_int(config['trials'])
         and config['trials'] >= 2
     ),
     pre_04=(
-        lambda config, task_count: type(config['chunk']) is int
+        lambda config, task_count: exact_python_int(config['chunk'])
         and config['chunk'] >= 1
     ),
     pre_05=(
@@ -2310,7 +2320,7 @@ _DEAL_POLICY_14: Final[DealPolicyExecutionPlan] = DealPolicyExecutionPlan(
         and bool(cast(object, config['seeds']))
     ),
     pre_06=(
-        lambda config, task_count: type(config['workers']) is int
+        lambda config, task_count: exact_python_int(config['workers'])
         and 1 <= config['workers'] <= 32
     ),
     pre_07=(
@@ -2678,7 +2688,7 @@ _DEAL_POLICY_16: Final[DealPolicyBuildReport] = DealPolicyBuildReport(
             ),
         )
     ),
-    post_12=(lambda result: type(result['pdf_pages']) is int),
+    post_12=(lambda result: exact_python_int(result['pdf_pages'])),
     post_13=(lambda result: Path(ROOT.joinpath(result['pdf'])).is_file()),
     post_14=(
         lambda result: set(result)
@@ -2831,7 +2841,7 @@ _DEAL_POLICY_17: Final[DealPolicyFinalizeRun] = DealPolicyFinalizeRun(
     ),
     pre_02=(
         lambda results, config, task_count: isinstance(config, dict)
-        and type(task_count) is int
+        and exact_python_int(task_count)
         and (task_count > 0)
     ),
     post_03=(lambda result: result['schema'] == 'dask-simulation-reports-v1'),
@@ -3090,31 +3100,74 @@ _DEAL_POLICY_20: Final[DealPolicyMain] = DealPolicyMain(
 )
 
 
+# The parser owns command-line conversion and bounds. Keep its policies
+# separate from the graph and execution stages, so no scheduler is started
+# during argument validation or the dry-run path.
+_CampaignArgsEnsure = Callable[
+    [list[str] | None, _SimulationArguments], bool | str,
+]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyCampaignArguments:
+    """Validate parsed resource bounds and scheduler compatibility."""
+
+    trials: _CampaignArgsEnsure
+    chunk: _CampaignArgsEnsure
+    workers: _CampaignArgsEnsure
+    replicates: _CampaignArgsEnsure
+    blocks: _CampaignArgsEnsure
+    engine: _CampaignArgsEnsure
+    scheduler: _CampaignArgsEnsure
+    array_limit: _CampaignArgsEnsure
+    distributed_flags: _CampaignArgsEnsure
+
+
+_DEAL_POLICY_CAMPAIGN_ARGS: Final[DealPolicyCampaignArguments] = (
+    DealPolicyCampaignArguments(
+        trials=lambda argv, result: 2 <= result.trials <= 100_000_000,
+        chunk=lambda argv, result: 1 <= result.chunk <= 2_000_000,
+        workers=lambda argv, result: 1 <= result.workers <= 32,
+        replicates=lambda argv, result: 1 <= result.replicates <= len(SEEDS),
+        blocks=lambda argv, result: (
+            (result.trials + result.chunk - 1) // result.chunk <= 1024
+        ),
+        engine=lambda argv, result: result.engine in ('blocks', 'arrays'),
+        scheduler=lambda argv, result: result.scheduler in (
+            'processes', 'distributed', 'single-threaded',
+        ),
+        array_limit=lambda argv, result: (
+            result.engine != 'arrays' or result.trials <= 1_000_000
+        ),
+        distributed_flags=lambda argv, result: (
+            result.scheduler == 'distributed'
+            or not (result.dashboard_address or result.performance_report)
+        ),
+    )
+)
+
+
 @deal.pre(_DEAL_POLICY_19.pre_01)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_01)
-@deal.post(_DEAL_POLICY_18.post_03)
 @deal.pre(_DEAL_POLICY_19.pre_04)
 @deal.pre(_DEAL_POLICY_19.pre_05)
 @deal.pre(_DEAL_POLICY_19.pre_06)
-@deal.post(_DEAL_POLICY_18.post_07)
-@deal.ensure(_DEAL_POLICY_20.r75_check_main_ensure_08)
-@deal.post(_DEAL_POLICY_18.post_09)
 @deal.pre(_DEAL_POLICY_20.r75_check_main_pre_10)
 @deal.pre(_DEAL_POLICY_20.r75_check_main_pre_11)
-# Dask may synthesize worker exceptions; @deal.raises would mask the cause
-# with RaisesContractError. Keep explicit domain and result contracts.
-# Do not apply @deal.has to the *outer* Dask scheduler entrypoint: its
-# socket monkeypatch breaks ssl.SSLSocket when Dask imports distributed.
-# Contracted inner data/report operations retain their own effect scopes.
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_02)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_03)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_04)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_05)
-def main(argv: list[str] | None = None) -> int:
-    """Execute one shared graph for all three report projects.
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.trials)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.chunk)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.workers)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.replicates)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.blocks)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.engine)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.scheduler)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.array_limit)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.distributed_flags)
+def _campaign_arguments(argv: list[str] | None) -> _SimulationArguments:
+    """Parse and validate campaign options before constructing any graph.
 
-    Execute one shared graph for all three sub-projects, not a case
-    loop of compute calls.
+    Preserve argparse defaults, ordering, and the original diagnostic import
+    check. Invalid options exit through parser.error; help exits normally.
+    Do not attach effect patchers around the optional Bokeh import.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -3223,31 +3276,119 @@ def main(argv: list[str] | None = None) -> int:
                 'Install the matching dask[diagnostics] extra in this '
                 'environment.',
             )
-    config: SimulationConfig = {
-        'trials': args.trials,
-        'chunk': min(args.chunk, args.trials),
-        'replicates': args.replicates,
-        'seeds': list(SEEDS[: args.replicates]),
-        'engine': args.engine,
-        'scheduler': args.scheduler,
-        'workers': args.workers,
-        'memory_limit': (
-            args.memory_limit if args.scheduler == 'distributed' else None
+    return args
+
+
+_CampaignGraph = tuple[list[Delayed], int]
+_CampaignGraphPre = Callable[
+    [SimulationConfig, _SimulationArguments], bool | str,
+]
+_CampaignGraphEnsure = Callable[
+    [SimulationConfig, _SimulationArguments, _CampaignGraph], bool | str,
+]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyCampaignGraph:
+    """Bind the requested graph to its exact sampling configuration."""
+
+    trials: _CampaignGraphPre
+    chunk: _CampaignGraphPre
+    replicates: _CampaignGraphPre
+    seed_prefix: _CampaignGraphPre
+    engine: _CampaignGraphPre
+    scheduler: _CampaignGraphPre
+    workers: _CampaignGraphPre
+    seed_catalog: _CampaignGraphPre
+    source: _CampaignGraphPre
+    project_count: _CampaignGraphPre
+
+
+_DEAL_POLICY_CAMPAIGN_GRAPH: Final[DealPolicyCampaignGraph] = (
+    DealPolicyCampaignGraph(
+        trials=lambda config, args: config['trials'] == args.trials,
+        chunk=lambda config, args: (
+            config['chunk'] == min(args.chunk, args.trials)
         ),
-        'versions': {
-            name: importlib.metadata.version(name)
-            for name in ('dask', 'numpy', 'scipy', 'deal')
-        },
-        'seed_source': {
-            'path': RANDOM_SEED_PATH.relative_to(ROOT).as_posix(),
-            'sha256': _SEED_CATALOG.sha256,
-        },
-        'seed_derivation': (
-            'Ordered roots; Towers root+1000; Sequential root+2000+100*r; '
-            'block engine SeedSequence uses block index and model tags; '
-            'array engine uses the respective derived generator seeds.'
+        replicates=lambda config, args: (
+            config['replicates'] == args.replicates == len(config['seeds'])
         ),
-    }
+        seed_prefix=lambda config, args: (
+            config['seeds'] == list(SEEDS[:args.replicates])
+        ),
+        engine=lambda config, args: (
+            args.engine == config['engine']
+            and args.engine in ('blocks', 'arrays')
+        ),
+        scheduler=lambda config, args: (
+            args.scheduler == config['scheduler']
+        ),
+        workers=lambda config, args: args.workers == config['workers'],
+        seed_catalog=lambda config, args: valid_seed_values(
+            config['seeds'], offset=2300,
+        ),
+        source=lambda config, args: (
+            config['seed_source']['sha256'] == _SEED_CATALOG.sha256
+        ),
+        project_count=lambda config, args: len(PROJECTS) == 3,
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyCampaignTerminals:
+    """Protect the lazy terminal graph and reported task lower bound."""
+
+    terminal_count: _CampaignGraphEnsure
+    terminal_types: _CampaignGraphEnsure
+    task_type: _CampaignGraphEnsure
+    task_bound: _CampaignGraphEnsure
+    unique_projects: _CampaignGraphPre
+
+
+_DEAL_POLICY_CAMPAIGN_TERMINALS: Final[DealPolicyCampaignTerminals] = (
+    DealPolicyCampaignTerminals(
+        terminal_count=lambda config, args, result: (
+            len(result[0]) == len(PROJECTS)
+        ),
+        terminal_types=lambda config, args, result: all(
+            isinstance(cast(object, item), Delayed) for item in result[0]
+        ),
+        task_type=lambda config, args, result: exact_python_int(result[1]),
+        task_bound=lambda config, args, result: (
+            result[1] >= len(result[0]) + 1
+        ),
+        unique_projects=lambda config, args: (
+            len(set(PROJECTS)) == len(PROJECTS)
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.trials)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.chunk)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.replicates)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.seed_prefix)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.engine)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.scheduler)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.workers)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.seed_catalog)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.source)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.project_count)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_TERMINALS.unique_projects)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.terminal_count)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.terminal_types)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.task_type)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.task_bound)
+def _campaign_graph(
+    config: SimulationConfig, args: _SimulationArguments,
+) -> _CampaignGraph:
+    """Build and count the original shared lazy graph without executing it.
+
+    Every project retains its reference and optional report-build terminal.
+    Count the actual merged graph plus its finalizer; do not flatten it or
+    compute sample arrays. Preserve the exact engine and project ordering.
+    """
     raw_references: dict[str, object] = {
         project: delayed(reference_data)(project) for project in PROJECTS
     }
@@ -3296,14 +3437,112 @@ def main(argv: list[str] | None = None) -> int:
     if not isinstance(merged_graph, HighLevelGraph):
         raise TypeError('Dask graph merge must return a HighLevelGraph')
     task_count = len(merged_graph) + 1
-    if args.plan:
-        print(json.dumps(execution_plan(config, task_count), indent=2))
-        return 0
-    raw_terminal: object = delayed(finalize_run)(terminals, config, task_count)
-    if not isinstance(raw_terminal, Delayed):
-        raise TypeError('Dask finalizer must be a Delayed node')
-    terminal = raw_terminal
-    started = time.monotonic()
+    return terminals, task_count
+
+
+_CampaignExecutionPre = Callable[
+    [_SimulationArguments, Delayed], bool | str,
+]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyCampaignExecution:
+    """Validate the resource and observation domain at scheduler entry."""
+
+    terminal: Callable[[_SimulationArguments, object], bool | str]
+    scheduler: _CampaignExecutionPre
+    workers: _CampaignExecutionPre
+    real_run: _CampaignExecutionPre
+    options: _CampaignExecutionPre
+    trials: _CampaignExecutionPre
+    chunk: _CampaignExecutionPre
+    blocks: _CampaignExecutionPre
+    engine: _CampaignExecutionPre
+    array_limit: _CampaignExecutionPre
+    replicates: _CampaignExecutionPre
+    result_type: Callable[[_SimulationArguments, Delayed, object], bool | str]
+
+
+_DEAL_POLICY_CAMPAIGN_EXEC: Final[DealPolicyCampaignExecution] = (
+    DealPolicyCampaignExecution(
+        terminal=lambda args, terminal: isinstance(terminal, Delayed),
+        scheduler=lambda args, terminal: args.scheduler in (
+            'processes', 'distributed', 'single-threaded',
+        ),
+        workers=lambda args, terminal: 1 <= args.workers <= 32,
+        real_run=lambda args, terminal: not args.plan,
+        options=lambda args, terminal: (
+            args.scheduler == 'distributed'
+            or not (args.dashboard_address or args.performance_report)
+        ),
+        trials=lambda args, terminal: 2 <= args.trials <= 100_000_000,
+        chunk=lambda args, terminal: 1 <= args.chunk <= 2_000_000,
+        blocks=lambda args, terminal: (
+            (args.trials + args.chunk - 1) // args.chunk <= 1024
+        ),
+        engine=lambda args, terminal: args.engine in ('blocks', 'arrays'),
+        array_limit=lambda args, terminal: (
+            args.engine != 'arrays' or args.trials <= 1_000_000
+        ),
+        replicates=lambda args, terminal: 1 <= args.replicates <= len(SEEDS),
+        result_type=lambda args, terminal, result: isinstance(result, dict),
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyCampaignDiagnostics:
+    """Check resource-option shapes without forcing diagnostic rendering."""
+
+    memory: _CampaignExecutionPre
+    dashboard: _CampaignExecutionPre
+    performance: _CampaignExecutionPre
+
+
+_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS: Final[DealPolicyCampaignDiagnostics] = (
+    DealPolicyCampaignDiagnostics(
+        memory=lambda args, terminal: isinstance(
+            cast(object, args.memory_limit), str,
+        ),
+        dashboard=lambda args, terminal: (
+            args.dashboard_address is None
+            or isinstance(cast(object, args.dashboard_address), str)
+        ),
+        performance=lambda args, terminal: (
+            args.performance_report is None
+            or isinstance(cast(object, args.performance_report), str)
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.terminal)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.scheduler)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.workers)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.real_run)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.options)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.trials)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.chunk)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.blocks)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.engine)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.array_limit)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.replicates)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS.memory)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS.dashboard)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS.performance)
+# Deal infers the initially None local at the return, not the scheduler
+# assignments. Preserve the exact result class as a runtime ensure.
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_EXEC.result_type)
+def _compute_campaign_manifest(
+    args: _SimulationArguments, terminal: Delayed,
+) -> object:
+    """Execute the single terminal and return a completed manifest object.
+
+    Keep the original local and distributed lifetimes, dynamic type checks,
+    and chained remote errors. The return remains opaque beyond its checked
+    dictionary class. Avoid Deal effect patchers around scheduler imports
+    and execution; retain the caller's original exception semantics.
+    """
     # A scheduler context manager must not suppress a failed computation
     # and allow publication without a completed manifest.
     record: object = None
@@ -3312,6 +3551,7 @@ def main(argv: list[str] | None = None) -> int:
             # Optional worker memory spilling and live observability. No nested
             # Dask computations: all reductions and file writes are DAG nodes.
             from contextlib import AbstractContextManager, nullcontext
+
             from dask.distributed import (
                 Client,
                 Future,
@@ -3431,6 +3671,71 @@ def main(argv: list[str] | None = None) -> int:
         ) from error
     if not isinstance(record, dict):
         raise RuntimeError('Dask did not return a completed report manifest')
+    return record
+
+
+@deal.pre(_DEAL_POLICY_19.pre_01)
+@deal.pre(_DEAL_POLICY_20.r77_main_frame_01)
+@deal.post(_DEAL_POLICY_18.post_03)
+@deal.pre(_DEAL_POLICY_19.pre_04)
+@deal.pre(_DEAL_POLICY_19.pre_05)
+@deal.pre(_DEAL_POLICY_19.pre_06)
+@deal.post(_DEAL_POLICY_18.post_07)
+@deal.ensure(_DEAL_POLICY_20.r75_check_main_ensure_08)
+@deal.post(_DEAL_POLICY_18.post_09)
+@deal.pre(_DEAL_POLICY_20.r75_check_main_pre_10)
+@deal.pre(_DEAL_POLICY_20.r75_check_main_pre_11)
+# Dask may synthesize worker exceptions; @deal.raises would mask the cause
+# with RaisesContractError. Keep explicit domain and result contracts.
+# Do not apply @deal.has to the *outer* Dask scheduler entrypoint: its
+# socket monkeypatch breaks ssl.SSLSocket when Dask imports distributed.
+# Contracted inner data/report operations retain their own effect scopes.
+@deal.pre(_DEAL_POLICY_20.r77_main_frame_02)
+@deal.pre(_DEAL_POLICY_20.r77_main_frame_03)
+@deal.pre(_DEAL_POLICY_20.r77_main_frame_04)
+@deal.pre(_DEAL_POLICY_20.r77_main_frame_05)
+def main(argv: list[str] | None = None) -> int:
+    """Execute one shared graph for all three report projects.
+
+    Execute one shared graph for all three sub-projects, not a case
+    loop of compute calls.
+    """
+    args = _campaign_arguments(argv)
+    config: SimulationConfig = {
+        'trials': args.trials,
+        'chunk': min(args.chunk, args.trials),
+        'replicates': args.replicates,
+        'seeds': list(SEEDS[: args.replicates]),
+        'engine': args.engine,
+        'scheduler': args.scheduler,
+        'workers': args.workers,
+        'memory_limit': (
+            args.memory_limit if args.scheduler == 'distributed' else None
+        ),
+        'versions': {
+            name: importlib.metadata.version(name)
+            for name in ('dask', 'numpy', 'scipy', 'deal')
+        },
+        'seed_source': {
+            'path': RANDOM_SEED_PATH.relative_to(ROOT).as_posix(),
+            'sha256': _SEED_CATALOG.sha256,
+        },
+        'seed_derivation': (
+            'Ordered roots; Towers root+1000; Sequential root+2000+100*r; '
+            'block engine SeedSequence uses block index and model tags; '
+            'array engine uses the respective derived generator seeds.'
+        ),
+    }
+    terminals, task_count = _campaign_graph(config, args)
+    if args.plan:
+        print(json.dumps(execution_plan(config, task_count), indent=2))
+        return 0
+    raw_terminal: object = delayed(finalize_run)(terminals, config, task_count)
+    if not isinstance(raw_terminal, Delayed):
+        raise TypeError('Dask finalizer must be a Delayed node')
+    terminal = raw_terminal
+    started = time.monotonic()
+    record = _compute_campaign_manifest(args, terminal)
     elapsed = time.monotonic() - started
     print(
         json.dumps(

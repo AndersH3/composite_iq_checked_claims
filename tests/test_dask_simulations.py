@@ -9,39 +9,41 @@ All files written by these tests are disposable scratch artifacts.  Published
 reports and historical scientific evidence remain protected by explicit frames.
 """
 
-from dataclasses import dataclass
 import copy
 import csv
 import json
-from pathlib import Path
-from fractions import Fraction
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from fractions import Fraction
 from functools import partial
 from importlib import import_module
 from operator import getitem, methodcaller
+from pathlib import Path
 from typing import Final, TypedDict, cast
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-import dask.base as dask_base
-from dask.delayed import Delayed
 import dask.array as da
+import dask.base as dask_base
 import deal
-
 import numpy as np
 import pytest
+from conftest import (
+    ROOT,
+    protected_history_intact,
+    reference_inputs_intact,
+    scalar_approx,
+)
+from dask.delayed import Delayed
 from scipy.stats import binomtest
 
-from conftest import scalar_approx
-from conftest import ROOT, protected_history_intact, reference_inputs_intact
-from reporting import assets, statistics
 from library.python.statistics import (
     event_estimates,
     moment_estimates,
     sample_identifiers,
 )
+from reporting import assets, statistics
 from reporting.simulate import GraphConfig
-
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
@@ -161,7 +163,7 @@ _DEAL_POLICY_01: Final[DealPolicyMomentMeta] = DealPolicyMomentMeta(
 )
 
 
-@pytest.fixture
+@pytest.fixture(name='moment_meta')
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(_DEAL_POLICY_01.check_moment_meta_post_04)
@@ -179,7 +181,7 @@ _DEAL_POLICY_01: Final[DealPolicyMomentMeta] = DealPolicyMomentMeta(
 @deal.pre(lambda: callable(statistics.event_result))
 @deal.pre(lambda: callable(statistics.pool_rows))
 @deal.pre(lambda: callable(assets.write_assets))
-def moment_meta() -> dict[str, str | int | float]:
+def _moment_meta_fixture() -> dict[str, str | int | float]:
     """Supply standardized-composite metadata independently of simulation."""
     return {
         'project': HOEFLIN,
@@ -217,7 +219,7 @@ _DEAL_POLICY_02: Final[DealPolicyEventMeta] = DealPolicyEventMeta(
 )
 
 
-@pytest.fixture
+@pytest.fixture(name='event_meta')
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(_DEAL_POLICY_02.post_04)
@@ -235,7 +237,7 @@ _DEAL_POLICY_02: Final[DealPolicyEventMeta] = DealPolicyEventMeta(
 @deal.pre(lambda: callable(statistics.event_result))
 @deal.pre(lambda: callable(statistics.pool_rows))
 @deal.pre(lambda: callable(assets.write_assets))
-def event_meta() -> dict[str, str | int | float]:
+def _event_meta_fixture() -> dict[str, str | int | float]:
     """Use unequal marginals to reveal denominator substitutions."""
     return {
         'project': TOWERS,
@@ -554,7 +556,7 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     # The typed numerical kernel must retain every derived field of the
     # public flat record; metadata remains the caller's responsibility.
     estimates = event_estimates(1000, (600, 100, 200, 100), event_meta)
-    assert len(estimates) == 27
+    _CHECK.assertEqual(len(estimates), 27)
     _CHECK.assertTrue(
         all((row[key] == value for key, value in estimates.items())),
     )
@@ -651,10 +653,10 @@ def test_conditional_intervals_use_observed_marginal_denominators(
         )
         upper = no_overlap[direction + '_high']
         assert isinstance(upper, float) and upper > 0
-        assert (
+        _CHECK.assertTrue(
             full_selection[direction]
             == full_selection[direction + '_high']
-            == 1
+            == 1,
         )
         lower = full_selection[direction + '_low']
         assert isinstance(lower, float) and lower < 1
@@ -769,12 +771,12 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
     row = statistics.event_result(event_meta, (1000, 0, 0, 0))
     # NumPy integer reductions must conserve exactly the same event cells
     # as Python integers, including an unsigned count.
-    assert (
+    _CHECK.assertEqual(
         statistics.event_result(
             event_meta,
             (np.uint64(1000), np.int64(0), np.int64(0), np.int64(0)),
-        )
-        == row
+        ),
+        row,
     )
     # At the binary64 integer-precision boundary, mixed NumPy signed and
     # unsigned scalars can conceal one excess observation in a rounded sum.
@@ -861,7 +863,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         moment_meta, 0.0, 1.0, counts=(2, 1, 0),
     )
     estimates = moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
-    assert len(estimates) == 21
+    _CHECK.assertEqual(len(estimates), 21)
     scale = moment_meta['theory_sd']
     assert isinstance(scale, float)
     for key, value in estimates.items():
@@ -914,14 +916,14 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     for invalid in (True, '0.0', None, float('inf')):
         with pytest.raises(ValueError):
             moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
-    assert (
+    _CHECK.assertEqual(
         statistics.moment_result(
             moment_meta,
             0.0,
             1.0,
             counts=(np.int64(2), np.uint64(1), np.int64(0)),
-        )
-        == expected
+        ),
+        expected,
     )
     for counts in (
         (1, 2, 0),
@@ -944,7 +946,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     )
     exact = sample_identifiers(metadata)
     _CHECK.assertEqual(exact, (3, 2, 2 ** 53 + 1))
-    assert all(type(value) is int for value in exact)
+    _CHECK.assertTrue(all((type(value) is int for value in exact)))
     for field, invalid in (
         ('n_samples', True),
         ('n_samples', 1.0),
@@ -1091,7 +1093,9 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
         list(projected[0]),
         ['count', 'rate', 'flag', 'missing', 'label'],
     )
-    assert projected is not source and projected[0] is not source[0]
+    _CHECK.assertTrue(
+        projected is not source and projected[0] is not source[0],
+    )
     _CHECK.assertEqual(source, original)
     _CHECK.assertEqual(assets.public_scalar_rows([]), [])
     _CHECK.assertEqual(assets.public_scalar_rows([{'_hidden': 1}]), [{}])
@@ -1109,7 +1113,7 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     _CHECK.assertEqual(selected['count'], 2 ** 53 + 1)
     assert type(selected['count']) is int
     _CHECK.assertEqual(selected['rate'], 0.125)
-    assert selected is not numeric_source
+    _CHECK.assertIsNot(selected, numeric_source)
     _CHECK.assertEqual(numeric_source, numeric_before)
     # The count projection is stricter than the real-valued projection.
     # In particular, a representable float is not evidence of an exact count.
@@ -1117,8 +1121,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     counts = assets.count_fields(count_source, ('zero', 'count'))
     _CHECK.assertEqual(tuple(counts), ('zero', 'count'))
     _CHECK.assertEqual(counts, {'zero': 0, 'count': 2 ** 53 + 1})
-    assert counts['count'] is count_source['count']
-    assert counts is not count_source
+    _CHECK.assertIs(counts['count'], count_source['count'])
+    _CHECK.assertIsNot(counts, count_source)
     _CHECK.assertEqual(
         assets.format_number(counts['count']),
         '$9007199254740993$',
@@ -1178,7 +1182,7 @@ _DEAL_POLICY_08: Final[DealPolicySmallConfig] = DealPolicySmallConfig(
 )
 
 
-@pytest.fixture
+@pytest.fixture(name='small_config')
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.post(_DEAL_POLICY_08.post_04)
@@ -1196,7 +1200,7 @@ _DEAL_POLICY_08: Final[DealPolicySmallConfig] = DealPolicySmallConfig(
 @deal.pre(lambda: callable(statistics.event_result))
 @deal.pre(lambda: callable(statistics.pool_rows))
 @deal.pre(lambda: callable(assets.write_assets))
-def small_config() -> GraphConfig:
+def _small_config_fixture() -> GraphConfig:
     """Retain multiple blocks while making the numerical smoke tests cheap."""
     return {'trials': 2000, 'chunk': 500, 'seeds': [20261114]}
 
@@ -1244,7 +1248,6 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     stated scale.
     """
     from reporting import simulate
-    from dask.delayed import Delayed
 
     builder = (
         simulate.graph_hoeflin
@@ -1293,12 +1296,19 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     resolved = cast(tuple[object, ...], raw_resolved)
     _CHECK.assertEqual(resolved, second)
     assert len(resolved) == (8 if project == HOEFLIN else 24)
-    assert all(
-        isinstance(item, dict)
-        and all(
-            isinstance(key, str) for key in cast(Mapping[object, object], item)
-        )
-        for item in resolved
+    _CHECK.assertTrue(
+        all(
+            (
+                isinstance(item, dict)
+                and all(
+                    (
+                        isinstance(key, str)
+                        for key in cast(Mapping[object, object], item)
+                    ),
+                )
+                for item in resolved
+            ),
+        ),
     )
     # The preceding complete key/container check justifies this schema
     # cast; numerical cells are checked individually before arithmetic.
@@ -1323,14 +1333,17 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         replicas = assets.public_scalar_rows(list(first))
         before = copy.deepcopy((pooled, replicas, small_config))
         assets.write_hoeflin_tables(tmp_path, pooled, replicas, small_config)
-        assert {path.name for path in tmp_path.iterdir()} == {
-            'moments.csv',
-            'tails.csv',
-            'moments.tex',
-            'tails.tex',
-            'rare.tex',
-            'replicates.tex',
-        }
+        _CHECK.assertEqual(
+            {path.name for path in tmp_path.iterdir()},
+            {
+                'moments.csv',
+                'tails.csv',
+                'moments.tex',
+                'tails.tex',
+                'rare.tex',
+                'replicates.tex',
+            },
+        )
         _CHECK.assertEqual(
             tmp_path.joinpath('moments.csv').read_bytes(),
             tmp_path.joinpath('tails.csv').read_bytes(),
@@ -1371,15 +1384,30 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         # original population/conditional order and with the original seed
         # offset. This also checks that extracting the task construction
         # cannot silently drop, duplicate or reorder a mode.
-        assert [
-            (row['r'], row['k'], row['mode'], row['replicate'], row['seed'])
-            for row in first
-        ] == [
-            (r, k, mode + suffix, 1, small_config['seeds'][0] + 2000 + 100 * r)
-            for r in (1, 2, 3)
-            for k, suffix in ((1, ''), (2, ''), (10, ''), (0, '_limit'))
-            for mode in ('population', 'conditional')
-        ]
+        _CHECK.assertEqual(
+            [
+                (
+                    row['r'],
+                    row['k'],
+                    row['mode'],
+                    row['replicate'],
+                    row['seed'],
+                )
+                for row in first
+            ],
+            [
+                (
+                    r,
+                    k,
+                    mode + suffix,
+                    1,
+                    small_config['seeds'][0] + 2000 + 100 * r,
+                )
+                for r in (1, 2, 3)
+                for k, suffix in ((1, ''), (2, ''), (10, ''), (0, '_limit'))
+                for mode in ('population', 'conditional')
+            ],
+        )
         specific = next(
             row
             for row in first
@@ -1414,7 +1442,7 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             _CHECK.assertEqual(sd ** 2, scalar_approx(225 * variance))
             _CHECK.assertEqual(row['mean_se_iq'], scalar_approx(15 * se))
             _CHECK.assertTrue(low_sd <= sd <= high_sd)
-        assert all(isinstance(row['mode'], str) for row in first)
+        _CHECK.assertTrue(all((isinstance(row['mode'], str) for row in first)))
         populations = [
             row
             for row in first
@@ -1422,7 +1450,7 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             and row['mode'].startswith('population')
         ]
         _CHECK.assertTrue(
-            all((row['theory_mean_iq'] == 100.0 for row in populations)),
+            all(row['theory_mean_iq'] == 100.0 for row in populations),
         )
         # Render the real small Dask result into disposable test assets.
         # The complete pooled CSV retains all laws; each finite subset
@@ -1456,18 +1484,28 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         with tmp_path.joinpath('moments.csv').open(
             encoding='utf-8', newline='',
         ) as stream:
-            assert len(list(csv.DictReader(stream))) == len(pooled)
+            _CHECK.assertEqual(len(list(csv.DictReader(stream))), len(pooled))
         for mode in ('population', 'conditional'):
             for r in (1, 2, 3):
                 path = tmp_path.joinpath(f'{mode}-r{r}.csv')
                 with path.open(encoding='utf-8', newline='') as stream:
                     records = list(csv.DictReader(stream))
-                assert len(records) == sum(
-                    row['mode'] == mode and row['r'] == r for row in pooled
+                _CHECK.assertEqual(
+                    len(records),
+                    sum(
+                        (
+                            row['mode'] == mode and row['r'] == r
+                            for row in pooled
+                        ),
+                    ),
                 )
-                assert all(
-                    row['mode'] == mode and int(row['r']) == r
-                    for row in records
+                _CHECK.assertTrue(
+                    all(
+                        (
+                            row['mode'] == mode and int(row['r']) == r
+                            for row in records
+                        ),
+                    ),
                 )
         _CHECK.assertIn(
             '\\input{simulation-data/population-means.tex}',
@@ -1589,7 +1627,7 @@ _DEAL_POLICY_09: Final[DealPolicyTowersRows] = DealPolicyTowersRows(
 )
 
 
-@pytest.fixture
+@pytest.fixture(name='towers_rows')
 @deal.pre(_DEAL_POLICY_09.pre_02)
 @deal.pre(_DEAL_POLICY_09.pre_03)
 @deal.pre(_DEAL_POLICY_09.pre_04)
@@ -1613,7 +1651,7 @@ _DEAL_POLICY_09: Final[DealPolicyTowersRows] = DealPolicyTowersRows(
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
-def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
+def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
     """Resolve the five Towers reference-engine cases once for runtime tests.
 
     Execute the actual seeded Dask Array graph, retaining its shared lazy
@@ -1627,8 +1665,8 @@ def towers_rows(small_config: GraphConfig) -> list[dict[str, object]]:
     assert isinstance(raw_reference, Delayed)
     reference = raw_reference
     graph = simulate.graph_towers(small_config, reference)
-    assert len(graph) == 5
-    assert all(isinstance(item, Delayed) for item in graph)
+    _CHECK.assertEqual(len(graph), 5)
+    _CHECK.assertTrue(all((isinstance(item, Delayed) for item in graph)))
     # Bind scheduler options first; the supported Dask call returns one
     # resolved collection for this one input. Check its dynamic value below.
     execute = cast(
@@ -1744,7 +1782,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     _CHECK.assertEqual(broken_select.call_count, 11)
     rows = towers_rows
     _CHECK.assertEqual({row['case_index'] for row in rows}, {1, 2, 3, 4, 5})
-    assert len(rows) == 5
+    _CHECK.assertEqual(len(rows), 5)
     for row in rows:
         # Independently validate exact integer cells before arithmetic;
         # do not reuse the production count projection in this oracle.
@@ -1772,7 +1810,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     # Fixture records are fully resolved before applying the real pool.
     pooled = assets.public_scalar_rows(statistics.pool_rows(TOWERS, rows))
     replicas = assets.public_scalar_rows(rows)
-    assert len(pooled) == len(replicas) == 5
+    _CHECK.assertTrue(len(pooled) == len(replicas) == 5)
     before = copy.deepcopy((pooled, replicas))
     selected, rare, minimum, maximum = assets.write_towers_tables(
         tmp_path, pooled, replicas,
@@ -1794,18 +1832,21 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         (minimum, maximum),
         (min(rare_counts), max(rare_counts)),
     )
-    assert {path.name for path in tmp_path.iterdir()} == {
-        'events.csv',
-        'events.tex',
-        'joint.tex',
-        'union.tex',
-        'conditionals.tex',
-        'reverse-conditionals.tex',
-        'replicates.tex',
-        'calibration.tex',
-        'phi.tex',
-        'rare-event.tex',
-    }
+    _CHECK.assertEqual(
+        {path.name for path in tmp_path.iterdir()},
+        {
+            'events.csv',
+            'events.tex',
+            'joint.tex',
+            'union.tex',
+            'conditionals.tex',
+            'reverse-conditionals.tex',
+            'replicates.tex',
+            'calibration.tex',
+            'phi.tex',
+            'rare-event.tex',
+        },
+    )
     with tmp_path.joinpath('events.csv').open(
         encoding='utf-8', newline='',
     ) as stream:
@@ -1860,10 +1901,11 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         'phi.tex',
         'rare-event.tex',
     ):
-        assert (
-            directory.joinpath(name).read_bytes()
-            == tmp_path.joinpath(name).read_bytes()
-        ), name
+        _CHECK.assertEqual(
+            directory.joinpath(name).read_bytes(),
+            tmp_path.joinpath(name).read_bytes(),
+            name,
+        )
     discussion = directory.joinpath('results-discussion.tex').read_text(
         encoding='utf-8',
     )
@@ -2113,7 +2155,7 @@ def test_hoeflin_retained_rare_count_range(
     )
     assert isinstance(raw, dict)
     record = cast(dict[object, object], raw)
-    assert all(isinstance(key, str) for key in record)
+    _CHECK.assertTrue(all((isinstance(key, str) for key in record)))
     for field in ('pooled', 'replicates'):
         group = record[field]
         assert isinstance(group, list)
@@ -2121,11 +2163,13 @@ def test_hoeflin_retained_rare_count_range(
         for element in elements:
             assert isinstance(element, dict)
             row_mapping = cast(dict[object, object], element)
-            assert all(isinstance(key, str) for key in row_mapping)
+            _CHECK.assertTrue(
+                all((isinstance(key, str) for key in row_mapping)),
+            )
     configuration = record['config']
     assert isinstance(configuration, dict)
     config_mapping = cast(dict[object, object], configuration)
-    assert all(isinstance(key, str) for key in config_mapping)
+    _CHECK.assertTrue(all((isinstance(key, str) for key in config_mapping)))
     if 'sources' in record:
         sources = record['sources']
         assert isinstance(sources, list)
@@ -2133,9 +2177,13 @@ def test_hoeflin_retained_rare_count_range(
         for entry in entries:
             assert isinstance(entry, dict)
             source_mapping = cast(dict[object, object], entry)
-            assert all(
-                isinstance(key, str) and isinstance(value, str)
-                for key, value in source_mapping.items()
+            _CHECK.assertTrue(
+                all(
+                    (
+                        isinstance(key, str) and isinstance(value, str)
+                        for key, value in source_mapping.items()
+                    ),
+                ),
             )
     if 'diagnostics_passed' in record:
         assert isinstance(record['diagnostics_passed'], bool)
@@ -2193,8 +2241,9 @@ def test_hoeflin_retained_rare_count_range(
         'rare.tex',
         'replicates.tex',
     ):
-        assert (
-            generated.joinpath(name).read_bytes()
-            == retained.joinpath(name).read_bytes()
-        ), name
+        _CHECK.assertEqual(
+            generated.joinpath(name).read_bytes(),
+            retained.joinpath(name).read_bytes(),
+            name,
+        )
     _CHECK.assertEqual(data, before)

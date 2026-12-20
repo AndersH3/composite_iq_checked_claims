@@ -6,25 +6,26 @@ Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction as F
-
-from collections.abc import Callable, Sequence
 from typing import Final, cast
 from unittest import TestCase
+
 import deal
-
 import numpy as np
-from numpy.linalg import LinAlgError
 import pytest
+from conftest import (
+    protected_history_intact,
+    reference_inputs_intact,
+    scalar_approx,
+)
+from numpy.linalg import LinAlgError
 
-from conftest import scalar_approx
-from conftest import protected_history_intact, reference_inputs_intact
 from library.python.sequential import (
     admissible_equicorrelation,
     equal_initial_scores,
 )
-
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
@@ -205,12 +206,15 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
     _CHECK.assertEqual(observed['future_count'], k)
     _CHECK.assertEqual(observed['total_count'], n + k)
     # Explicit literal keys retain the distinct fields of SequentialMoments.
-    assert (
-        observed['next_prediction'],
-        observed['inclusive_mean'],
-        observed['population_variance'],
-        observed['conditional_variance'],
-    ) == expected
+    _CHECK.assertEqual(
+        (
+            observed['next_prediction'],
+            observed['inclusive_mean'],
+            observed['population_variance'],
+            observed['conditional_variance'],
+        ),
+        expected,
+    )
 
     # For c<1 the observed block is positive definite, including when
     # the *full* covariance is singular at its negative lower endpoint.
@@ -265,9 +269,9 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
             (F(1), True),
             (F(1) + epsilon, False),
         ):
-            assert (
-                admissible_equicorrelation(n, k, a, exact_correlation)
-                is accepted
+            _CHECK.assertIs(
+                admissible_equicorrelation(n, k, a, exact_correlation),
+                accepted,
             )
         _CHECK.assertTrue(admissible_equicorrelation(1, 1, a, F(-1)))
         _CHECK.assertFalse(

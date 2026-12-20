@@ -9,17 +9,122 @@ central so specialized scripts cannot silently diverge.
 
 # A Dask worker's async communication thread shares this process; explicit
 # transport permission avoids Deal's process-wide socket monkeypatch.
-from dataclasses import dataclass
-from typing import TypedDict
-from collections.abc import Callable
-from typing import Final
 import hashlib
 import math
+from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Collection, Mapping
-from typing import NamedTuple, TypeGuard
+from typing import Final, NamedTuple, TypedDict, TypeGuard
 
 import deal
+
+
+# Exact integers are required for sample counts, graph indices, and seeds.
+# Unlike Integral or isinstance(value, int), the persisted schema excludes
+# bool, NumPy integer scalars, and subclasses with overridden arithmetic.
+# Positive and negative domains are recorded separately; no float conversion
+# or value attribute access is needed to identify the actual runtime class.
+_ExactIntegerContract = Callable[[object, bool], bool | str]
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyExactIntegerAcceptance:
+    """Protect the exact class and all three integer sign domains."""
+
+    result_type: Callable[[object], bool | str]
+    accepted_class: _ExactIntegerContract
+    negative: _ExactIntegerContract
+    zero: _ExactIntegerContract
+    positive: _ExactIntegerContract
+
+
+_DEAL_POLICY_INTEGER_ACCEPT: Final[DealPolicyExactIntegerAcceptance] = (
+    DealPolicyExactIntegerAcceptance(
+        result_type=lambda result: isinstance(result, bool),
+        accepted_class=lambda value, result: not result or type(value) is int,
+        negative=lambda value, result: (
+            type(value) is not int or value >= 0 or result
+        ),
+        zero=lambda value, result: (
+            type(value) is not int or value != 0 or result
+        ),
+        positive=lambda value, result: (
+            type(value) is not int or value <= 0 or result
+        ),
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyExactIntegerRejection:
+    """Reject scalar and container families without invoking coercion."""
+
+    boolean: _ExactIntegerContract
+    int_subclass: _ExactIntegerContract
+    floating: _ExactIntegerContract
+    complex_scalar: _ExactIntegerContract
+    text: _ExactIntegerContract
+    binary: _ExactIntegerContract
+    container: _ExactIntegerContract
+    missing: _ExactIntegerContract
+
+
+_DEAL_POLICY_INTEGER_REJECT: Final[DealPolicyExactIntegerRejection] = (
+    DealPolicyExactIntegerRejection(
+        boolean=lambda value, result: (
+            type(value) is not bool or not result
+        ),
+        int_subclass=lambda value, result: (
+            not issubclass(type(value), int)
+            or type(value) is int or type(value) is bool or not result
+        ),
+        floating=lambda value, result: (
+            not issubclass(type(value), float) or not result
+        ),
+        complex_scalar=lambda value, result: (
+            not issubclass(type(value), complex) or not result
+        ),
+        text=lambda value, result: (
+            not issubclass(type(value), str) or not result
+        ),
+        binary=lambda value, result: (
+            not issubclass(type(value), (bytes, bytearray)) or not result
+        ),
+        container=lambda value, result: (
+            not issubclass(type(value), (tuple, list, dict, set, frozenset))
+            or not result
+        ),
+        missing=lambda value, result: value is not None or not result,
+    )
+)
+
+
+@deal.post(_DEAL_POLICY_INTEGER_ACCEPT.result_type)
+@deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.accepted_class)
+@deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.negative)
+@deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.zero)
+@deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.positive)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.boolean)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.int_subclass)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.floating)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.complex_scalar)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.text)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.binary)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.container)
+@deal.ensure(_DEAL_POLICY_INTEGER_REJECT.missing)
+@deal.raises()
+@deal.has()
+def exact_python_int(value: object) -> TypeGuard[int]:
+    """Recognize exactly Python's built-in integer type without coercion.
+
+    Accept any magnitude and sign. A true result narrows to int; a false
+    result does not exclude int subclasses, so TypeGuard is intentional.
+    Check the real class rather than a possibly spoofed __class__ attribute.
+    The numerical-domain policies use this predicate inside their Deal
+    callbacks, where nested contract scopes are disabled. Worker bodies
+    retain direct guards to avoid introducing extra socket patching.
+    """
+    return type(value) is int
 
 
 # Typed predicates for finite_real; input and result types mirror its
@@ -191,7 +296,7 @@ class DealPolicyR75boundValidSeedValuesEnsure:
 _DEAL_POLICY_02: Final[DealPolicyR75boundValidSeedValuesEnsure] = (
     DealPolicyR75boundValidSeedValuesEnsure(
         pre_01=(lambda _: isinstance(_['seeds'], Collection)),
-        pre_02=(lambda _: type(_['offset']) is int),
+        pre_02=(lambda _: exact_python_int(_['offset'])),
         pre_03=(lambda _: 0 <= _['offset'] < 2**32),
     )
 )
@@ -227,7 +332,7 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
         lambda _: len(_['seeds']) == 0
         or not all(
             (
-                type(seed) is int and 0 <= seed < 2**32 - _['offset']
+                exact_python_int(seed) and 0 <= seed < 2**32 - _['offset']
                 for seed in _['seeds']
             ),
         )
@@ -267,14 +372,14 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
     ),
     ensure_14=(
         lambda _: not any(
-            (type(seed) is int and seed < 0 for seed in _['seeds']),
+            (exact_python_int(seed) and seed < 0 for seed in _['seeds']),
         )
         or _['result'] is False
     ),
     ensure_15=(
         lambda _: not any(
             (
-                type(seed) is int and seed >= 2**32 - _['offset']
+                exact_python_int(seed) and seed >= 2**32 - _['offset']
                 for seed in _['seeds']
             ),
         )
@@ -315,7 +420,7 @@ def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     remain separate graph-level preconditions.
     """
     return all(
-        type(seed) is int and 0 <= seed < 2**32 - offset for seed in seeds
+        exact_python_int(seed) and 0 <= seed < 2**32 - offset for seed in seeds
     )
 
 
@@ -366,7 +471,7 @@ _DEAL_POLICY_04: Final[DealPolicyParseRandomSeeds] = (
         record=(lambda result: isinstance(result, RandomSeedCatalog)),
         count=(lambda result: len(result.seeds) == RANDOM_SEED_COUNT),
         integer=(
-            lambda result: all(type(seed) is int for seed in result.seeds)
+            lambda result: all(exact_python_int(seed) for seed in result.seeds)
         ),
         unique=(lambda result: len(set(result.seeds)) == len(result.seeds)),
         lower=(lambda result: all(seed >= 0 for seed in result.seeds)),

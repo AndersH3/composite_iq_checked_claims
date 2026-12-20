@@ -4,17 +4,16 @@
 Only the explicitly named negative fixture is expected to fail. Its diagnostic
 is checked separately; no maintained implementation or test is exempted.
 """
-from dataclasses import dataclass
-from collections.abc import Callable, Mapping, Sequence
-from typing import Final
 import argparse
 import json
+import subprocess
+import sys
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from json import JSONDecodeError
 from pathlib import Path
-from typing import TypedDict, cast
-import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
-import sys
+from typing import Final, TypedDict, cast
 
 import deal
 
@@ -28,8 +27,8 @@ if (
     sys.path.insert(0, _repository_path)
 
 from verification.check_contract_coverage import (
-    AuditArguments,
     ROOT,
+    AuditArguments,
     python_files,
 )
 
@@ -164,7 +163,7 @@ class DealPolicyLintPaths2:
 
 _DEAL_POLICY_LINT_02: Final[DealPolicyLintPaths2] = DealPolicyLintPaths2(
     pre_10=(
-        lambda root, paths: all((path.is_absolute() for path in paths))
+        lambda root, paths: all(path.is_absolute() for path in paths)
     ),
     pre_11=(lambda root, paths: len(paths) == len(set(paths))),
     ensure_12=(lambda root, paths, result: result['returncode'] >= 0),

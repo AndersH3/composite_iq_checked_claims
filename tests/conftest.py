@@ -1,22 +1,20 @@
 """Load standalone analysis scripts under distinct module names."""
 
-from dataclasses import dataclass
 import ast
-import importlib.util
 import hashlib
-from pathlib import Path
+import importlib.util
 import sys
-from types import ModuleType
-
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
 from typing import Final, Protocol, cast, runtime_checkable
-import deal
 
+import deal
 import pytest
 
-from verification.check_contract_coverage import FileAudit
 from library.python.statistics import AdmissionRow, GridRow
-
+from verification.check_contract_coverage import FileAudit
 
 # Pytest's documented scalar comparator returns an opaque comparison
 # object. Keep that exact implementation and all caller-supplied rel/abs

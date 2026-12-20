@@ -10,17 +10,18 @@ perform no I/O and never draw or replace random seeds after seeing a result.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
-from dataclasses import dataclass
 import json
 import math
 import numbers
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Final, SupportsIndex, TypedDict, cast
 
 import deal
 from scipy.stats import binomtest, chi2, norm
 
 from library.python.moments import MomentSummary, merge_moments
+from library.python.numeric import exact_python_int
 
 HOEFLIN = 'hoeflin-ferguson'
 TOWERS = 'towers-multiple-test-admissions'
@@ -123,9 +124,9 @@ _DEAL_POLICY_01: Final[DealPolicySampleIdentifiers] = (
             lambda result: isinstance(result, tuple)
             and len(cast(Sequence[object], result)) == 3
         ),
-        post_02=(lambda result: type(result[0]) is int),
-        post_03=(lambda result: type(result[1]) is int),
-        post_04=(lambda result: type(result[2]) is int),
+        post_02=(lambda result: exact_python_int(result[0])),
+        post_03=(lambda result: exact_python_int(result[1])),
+        post_04=(lambda result: exact_python_int(result[2])),
         post_05=(lambda result: result[0] >= 2),
         post_06=(lambda result: result[1] >= 0),
         post_07=(lambda result: result[2] >= 0),
@@ -219,7 +220,7 @@ class DealPolicySequentialIqFields:
 _DEAL_POLICY_02: Final[DealPolicySequentialIqFields] = (
     DealPolicySequentialIqFields(
         pre_01=(
-            lambda n, mean, mu, variance, v, se: type(n) is int and n >= 2
+            lambda n, mean, mu, variance, v, se: exact_python_int(n) and n >= 2
         ),
         pre_02=(lambda n, mean, mu, variance, v, se: math.isfinite(mean)),
         pre_03=(lambda n, mean, mu, variance, v, se: math.isfinite(mu)),
@@ -429,7 +430,8 @@ class DealPolicyMomentEstimates:
 
 _DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = DealPolicyMomentEstimates(
     pre_01=(
-        lambda n, mean, variance, mse, counts, meta: type(n) is int and n >= 2
+        lambda n, mean, variance, mse, counts, meta: exact_python_int(n)
+        and n >= 2
     ),
     pre_02=(
         lambda n, mean, variance, mse, counts, meta: isinstance(
@@ -681,13 +683,13 @@ _DEAL_POLICY_04: Final[DealPolicyR75boundMomentResultPre] = (
             and 0 <= result['rate3'] <= 1
         ),
         post_14=(
-            lambda result: type(result['count2']) is int
-            and type(result['count3']) is int
-            and (type(result['count_rare']) is int)
+            lambda result: exact_python_int(result['count2'])
+            and exact_python_int(result['count3'])
+            and (exact_python_int(result['count_rare']))
             and (result['count2'] >= result['count3'] >= result['count_rare'])
         ),
         post_15=(
-            lambda result: type(result['n_samples']) is int
+            lambda result: exact_python_int(result['n_samples'])
             and result['n_samples'] >= 2
         ),
     )
@@ -950,8 +952,8 @@ class DealPolicyConditionalWilson:
 
 _DEAL_POLICY_07: Final[DealPolicyConditionalWilson] = (
     DealPolicyConditionalWilson(
-        pre_01=(lambda both, selected: type(both) is int),
-        pre_02=(lambda both, selected: type(selected) is int),
+        pre_01=(lambda both, selected: exact_python_int(both)),
+        pre_02=(lambda both, selected: exact_python_int(selected)),
         pre_03=(lambda both, selected: both >= 0),
         pre_04=(lambda both, selected: both <= selected),
         post_01=(
@@ -1114,7 +1116,7 @@ class DealPolicyEventEstimates:
 
 
 _DEAL_POLICY_08: Final[DealPolicyEventEstimates] = DealPolicyEventEstimates(
-    pre_01=(lambda n, counts, meta: type(n) is int and n >= 2),
+    pre_01=(lambda n, counts, meta: exact_python_int(n) and n >= 2),
     pre_02=(
         lambda n, counts, meta: isinstance(counts, (tuple, list))
         and len(counts) == 4
@@ -1441,13 +1443,13 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
         )
     ),
     post_04=(
-        lambda result: type(result['a_only']) is int
-        and type(result['both']) is int
+        lambda result: exact_python_int(result['a_only'])
+        and exact_python_int(result['both'])
         and (result['marginal_a'] == result['a_only'] + result['both'])
     ),
     post_05=(
-        lambda result: type(result['b_only']) is int
-        and type(result['both']) is int
+        lambda result: exact_python_int(result['b_only'])
+        and exact_python_int(result['both'])
         and (result['marginal_b'] == result['b_only'] + result['both'])
     ),
 )
@@ -1574,7 +1576,7 @@ _DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
         and bool(cast(Sequence[object], group))
     ),
     check_pool_moment_group_pre_04=(
-        lambda meta, group: type(meta['n_samples']) is int
+        lambda meta, group: exact_python_int(meta['n_samples'])
         and meta['n_samples'] >= 2
     ),
     check_pool_moment_group_pre_05=(
@@ -1713,11 +1715,13 @@ class DealPolicyReplicatePartition:
 _DEAL_POLICY_PARTITION: Final[DealPolicyReplicatePartition] = (
     DealPolicyReplicatePartition(
         row_type=lambda row, size: isinstance(row, Mapping),
-        size_type=lambda row, size: type(size) is int,
+        size_type=lambda row, size: exact_python_int(size),
         size_domain=lambda row, size: size >= 2,
         tuple_type=lambda result: isinstance(result, tuple),
         cell_count=lambda result: len(result) == 4,
-        integer_cells=lambda result: all(type(cell) is int for cell in result),
+        integer_cells=lambda result: (
+            all(exact_python_int(cell) for cell in result)
+        ),
         nonnegative_cells=lambda result: all(cell >= 0 for cell in result),
         total=lambda row, size, result: sum(result) == size,
         bounds=lambda row, size, result: all(cell <= size for cell in result),
@@ -1817,7 +1821,7 @@ _DEAL_POLICY_REPLICATE_MOMENTS: Final[DealPolicyReplicateMoments] = (
             and result['mse_sum'] == size * mse
         ),
         count_types=lambda result: all(
-            type(cell) is int for cell in result['counts']
+            exact_python_int(cell) for cell in result['counts']
         ),
         tail_order=lambda result: (
             result['counts'][0] >= result['counts'][1]
@@ -2136,7 +2140,7 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
     check_pool_rows_post_03=(
         lambda result: all(
             (
-                type(row['n_samples']) is int and row['n_samples'] >= 2
+                exact_python_int(row['n_samples']) and row['n_samples'] >= 2
                 for row in result
             ),
         )
@@ -2176,7 +2180,7 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
     r72_check_pool_rows_post_08=(
         lambda result: all(
             (
-                type(row['replicates']) is int
+                exact_python_int(row['replicates'])
                 and row['replicates'] >= 1
                 and isinstance(row['seeds'], list)
                 and (

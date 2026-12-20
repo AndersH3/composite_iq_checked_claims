@@ -10,16 +10,16 @@ precision; TeX tables round only their displayed representations.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
-from dataclasses import dataclass
 import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NamedTuple, NotRequired, TypedDict, cast
 
 import deal
 
-from library.python.numeric import finite_real
+from library.python.numeric import exact_python_int, finite_real
 
 ROOT = Path(__file__).resolve().parents[1]
 # Public scalar cells exclude nested provenance; CSV can also serialize
@@ -142,7 +142,9 @@ _DEAL_POLICY_02: Final[DealPolicyR75boundFormatNumberEnsure] = (
             lambda _: _['value'] is None
             or (_['value'] == _['value'] and abs(_['value']) < 1e300)
         ),
-        pre_03=(lambda _: type(_['digits']) is int and 0 <= _['digits'] <= 12),
+        pre_03=(
+            lambda _: exact_python_int(_['digits']) and 0 <= _['digits'] <= 12
+        ),
     )
 )
 
@@ -824,11 +826,11 @@ _DEAL_POLICY_08: Final[DealPolicyCountFields] = DealPolicyCountFields(
     pre_06=(lambda row, keys: len(set(keys)) == len(keys)),
     pre_07=(lambda row, keys: all(not key.startswith('_') for key in keys)),
     pre_08=(lambda row, keys: all(key in row for key in keys)),
-    pre_09=(lambda row, keys: all(type(row[key]) is int for key in keys)),
+    pre_09=(lambda row, keys: all(exact_python_int(row[key]) for key in keys)),
     pre_10=(
         lambda row, keys: all(
             (
-                type(value) is int and value >= 0
+                exact_python_int(value) and value >= 0
                 for value in (row[key] for key in keys)
             ),
         )
@@ -2374,7 +2376,7 @@ _DEAL_POLICY_13: Final[DealPolicyWriteAssets] = DealPolicyWriteAssets(
         lambda project, data: isinstance(data['config'], dict)
         and all(
             (
-                type(value) is int and value > 0
+                exact_python_int(value) and value > 0
                 for value in (
                     data['config']['trials'],
                     data['config']['replicates'],

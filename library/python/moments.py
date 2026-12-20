@@ -10,15 +10,16 @@ Researcher/requester: Anders Hellström.
 AI disclosure: AI-assisted source consolidation; regression checks pending.
 """
 
-from dataclasses import dataclass
-from collections.abc import Callable, Mapping, Sequence
-from typing import Final, cast
 import math
-from typing import TypedDict
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Final, TypedDict, cast
 
 import deal
 import numpy as np
 from numpy.typing import NDArray
+
+from library.python.numeric import exact_python_int
 
 # A centered summary stores scalar Python numbers, never sample arrays.
 # Keep the three nested event counts fixed in length and order.
@@ -160,7 +161,7 @@ _DEAL_POLICY_03: Final[DealPolicyPartialMoment] = DealPolicyPartialMoment(
     ensure_12=(
         lambda _: all(
             (
-                type(count) is int and 0 <= count <= _['values'].size
+                exact_python_int(count) and 0 <= count <= _['values'].size
                 for count in _['result']['counts']
             ),
         )
@@ -302,7 +303,7 @@ _DEAL_POLICY_05: Final[DealPolicyR75boundMergeMomentsEnsure] = (
         pre_04=(
             lambda _: all(
                 (
-                    type(item['n']) is int and item['n'] > 0
+                    exact_python_int(item['n']) and item['n'] > 0
                     for item in _['parts']
                 ),
             )

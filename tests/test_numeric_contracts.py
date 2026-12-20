@@ -1,29 +1,28 @@
 """Check domain rejection and independent mathematical properties."""
 
+import csv
+import math
+from collections.abc import Callable
 from dataclasses import dataclass
-from conftest import scalar_approx
+from itertools import pairwise
+from pathlib import Path
+from types import ModuleType
+from typing import Final, cast
+from unittest import TestCase
+
+import deal
+import pytest
 from conftest import (
     ROOT,
     HoeflinNumbers,
     TowersNumbers,
     protected_history_intact,
     reference_inputs_intact,
+    scalar_approx,
 )
-import math
-import csv
-from itertools import pairwise
-from pathlib import Path
-from types import ModuleType
-
-from collections.abc import Callable
-from typing import Final, cast
-from unittest import TestCase
-import deal
-
-from hypothesis import given, settings, strategies as st
-import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from scipy.stats import norm
-
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
@@ -596,11 +595,12 @@ def test_union_matches_independent_finite_set_counting(
     """
     # Dyadic probabilities avoid ambiguity at floating Frechet boundaries.
     value = towers.probability_union(len(a) / 16, len(b) / 16, len(a & b) / 16)
-    assert value == len(a | b) / 16
+    _CHECK.assertEqual(value, len(a | b) / 16)
     if a:
-        assert towers.conditional_probability(
-            len(a & b) / 16, len(a) / 16,
-        ) == (len(a & b) / len(a))
+        _CHECK.assertEqual(
+            towers.conditional_probability(len(a & b) / 16, len(a) / 16),
+            len(a & b) / len(a),
+        )
 
 
 @pytest.mark.parametrize(
@@ -905,20 +905,33 @@ def test_towers_reference_csvs(
         [row['case'] for row in admissions],
         [label for label, _, _ in towers.CASES],
     )
-    _CHECK.assertTrue(all((row['rho'] == towers.RHO for row in admissions)))
-    assert all(
-        row['union'] == row['p_a'] + row['p_b'] - row['joint']
-        for row in admissions
+    _CHECK.assertTrue(all(row['rho'] == towers.RHO for row in admissions))
+    _CHECK.assertTrue(
+        all(
+            (
+                row['union'] == row['p_a'] + row['p_b'] - row['joint']
+                for row in admissions
+            ),
+        ),
     )
     _CHECK.assertEqual([row['cutoff_iq'] for row in grid], [133, 150, 164])
-    assert all(
-        row['grid_minus_published']
-        == row['grid_joint'] - row['published_joint']
-        for row in grid
+    _CHECK.assertTrue(
+        all(
+            (
+                row['grid_minus_published']
+                == row['grid_joint'] - row['published_joint']
+                for row in grid
+            ),
+        ),
     )
-    assert all(
-        row['grid_conditional'] == row['grid_joint'] / row['grid_marginal']
-        for row in grid
+    _CHECK.assertTrue(
+        all(
+            (
+                row['grid_conditional']
+                == row['grid_joint'] / row['grid_marginal']
+                for row in grid
+            ),
+        ),
     )
     # Negative controls: the admissions validator must reject individually
     # corrupted correlations, feasible-mass bounds and derived probabilities.
@@ -953,7 +966,7 @@ def test_towers_reference_csvs(
     ):
         invalid: list[dict[str, object]] = [dict(row) for row in admissions]
         invalid[0][field] = bad_value
-        assert not towers.valid_admissions(invalid), field
+        _CHECK.assertFalse(towers.valid_admissions(invalid), field)
     towers.verify_csv(
         towers.ROOT / 'data/admission_probabilities.csv',
         towers.ADMISSION_FIELDS,
@@ -1104,8 +1117,8 @@ def test_legacy_finite_number_guards_reject_invalid_types(
     expected: bool,
 ) -> None:
     """Both original model scripts must reject non-finite input categories."""
-    assert hoeflin.finite_real(value) is expected
-    assert towers.finite_real(value) is expected
+    _CHECK.assertIs(hoeflin.finite_real(value), expected)
+    _CHECK.assertIs(towers.finite_real(value), expected)
 
 
 # Typed predicates for
@@ -1197,7 +1210,7 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
         [(rows[0][0], rows[0][1], rows[0][2] + 1), *rows[1:]],
     )
     for bad_rows in invalid_rows:
-        assert hoeflin.valid_rows(bad_rows) is False
+        _CHECK.assertIs(hoeflin.valid_rows(bad_rows), False)
     hoeflin.write_csv(rows)
     with destination.open(newline='', encoding='utf-8') as stream:
         stored = list(csv.reader(stream))
@@ -1206,7 +1219,7 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
         stored[1:],
         [[name, f'{z:.12f}', f'{score:.12f}'] for name, z, score in rows],
     )
-    assert len(stored) == len(rows) + 1
+    _CHECK.assertEqual(len(stored), len(rows) + 1)
 
 
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
@@ -1259,10 +1272,10 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
         [{'case': 'first', 'rho': float('inf'), 'source notes': ''}],
     )
     for bad_rows in invalid_rows:
-        assert towers.valid_fields_rows(bad_rows, fields) is False
+        _CHECK.assertIs(towers.valid_fields_rows(bad_rows, fields), False)
     bad_fields: object
     for bad_fields in (None, (), ('case', 'case'), ('',), (1,)):
-        assert towers.valid_fields_rows(records, bad_fields) is False
+        _CHECK.assertIs(towers.valid_fields_rows(records, bad_fields), False)
 
     # Model-specific numerical checks remain separate from generic CSV shape.
     admissions = towers.admission_rows()
@@ -1275,7 +1288,7 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
         [None, *admissions[1:]],
         [dict(admissions[0], joint='not numeric'), *admissions[1:]],
     ):
-        assert towers.valid_admissions(bad_rows) is False
+        _CHECK.assertIs(towers.valid_admissions(bad_rows), False)
     bad_grid: object
     for bad_grid in (
         None,
@@ -1288,11 +1301,15 @@ def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
             *grid[1:],
         ],
     ):
-        assert towers.valid_grid(bad_grid) is False
+        _CHECK.assertIs(towers.valid_grid(bad_grid), False)
     towers.write_csv(path, fields, records)
     with path.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
         _CHECK.assertEqual(reader.fieldnames, list(fields))
-        assert list(reader) == [
-            {column: str(row[column]) for column in fields} for row in records
-        ]
+        _CHECK.assertEqual(
+            list(reader),
+            [
+                {column: str(row[column]) for column in fields}
+                for row in records
+            ],
+        )

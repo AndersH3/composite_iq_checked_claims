@@ -11,14 +11,12 @@ Author/requester: Anders Hellström. AI-assisted development.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
-from dataclasses import dataclass
-from collections.abc import Callable
-from typing import Final, cast
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TypedDict
+from typing import Final, TypedDict, cast
 
 import deal
 

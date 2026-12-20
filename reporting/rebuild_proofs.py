@@ -6,30 +6,31 @@ revision. This tool never reruns the random experiment; it typesets the eight
 KOMA-Script books and records a fresh hash manifest of source and outputs.
 XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 """
-from dataclasses import dataclass
-from typing import Final
 import argparse
 import csv
+import json
+import os
+import re
+import subprocess
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from importlib.metadata import version
-import json
 from json import JSONDecodeError
-import os
 from pathlib import Path
-from typing import Literal, TypedDict, cast
-import re
-import subprocess
 from subprocess import CalledProcessError, TimeoutExpired
+from typing import Final, Literal, TypedDict, cast
 
 import dask.base as dask_base
-from dask.highlevelgraph import HighLevelGraph
-from dask.delayed import Delayed
-from dask.multiprocessing import RemoteException
 import deal
+from dask.delayed import Delayed
+from dask.highlevelgraph import HighLevelGraph
+from dask.multiprocessing import RemoteException
 
-from reporting.provenance import InputDigest as InputDigest, digest, dump
+from library.python.numeric import exact_python_int
+from reporting.provenance import InputDigest as InputDigest
+from reporting.provenance import digest, dump
 
 # Keep Dask's public compute function; its inferred variadic interface
 # is incomplete in the pinned release. Resolve the real results only at
@@ -348,7 +349,7 @@ _DEAL_POLICY_02: Final[DealPolicyBuildDocument] = DealPolicyBuildDocument(
         and cast(Mapping[object, object], result)['xelatex'] is True
     ),
     post_05=(
-        lambda result: type(result['pages']) is int
+        lambda result: exact_python_int(result['pages'])
         and 0 < result['pages'] < 200
     ),
     post_06=(lambda result: len(result['sha256']) == 64),
@@ -633,7 +634,7 @@ _DEAL_POLICY_03: Final[DealPolicyRecordRevision] = DealPolicyRecordRevision(
         == len(results)
     ),
     pre_04=(
-        lambda results, retained, graph_tasks: type(graph_tasks) is int
+        lambda results, retained, graph_tasks: exact_python_int(graph_tasks)
         and graph_tasks >= len(results) + 1
     ),
     pre_05=(
