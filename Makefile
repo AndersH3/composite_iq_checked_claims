@@ -29,7 +29,7 @@ report-template: shellcheck
 	bash scripts/check_report_template.sh
 
 library: shellcheck
-	bash scripts/check_library_layout.sh
+	bash scripts/check_library_layout.sh "$(PYTHON)"
 
 simulations:
 	$(PYTHON) -m reporting.simulate --pdf

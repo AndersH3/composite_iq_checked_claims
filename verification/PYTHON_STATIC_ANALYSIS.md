@@ -4518,6 +4518,55 @@ the 50% maximum counts are 1, 1, 199, 352, and 277. The previous
 unmet R64-to-next-cycle bounds for Prospector and Pylint were 417
 and 285; neither was met at R65. All reductions remain independent.
 
+
+### R66 measured failure and R104 structural audit correction
+
+The requester-validated R66 archive (SHA-256
+`aeb7cdf110e099dcabf269ef51ccdc5fcf5f30fa882795c68134376f6e4caab2`)
+records clean source commit
+`4e3491d371af0046135bf2d660cea145d8b776c1` (R103).
+Actual Deal lint accepted all 26 positive files of the 27-file
+inventory, and the unchanged negative fixture reported precisely DEL012
+at row 137. All 134 targeted regression tests passed in 42.35 seconds,
+including Dask, numerical, and contract-coverage tests. ShellCheck for
+all tracked scripts passed. The subsequent mandatory make check stopped
+at the library ownership check with "Missing shared numeric consumer:
+hoeflin-ferguson" and exit status 2 (elapsed 2.90 seconds, peak RSS
+570812 KiB, zero swaps). No static-analyzer count was produced. R66 is
+not a successful reduction cycle and R65 remains the last fully
+measured baseline.
+
+The cause is a literal grep of the first imported name: R103 imports
+the actual canonical finite_real predicate in the same statement as
+exact_python_int, which is alphabetically first. R104 replaces only
+this formatting-dependent check in check_library_layout.sh with an
+AST-based check for an absolute ImportFrom of finite_real from
+library.python.numeric. The configured Makefile Python interpreter is
+used, and all source files supplied to the checker must parse. The
+existing mandatory library-file, duplicate helper, Rocq directory,
+centered-moment ownership, and retired-source exclusion checks are
+retained. No Python source, analyzer profile, analyzer inventory,
+contract, control, or seed changes are included in R104.
+
+Local testing of the actual embedded Python payload using Python 3.13
+accepted both real report verifiers plus simple, grouped, multiline,
+and aliased imports. It rejected incorrect names, modules, relative
+imports, comments, string literals, local duplicate implementations
+without canonical imports, missing imports, malformed syntax, wildcard
+imports, and module-only imports. Fourteen single-file and three
+multiple-file cases passed the expected outcomes; multi-file parsing
+also rejects a malformed second file despite a valid first import.
+Bash syntax checking passed. ShellCheck is unavailable in this local
+environment, so the modified shell script was not executed here.
+Run ShellCheck on computer10 before executing it. The full R67 run
+must confirm every mandatory gate and provide the actual five counts.
+
+Unchanged R65-to-R67 maximum counts are 1 (maintained Flake8),
+1 (complete Flake8), 199 (Ruff), 352 (Prospector), and 277 (Pylint).
+The previous Prospector and Pylint shortfalls and contradictory
+docstring-rule floor are still unresolved. No new reductions are
+asserted on the basis of R66.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
