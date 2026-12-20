@@ -6,6 +6,7 @@ revision. This tool never reruns the random experiment; it typesets the eight
 KOMA-Script books and records a fresh hash manifest of source and outputs.
 XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 """
+from dataclasses import dataclass
 from typing import Final
 import argparse
 import csv
@@ -166,83 +167,102 @@ REQUIRED_PACKAGES = (
 # Typed predicates for retained_data; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_RETAINED_DATA_POST_03: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict)
-    and cast(Mapping[object, object], result)['verified'] is True
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyRetainedData:
 
-# Runtime class checks widen the inspected value to object; no schema
-# or narrower type is asserted, and Deal still evaluates isinstance.
-_CHECK_RETAINED_DATA_POST_04: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: isinstance(cast(object, result['inputs']), list)
-    and len(result['inputs']) >= 20
-)
+    """Immutable named validators for retained data."""
 
-_CHECK_RETAINED_DATA_POST_05: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: all(
-        '/simulation-data/' in row['path'] for row in result['inputs']
-    )
-)
+    post_03: Callable[[object], bool | str]
+    post_04: Callable[[RetainedData], bool | str]
+    post_05: Callable[[RetainedData], bool | str]
+    post_06: Callable[[RetainedData], bool | str]
+    post_07: Callable[[RetainedData], bool | str]
+    post_08: Callable[[RetainedData], bool | str]
+    ensure_09: Callable[[RetainedData], bool | str]
+    post_12: Callable[[RetainedData], bool | str]
+    post_13: Callable[[RetainedData], bool | str]
+    post_14: Callable[[RetainedData], bool | str]
+    post_15: Callable[[RetainedData], bool | str]
 
-_CHECK_RETAINED_DATA_POST_06: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: all(len(row['sha256']) == 64 for row in result['inputs'])
-)
 
-_CHECK_RETAINED_DATA_POST_07: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: len({row['path'] for row in result['inputs']})
-    == len(result['inputs'])
-)
-
-_CHECK_RETAINED_DATA_POST_08: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: result['run_schema'] == 'dask-simulation-reports-v1'
-)
-
-_CHECK_RETAINED_DATA_ENSURE_09: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: result['campaign_sha256'] == digest(CAMPAIGN)
-)
-
-_CHECK_RETAINED_DATA_POST_12: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: all(
-        row['path'].startswith('analyses/') for row in result['inputs']
-    )
-)
-
-_CHECK_RETAINED_DATA_POST_13: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: all(
-        row['path'].endswith(('.csv', '.tex', '.json'))
-        for row in result['inputs']
-    )
-)
-
-_CHECK_RETAINED_DATA_POST_14: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: all(
-        set(row) == {'path', 'sha256'} for row in result['inputs']
-    )
-)
-
-_CHECK_RETAINED_DATA_POST_15: Final[Callable[[RetainedData], bool | str]] = (
-    lambda result: all(
-        all(character in '0123456789abcdef' for character in row['sha256'])
-        for row in result['inputs']
-    )
+_DEAL_POLICY_01: Final[DealPolicyRetainedData] = DealPolicyRetainedData(
+    post_03=(
+        lambda result: isinstance(result, dict)
+        and cast(Mapping[object, object], result)['verified'] is True
+    ),
+    # Runtime class checks widen the inspected value to object; no schema
+    # or narrower type is asserted, and Deal still evaluates isinstance.
+    post_04=(
+        lambda result: isinstance(cast(object, result['inputs']), list)
+        and len(result['inputs']) >= 20
+    ),
+    post_05=(
+        lambda result: all(
+            ('/simulation-data/' in row['path'] for row in result['inputs']),
+        )
+    ),
+    post_06=(
+        lambda result: all(
+            (len(row['sha256']) == 64 for row in result['inputs']),
+        )
+    ),
+    post_07=(
+        lambda result: len({row['path'] for row in result['inputs']})
+        == len(result['inputs'])
+    ),
+    post_08=(
+        lambda result: result['run_schema'] == 'dask-simulation-reports-v1'
+    ),
+    ensure_09=(lambda result: result['campaign_sha256'] == digest(CAMPAIGN)),
+    post_12=(
+        lambda result: all(
+            (row['path'].startswith('analyses/') for row in result['inputs']),
+        )
+    ),
+    post_13=(
+        lambda result: all(
+            (
+                row['path'].endswith(('.csv', '.tex', '.json'))
+                for row in result['inputs']
+            ),
+        )
+    ),
+    post_14=(
+        lambda result: all(
+            (set(row) == {'path', 'sha256'} for row in result['inputs']),
+        )
+    ),
+    post_15=(
+        lambda result: all(
+            (
+                all(
+                    (
+                        character in '0123456789abcdef'
+                        for character in row['sha256']
+                    ),
+                )
+                for row in result['inputs']
+            ),
+        )
+    ),
 )
 
 
 @deal.pre(lambda: CAMPAIGN.is_file())
 @deal.pre(lambda: ROOT.is_dir() and ROOT.joinpath('analyses').is_dir())
-@deal.post(_CHECK_RETAINED_DATA_POST_03)
-@deal.post(_CHECK_RETAINED_DATA_POST_04)
-@deal.post(_CHECK_RETAINED_DATA_POST_05)
-@deal.post(_CHECK_RETAINED_DATA_POST_06)
-@deal.post(_CHECK_RETAINED_DATA_POST_07)
-@deal.post(_CHECK_RETAINED_DATA_POST_08)
-@deal.ensure(_CHECK_RETAINED_DATA_ENSURE_09)
+@deal.post(_DEAL_POLICY_01.post_03)
+@deal.post(_DEAL_POLICY_01.post_04)
+@deal.post(_DEAL_POLICY_01.post_05)
+@deal.post(_DEAL_POLICY_01.post_06)
+@deal.post(_DEAL_POLICY_01.post_07)
+@deal.post(_DEAL_POLICY_01.post_08)
+@deal.ensure(_DEAL_POLICY_01.ensure_09)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
 @deal.has('network', 'read')
-@deal.post(_CHECK_RETAINED_DATA_POST_12)
-@deal.post(_CHECK_RETAINED_DATA_POST_13)
-@deal.post(_CHECK_RETAINED_DATA_POST_14)
-@deal.post(_CHECK_RETAINED_DATA_POST_15)
+@deal.post(_DEAL_POLICY_01.post_12)
+@deal.post(_DEAL_POLICY_01.post_13)
+@deal.post(_DEAL_POLICY_01.post_14)
+@deal.post(_DEAL_POLICY_01.post_15)
 def retained_data() -> RetainedData:
     """Snapshot current Python/Dask data without calling a native simulator.
 
@@ -290,81 +310,80 @@ def retained_data() -> RetainedData:
 # Typed predicates for build_document; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_BUILD_DOCUMENT_PRE_01: Final[
-    Callable[[tuple[str, str], RetainedData], bool | str]
-] = (lambda document, retained: document in DOCUMENTS)
+@dataclass(frozen=True, slots=True)
+class DealPolicyBuildDocument:
 
-_CHECK_BUILD_DOCUMENT_PRE_02: Final[
-    Callable[[tuple[str, str], object], bool | str]
-] = (
-    lambda document, retained: isinstance(retained, dict)
-    and cast(Mapping[object, object], retained)['verified'] is True
+    """Immutable named validators for build document."""
+
+    pre_01: Callable[[tuple[str, str], RetainedData], bool | str]
+    pre_02: Callable[[tuple[str, str], object], bool | str]
+    pre_03: Callable[[tuple[str, str], RetainedData], bool | str]
+    post_04: Callable[[object], bool | str]
+    post_05: Callable[[ReportBuild], bool | str]
+    post_06: Callable[[ReportBuild], bool | str]
+    post_07: Callable[[ReportBuild], bool | str]
+    post_08: Callable[[ReportBuild], bool | str]
+    post_09: Callable[[ReportBuild], bool | str]
+    ensure_10: Callable[
+        [tuple[str, str], RetainedData, ReportBuild], bool | str,
+    ]
+    post_13: Callable[[ReportBuild], bool | str]
+    post_14: Callable[[ReportBuild], bool | str]
+    post_15: Callable[[ReportBuild], bool | str]
+
+
+_DEAL_POLICY_02: Final[DealPolicyBuildDocument] = DealPolicyBuildDocument(
+    pre_01=(lambda document, retained: document in DOCUMENTS),
+    pre_02=(
+        lambda document, retained: isinstance(retained, dict)
+        and cast(Mapping[object, object], retained)['verified'] is True
+    ),
+    pre_03=(
+        lambda document, retained: ROOT.joinpath(
+            'analyses', document[0], document[1] + '.tex',
+        ).is_file()
+    ),
+    post_04=(
+        lambda result: isinstance(result, dict)
+        and cast(Mapping[object, object], result)['xelatex'] is True
+    ),
+    post_05=(
+        lambda result: type(result['pages']) is int
+        and 0 < result['pages'] < 200
+    ),
+    post_06=(lambda result: len(result['sha256']) == 64),
+    post_07=(lambda result: result['layout_diagnostics'] == []),
+    post_08=(
+        lambda result: result['document_class'] == 'scrbook'
+        and result['toc']
+        and result['final_ai_appendix']
+    ),
+    post_09=(
+        lambda result: result['author'] == 'Anders Hellström'
+        and result['name_only_author'] is True
+    ),
+    ensure_10=(
+        lambda document, retained, result: result['project'] == document[0]
+        and result['stem'] == document[1]
+    ),
+    post_13=(lambda result: result['margin_mm'] == 16),
+    post_14=(lambda result: len(result['actual_margins_pt']) == 4),
+    post_15=(
+        lambda result: result['required_packages'] == list(REQUIRED_PACKAGES)
+    ),
 )
 
-_CHECK_BUILD_DOCUMENT_PRE_03: Final[
-    Callable[[tuple[str, str], RetainedData], bool | str]
-] = lambda document, retained: ROOT.joinpath(
-    'analyses', document[0], document[1] + '.tex',
-).is_file()
 
-_CHECK_BUILD_DOCUMENT_POST_04: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict)
-    and cast(Mapping[object, object], result)['xelatex'] is True
-)
-
-_CHECK_BUILD_DOCUMENT_POST_05: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: type(result['pages']) is int and 0 < result['pages'] < 200
-)
-
-_CHECK_BUILD_DOCUMENT_POST_06: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: len(result['sha256']) == 64
-)
-
-_CHECK_BUILD_DOCUMENT_POST_07: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: result['layout_diagnostics'] == []
-)
-
-_CHECK_BUILD_DOCUMENT_POST_08: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: result['document_class'] == 'scrbook'
-    and result['toc']
-    and result['final_ai_appendix']
-)
-
-_CHECK_BUILD_DOCUMENT_POST_09: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: result['author'] == 'Anders Hellström'
-    and result['name_only_author'] is True
-)
-
-_CHECK_BUILD_DOCUMENT_ENSURE_10: Final[
-    Callable[[tuple[str, str], RetainedData, ReportBuild], bool | str]
-] = (
-    lambda document, retained, result: result['project'] == document[0]
-    and result['stem'] == document[1]
-)
-
-_CHECK_BUILD_DOCUMENT_POST_13: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: result['margin_mm'] == 16
-)
-
-_CHECK_BUILD_DOCUMENT_POST_14: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: len(result['actual_margins_pt']) == 4
-)
-
-_CHECK_BUILD_DOCUMENT_POST_15: Final[Callable[[ReportBuild], bool | str]] = (
-    lambda result: result['required_packages'] == list(REQUIRED_PACKAGES)
-)
-
-
-@deal.pre(_CHECK_BUILD_DOCUMENT_PRE_01)
-@deal.pre(_CHECK_BUILD_DOCUMENT_PRE_02)
-@deal.pre(_CHECK_BUILD_DOCUMENT_PRE_03)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_04)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_05)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_06)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_07)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_08)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_09)
-@deal.ensure(_CHECK_BUILD_DOCUMENT_ENSURE_10)
+@deal.pre(_DEAL_POLICY_02.pre_01)
+@deal.pre(_DEAL_POLICY_02.pre_02)
+@deal.pre(_DEAL_POLICY_02.pre_03)
+@deal.post(_DEAL_POLICY_02.post_04)
+@deal.post(_DEAL_POLICY_02.post_05)
+@deal.post(_DEAL_POLICY_02.post_06)
+@deal.post(_DEAL_POLICY_02.post_07)
+@deal.post(_DEAL_POLICY_02.post_08)
+@deal.post(_DEAL_POLICY_02.post_09)
+@deal.ensure(_DEAL_POLICY_02.ensure_10)
 @deal.raises(
     OSError,
     ValueError,
@@ -375,9 +394,9 @@ _CHECK_BUILD_DOCUMENT_POST_15: Final[Callable[[ReportBuild], bool | str]] = (
     TimeoutExpired,
 )
 @deal.has('network', 'read', 'write', 'syscall')
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_13)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_14)
-@deal.post(_CHECK_BUILD_DOCUMENT_POST_15)
+@deal.post(_DEAL_POLICY_02.post_13)
+@deal.post(_DEAL_POLICY_02.post_14)
+@deal.post(_DEAL_POLICY_02.post_15)
 def build_document(
     document: tuple[str, str], retained: RetainedData,
 ) -> ReportBuild:
@@ -571,107 +590,96 @@ def build_document(
 # Typed predicates for record_revision; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_CHECK_RECORD_REVISION_PRE_01: Final[
-    Callable[[object, RetainedData, int], bool | str]
-] = lambda results, retained, graph_tasks: isinstance(
-    results, list,
-) and 0 < len(
-    cast(Sequence[object], results),
-) <= len(
-    DOCUMENTS,
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyRecordRevision:
 
-_CHECK_RECORD_REVISION_PRE_02: Final[
-    Callable[[list[ReportBuild], RetainedData, int], bool | str]
-] = lambda results, retained, graph_tasks: all(
-    (r['project'], r['stem']) in DOCUMENTS for r in results
-)
+    """Immutable named validators for record revision."""
 
-_CHECK_RECORD_REVISION_PRE_03: Final[
-    Callable[[list[ReportBuild], RetainedData, int], bool | str]
-] = lambda results, retained, graph_tasks: len(
-    {(r['project'], r['stem']) for r in results},
-) == len(
-    results,
-)
-
-_CHECK_RECORD_REVISION_PRE_04: Final[
-    Callable[[list[ReportBuild], RetainedData, int], bool | str]
-] = (
-    lambda results, retained, graph_tasks: type(graph_tasks) is int
-    and graph_tasks >= len(results) + 1
-)
-
-_CHECK_RECORD_REVISION_PRE_05: Final[
-    Callable[[list[ReportBuild], RetainedData, int], bool | str]
-] = (lambda results, retained, graph_tasks: retained['verified'] is True)
-
-_CHECK_RECORD_REVISION_POST_06: Final[
-    Callable[[RevisionRecord], bool | str]
-] = (lambda result: result['schema'] == 'dask-python-report-build-v1')
-
-_CHECK_RECORD_REVISION_POST_07: Final[
-    Callable[[RevisionRecord], bool | str]
-] = (lambda result: result['simulation_rerun'] is False)
-
-_CHECK_RECORD_REVISION_POST_08: Final[
-    Callable[[RevisionRecord], bool | str]
-] = lambda result: bool(result['reports']) and all(
-    len(r['sha256']) == 64 for r in result['reports']
-)
-
-_CHECK_RECORD_REVISION_ENSURE_09: Final[
-    Callable[
+    pre_01: Callable[[object, RetainedData, int], bool | str]
+    pre_02: Callable[[list[ReportBuild], RetainedData, int], bool | str]
+    pre_03: Callable[[list[ReportBuild], RetainedData, int], bool | str]
+    pre_04: Callable[[list[ReportBuild], RetainedData, int], bool | str]
+    pre_05: Callable[[list[ReportBuild], RetainedData, int], bool | str]
+    post_06: Callable[[RevisionRecord], bool | str]
+    post_07: Callable[[RevisionRecord], bool | str]
+    post_08: Callable[[RevisionRecord], bool | str]
+    ensure_09: Callable[
         [list[ReportBuild], RetainedData, int, RevisionRecord], bool | str,
     ]
-] = (
-    lambda results, retained, graph_tasks, result: result['reports'] == results
-    and result['graph_tasks'] == graph_tasks
-)
-
-_CHECK_RECORD_REVISION_ENSURE_10: Final[
-    Callable[
+    ensure_10: Callable[
         [list[ReportBuild], RetainedData, int, RevisionRecord], bool | str,
     ]
-] = (
-    lambda results, retained, graph_tasks, result: result['retained_dask_data']
-    == retained
-)
-
-_CHECK_RECORD_REVISION_POST_13: Final[
-    Callable[[RevisionRecord], bool | str]
-] = (lambda result: result['scheduler'] == 'processes')
-
-_CHECK_RECORD_REVISION_POST_14: Final[
-    Callable[[RevisionRecord], bool | str]
-] = (lambda result: result['matplotlib_used'] is False)
-
-_CHECK_RECORD_REVISION_ENSURE_15: Final[
-    Callable[
+    post_13: Callable[[RevisionRecord], bool | str]
+    post_14: Callable[[RevisionRecord], bool | str]
+    ensure_15: Callable[
         [list[ReportBuild], RetainedData, int, RevisionRecord], bool | str,
     ]
-] = lambda results, retained, graph_tasks, result: result[
-    'dask_version'
-] == version(
-    'dask',
+
+
+_DEAL_POLICY_03: Final[DealPolicyRecordRevision] = DealPolicyRecordRevision(
+    pre_01=(
+        lambda results, retained, graph_tasks: isinstance(results, list)
+        and 0 < len(cast(Sequence[object], results)) <= len(DOCUMENTS)
+    ),
+    pre_02=(
+        lambda results, retained, graph_tasks: all(
+            ((r['project'], r['stem']) in DOCUMENTS for r in results),
+        )
+    ),
+    pre_03=(
+        lambda results, retained, graph_tasks: len(
+            {(r['project'], r['stem']) for r in results},
+        )
+        == len(results)
+    ),
+    pre_04=(
+        lambda results, retained, graph_tasks: type(graph_tasks) is int
+        and graph_tasks >= len(results) + 1
+    ),
+    pre_05=(
+        lambda results, retained, graph_tasks: retained['verified'] is True
+    ),
+    post_06=(lambda result: result['schema'] == 'dask-python-report-build-v1'),
+    post_07=(lambda result: result['simulation_rerun'] is False),
+    post_08=(
+        lambda result: bool(result['reports'])
+        and all((len(r['sha256']) == 64 for r in result['reports']))
+    ),
+    ensure_09=(
+        lambda results, retained, graph_tasks, result: result['reports']
+        == results
+        and result['graph_tasks'] == graph_tasks
+    ),
+    ensure_10=(
+        lambda results, retained, graph_tasks, result: result[
+            'retained_dask_data'
+        ]
+        == retained
+    ),
+    post_13=(lambda result: result['scheduler'] == 'processes'),
+    post_14=(lambda result: result['matplotlib_used'] is False),
+    ensure_15=(
+        lambda results, retained, graph_tasks, result: result['dask_version']
+        == version('dask')
+    ),
 )
 
 
-@deal.pre(_CHECK_RECORD_REVISION_PRE_01)
-@deal.pre(_CHECK_RECORD_REVISION_PRE_02)
-@deal.pre(_CHECK_RECORD_REVISION_PRE_03)
-@deal.pre(_CHECK_RECORD_REVISION_PRE_04)
-@deal.pre(_CHECK_RECORD_REVISION_PRE_05)
-@deal.post(_CHECK_RECORD_REVISION_POST_06)
-@deal.post(_CHECK_RECORD_REVISION_POST_07)
-@deal.post(_CHECK_RECORD_REVISION_POST_08)
-@deal.ensure(_CHECK_RECORD_REVISION_ENSURE_09)
-@deal.ensure(_CHECK_RECORD_REVISION_ENSURE_10)
+@deal.pre(_DEAL_POLICY_03.pre_01)
+@deal.pre(_DEAL_POLICY_03.pre_02)
+@deal.pre(_DEAL_POLICY_03.pre_03)
+@deal.pre(_DEAL_POLICY_03.pre_04)
+@deal.pre(_DEAL_POLICY_03.pre_05)
+@deal.post(_DEAL_POLICY_03.post_06)
+@deal.post(_DEAL_POLICY_03.post_07)
+@deal.post(_DEAL_POLICY_03.post_08)
+@deal.ensure(_DEAL_POLICY_03.ensure_09)
+@deal.ensure(_DEAL_POLICY_03.ensure_10)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
 @deal.has('network', 'read', 'write')
-@deal.post(_CHECK_RECORD_REVISION_POST_13)
-@deal.post(_CHECK_RECORD_REVISION_POST_14)
-@deal.ensure(_CHECK_RECORD_REVISION_ENSURE_15)
+@deal.post(_DEAL_POLICY_03.post_13)
+@deal.post(_DEAL_POLICY_03.post_14)
+@deal.ensure(_DEAL_POLICY_03.ensure_15)
 def record_revision(
     results: list[ReportBuild],
     retained: RetainedData,
@@ -730,12 +738,18 @@ def record_revision(
 
 # Typed predicates for main; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_MAIN_POST_06: Final[Callable[[int], bool | str]] = (
-    lambda result: result != 0 or RECORD.is_file()
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundMainPre:
 
-_R72_CHECK_MAIN_POST_07: Final[Callable[[int], bool | str]] = (
-    lambda result: result == 0
+    """Immutable named validators for R75Bound main pre."""
+
+    post_06: Callable[[int], bool | str]
+    post_07: Callable[[int], bool | str]
+
+
+_DEAL_POLICY_04: Final[DealPolicyR75boundMainPre] = DealPolicyR75boundMainPre(
+    post_06=(lambda result: result != 0 or RECORD.is_file()),
+    post_07=(lambda result: result == 0),
 )
 
 
@@ -748,59 +762,88 @@ class _R75Bound_main_pre(TypedDict):
     argv: list[str] | None
 
 
-_R75_CHECK_MAIN_PRE_01: Final[Callable[[_R75Bound_main_pre], bool | str]] = (
-    lambda _: (
-        _['argv'] is None
-        or isinstance(cast(object, _['argv']), list)
-        and all(
-            isinstance(cast(object, arg), str) and '\x00' not in arg
-            for arg in _['argv']
+@dataclass(frozen=True, slots=True)
+class DealPolicyMain:
+
+    """Immutable named validators for main callable boundaries."""
+
+    r75_check_main_pre_01: Callable[[_R75Bound_main_pre], bool | str]
+    r77_main_frame_01: Callable[[object], bool]
+    r77_main_frame_02: Callable[[object], bool]
+    r77_main_frame_03: Callable[[object], bool]
+    r77_main_frame_04: Callable[[object], bool]
+    r77_main_frame_05: Callable[[object], bool]
+    r77_main_frame_06: Callable[[object], bool]
+    r77_main_frame_07: Callable[[object], bool]
+    r77_main_frame_08: Callable[[object], bool]
+    r77_main_frame_09: Callable[[object], bool]
+    r77_main_frame_10: Callable[[object], bool]
+
+
+_DEAL_POLICY_05: Final[DealPolicyMain] = DealPolicyMain(
+    r75_check_main_pre_01=(
+        lambda _: _['argv'] is None
+        or (
+            isinstance(cast(object, _['argv']), list)
+            and all(
+                (
+                    isinstance(cast(object, arg), str) and '\x00' not in arg
+                    for arg in _['argv']
+                ),
+            )
         )
-    )
+    ),
+    # Closed CLI frame checks remain independent of the supplied argument list.
+    r77_main_frame_01=(lambda _: ROOT.is_dir()),
+    r77_main_frame_02=(lambda _: CAMPAIGN.is_file()),
+    r77_main_frame_03=(lambda _: bool(DOCUMENTS) and len(DOCUMENTS) == 8),
+    r77_main_frame_04=(lambda _: RECORD.suffix == '.json'),
+    r77_main_frame_05=(
+        lambda _: all(
+            (
+                isinstance(cast(object, document), tuple)
+                and len(document) == 2
+                for document in DOCUMENTS
+            ),
+        )
+    ),
+    r77_main_frame_06=(
+        lambda _: all(
+            (
+                ROOT.joinpath('analyses', project).is_dir()
+                for project, _ in DOCUMENTS
+            ),
+        )
+    ),
+    r77_main_frame_07=(
+        lambda _: ROOT.joinpath('reporting', 'provenance.py').is_file()
+    ),
+    r77_main_frame_08=(
+        lambda _: isinstance(cast(object, REQUIRED_PACKAGES), tuple)
+        and len(REQUIRED_PACKAGES) >= 18
+    ),
+    r77_main_frame_09=(
+        lambda _: all(
+            (
+                isinstance(cast(object, package), str) and bool(package)
+                for package in REQUIRED_PACKAGES
+            ),
+        )
+    ),
+    r77_main_frame_10=(
+        lambda _: all((' ' not in package for package in REQUIRED_PACKAGES))
+    ),
 )
 
-# Closed CLI frame checks remain independent of the supplied argument list.
-_R77_MAIN_FRAME_01: Final[Callable[[object], bool]] = lambda _: ROOT.is_dir()
-_R77_MAIN_FRAME_02: Final[Callable[[object], bool]] = (
-    lambda _: CAMPAIGN.is_file()
-)
-_R77_MAIN_FRAME_03: Final[Callable[[object], bool]] = (
-    lambda _: bool(DOCUMENTS) and len(DOCUMENTS) == 8
-)
-_R77_MAIN_FRAME_04: Final[Callable[[object], bool]] = (
-    lambda _: RECORD.suffix == '.json'
-)
-_R77_MAIN_FRAME_05: Final[Callable[[object], bool]] = lambda _: all(
-    isinstance(cast(object, document), tuple) and len(document) == 2
-    for document in DOCUMENTS
-)
-_R77_MAIN_FRAME_06: Final[Callable[[object], bool]] = lambda _: all(
-    ROOT.joinpath('analyses', project).is_dir() for project, _ in DOCUMENTS
-)
-_R77_MAIN_FRAME_07: Final[Callable[[object], bool]] = lambda _: ROOT.joinpath(
-    'reporting', 'provenance.py',
-).is_file()
-_R77_MAIN_FRAME_08: Final[Callable[[object], bool]] = (
-    lambda _: isinstance(cast(object, REQUIRED_PACKAGES), tuple)
-    and len(REQUIRED_PACKAGES) >= 18
-)
-_R77_MAIN_FRAME_09: Final[Callable[[object], bool]] = lambda _: all(
-    isinstance(cast(object, package), str) and bool(package)
-    for package in REQUIRED_PACKAGES
-)
-_R77_MAIN_FRAME_10: Final[Callable[[object], bool]] = lambda _: all(
-    ' ' not in package for package in REQUIRED_PACKAGES
-)
 
-
-@deal.pre(_R75_CHECK_MAIN_PRE_01)
-@deal.pre(_R77_MAIN_FRAME_01)
-@deal.pre(_R77_MAIN_FRAME_02)
-@deal.pre(_R77_MAIN_FRAME_03)
-@deal.pre(_R77_MAIN_FRAME_04)
+@deal.pre(_DEAL_POLICY_05.r75_check_main_pre_01)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_01)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_02)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_03)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_04)
 # This output-side file obligation does not depend on the optional argv.
-@deal.post(_R72_CHECK_MAIN_POST_06)
-@deal.post(_R72_CHECK_MAIN_POST_07)
+@deal.post(_DEAL_POLICY_04.post_06)
+@deal.post(_DEAL_POLICY_04.post_07)
 @deal.raises(
     OSError,
     ValueError,
@@ -818,12 +861,12 @@ _R77_MAIN_FRAME_10: Final[Callable[[object], bool]] = lambda _: all(
     SystemExit,
 )
 @deal.has('network', 'read', 'write', 'syscall', 'import', 'stdout', 'stderr')
-@deal.pre(_R77_MAIN_FRAME_05)
-@deal.pre(_R77_MAIN_FRAME_06)
-@deal.pre(_R77_MAIN_FRAME_07)
-@deal.pre(_R77_MAIN_FRAME_08)
-@deal.pre(_R77_MAIN_FRAME_09)
-@deal.pre(_R77_MAIN_FRAME_10)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_05)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_06)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_07)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_08)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_09)
+@deal.pre(_DEAL_POLICY_05.r77_main_frame_10)
 def main(argv: list[str] | None = None) -> int:
     """Schedule the chosen documents from existing versioned Dask data."""
     parser = argparse.ArgumentParser(description=__doc__)

@@ -10,6 +10,7 @@ precision; TeX tables round only their displayed representations.
 # event loop. Deal's runtime offline checker monkeypatches socket process-wide;
 # permitting the worker transport avoids breaking unrelated scheduler I/O.
 # Source-level numeric invariants and exception contracts remain in force.
+from dataclasses import dataclass
 import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
@@ -75,27 +76,33 @@ PROJECTS = frozenset(
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-_R72_CHECK_FORMAT_NUMBER_POST_04: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, str) and bool(result)
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundFormatNumberPre:
 
-_R72_CHECK_FORMAT_NUMBER_POST_05: Final[Callable[[str], bool | str]] = (
-    lambda result: '\n' not in result
-    and '&' not in result
-    and '%' not in result
-)
+    """Immutable named validators for R75Bound format number pre."""
 
-_R72_CHECK_FORMAT_NUMBER_POST_10: Final[Callable[[str], bool | str]] = (
-    lambda result: '\r' not in result
-)
+    post_04: Callable[[object], bool | str]
+    post_05: Callable[[str], bool | str]
+    post_10: Callable[[str], bool | str]
+    post_11: Callable[[str], bool | str]
+    post_12: Callable[[str], bool | str]
 
-_R72_CHECK_FORMAT_NUMBER_POST_11: Final[Callable[[str], bool | str]] = (
-    lambda result: '\x00' not in result
-)
 
-_R72_CHECK_FORMAT_NUMBER_POST_12: Final[Callable[[str], bool | str]] = (
-    lambda result: result == '---'
-    or (result.startswith('$') and result.endswith('$'))
+_DEAL_POLICY_01: Final[DealPolicyR75boundFormatNumberPre] = (
+    DealPolicyR75boundFormatNumberPre(
+        post_04=(lambda result: isinstance(result, str) and bool(result)),
+        post_05=(
+            lambda result: '\n' not in result
+            and '&' not in result
+            and ('%' not in result)
+        ),
+        post_10=(lambda result: '\r' not in result),
+        post_11=(lambda result: '\x00' not in result),
+        post_12=(
+            lambda result: result == '---'
+            or (result.startswith('$') and result.endswith('$'))
+        ),
+    )
 )
 
 
@@ -112,23 +119,32 @@ class _R75Bound_format_number_pre(TypedDict):
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-_R75_CHECK_FORMAT_NUMBER_PRE_01: Final[
-    Callable[[_R75Bound_format_number_pre], bool | str]
-] = lambda _: (
-    _['value'] is None
-    or isinstance(cast(object, _['value']), (int, float))
-    and not isinstance(_['value'], bool)
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyR75boundFormatNumberEnsure:
 
-_R75_CHECK_FORMAT_NUMBER_PRE_02: Final[
-    Callable[[_R75Bound_format_number_pre], bool | str]
-] = lambda _: (
-    _['value'] is None or _['value'] == _['value'] and abs(_['value']) < 1e300
-)
+    """Immutable named validators for R75Bound format number ensure."""
 
-_R75_CHECK_FORMAT_NUMBER_PRE_03: Final[
-    Callable[[_R75Bound_format_number_pre], bool | str]
-] = lambda _: (type(_['digits']) is int and 0 <= _['digits'] <= 12)
+    pre_01: Callable[[_R75Bound_format_number_pre], bool | str]
+    pre_02: Callable[[_R75Bound_format_number_pre], bool | str]
+    pre_03: Callable[[_R75Bound_format_number_pre], bool | str]
+
+
+_DEAL_POLICY_02: Final[DealPolicyR75boundFormatNumberEnsure] = (
+    DealPolicyR75boundFormatNumberEnsure(
+        pre_01=(
+            lambda _: _['value'] is None
+            or (
+                isinstance(cast(object, _['value']), (int, float))
+                and (not isinstance(_['value'], bool))
+            )
+        ),
+        pre_02=(
+            lambda _: _['value'] is None
+            or (_['value'] == _['value'] and abs(_['value']) < 1e300)
+        ),
+        pre_03=(lambda _: type(_['digits']) is int and 0 <= _['digits'] <= 12),
+    )
+)
 
 
 class _R75Bound_format_number_ensure(TypedDict):
@@ -139,57 +155,58 @@ class _R75Bound_format_number_ensure(TypedDict):
     result: str
 
 
-_R75_CHECK_FORMAT_NUMBER_ENSURE_06: Final[
-    Callable[[_R75Bound_format_number_ensure], bool | str]
-] = lambda _: (_['value'] is not None or _['result'] == '---')
+@dataclass(frozen=True, slots=True)
+class DealPolicyFormatNumber:
 
-_R75_CHECK_FORMAT_NUMBER_ENSURE_07: Final[
-    Callable[[_R75Bound_format_number_ensure], bool | str]
-] = lambda _: (
-    _['value'] is None
-    or _['result'].startswith('$')
-    and _['result'].endswith('$')
+    """Immutable named validators for format number."""
+
+    ensure_06: Callable[[_R75Bound_format_number_ensure], bool | str]
+    ensure_07: Callable[[_R75Bound_format_number_ensure], bool | str]
+    ensure_13: Callable[[_R75Bound_format_number_ensure], bool | str]
+    ensure_14: Callable[[_R75Bound_format_number_ensure], bool | str]
+    ensure_15: Callable[[_R75Bound_format_number_ensure], bool | str]
+
+
+_DEAL_POLICY_03: Final[DealPolicyFormatNumber] = DealPolicyFormatNumber(
+    ensure_06=(lambda _: _['value'] is not None or _['result'] == '---'),
+    ensure_07=(
+        lambda _: _['value'] is None
+        or (_['result'].startswith('$') and _['result'].endswith('$'))
+    ),
+    ensure_13=(
+        lambda _: _['value'] is None
+        or not isinstance(_['value'], int)
+        or _['result'] == f"${_['value']}$"
+    ),
+    ensure_14=(
+        lambda _: _['value'] is None or _['value'] == 0 or _['result'] != '$0$'
+    ),
+    ensure_15=(
+        lambda _: _['value'] is None
+        or isinstance(_['value'], int)
+        or _['value'] == 0.0
+        or (abs(_['value']) < 0.001)
+        or (abs(_['value']) >= 10000000.0)
+        or ('\\times10^{' not in _['result'])
+    ),
 )
 
-_R75_CHECK_FORMAT_NUMBER_ENSURE_13: Final[
-    Callable[[_R75Bound_format_number_ensure], bool | str]
-] = lambda _: (
-    _['value'] is None
-    or not isinstance(_['value'], int)
-    or _['result'] == f"${_['value']}$"
-)
 
-_R75_CHECK_FORMAT_NUMBER_ENSURE_14: Final[
-    Callable[[_R75Bound_format_number_ensure], bool | str]
-] = lambda _: (_['value'] is None or _['value'] == 0 or _['result'] != '$0$')
-
-_R75_CHECK_FORMAT_NUMBER_ENSURE_15: Final[
-    Callable[[_R75Bound_format_number_ensure], bool | str]
-] = lambda _: (
-    _['value'] is None
-    or isinstance(_['value'], int)
-    or _['value'] == 0.0
-    or abs(_['value']) < 0.001
-    or abs(_['value']) >= 1e7
-    or '\\times10^{' not in _['result']
-)
-
-
-@deal.pre(_R75_CHECK_FORMAT_NUMBER_PRE_01)
-@deal.pre(_R75_CHECK_FORMAT_NUMBER_PRE_02)
-@deal.pre(_R75_CHECK_FORMAT_NUMBER_PRE_03)
-@deal.post(_R72_CHECK_FORMAT_NUMBER_POST_04)
-@deal.post(_R72_CHECK_FORMAT_NUMBER_POST_05)
-@deal.ensure(_R75_CHECK_FORMAT_NUMBER_ENSURE_06)
-@deal.ensure(_R75_CHECK_FORMAT_NUMBER_ENSURE_07)
+@deal.pre(_DEAL_POLICY_02.pre_01)
+@deal.pre(_DEAL_POLICY_02.pre_02)
+@deal.pre(_DEAL_POLICY_02.pre_03)
+@deal.post(_DEAL_POLICY_01.post_04)
+@deal.post(_DEAL_POLICY_01.post_05)
+@deal.ensure(_DEAL_POLICY_03.ensure_06)
+@deal.ensure(_DEAL_POLICY_03.ensure_07)
 @deal.raises()
 @deal.has('network')
-@deal.post(_R72_CHECK_FORMAT_NUMBER_POST_10)
-@deal.post(_R72_CHECK_FORMAT_NUMBER_POST_11)
-@deal.post(_R72_CHECK_FORMAT_NUMBER_POST_12)
-@deal.ensure(_R75_CHECK_FORMAT_NUMBER_ENSURE_13)
-@deal.ensure(_R75_CHECK_FORMAT_NUMBER_ENSURE_14)
-@deal.ensure(_R75_CHECK_FORMAT_NUMBER_ENSURE_15)
+@deal.post(_DEAL_POLICY_01.post_10)
+@deal.post(_DEAL_POLICY_01.post_11)
+@deal.post(_DEAL_POLICY_01.post_12)
+@deal.ensure(_DEAL_POLICY_03.ensure_13)
+@deal.ensure(_DEAL_POLICY_03.ensure_14)
+@deal.ensure(_DEAL_POLICY_03.ensure_15)
 def format_number(value: int | float | None, digits: int = 6) -> str:
     """Render a finite scalar, with explicit missing values and TeX-safe
     powers.
@@ -213,95 +230,113 @@ def format_number(value: int | float | None, digits: int = 6) -> str:
 # Typed predicates for write_csv: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_WRITE_CSV_PRE_01: Final[
-    Callable[[object, Sequence[Mapping[str, object]]], bool | str]
-] = (lambda path, rows: isinstance(path, Path) and path.suffix == '.csv')
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteCsv:
 
-_CHECK_WRITE_CSV_PRE_02: Final[
-    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
-] = (
-    lambda path, rows: isinstance(rows, list)
-    and bool(rows)
-    and all(isinstance(row, dict) and bool(row) for row in rows)
-)
+    """Immutable named validators for write csv."""
 
-_CHECK_WRITE_CSV_PRE_03: Final[
-    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
-] = lambda path, rows: all(
-    isinstance(cast(object, key), str) and key for row in rows for key in row
-)
+    pre_01: Callable[[object, Sequence[Mapping[str, object]]], bool | str]
+    pre_02: Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+    pre_03: Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+    pre_04: Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+    post_01: Callable[[None], bool | str]
+    ensure_01: Callable[
+        [Path, Sequence[Mapping[str, object]], None], bool | str,
+    ]
+    pre_05: Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+    pre_06: Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+    pre_07: Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
+    ensure_02: Callable[
+        [Path, Sequence[Mapping[str, object]], None], bool | str,
+    ]
+    ensure_03: Callable[
+        [Path, Sequence[Mapping[str, object]], None], bool | str,
+    ]
+    ensure_04: Callable[
+        [Path, Sequence[Mapping[str, object]], None], bool | str,
+    ]
+    ensure_05: Callable[
+        [Path, Sequence[Mapping[str, object]], None], bool | str,
+    ]
 
-_CHECK_WRITE_CSV_PRE_04: Final[
-    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
-] = lambda path, rows: all(row.keys() == rows[0].keys() for row in rows)
 
-_CHECK_WRITE_CSV_POST_01: Final[Callable[[None], bool | str]] = (
-    lambda result: result is None
-)
-
-_CHECK_WRITE_CSV_ENSURE_01: Final[
-    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
-] = (lambda path, rows, result: path.is_file() and path.stat().st_size > 0)
-
-_CHECK_WRITE_CSV_PRE_05: Final[
-    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
-] = lambda path, rows: path.parent.is_dir()
-
-_CHECK_WRITE_CSV_PRE_06: Final[
-    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
-] = lambda path, rows: not path.is_dir()
-
-_CHECK_WRITE_CSV_PRE_07: Final[
-    Callable[[Path, Sequence[Mapping[str, object]]], bool | str]
-] = lambda path, rows: all('\x00' not in key for row in rows for key in row)
-
-_CHECK_WRITE_CSV_ENSURE_02: Final[
-    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
-] = lambda path, rows, result: path.read_text(encoding='utf-8').endswith('\n')
-
-_CHECK_WRITE_CSV_ENSURE_03: Final[
-    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
-] = (
-    lambda path, rows, result: path.read_text(encoding='utf-8').count('\n')
-    >= len(rows) + 1
-)
-
-_CHECK_WRITE_CSV_ENSURE_04: Final[
-    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
-] = lambda path, rows, result: len(
-    list(
-        csv.DictReader(
-            path.read_text(encoding='utf-8').splitlines(keepends=True),
-        ),
+_DEAL_POLICY_04: Final[DealPolicyWriteCsv] = DealPolicyWriteCsv(
+    pre_01=(
+        lambda path, rows: isinstance(path, Path) and path.suffix == '.csv'
     ),
-) == len(
-    rows,
+    pre_02=(
+        lambda path, rows: isinstance(rows, list)
+        and bool(rows)
+        and all((isinstance(row, dict) and bool(row) for row in rows))
+    ),
+    pre_03=(
+        lambda path, rows: all(
+            (
+                isinstance(cast(object, key), str) and key
+                for row in rows
+                for key in row
+            ),
+        )
+    ),
+    pre_04=(
+        lambda path, rows: all((row.keys() == rows[0].keys() for row in rows))
+    ),
+    post_01=(lambda result: result is None),
+    ensure_01=(
+        lambda path, rows, result: path.is_file() and path.stat().st_size > 0
+    ),
+    pre_05=(lambda path, rows: path.parent.is_dir()),
+    pre_06=(lambda path, rows: not path.is_dir()),
+    pre_07=(
+        lambda path, rows: all(
+            ('\x00' not in key for row in rows for key in row),
+        )
+    ),
+    ensure_02=(
+        lambda path, rows, result: path.read_text(encoding='utf-8').endswith(
+            '\n',
+        )
+    ),
+    ensure_03=(
+        lambda path, rows, result: path.read_text(encoding='utf-8').count('\n')
+        >= len(rows) + 1
+    ),
+    ensure_04=(
+        lambda path, rows, result: len(
+            list(
+                csv.DictReader(
+                    path.read_text(encoding='utf-8').splitlines(keepends=True),
+                ),
+            ),
+        )
+        == len(rows)
+    ),
+    ensure_05=(
+        lambda path, rows, result: next(
+            csv.reader(
+                path.read_text(encoding='utf-8').splitlines(keepends=True),
+            ),
+        )
+        == list(rows[0])
+    ),
 )
 
-_CHECK_WRITE_CSV_ENSURE_05: Final[
-    Callable[[Path, Sequence[Mapping[str, object]], None], bool | str]
-] = lambda path, rows, result: next(
-    csv.reader(path.read_text(encoding='utf-8').splitlines(keepends=True)),
-) == list(
-    rows[0],
-)
 
-
-@deal.pre(_CHECK_WRITE_CSV_PRE_01)
-@deal.pre(_CHECK_WRITE_CSV_PRE_02)
-@deal.pre(_CHECK_WRITE_CSV_PRE_03)
-@deal.pre(_CHECK_WRITE_CSV_PRE_04)
-@deal.post(_CHECK_WRITE_CSV_POST_01)
-@deal.ensure(_CHECK_WRITE_CSV_ENSURE_01)
+@deal.pre(_DEAL_POLICY_04.pre_01)
+@deal.pre(_DEAL_POLICY_04.pre_02)
+@deal.pre(_DEAL_POLICY_04.pre_03)
+@deal.pre(_DEAL_POLICY_04.pre_04)
+@deal.post(_DEAL_POLICY_04.post_01)
+@deal.ensure(_DEAL_POLICY_04.ensure_01)
 @deal.raises(OSError, ValueError, TypeError, csv.Error)
 @deal.has('network', 'write', 'read')
-@deal.pre(_CHECK_WRITE_CSV_PRE_05)
-@deal.pre(_CHECK_WRITE_CSV_PRE_06)
-@deal.pre(_CHECK_WRITE_CSV_PRE_07)
-@deal.ensure(_CHECK_WRITE_CSV_ENSURE_02)
-@deal.ensure(_CHECK_WRITE_CSV_ENSURE_03)
-@deal.ensure(_CHECK_WRITE_CSV_ENSURE_04)
-@deal.ensure(_CHECK_WRITE_CSV_ENSURE_05)
+@deal.pre(_DEAL_POLICY_04.pre_05)
+@deal.pre(_DEAL_POLICY_04.pre_06)
+@deal.pre(_DEAL_POLICY_04.pre_07)
+@deal.ensure(_DEAL_POLICY_04.ensure_02)
+@deal.ensure(_DEAL_POLICY_04.ensure_03)
+@deal.ensure(_DEAL_POLICY_04.ensure_04)
+@deal.ensure(_DEAL_POLICY_04.ensure_05)
 def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
     """Delegate quoting, column order and missing-cell serialization to csv."""
     with path.open('w', newline='', encoding='utf-8') as stream:
@@ -313,127 +348,137 @@ def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
 # Typed predicates for write_table: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_WRITE_TABLE_PRE_01: Final[
-    Callable[[object, list[str], list[list[str]], str], bool | str]
-] = (
-    lambda path, headers, rows, title: isinstance(path, Path)
-    and path.suffix == '.tex'
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteTable:
+
+    """Immutable named validators for write table."""
+
+    pre_01: Callable[[object, list[str], list[list[str]], str], bool | str]
+    pre_02: Callable[[Path, object, list[list[str]], str], bool | str]
+    pre_03: Callable[[Path, list[str], object, str], bool | str]
+    pre_04: Callable[
+        [Path, list[str], Sequence[Sequence[object]], str], bool | str,
+    ]
+    pre_05: Callable[[Path, list[str], list[list[str]], object], bool | str]
+    post_01: Callable[[None], bool | str]
+    ensure_01: Callable[
+        [Path, list[str], list[list[str]], str, None], bool | str,
+    ]
+    ensure_02: Callable[
+        [Path, list[str], list[list[str]], str, None], bool | str,
+    ]
+    ensure_03: Callable[
+        [Path, list[str], list[list[str]], str, None], bool | str,
+    ]
+    ensure_04: Callable[
+        [Path, list[str], list[list[str]], str, None], bool | str,
+    ]
+    ensure_05: Callable[
+        [Path, list[str], list[list[str]], str, None], bool | str,
+    ]
+    ensure_06: Callable[
+        [Path, list[str], list[list[str]], str, None], bool | str,
+    ]
+    ensure_07: Callable[
+        [Path, list[str], list[list[str]], str, None], bool | str,
+    ]
+
+
+_DEAL_POLICY_05: Final[DealPolicyWriteTable] = DealPolicyWriteTable(
+    pre_01=(
+        lambda path, headers, rows, title: isinstance(path, Path)
+        and path.suffix == '.tex'
+    ),
+    pre_02=(
+        lambda path, headers, rows, title: isinstance(headers, list)
+        and bool(cast(Sequence[object], headers))
+        and all(
+            (
+                isinstance(value, str) and value
+                for value in cast(Sequence[object], headers)
+            ),
+        )
+    ),
+    pre_03=(
+        lambda path, headers, rows, title: isinstance(rows, list)
+        and bool(cast(Sequence[object], rows))
+        and all(
+            (
+                isinstance(row, list)
+                and len(cast(Sequence[object], row)) == len(headers)
+                for row in cast(Sequence[object], rows)
+            ),
+        )
+    ),
+    pre_04=(
+        lambda path, headers, rows, title: all(
+            (
+                isinstance(value, str) and '\n' not in value
+                for row in rows
+                for value in row
+            ),
+        )
+    ),
+    pre_05=(
+        lambda path, headers, rows, title: isinstance(title, str)
+        and bool(title)
+        and ('\n' not in title)
+    ),
+    post_01=(lambda result: result is None),
+    ensure_01=(
+        lambda path, headers, rows, title, result: path.is_file()
+        and path.read_text(encoding='utf-8').count('\\toprule') == 1
+        and (path.read_text(encoding='utf-8').count('\\bottomrule') == 1)
+    ),
+    ensure_02=(
+        lambda path, headers, rows, title, result: '\\begin{longtable}'
+        in path.read_text(encoding='utf-8')
+    ),
+    ensure_03=(
+        lambda path, headers, rows, title, result: '\\end{longtable}'
+        in path.read_text(encoding='utf-8')
+    ),
+    ensure_04=(
+        lambda path, headers, rows, title, result: path.read_text(
+            encoding='utf-8',
+        ).count('\\midrule')
+        >= 2
+    ),
+    ensure_05=(
+        lambda path, headers, rows, title, result: path.read_text(
+            encoding='utf-8',
+        ).count('\\endfirsthead')
+        == 1
+    ),
+    ensure_06=(
+        lambda path, headers, rows, title, result: path.read_text(
+            encoding='utf-8',
+        ).count('\\endhead')
+        == 1
+    ),
+    ensure_07=(
+        lambda path, headers, rows, title, result: all(
+            (header in path.read_text(encoding='utf-8') for header in headers),
+        )
+    ),
 )
 
-_CHECK_WRITE_TABLE_PRE_02: Final[
-    Callable[[Path, object, list[list[str]], str], bool | str]
-] = (
-    lambda path, headers, rows, title: isinstance(headers, list)
-    and bool(cast(Sequence[object], headers))
-    and all(
-        isinstance(value, str) and value
-        for value in cast(Sequence[object], headers)
-    )
-)
 
-_CHECK_WRITE_TABLE_PRE_03: Final[
-    Callable[[Path, list[str], object, str], bool | str]
-] = (
-    lambda path, headers, rows, title: isinstance(rows, list)
-    and bool(cast(Sequence[object], rows))
-    and all(
-        isinstance(row, list)
-        and len(cast(Sequence[object], row)) == len(headers)
-        for row in cast(Sequence[object], rows)
-    )
-)
-
-_CHECK_WRITE_TABLE_PRE_04: Final[
-    Callable[[Path, list[str], Sequence[Sequence[object]], str], bool | str]
-] = lambda path, headers, rows, title: all(
-    isinstance(value, str) and '\n' not in value
-    for row in rows
-    for value in row
-)
-
-_CHECK_WRITE_TABLE_PRE_05: Final[
-    Callable[[Path, list[str], list[list[str]], object], bool | str]
-] = (
-    lambda path, headers, rows, title: isinstance(title, str)
-    and bool(title)
-    and '\n' not in title
-)
-
-_CHECK_WRITE_TABLE_POST_01: Final[Callable[[None], bool | str]] = (
-    lambda result: result is None
-)
-
-_CHECK_WRITE_TABLE_ENSURE_01: Final[
-    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
-] = (
-    lambda path, headers, rows, title, result: path.is_file()
-    and path.read_text(encoding='utf-8').count(r'\toprule') == 1
-    and path.read_text(encoding='utf-8').count(r'\bottomrule') == 1
-)
-
-_CHECK_WRITE_TABLE_ENSURE_02: Final[
-    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
-] = (
-    lambda path, headers, rows, title, result: r'\begin{longtable}'
-    in path.read_text(encoding='utf-8')
-)
-
-_CHECK_WRITE_TABLE_ENSURE_03: Final[
-    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
-] = (
-    lambda path, headers, rows, title, result: r'\end{longtable}'
-    in path.read_text(encoding='utf-8')
-)
-
-_CHECK_WRITE_TABLE_ENSURE_04: Final[
-    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
-] = (
-    lambda path, headers, rows, title, result: path.read_text(
-        encoding='utf-8',
-    ).count(r'\midrule')
-    >= 2
-)
-
-_CHECK_WRITE_TABLE_ENSURE_05: Final[
-    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
-] = (
-    lambda path, headers, rows, title, result: path.read_text(
-        encoding='utf-8',
-    ).count(r'\endfirsthead')
-    == 1
-)
-
-_CHECK_WRITE_TABLE_ENSURE_06: Final[
-    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
-] = (
-    lambda path, headers, rows, title, result: path.read_text(
-        encoding='utf-8',
-    ).count(r'\endhead')
-    == 1
-)
-
-_CHECK_WRITE_TABLE_ENSURE_07: Final[
-    Callable[[Path, list[str], list[list[str]], str, None], bool | str]
-] = lambda path, headers, rows, title, result: all(
-    header in path.read_text(encoding='utf-8') for header in headers
-)
-
-
-@deal.pre(_CHECK_WRITE_TABLE_PRE_01)
-@deal.pre(_CHECK_WRITE_TABLE_PRE_02)
-@deal.pre(_CHECK_WRITE_TABLE_PRE_03)
-@deal.pre(_CHECK_WRITE_TABLE_PRE_04)
-@deal.pre(_CHECK_WRITE_TABLE_PRE_05)
-@deal.post(_CHECK_WRITE_TABLE_POST_01)
-@deal.ensure(_CHECK_WRITE_TABLE_ENSURE_01)
+@deal.pre(_DEAL_POLICY_05.pre_01)
+@deal.pre(_DEAL_POLICY_05.pre_02)
+@deal.pre(_DEAL_POLICY_05.pre_03)
+@deal.pre(_DEAL_POLICY_05.pre_04)
+@deal.pre(_DEAL_POLICY_05.pre_05)
+@deal.post(_DEAL_POLICY_05.post_01)
+@deal.ensure(_DEAL_POLICY_05.ensure_01)
 @deal.raises(OSError)
 @deal.has('network', 'write', 'read')
-@deal.ensure(_CHECK_WRITE_TABLE_ENSURE_02)
-@deal.ensure(_CHECK_WRITE_TABLE_ENSURE_03)
-@deal.ensure(_CHECK_WRITE_TABLE_ENSURE_04)
-@deal.ensure(_CHECK_WRITE_TABLE_ENSURE_05)
-@deal.ensure(_CHECK_WRITE_TABLE_ENSURE_06)
-@deal.ensure(_CHECK_WRITE_TABLE_ENSURE_07)
+@deal.ensure(_DEAL_POLICY_05.ensure_02)
+@deal.ensure(_DEAL_POLICY_05.ensure_03)
+@deal.ensure(_DEAL_POLICY_05.ensure_04)
+@deal.ensure(_DEAL_POLICY_05.ensure_05)
+@deal.ensure(_DEAL_POLICY_05.ensure_06)
+@deal.ensure(_DEAL_POLICY_05.ensure_07)
 def write_table(
     path: Path, headers: list[str], rows: list[list[str]], title: str,
 ) -> None:
@@ -470,116 +515,132 @@ def write_table(
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_PUBLIC_SCALAR_ROWS_PRE_01: Final[
-    Callable[[Sequence[Mapping[str, object]]], bool | str]
-] = lambda rows: isinstance(rows, list)
+@dataclass(frozen=True, slots=True)
+class DealPolicyPublicScalarRows:
 
-_CHECK_PUBLIC_SCALAR_ROWS_PRE_02: Final[
-    Callable[[Sequence[Mapping[str, object]]], bool | str]
-] = lambda rows: all(isinstance(row, dict) for row in rows)
+    """Immutable named validators for public scalar rows."""
 
-_CHECK_PUBLIC_SCALAR_ROWS_PRE_03: Final[
-    Callable[[Sequence[Mapping[str, object]]], bool | str]
-] = lambda rows: all(
-    isinstance(cast(object, key), str) for row in rows for key in row
-)
-
-# Runtime return-class validation must be able to inspect an arbitrary object.
-_CHECK_PUBLIC_SCALAR_ROWS_POST_01: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, list)
-)
-
-_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_01: Final[
-    Callable[
+    pre_01: Callable[[Sequence[Mapping[str, object]]], bool | str]
+    pre_02: Callable[[Sequence[Mapping[str, object]]], bool | str]
+    pre_03: Callable[[Sequence[Mapping[str, object]]], bool | str]
+    post_01: Callable[[object], bool | str]
+    ensure_01: Callable[
         [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
         bool | str,
     ]
-] = lambda rows, result: len(result) == len(rows)
-
-_CHECK_PUBLIC_SCALAR_ROWS_POST_02: Final[
-    Callable[[Sequence[object]], bool | str]
-] = lambda result: all(isinstance(row, dict) for row in result)
-
-_CHECK_PUBLIC_SCALAR_ROWS_POST_03: Final[
-    Callable[[list[dict[str, ScalarCell]]], bool | str]
-] = lambda result: all(
-    not key.startswith('_') for row in result for key in row
-)
-
-_CHECK_PUBLIC_SCALAR_ROWS_POST_04: Final[
-    Callable[[Sequence[Mapping[str, object]]], bool | str]
-] = lambda result: all(
-    value is None or isinstance(value, (str, int, float, bool))
-    for row in result
-    for value in row.values()
-)
-
-_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_02: Final[
-    Callable[
+    post_02: Callable[[Sequence[object]], bool | str]
+    post_03: Callable[[list[dict[str, ScalarCell]]], bool | str]
+    post_04: Callable[[Sequence[Mapping[str, object]]], bool | str]
+    ensure_02: Callable[
         [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
         bool | str,
     ]
-] = lambda rows, result: all(
-    key in rows[index] and value is rows[index][key]
-    for index, row in enumerate(result)
-    for key, value in row.items()
-)
-
-_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_03: Final[
-    Callable[
+    ensure_03: Callable[
         [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
         bool | str,
     ]
-] = lambda rows, result: all(
-    key in result[index]
-    for index, row in enumerate(rows)
-    for key, value in row.items()
-    if not key.startswith('_')
-    and (value is None or isinstance(value, (str, int, float, bool)))
-)
-
-_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_04: Final[
-    Callable[
+    ensure_04: Callable[
         [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
         bool | str,
     ]
-] = lambda rows, result: all(
-    list(row) == [key for key in rows[index] if key in row]
-    for index, row in enumerate(result)
-)
-
-_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_05: Final[
-    Callable[
+    ensure_05: Callable[
         [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
         bool | str,
     ]
-] = (
-    lambda rows, result: result is not rows
-)
-
-_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_06: Final[
-    Callable[
+    ensure_06: Callable[
         [Sequence[Mapping[str, object]], list[dict[str, ScalarCell]]],
         bool | str,
     ]
-] = lambda rows, result: all(
-    row is not rows[index] for index, row in enumerate(result)
+
+
+_DEAL_POLICY_06: Final[DealPolicyPublicScalarRows] = (
+    DealPolicyPublicScalarRows(
+        pre_01=(lambda rows: isinstance(rows, list)),
+        pre_02=(lambda rows: all((isinstance(row, dict) for row in rows))),
+        pre_03=(
+            lambda rows: all(
+                (
+                    isinstance(cast(object, key), str)
+                    for row in rows
+                    for key in row
+                ),
+            )
+        ),
+        # Runtime return-class validation must be able to inspect an arbitrary
+        # object.
+        post_01=(lambda result: isinstance(result, list)),
+        ensure_01=(lambda rows, result: len(result) == len(rows)),
+        post_02=(
+            lambda result: all((isinstance(row, dict) for row in result))
+        ),
+        post_03=(
+            lambda result: all(
+                (not key.startswith('_') for row in result for key in row),
+            )
+        ),
+        post_04=(
+            lambda result: all(
+                (
+                    value is None or isinstance(value, (str, int, float, bool))
+                    for row in result
+                    for value in row.values()
+                ),
+            )
+        ),
+        ensure_02=(
+            lambda rows, result: all(
+                (
+                    key in rows[index] and value is rows[index][key]
+                    for index, row in enumerate(result)
+                    for key, value in row.items()
+                ),
+            )
+        ),
+        ensure_03=(
+            lambda rows, result: all(
+                (
+                    key in result[index]
+                    for index, row in enumerate(rows)
+                    for key, value in row.items()
+                    if not key.startswith('_')
+                    and (
+                        value is None
+                        or isinstance(value, (str, int, float, bool))
+                    )
+                ),
+            )
+        ),
+        ensure_04=(
+            lambda rows, result: all(
+                (
+                    list(row) == [key for key in rows[index] if key in row]
+                    for index, row in enumerate(result)
+                ),
+            )
+        ),
+        ensure_05=(lambda rows, result: result is not rows),
+        ensure_06=(
+            lambda rows, result: all(
+                (row is not rows[index] for index, row in enumerate(result)),
+            )
+        ),
+    )
 )
 
 
-@deal.pre(_CHECK_PUBLIC_SCALAR_ROWS_PRE_01)
-@deal.pre(_CHECK_PUBLIC_SCALAR_ROWS_PRE_02)
-@deal.pre(_CHECK_PUBLIC_SCALAR_ROWS_PRE_03)
-@deal.post(_CHECK_PUBLIC_SCALAR_ROWS_POST_01)
-@deal.ensure(_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_01)
-@deal.post(_CHECK_PUBLIC_SCALAR_ROWS_POST_02)
-@deal.post(_CHECK_PUBLIC_SCALAR_ROWS_POST_03)
-@deal.post(_CHECK_PUBLIC_SCALAR_ROWS_POST_04)
-@deal.ensure(_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_02)
-@deal.ensure(_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_03)
-@deal.ensure(_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_04)
-@deal.ensure(_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_05)
-@deal.ensure(_CHECK_PUBLIC_SCALAR_ROWS_ENSURE_06)
+@deal.pre(_DEAL_POLICY_06.pre_01)
+@deal.pre(_DEAL_POLICY_06.pre_02)
+@deal.pre(_DEAL_POLICY_06.pre_03)
+@deal.post(_DEAL_POLICY_06.post_01)
+@deal.ensure(_DEAL_POLICY_06.ensure_01)
+@deal.post(_DEAL_POLICY_06.post_02)
+@deal.post(_DEAL_POLICY_06.post_03)
+@deal.post(_DEAL_POLICY_06.post_04)
+@deal.ensure(_DEAL_POLICY_06.ensure_02)
+@deal.ensure(_DEAL_POLICY_06.ensure_03)
+@deal.ensure(_DEAL_POLICY_06.ensure_04)
+@deal.ensure(_DEAL_POLICY_06.ensure_05)
+@deal.ensure(_DEAL_POLICY_06.ensure_06)
 @deal.raises()
 @deal.has('network')
 def public_scalar_rows(
@@ -613,87 +674,73 @@ def public_scalar_rows(
 # Typed predicates for numeric_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_NUMERIC_FIELDS_PRE_01: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: isinstance(row, dict)
+@dataclass(frozen=True, slots=True)
+class DealPolicyNumericFields:
 
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_NUMERIC_FIELDS_PRE_02: Final[
-    Callable[[Mapping[str, object], object], bool | str]
-] = lambda row, keys: isinstance(keys, tuple)
+    """Immutable named validators for numeric fields."""
 
-_CHECK_NUMERIC_FIELDS_PRE_03: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: bool(keys)
-
-_CHECK_NUMERIC_FIELDS_PRE_04: Final[
-    Callable[[Mapping[str, object], Sequence[object]], bool | str]
-] = lambda row, keys: all(isinstance(key, str) for key in keys)
-
-_CHECK_NUMERIC_FIELDS_PRE_05: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(bool(key) for key in keys)
-
-_CHECK_NUMERIC_FIELDS_PRE_06: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: len(set(keys)) == len(keys)
-
-_CHECK_NUMERIC_FIELDS_PRE_07: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(not key.startswith('_') for key in keys)
-
-_CHECK_NUMERIC_FIELDS_PRE_08: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(key in row for key in keys)
-
-_CHECK_NUMERIC_FIELDS_PRE_09: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(finite_real(row[key]) for key in keys)
-
-# Runtime return-class validation must be able to inspect an arbitrary object.
-_CHECK_NUMERIC_FIELDS_POST_01: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, dict)
-)
-
-_CHECK_NUMERIC_FIELDS_ENSURE_01: Final[
-    Callable[
+    pre_01: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_02: Callable[[Mapping[str, object], object], bool | str]
+    pre_03: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_04: Callable[[Mapping[str, object], Sequence[object]], bool | str]
+    pre_05: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_06: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_07: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_08: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_09: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    post_01: Callable[[object], bool | str]
+    ensure_01: Callable[
         [Mapping[str, object], tuple[str, ...], dict[str, int | float]],
         bool | str,
     ]
-] = (
-    lambda row, keys, result: tuple(result) == keys
-)
-
-_CHECK_NUMERIC_FIELDS_ENSURE_02: Final[
-    Callable[
+    ensure_02: Callable[
         [Mapping[str, object], tuple[str, ...], dict[str, int | float]],
         bool | str,
     ]
-] = (
-    lambda row, keys, result: result is not row
-)
-
-_CHECK_NUMERIC_FIELDS_ENSURE_03: Final[
-    Callable[
+    ensure_03: Callable[
         [Mapping[str, object], tuple[str, ...], dict[str, int | float]],
         bool | str,
     ]
-] = lambda row, keys, result: all(result[key] is row[key] for key in keys)
 
 
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_01)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_02)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_03)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_04)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_05)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_06)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_07)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_08)
-@deal.pre(_CHECK_NUMERIC_FIELDS_PRE_09)
-@deal.post(_CHECK_NUMERIC_FIELDS_POST_01)
-@deal.ensure(_CHECK_NUMERIC_FIELDS_ENSURE_01)
-@deal.ensure(_CHECK_NUMERIC_FIELDS_ENSURE_02)
-@deal.ensure(_CHECK_NUMERIC_FIELDS_ENSURE_03)
+_DEAL_POLICY_07: Final[DealPolicyNumericFields] = DealPolicyNumericFields(
+    pre_01=(lambda row, keys: isinstance(row, dict)),
+    # The runtime class check accepts an arbitrary object before any domain
+    # check.
+    pre_02=(lambda row, keys: isinstance(keys, tuple)),
+    pre_03=(lambda row, keys: bool(keys)),
+    pre_04=(lambda row, keys: all((isinstance(key, str) for key in keys))),
+    pre_05=(lambda row, keys: all((bool(key) for key in keys))),
+    pre_06=(lambda row, keys: len(set(keys)) == len(keys)),
+    pre_07=(lambda row, keys: all((not key.startswith('_') for key in keys))),
+    pre_08=(lambda row, keys: all((key in row for key in keys))),
+    pre_09=(lambda row, keys: all((finite_real(row[key]) for key in keys))),
+    # Runtime return-class validation must be able to inspect an arbitrary
+    # object.
+    post_01=(lambda result: isinstance(result, dict)),
+    ensure_01=(lambda row, keys, result: tuple(result) == keys),
+    ensure_02=(lambda row, keys, result: result is not row),
+    ensure_03=(
+        lambda row, keys, result: all(
+            (result[key] is row[key] for key in keys),
+        )
+    ),
+)
+
+
+@deal.pre(_DEAL_POLICY_07.pre_01)
+@deal.pre(_DEAL_POLICY_07.pre_02)
+@deal.pre(_DEAL_POLICY_07.pre_03)
+@deal.pre(_DEAL_POLICY_07.pre_04)
+@deal.pre(_DEAL_POLICY_07.pre_05)
+@deal.pre(_DEAL_POLICY_07.pre_06)
+@deal.pre(_DEAL_POLICY_07.pre_07)
+@deal.pre(_DEAL_POLICY_07.pre_08)
+@deal.pre(_DEAL_POLICY_07.pre_09)
+@deal.post(_DEAL_POLICY_07.post_01)
+@deal.ensure(_DEAL_POLICY_07.ensure_01)
+@deal.ensure(_DEAL_POLICY_07.ensure_02)
+@deal.ensure(_DEAL_POLICY_07.ensure_03)
 @deal.raises(KeyError, TypeError, ValueError)
 @deal.has('network')
 def numeric_fields(
@@ -738,81 +785,75 @@ def numeric_fields(
 # Typed predicates for count_fields: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_COUNT_FIELDS_PRE_01: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: isinstance(row, dict)
+@dataclass(frozen=True, slots=True)
+class DealPolicyCountFields:
 
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_COUNT_FIELDS_PRE_02: Final[
-    Callable[[Mapping[str, object], object], bool | str]
-] = lambda row, keys: isinstance(keys, tuple)
+    """Immutable named validators for count fields."""
 
-_CHECK_COUNT_FIELDS_PRE_03: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: bool(keys)
+    pre_01: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_02: Callable[[Mapping[str, object], object], bool | str]
+    pre_03: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_04: Callable[[Mapping[str, object], Sequence[object]], bool | str]
+    pre_05: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_06: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_07: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_08: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_09: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    pre_10: Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
+    ensure_01: Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
+    ]
+    ensure_02: Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
+    ]
+    ensure_03: Callable[
+        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
+    ]
 
-_CHECK_COUNT_FIELDS_PRE_04: Final[
-    Callable[[Mapping[str, object], Sequence[object]], bool | str]
-] = lambda row, keys: all(isinstance(key, str) for key in keys)
 
-_CHECK_COUNT_FIELDS_PRE_05: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(bool(key) for key in keys)
-
-_CHECK_COUNT_FIELDS_PRE_06: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: len(set(keys)) == len(keys)
-
-_CHECK_COUNT_FIELDS_PRE_07: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(not key.startswith('_') for key in keys)
-
-_CHECK_COUNT_FIELDS_PRE_08: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(key in row for key in keys)
-
-_CHECK_COUNT_FIELDS_PRE_09: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(type(row[key]) is int for key in keys)
-
-_CHECK_COUNT_FIELDS_PRE_10: Final[
-    Callable[[Mapping[str, object], tuple[str, ...]], bool | str]
-] = lambda row, keys: all(
-    type(value) is int and value >= 0 for value in (row[key] for key in keys)
+_DEAL_POLICY_08: Final[DealPolicyCountFields] = DealPolicyCountFields(
+    pre_01=(lambda row, keys: isinstance(row, dict)),
+    # The runtime class check accepts an arbitrary object before any domain
+    # check.
+    pre_02=(lambda row, keys: isinstance(keys, tuple)),
+    pre_03=(lambda row, keys: bool(keys)),
+    pre_04=(lambda row, keys: all((isinstance(key, str) for key in keys))),
+    pre_05=(lambda row, keys: all((bool(key) for key in keys))),
+    pre_06=(lambda row, keys: len(set(keys)) == len(keys)),
+    pre_07=(lambda row, keys: all((not key.startswith('_') for key in keys))),
+    pre_08=(lambda row, keys: all((key in row for key in keys))),
+    pre_09=(lambda row, keys: all((type(row[key]) is int for key in keys))),
+    pre_10=(
+        lambda row, keys: all(
+            (
+                type(value) is int and value >= 0
+                for value in (row[key] for key in keys)
+            ),
+        )
+    ),
+    ensure_01=(lambda row, keys, result: tuple(result) == keys),
+    ensure_02=(lambda row, keys, result: result is not row),
+    ensure_03=(
+        lambda row, keys, result: all(
+            (result[key] is row[key] for key in keys),
+        )
+    ),
 )
 
-_CHECK_COUNT_FIELDS_ENSURE_01: Final[
-    Callable[
-        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
-    ]
-] = (lambda row, keys, result: tuple(result) == keys)
 
-_CHECK_COUNT_FIELDS_ENSURE_02: Final[
-    Callable[
-        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
-    ]
-] = (lambda row, keys, result: result is not row)
-
-_CHECK_COUNT_FIELDS_ENSURE_03: Final[
-    Callable[
-        [Mapping[str, object], tuple[str, ...], dict[str, int]], bool | str,
-    ]
-] = lambda row, keys, result: all(result[key] is row[key] for key in keys)
-
-
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_01)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_02)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_03)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_04)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_05)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_06)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_07)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_08)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_09)
-@deal.pre(_CHECK_COUNT_FIELDS_PRE_10)
-@deal.ensure(_CHECK_COUNT_FIELDS_ENSURE_01)
-@deal.ensure(_CHECK_COUNT_FIELDS_ENSURE_02)
-@deal.ensure(_CHECK_COUNT_FIELDS_ENSURE_03)
+@deal.pre(_DEAL_POLICY_08.pre_01)
+@deal.pre(_DEAL_POLICY_08.pre_02)
+@deal.pre(_DEAL_POLICY_08.pre_03)
+@deal.pre(_DEAL_POLICY_08.pre_04)
+@deal.pre(_DEAL_POLICY_08.pre_05)
+@deal.pre(_DEAL_POLICY_08.pre_06)
+@deal.pre(_DEAL_POLICY_08.pre_07)
+@deal.pre(_DEAL_POLICY_08.pre_08)
+@deal.pre(_DEAL_POLICY_08.pre_09)
+@deal.pre(_DEAL_POLICY_08.pre_10)
+@deal.ensure(_DEAL_POLICY_08.ensure_01)
+@deal.ensure(_DEAL_POLICY_08.ensure_02)
+@deal.ensure(_DEAL_POLICY_08.ensure_03)
 @deal.raises(KeyError, TypeError, ValueError)
 @deal.has('network')
 def count_fields(
@@ -857,159 +898,171 @@ def count_fields(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_01: Final[
-    Callable[
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteHoeflinTables:
+
+    """Immutable named validators for write hoeflin tables."""
+
+    pre_01: Callable[
         [object, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: isinstance(directory, Path)
-
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_02: Final[
-    Callable[
+    pre_02: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: directory.is_dir()
-
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_03: Final[
-    Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]
-] = lambda directory, pooled, replicas, config: isinstance(pooled, list)
-
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_04: Final[
-    Callable[
+    pre_03: Callable[
+        [Path, object, list[ScalarRow], Mapping[str, object]], bool | str,
+    ]
+    pre_04: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: bool(pooled)
-
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_05: Final[
-    Callable[
+    pre_05: Callable[
         [Path, Sequence[object], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: all(
-    isinstance(row, dict) for row in pooled
-)
-
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_06: Final[
-    Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]
-] = lambda directory, pooled, replicas, config: isinstance(replicas, list)
-
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_07: Final[
-    Callable[
+    pre_06: Callable[
+        [Path, list[ScalarRow], object, Mapping[str, object]], bool | str,
+    ]
+    pre_07: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: bool(replicas)
-
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_08: Final[
-    Callable[
+    pre_08: Callable[
         [Path, list[ScalarRow], Sequence[object], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: all(
-    isinstance(row, dict) for row in replicas
-)
-
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_09: Final[
-    Callable[
+    pre_09: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = (
-    lambda directory, pooled, replicas, config: isinstance(config, dict)
-    and 'seeds' in config
-)
-
-_CHECK_WRITE_HOEFLIN_TABLES_PRE_10: Final[
-    Callable[
+    pre_10: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: isinstance(
-    config['seeds'], (list, tuple),
-) and bool(
-    cast(Sequence[object], config['seeds']),
-)
-
-_CHECK_WRITE_HOEFLIN_TABLES_POST_01: Final[Callable[[None], bool | str]] = (
-    lambda result: result is None
-)
-
-_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_01: Final[
-    Callable[
+    post_01: Callable[[None], bool | str]
+    ensure_01: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: directory.joinpath(
-    'moments.csv',
-).is_file()
-
-_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_02: Final[
-    Callable[
+    ensure_02: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: directory.joinpath(
-    'tails.csv',
-).is_file()
-
-_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_03: Final[
-    Callable[
+    ensure_03: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: all(
-    directory.joinpath(name + '.tex').is_file()
-    for name in ('moments', 'tails', 'rare', 'replicates')
+    ensure_04: Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+    ensure_05: Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+
+
+_DEAL_POLICY_09: Final[DealPolicyWriteHoeflinTables] = (
+    DealPolicyWriteHoeflinTables(
+        pre_01=(
+            lambda directory, pooled, replicas, config: isinstance(
+                directory, Path,
+            )
+        ),
+        pre_02=(
+            lambda directory, pooled, replicas, config: directory.is_dir()
+        ),
+        # The runtime class check accepts an arbitrary object before any domain
+        # check.
+        pre_03=(
+            lambda directory, pooled, replicas, config: isinstance(
+                pooled, list,
+            )
+        ),
+        pre_04=(lambda directory, pooled, replicas, config: bool(pooled)),
+        pre_05=(
+            lambda directory, pooled, replicas, config: all(
+                (isinstance(row, dict) for row in pooled),
+            )
+        ),
+        # The runtime class check accepts an arbitrary object before any domain
+        # check.
+        pre_06=(
+            lambda directory, pooled, replicas, config: isinstance(
+                replicas, list,
+            )
+        ),
+        pre_07=(lambda directory, pooled, replicas, config: bool(replicas)),
+        pre_08=(
+            lambda directory, pooled, replicas, config: all(
+                (isinstance(row, dict) for row in replicas),
+            )
+        ),
+        pre_09=(
+            lambda directory, pooled, replicas, config: isinstance(
+                config, dict,
+            )
+            and 'seeds' in config
+        ),
+        pre_10=(
+            lambda directory, pooled, replicas, config: isinstance(
+                config['seeds'], (list, tuple),
+            )
+            and bool(cast(Sequence[object], config['seeds']))
+        ),
+        post_01=(lambda result: result is None),
+        ensure_01=(
+            lambda directory, pooled, replicas, config, result:
+            directory.joinpath('moments.csv').is_file()
+        ),
+        ensure_02=(
+            lambda directory, pooled, replicas, config, result:
+            directory.joinpath('tails.csv').is_file()
+        ),
+        ensure_03=(
+            lambda directory, pooled, replicas, config, result: all(
+                (
+                    directory.joinpath(name + '.tex').is_file()
+                    for name in ('moments', 'tails', 'rare', 'replicates')
+                ),
+            )
+        ),
+        ensure_04=(
+            lambda directory, pooled, replicas, config, result:
+            directory.joinpath('moments.csv').read_bytes()
+            == directory.joinpath('tails.csv').read_bytes()
+        ),
+        ensure_05=(
+            lambda directory, pooled, replicas, config, result:
+                '\\input{simulation-data/rare.tex}'
+            in directory.joinpath('tails.tex').read_text(encoding='utf-8')
+        ),
+    )
 )
 
-_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_04: Final[
-    Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
-        bool | str,
-    ]
-] = (
-    lambda directory, pooled, replicas, config, result: directory.joinpath(
-        'moments.csv',
-    ).read_bytes()
-    == directory.joinpath('tails.csv').read_bytes()
-)
 
-_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_05: Final[
-    Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
-        bool | str,
-    ]
-] = (
-    lambda directory, pooled, replicas, config, result:
-    r'\input{simulation-data/rare.tex}'
-    in directory.joinpath('tails.tex').read_text(encoding='utf-8')
-)
-
-
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_01)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_02)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_03)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_04)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_05)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_06)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_07)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_08)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_09)
-@deal.pre(_CHECK_WRITE_HOEFLIN_TABLES_PRE_10)
-@deal.post(_CHECK_WRITE_HOEFLIN_TABLES_POST_01)
+@deal.pre(_DEAL_POLICY_09.pre_01)
+@deal.pre(_DEAL_POLICY_09.pre_02)
+@deal.pre(_DEAL_POLICY_09.pre_03)
+@deal.pre(_DEAL_POLICY_09.pre_04)
+@deal.pre(_DEAL_POLICY_09.pre_05)
+@deal.pre(_DEAL_POLICY_09.pre_06)
+@deal.pre(_DEAL_POLICY_09.pre_07)
+@deal.pre(_DEAL_POLICY_09.pre_08)
+@deal.pre(_DEAL_POLICY_09.pre_09)
+@deal.pre(_DEAL_POLICY_09.pre_10)
+@deal.post(_DEAL_POLICY_09.post_01)
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
 @deal.has('network', 'write', 'read')
-@deal.ensure(_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_01)
-@deal.ensure(_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_02)
-@deal.ensure(_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_03)
-@deal.ensure(_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_04)
-@deal.ensure(_CHECK_WRITE_HOEFLIN_TABLES_ENSURE_05)
+@deal.ensure(_DEAL_POLICY_09.ensure_01)
+@deal.ensure(_DEAL_POLICY_09.ensure_02)
+@deal.ensure(_DEAL_POLICY_09.ensure_03)
+@deal.ensure(_DEAL_POLICY_09.ensure_04)
+@deal.ensure(_DEAL_POLICY_09.ensure_05)
 def write_hoeflin_tables(
     directory: Path,
     pooled: list[ScalarRow],
@@ -1186,46 +1239,20 @@ def write_hoeflin_tables(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_TOWERS_TABLES_PRE_01: Final[
-    Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str]
-] = lambda directory, pooled, replicas: isinstance(directory, Path)
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteTowersTables:
 
-_CHECK_WRITE_TOWERS_TABLES_PRE_02: Final[
-    Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
-] = lambda directory, pooled, replicas: directory.is_dir()
+    """Immutable named validators for write towers tables."""
 
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_TOWERS_TABLES_PRE_03: Final[
-    Callable[[Path, object, list[ScalarRow]], bool | str]
-] = lambda directory, pooled, replicas: isinstance(pooled, list)
-
-_CHECK_WRITE_TOWERS_TABLES_PRE_04: Final[
-    Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
-] = lambda directory, pooled, replicas: bool(pooled)
-
-_CHECK_WRITE_TOWERS_TABLES_PRE_05: Final[
-    Callable[[Path, Sequence[object], list[ScalarRow]], bool | str]
-] = lambda directory, pooled, replicas: all(
-    isinstance(row, dict) for row in pooled
-)
-
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_TOWERS_TABLES_PRE_06: Final[
-    Callable[[Path, list[ScalarRow], object], bool | str]
-] = lambda directory, pooled, replicas: isinstance(replicas, list)
-
-_CHECK_WRITE_TOWERS_TABLES_PRE_07: Final[
-    Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
-] = lambda directory, pooled, replicas: bool(replicas)
-
-_CHECK_WRITE_TOWERS_TABLES_PRE_08: Final[
-    Callable[[Path, list[ScalarRow], Sequence[object]], bool | str]
-] = lambda directory, pooled, replicas: all(
-    isinstance(row, dict) for row in replicas
-)
-
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_01: Final[
-    Callable[
+    pre_01: Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str]
+    pre_02: Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
+    pre_03: Callable[[Path, object, list[ScalarRow]], bool | str]
+    pre_04: Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
+    pre_05: Callable[[Path, Sequence[object], list[ScalarRow]], bool | str]
+    pre_06: Callable[[Path, list[ScalarRow], object], bool | str]
+    pre_07: Callable[[Path, list[ScalarRow], list[ScalarRow]], bool | str]
+    pre_08: Callable[[Path, list[ScalarRow], Sequence[object]], bool | str]
+    ensure_01: Callable[
         [
             Path,
             list[ScalarRow],
@@ -1234,12 +1261,7 @@ _CHECK_WRITE_TOWERS_TABLES_ENSURE_01: Final[
         ],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, result: directory.joinpath(
-    'events.csv',
-).is_file()
-
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_02: Final[
-    Callable[
+    ensure_02: Callable[
         [
             Path,
             list[ScalarRow],
@@ -1248,148 +1270,191 @@ _CHECK_WRITE_TOWERS_TABLES_ENSURE_02: Final[
         ],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, result: all(
-    directory.joinpath(name + '.tex').is_file()
-    for name in (
-        'events',
-        'joint',
-        'union',
-        'conditionals',
-        'reverse-conditionals',
-        'replicates',
-        'calibration',
-        'phi',
-        'rare-event',
+    ensure_03: Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+    ensure_04: Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+    ensure_05: Callable[
+        [Path, list[ScalarRow], list[ScalarRow], object], bool | str,
+    ]
+    ensure_06: Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+    ensure_07: Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+    ensure_08: Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+    ensure_09: Callable[
+        [
+            Path,
+            list[ScalarRow],
+            list[ScalarRow],
+            tuple[ScalarRow, ScalarRow, int, int],
+        ],
+        bool | str,
+    ]
+
+
+_DEAL_POLICY_10: Final[DealPolicyWriteTowersTables] = (
+    DealPolicyWriteTowersTables(
+        pre_01=(
+            lambda directory, pooled, replicas: isinstance(directory, Path)
+        ),
+        pre_02=(lambda directory, pooled, replicas: directory.is_dir()),
+        # The runtime class check accepts an arbitrary object before any domain
+        # check.
+        pre_03=(lambda directory, pooled, replicas: isinstance(pooled, list)),
+        pre_04=(lambda directory, pooled, replicas: bool(pooled)),
+        pre_05=(
+            lambda directory, pooled, replicas: all(
+                (isinstance(row, dict) for row in pooled),
+            )
+        ),
+        # The runtime class check accepts an arbitrary object before any domain
+        # check.
+        pre_06=(
+            lambda directory, pooled, replicas: isinstance(replicas, list)
+        ),
+        pre_07=(lambda directory, pooled, replicas: bool(replicas)),
+        pre_08=(
+            lambda directory, pooled, replicas: all(
+                (isinstance(row, dict) for row in replicas),
+            )
+        ),
+        ensure_01=(
+            lambda directory, pooled, replicas, result: directory.joinpath(
+                'events.csv',
+            ).is_file()
+        ),
+        ensure_02=(
+            lambda directory, pooled, replicas, result: all(
+                (
+                    directory.joinpath(name + '.tex').is_file()
+                    for name in (
+                        'events',
+                        'joint',
+                        'union',
+                        'conditionals',
+                        'reverse-conditionals',
+                        'replicates',
+                        'calibration',
+                        'phi',
+                        'rare-event',
+                    )
+                ),
+            )
+        ),
+        ensure_03=(
+            lambda directory, pooled, replicas, result: all(
+                (
+                    '\\input{simulation-data/' + name + '.tex}'
+                    in directory.joinpath('events.tex').read_text(
+                        encoding='utf-8',
+                    )
+                    for name in ('joint', 'union', 'rare-event')
+                ),
+            )
+        ),
+        ensure_04=(
+            lambda directory, pooled, replicas, result:
+                '\\input{simulation-data/reverse-conditionals.tex}'
+            in directory.joinpath('conditionals.tex').read_text(
+                encoding='utf-8',
+            )
+        ),
+        ensure_05=(
+            lambda directory, pooled, replicas, result: isinstance(
+                result, tuple,
+            )
+            and len(cast(Sequence[object], result)) == 4
+        ),
+        ensure_06=(
+            lambda directory, pooled, replicas, result: result[0] in pooled
+            and result[0]['label'] in {'Calibrated', 'OR2'}
+        ),
+        ensure_07=(
+            lambda directory, pooled, replicas, result: result[1] in pooled
+            and result[1]['label'] == 'Rare'
+        ),
+        ensure_08=(
+            lambda directory, pooled, replicas, result: result[2]
+            == min(
+                (
+                    count_fields(row, ('both',))['both']
+                    for row in replicas
+                    if row['label'] == 'Rare'
+                ),
+            )
+        ),
+        ensure_09=(
+            lambda directory, pooled, replicas, result: result[3]
+            == max(
+                (
+                    count_fields(row, ('both',))['both']
+                    for row in replicas
+                    if row['label'] == 'Rare'
+                ),
+            )
+        ),
     )
 )
 
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_03: Final[
-    Callable[
-        [
-            Path,
-            list[ScalarRow],
-            list[ScalarRow],
-            tuple[ScalarRow, ScalarRow, int, int],
-        ],
-        bool | str,
-    ]
-] = lambda directory, pooled, replicas, result: all(
-    r'\input{simulation-data/' + name + '.tex}'
-    in directory.joinpath('events.tex').read_text(encoding='utf-8')
-    for name in ('joint', 'union', 'rare-event')
-)
 
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_04: Final[
-    Callable[
-        [
-            Path,
-            list[ScalarRow],
-            list[ScalarRow],
-            tuple[ScalarRow, ScalarRow, int, int],
-        ],
-        bool | str,
-    ]
-] = (
-    lambda directory, pooled, replicas, result:
-    r'\input{simulation-data/reverse-conditionals.tex}'
-    in directory.joinpath('conditionals.tex').read_text(encoding='utf-8')
-)
-
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_05: Final[
-    Callable[[Path, list[ScalarRow], list[ScalarRow], object], bool | str]
-] = (
-    lambda directory, pooled, replicas, result: isinstance(result, tuple)
-    and len(cast(Sequence[object], result)) == 4
-)
-
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_06: Final[
-    Callable[
-        [
-            Path,
-            list[ScalarRow],
-            list[ScalarRow],
-            tuple[ScalarRow, ScalarRow, int, int],
-        ],
-        bool | str,
-    ]
-] = lambda directory, pooled, replicas, result: result[0] in pooled and result[
-    0
-][
-    'label'
-] in {
-    'Calibrated',
-    'OR2',
-}
-
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_07: Final[
-    Callable[
-        [
-            Path,
-            list[ScalarRow],
-            list[ScalarRow],
-            tuple[ScalarRow, ScalarRow, int, int],
-        ],
-        bool | str,
-    ]
-] = (
-    lambda directory, pooled, replicas, result: result[1] in pooled
-    and result[1]['label'] == 'Rare'
-)
-
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_08: Final[
-    Callable[
-        [
-            Path,
-            list[ScalarRow],
-            list[ScalarRow],
-            tuple[ScalarRow, ScalarRow, int, int],
-        ],
-        bool | str,
-    ]
-] = lambda directory, pooled, replicas, result: result[2] == min(
-    count_fields(row, ('both',))['both']
-    for row in replicas
-    if row['label'] == 'Rare'
-)
-
-_CHECK_WRITE_TOWERS_TABLES_ENSURE_09: Final[
-    Callable[
-        [
-            Path,
-            list[ScalarRow],
-            list[ScalarRow],
-            tuple[ScalarRow, ScalarRow, int, int],
-        ],
-        bool | str,
-    ]
-] = lambda directory, pooled, replicas, result: result[3] == max(
-    count_fields(row, ('both',))['both']
-    for row in replicas
-    if row['label'] == 'Rare'
-)
-
-
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_01)
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_02)
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_03)
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_04)
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_05)
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_06)
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_07)
-@deal.pre(_CHECK_WRITE_TOWERS_TABLES_PRE_08)
+@deal.pre(_DEAL_POLICY_10.pre_01)
+@deal.pre(_DEAL_POLICY_10.pre_02)
+@deal.pre(_DEAL_POLICY_10.pre_03)
+@deal.pre(_DEAL_POLICY_10.pre_04)
+@deal.pre(_DEAL_POLICY_10.pre_05)
+@deal.pre(_DEAL_POLICY_10.pre_06)
+@deal.pre(_DEAL_POLICY_10.pre_07)
+@deal.pre(_DEAL_POLICY_10.pre_08)
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
 @deal.has('network', 'write', 'read')
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_01)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_02)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_03)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_04)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_05)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_06)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_07)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_08)
-@deal.ensure(_CHECK_WRITE_TOWERS_TABLES_ENSURE_09)
+@deal.ensure(_DEAL_POLICY_10.ensure_01)
+@deal.ensure(_DEAL_POLICY_10.ensure_02)
+@deal.ensure(_DEAL_POLICY_10.ensure_03)
+@deal.ensure(_DEAL_POLICY_10.ensure_04)
+@deal.ensure(_DEAL_POLICY_10.ensure_05)
+@deal.ensure(_DEAL_POLICY_10.ensure_06)
+@deal.ensure(_DEAL_POLICY_10.ensure_07)
+@deal.ensure(_DEAL_POLICY_10.ensure_08)
+@deal.ensure(_DEAL_POLICY_10.ensure_09)
 def write_towers_tables(
     directory: Path,
     pooled: list[ScalarRow],
@@ -1672,167 +1737,183 @@ def write_towers_tables(
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_01: Final[
-    Callable[
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteSequentialTables:
+
+    """Immutable named validators for write sequential tables."""
+
+    pre_01: Callable[
         [object, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: isinstance(directory, Path)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_02: Final[
-    Callable[
+    pre_02: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: directory.is_dir()
-
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_03: Final[
-    Callable[[Path, object, list[ScalarRow], Mapping[str, object]], bool | str]
-] = lambda directory, pooled, replicas, config: isinstance(pooled, list)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_04: Final[
-    Callable[
+    pre_03: Callable[
+        [Path, object, list[ScalarRow], Mapping[str, object]], bool | str,
+    ]
+    pre_04: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: bool(pooled)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_05: Final[
-    Callable[
+    pre_05: Callable[
         [Path, Sequence[object], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: all(
-    isinstance(row, dict) for row in pooled
-)
-
-# The runtime class check accepts an arbitrary object before any domain check.
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_06: Final[
-    Callable[[Path, list[ScalarRow], object, Mapping[str, object]], bool | str]
-] = lambda directory, pooled, replicas, config: isinstance(replicas, list)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_07: Final[
-    Callable[
+    pre_06: Callable[
+        [Path, list[ScalarRow], object, Mapping[str, object]], bool | str,
+    ]
+    pre_07: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: bool(replicas)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_08: Final[
-    Callable[
+    pre_08: Callable[
         [Path, list[ScalarRow], Sequence[object], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: all(
-    isinstance(row, dict) for row in replicas
-)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_09: Final[
-    Callable[
+    pre_09: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = (
-    lambda directory, pooled, replicas, config: isinstance(config, dict)
-    and 'seeds' in config
-)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_10: Final[
-    Callable[
+    pre_10: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config: isinstance(
-    config['seeds'], (list, tuple),
-) and bool(
-    cast(Sequence[object], config['seeds']),
-)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_POST_01: Final[Callable[[None], bool | str]] = (
-    lambda result: result is None
-)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_01: Final[
-    Callable[
+    post_01: Callable[[None], bool | str]
+    ensure_01: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: directory.joinpath(
-    'moments.csv',
-).is_file()
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_02: Final[
-    Callable[
+    ensure_02: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: all(
-    directory.joinpath(f'{mode}-r{r}.csv').is_file()
-    for mode in ('population', 'conditional')
-    for r in (1, 2, 3)
-)
-
-_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_03: Final[
-    Callable[
+    ensure_03: Callable[
         [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
         bool | str,
     ]
-] = lambda directory, pooled, replicas, config, result: all(
-    directory.joinpath(name + '.tex').is_file()
-    for name in (
-        'means',
-        'population-means',
-        'sds',
-        'population-sds',
-        'limits',
-        'replicates',
+    ensure_04: Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+    ensure_05: Callable[
+        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
+        bool | str,
+    ]
+
+
+_DEAL_POLICY_11: Final[DealPolicyWriteSequentialTables] = (
+    DealPolicyWriteSequentialTables(
+        pre_01=(
+            lambda directory, pooled, replicas, config: isinstance(
+                directory, Path,
+            )
+        ),
+        pre_02=(
+            lambda directory, pooled, replicas, config: directory.is_dir()
+        ),
+        # The runtime class check accepts an arbitrary object before any domain
+        # check.
+        pre_03=(
+            lambda directory, pooled, replicas, config: isinstance(
+                pooled, list,
+            )
+        ),
+        pre_04=(lambda directory, pooled, replicas, config: bool(pooled)),
+        pre_05=(
+            lambda directory, pooled, replicas, config: all(
+                (isinstance(row, dict) for row in pooled),
+            )
+        ),
+        # The runtime class check accepts an arbitrary object before any domain
+        # check.
+        pre_06=(
+            lambda directory, pooled, replicas, config: isinstance(
+                replicas, list,
+            )
+        ),
+        pre_07=(lambda directory, pooled, replicas, config: bool(replicas)),
+        pre_08=(
+            lambda directory, pooled, replicas, config: all(
+                (isinstance(row, dict) for row in replicas),
+            )
+        ),
+        pre_09=(
+            lambda directory, pooled, replicas, config: isinstance(
+                config, dict,
+            )
+            and 'seeds' in config
+        ),
+        pre_10=(
+            lambda directory, pooled, replicas, config: isinstance(
+                config['seeds'], (list, tuple),
+            )
+            and bool(cast(Sequence[object], config['seeds']))
+        ),
+        post_01=(lambda result: result is None),
+        ensure_01=(
+            lambda directory, pooled, replicas, config, result:
+            directory.joinpath('moments.csv').is_file()
+        ),
+        ensure_02=(
+            lambda directory, pooled, replicas, config, result: all(
+                (
+                    directory.joinpath(f'{mode}-r{r}.csv').is_file()
+                    for mode in ('population', 'conditional')
+                    for r in (1, 2, 3)
+                ),
+            )
+        ),
+        ensure_03=(
+            lambda directory, pooled, replicas, config, result: all(
+                (
+                    directory.joinpath(name + '.tex').is_file()
+                    for name in (
+                        'means',
+                        'population-means',
+                        'sds',
+                        'population-sds',
+                        'limits',
+                        'replicates',
+                    )
+                ),
+            )
+        ),
+        ensure_04=(
+            lambda directory, pooled, replicas, config, result:
+                '\\input{simulation-data/population-means.tex}'
+            in directory.joinpath('means.tex').read_text(encoding='utf-8')
+        ),
+        ensure_05=(
+            lambda directory, pooled, replicas, config, result:
+                '\\input{simulation-data/population-sds.tex}'
+            in directory.joinpath('sds.tex').read_text(encoding='utf-8')
+        ),
     )
 )
 
-_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_04: Final[
-    Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
-        bool | str,
-    ]
-] = (
-    lambda directory, pooled, replicas, config, result:
-    r'\input{simulation-data/population-means.tex}'
-    in directory.joinpath('means.tex').read_text(encoding='utf-8')
-)
 
-_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_05: Final[
-    Callable[
-        [Path, list[ScalarRow], list[ScalarRow], Mapping[str, object], None],
-        bool | str,
-    ]
-] = (
-    lambda directory, pooled, replicas, config, result:
-    r'\input{simulation-data/population-sds.tex}'
-    in directory.joinpath('sds.tex').read_text(encoding='utf-8')
-)
-
-
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_01)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_02)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_03)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_04)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_05)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_06)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_07)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_08)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_09)
-@deal.pre(_CHECK_WRITE_SEQUENTIAL_TABLES_PRE_10)
-@deal.post(_CHECK_WRITE_SEQUENTIAL_TABLES_POST_01)
+@deal.pre(_DEAL_POLICY_11.pre_01)
+@deal.pre(_DEAL_POLICY_11.pre_02)
+@deal.pre(_DEAL_POLICY_11.pre_03)
+@deal.pre(_DEAL_POLICY_11.pre_04)
+@deal.pre(_DEAL_POLICY_11.pre_05)
+@deal.pre(_DEAL_POLICY_11.pre_06)
+@deal.pre(_DEAL_POLICY_11.pre_07)
+@deal.pre(_DEAL_POLICY_11.pre_08)
+@deal.pre(_DEAL_POLICY_11.pre_09)
+@deal.pre(_DEAL_POLICY_11.pre_10)
+@deal.post(_DEAL_POLICY_11.post_01)
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
 @deal.has('network', 'write', 'read')
-@deal.ensure(_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_01)
-@deal.ensure(_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_02)
-@deal.ensure(_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_03)
-@deal.ensure(_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_04)
-@deal.ensure(_CHECK_WRITE_SEQUENTIAL_TABLES_ENSURE_05)
+@deal.ensure(_DEAL_POLICY_11.ensure_01)
+@deal.ensure(_DEAL_POLICY_11.ensure_02)
+@deal.ensure(_DEAL_POLICY_11.ensure_03)
+@deal.ensure(_DEAL_POLICY_11.ensure_04)
+@deal.ensure(_DEAL_POLICY_11.ensure_05)
 def write_sequential_tables(
     directory: Path,
     pooled: list[ScalarRow],
@@ -2064,97 +2145,143 @@ _DiagnosticEnsure = Callable[
     [list[ScalarRow], list[ScalarRow], _AssetDiagnostics], bool | str,
 ]
 
-_ASSET_DIAGNOSTIC_POOLED: Final[_DiagnosticPre] = (
-    lambda pooled, replicas: bool(pooled)
-)
-_ASSET_DIAGNOSTIC_REPLICAS: Final[_DiagnosticPre] = (
-    lambda pooled, replicas: bool(replicas)
-)
-_ASSET_DIAGNOSTIC_POOLED_KEYS: Final[_DiagnosticPre] = (
-    lambda pooled, replicas: all(
-        not key.startswith('_') for row in pooled for key in row
-    )
-)
-_ASSET_DIAGNOSTIC_REPLICA_KEYS: Final[_DiagnosticPre] = (
-    lambda pooled, replicas: all(
-        not key.startswith('_') for row in replicas for key in row
-    )
-)
-_ASSET_DIAGNOSTIC_TYPE: Final[Callable[[object], bool | str]] = (
-    lambda result: isinstance(result, _AssetDiagnostics)
-)
-_ASSET_DIAGNOSTIC_MEAN: Final[Callable[[_AssetDiagnostics], bool | str]] = (
-    lambda result: finite_real(result.max_mean) and result.max_mean >= 0
-)
-_ASSET_DIAGNOSTIC_EVENT: Final[Callable[[_AssetDiagnostics], bool | str]] = (
-    lambda result: finite_real(result.max_event)
-    and result.max_event >= result.max_mean
-)
-_ASSET_DIAGNOSTIC_SD: Final[Callable[[_AssetDiagnostics], bool | str]] = (
-    lambda result: all(value >= 0 for value in result.sd_ratios)
-)
-_ASSET_DIAGNOSTIC_VARIANCE: Final[
-    Callable[[_AssetDiagnostics], bool | str]
-] = lambda result: all(value >= 0 for value in result.variance_ratios)
 
-_ASSET_DIAGNOSTIC_SD_COUNT: Final[_DiagnosticEnsure] = (
-    lambda pooled, replicas, result: len(result.sd_ratios) == sum(
-        finite_real(value) and value > 0
-        for value in (row.get('theory_sd_iq', 0) for row in pooled)
-    )
-)
-_ASSET_DIAGNOSTIC_VARIANCE_COUNT: Final[_DiagnosticEnsure] = (
-    lambda pooled, replicas, result: len(result.variance_ratios) == sum(
-        finite_real(value) and value > 0
-        for value in (
-            row.get('theory_variance', 1)
-            for row in pooled
-            if 'variance' in row
-        )
-    )
-)
-_ASSET_DIAGNOSTIC_POOLED_BOUND: Final[_DiagnosticEnsure] = (
-    lambda pooled, replicas, result: all(
-        finite_real(value) and abs(float(value)) <= result.max_mean
-        for value in (row.get('mean_error_se', 0) for row in pooled)
-    )
-)
-_ASSET_DIAGNOSTIC_POOLED_ATTAINED: Final[_DiagnosticEnsure] = (
-    lambda pooled, replicas, result: any(
-        finite_real(value) and abs(float(value)) == result.max_mean
-        for value in (row.get('mean_error_se', 0) for row in pooled)
-    )
-)
-_ASSET_DIAGNOSTIC_REPLICA_BOUND: Final[_DiagnosticEnsure] = (
-    lambda pooled, replicas, result: all(
-        finite_real(value) and abs(float(value)) <= result.max_event
-        for value in (row.get('mean_error_se', 0) for row in replicas)
-    )
-)
-_ASSET_DIAGNOSTIC_EVENT_ATTAINED: Final[_DiagnosticEnsure] = (
-    lambda pooled, replicas, result: result.max_event == result.max_mean
-    or any(
-        finite_real(value) and abs(float(value)) == result.max_event
-        for value in (row.get('mean_error_se', 0) for row in replicas)
-    )
-)
+@dataclass(frozen=True, slots=True)
+class DealPolicyAssetDiagnostics:
+
+    """Immutable named validators for asset diagnostics."""
+
+    pooled: _DiagnosticPre
+    replicas: _DiagnosticPre
+    pooled_keys: _DiagnosticPre
+    replica_keys: _DiagnosticPre
+    type: Callable[[object], bool | str]
+    mean: Callable[[_AssetDiagnostics], bool | str]
+    event: Callable[[_AssetDiagnostics], bool | str]
+    sd: Callable[[_AssetDiagnostics], bool | str]
+    variance: Callable[[_AssetDiagnostics], bool | str]
+    sd_count: _DiagnosticEnsure
+    variance_count: _DiagnosticEnsure
+    pooled_bound: _DiagnosticEnsure
+    pooled_attained: _DiagnosticEnsure
+    replica_bound: _DiagnosticEnsure
+    event_attained: _DiagnosticEnsure
 
 
-@deal.pre(_ASSET_DIAGNOSTIC_POOLED)
-@deal.pre(_ASSET_DIAGNOSTIC_REPLICAS)
-@deal.pre(_ASSET_DIAGNOSTIC_POOLED_KEYS)
-@deal.pre(_ASSET_DIAGNOSTIC_REPLICA_KEYS)
-@deal.post(_ASSET_DIAGNOSTIC_TYPE)
-@deal.post(_ASSET_DIAGNOSTIC_MEAN)
-@deal.post(_ASSET_DIAGNOSTIC_EVENT)
-@deal.post(_ASSET_DIAGNOSTIC_SD)
-@deal.post(_ASSET_DIAGNOSTIC_VARIANCE)
-@deal.ensure(_ASSET_DIAGNOSTIC_SD_COUNT)
-@deal.ensure(_ASSET_DIAGNOSTIC_VARIANCE_COUNT)
-@deal.ensure(_ASSET_DIAGNOSTIC_POOLED_BOUND)
-@deal.ensure(_ASSET_DIAGNOSTIC_POOLED_ATTAINED)
-@deal.ensure(_ASSET_DIAGNOSTIC_REPLICA_BOUND)
-@deal.ensure(_ASSET_DIAGNOSTIC_EVENT_ATTAINED)
+_DEAL_POLICY_12: Final[DealPolicyAssetDiagnostics] = (
+    DealPolicyAssetDiagnostics(
+        pooled=(lambda pooled, replicas: bool(pooled)),
+        replicas=(lambda pooled, replicas: bool(replicas)),
+        pooled_keys=(
+            lambda pooled, replicas: all(
+                (not key.startswith('_') for row in pooled for key in row),
+            )
+        ),
+        replica_keys=(
+            lambda pooled, replicas: all(
+                (not key.startswith('_') for row in replicas for key in row),
+            )
+        ),
+        type=(lambda result: isinstance(result, _AssetDiagnostics)),
+        mean=(
+            lambda result: finite_real(result.max_mean)
+            and result.max_mean >= 0
+        ),
+        event=(
+            lambda result: finite_real(result.max_event)
+            and result.max_event >= result.max_mean
+        ),
+        sd=(lambda result: all((value >= 0 for value in result.sd_ratios))),
+        variance=(
+            lambda result: all(
+                (value >= 0 for value in result.variance_ratios),
+            )
+        ),
+        sd_count=(
+            lambda pooled, replicas, result: len(result.sd_ratios)
+            == sum(
+                (
+                    finite_real(value) and value > 0
+                    for value in (row.get('theory_sd_iq', 0) for row in pooled)
+                ),
+            )
+        ),
+        variance_count=(
+            lambda pooled, replicas, result: len(result.variance_ratios)
+            == sum(
+                (
+                    finite_real(value) and value > 0
+                    for value in (
+                        row.get('theory_variance', 1)
+                        for row in pooled
+                        if 'variance' in row
+                    )
+                ),
+            )
+        ),
+        pooled_bound=(
+            lambda pooled, replicas, result: all(
+                (
+                    finite_real(value) and abs(float(value)) <= result.max_mean
+                    for value in (
+                        row.get('mean_error_se', 0) for row in pooled
+                    )
+                ),
+            )
+        ),
+        pooled_attained=(
+            lambda pooled, replicas, result: any(
+                (
+                    finite_real(value) and abs(float(value)) == result.max_mean
+                    for value in (
+                        row.get('mean_error_se', 0) for row in pooled
+                    )
+                ),
+            )
+        ),
+        replica_bound=(
+            lambda pooled, replicas, result: all(
+                (
+                    finite_real(value)
+                    and abs(float(value)) <= result.max_event
+                    for value in (
+                        row.get('mean_error_se', 0) for row in replicas
+                    )
+                ),
+            )
+        ),
+        event_attained=(
+            lambda pooled, replicas, result: result.max_event
+            == result.max_mean
+            or any(
+                (
+                    finite_real(value)
+                    and abs(float(value)) == result.max_event
+                    for value in (
+                        row.get('mean_error_se', 0) for row in replicas
+                    )
+                ),
+            )
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_12.pooled)
+@deal.pre(_DEAL_POLICY_12.replicas)
+@deal.pre(_DEAL_POLICY_12.pooled_keys)
+@deal.pre(_DEAL_POLICY_12.replica_keys)
+@deal.post(_DEAL_POLICY_12.type)
+@deal.post(_DEAL_POLICY_12.mean)
+@deal.post(_DEAL_POLICY_12.event)
+@deal.post(_DEAL_POLICY_12.sd)
+@deal.post(_DEAL_POLICY_12.variance)
+@deal.ensure(_DEAL_POLICY_12.sd_count)
+@deal.ensure(_DEAL_POLICY_12.variance_count)
+@deal.ensure(_DEAL_POLICY_12.pooled_bound)
+@deal.ensure(_DEAL_POLICY_12.pooled_attained)
+@deal.ensure(_DEAL_POLICY_12.replica_bound)
+@deal.ensure(_DEAL_POLICY_12.event_attained)
 @deal.raises(TypeError, ValueError, KeyError, OverflowError)
 @deal.has('network')
 def _asset_diagnostics(
@@ -2202,107 +2329,114 @@ def _asset_diagnostics(
 # Typed predicates for write_assets: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_WRITE_ASSETS_PRE_01: Final[
-    Callable[[object, AssetData], bool | str]
-] = (lambda project, data: isinstance(project, str) and project in PROJECTS)
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteAssets:
 
-_CHECK_WRITE_ASSETS_PRE_02: Final[Callable[[str, object], bool | str]] = (
-    lambda project, data: isinstance(data, dict)
-    and {'pooled', 'replicates', 'config'}
-    <= cast(Mapping[object, object], data).keys()
+    """Immutable named validators for write assets."""
+
+    pre_01: Callable[[object, AssetData], bool | str]
+    pre_02: Callable[[str, object], bool | str]
+    pre_03: Callable[[str, AssetData], bool | str]
+    pre_04: Callable[[str, AssetData], bool | str]
+    post_01: Callable[[object], bool | str]
+    ensure_01: Callable[[str, AssetData, AssetBuild], bool | str]
+    ensure_02: Callable[[str, AssetData, AssetBuild], bool | str]
+    post_02: Callable[[AssetBuild], bool | str]
+    ensure_03: Callable[[str, AssetData, AssetBuild], bool | str]
+    ensure_04: Callable[[str, AssetData, AssetBuild], bool | str]
+    ensure_05: Callable[[str, AssetData, AssetBuild], bool | str]
+    ensure_06: Callable[[str, AssetData, AssetBuild], bool | str]
+    ensure_07: Callable[[str, AssetData, AssetBuild], bool | str]
+
+
+_DEAL_POLICY_13: Final[DealPolicyWriteAssets] = DealPolicyWriteAssets(
+    pre_01=(
+        lambda project, data: isinstance(project, str) and project in PROJECTS
+    ),
+    pre_02=(
+        lambda project, data: isinstance(data, dict)
+        and {'pooled', 'replicates', 'config'}
+        <= cast(Mapping[object, object], data).keys()
+    ),
+    pre_03=(
+        lambda project, data: all(
+            (
+                isinstance(rows, list)
+                and bool(rows)
+                and all((isinstance(row, dict) for row in rows))
+                for rows in (data['pooled'], data['replicates'])
+            ),
+        )
+    ),
+    pre_04=(
+        lambda project, data: isinstance(data['config'], dict)
+        and all(
+            (
+                type(value) is int and value > 0
+                for value in (
+                    data['config']['trials'],
+                    data['config']['replicates'],
+                    data['config']['chunk'],
+                )
+            ),
+        )
+    ),
+    post_01=(
+        lambda result: isinstance(result, dict)
+        and set(cast(Mapping[object, object], result).keys())
+        == {'project', 'directory', 'files', 'n_rows', 'n_replicates'}
+    ),
+    ensure_01=(
+        lambda project, data, result: result['project'] == project
+        and result['n_rows'] == len(data['pooled'])
+        and (result['n_replicates'] == len(data['replicates']))
+    ),
+    ensure_02=(
+        lambda project, data, result: Path(result['directory'])
+        == ROOT.joinpath('analyses', project, 'simulation-data')
+    ),
+    post_02=(
+        lambda result: bool(result['files'])
+        and len(result['files']) == len(set(result['files']))
+        and all((Path(path).is_file() for path in result['files']))
+    ),
+    ensure_03=(lambda project, data, result: len(result['files']) >= 3),
+    ensure_04=(
+        lambda project, data, result: all(
+            (
+                Path(path).is_relative_to(Path(result['directory']))
+                for path in result['files']
+            ),
+        )
+    ),
+    ensure_05=(
+        lambda project, data, result: any(
+            (Path(path).name == 'summary.json' for path in result['files']),
+        )
+    ),
+    ensure_06=(
+        lambda project, data, result: all(
+            (
+                Path(path).suffix in {'.csv', '.tex', '.json'}
+                for path in result['files']
+            ),
+        )
+    ),
+    ensure_07=(
+        lambda project, data, result: result['n_rows'] > 0
+        and result['n_replicates'] > 0
+    ),
 )
 
-_CHECK_WRITE_ASSETS_PRE_03: Final[Callable[[str, AssetData], bool | str]] = (
-    lambda project, data: all(
-        isinstance(rows, list)
-        and bool(rows)
-        and all(isinstance(row, dict) for row in rows)
-        for rows in (data['pooled'], data['replicates'])
-    )
-)
 
-_CHECK_WRITE_ASSETS_PRE_04: Final[
-    Callable[[str, AssetData], bool | str]
-] = lambda project, data: isinstance(data['config'], dict) and all(
-    type(value) is int and value > 0
-    for value in (
-        data['config']['trials'],
-        data['config']['replicates'],
-        data['config']['chunk'],
-    )
-)
-
-_CHECK_WRITE_ASSETS_POST_01: Final[
-    Callable[[object], bool | str]
-] = lambda result: isinstance(result, dict) and set(
-    cast(Mapping[object, object], result).keys(),
-) == {
-    'project',
-    'directory',
-    'files',
-    'n_rows',
-    'n_replicates',
-}
-
-_CHECK_WRITE_ASSETS_ENSURE_01: Final[
-    Callable[[str, AssetData, AssetBuild], bool | str]
-] = (
-    lambda project, data, result: result['project'] == project
-    and result['n_rows'] == len(data['pooled'])
-    and result['n_replicates'] == len(data['replicates'])
-)
-
-_CHECK_WRITE_ASSETS_ENSURE_02: Final[
-    Callable[[str, AssetData, AssetBuild], bool | str]
-] = lambda project, data, result: Path(result['directory']) == ROOT.joinpath(
-    'analyses', project, 'simulation-data',
-)
-
-_CHECK_WRITE_ASSETS_POST_02: Final[Callable[[AssetBuild], bool | str]] = (
-    lambda result: bool(result['files'])
-    and len(result['files']) == len(set(result['files']))
-    and all(Path(path).is_file() for path in result['files'])
-)
-
-_CHECK_WRITE_ASSETS_ENSURE_03: Final[
-    Callable[[str, AssetData, AssetBuild], bool | str]
-] = (lambda project, data, result: len(result['files']) >= 3)
-
-_CHECK_WRITE_ASSETS_ENSURE_04: Final[
-    Callable[[str, AssetData, AssetBuild], bool | str]
-] = lambda project, data, result: all(
-    Path(path).is_relative_to(Path(result['directory']))
-    for path in result['files']
-)
-
-_CHECK_WRITE_ASSETS_ENSURE_05: Final[
-    Callable[[str, AssetData, AssetBuild], bool | str]
-] = lambda project, data, result: any(
-    Path(path).name == 'summary.json' for path in result['files']
-)
-
-_CHECK_WRITE_ASSETS_ENSURE_06: Final[
-    Callable[[str, AssetData, AssetBuild], bool | str]
-] = lambda project, data, result: all(
-    Path(path).suffix in {'.csv', '.tex', '.json'} for path in result['files']
-)
-
-_CHECK_WRITE_ASSETS_ENSURE_07: Final[
-    Callable[[str, AssetData, AssetBuild], bool | str]
-] = (
-    lambda project, data, result: result['n_rows'] > 0
-    and result['n_replicates'] > 0
-)
-
-
-@deal.pre(_CHECK_WRITE_ASSETS_PRE_01)
-@deal.pre(_CHECK_WRITE_ASSETS_PRE_02)
-@deal.pre(_CHECK_WRITE_ASSETS_PRE_03)
-@deal.pre(_CHECK_WRITE_ASSETS_PRE_04)
-@deal.post(_CHECK_WRITE_ASSETS_POST_01)
-@deal.ensure(_CHECK_WRITE_ASSETS_ENSURE_01)
-@deal.ensure(_CHECK_WRITE_ASSETS_ENSURE_02)
-@deal.post(_CHECK_WRITE_ASSETS_POST_02)
+@deal.pre(_DEAL_POLICY_13.pre_01)
+@deal.pre(_DEAL_POLICY_13.pre_02)
+@deal.pre(_DEAL_POLICY_13.pre_03)
+@deal.pre(_DEAL_POLICY_13.pre_04)
+@deal.post(_DEAL_POLICY_13.post_01)
+@deal.ensure(_DEAL_POLICY_13.ensure_01)
+@deal.ensure(_DEAL_POLICY_13.ensure_02)
+@deal.post(_DEAL_POLICY_13.post_02)
 # Formatting can overflow when converting out-of-domain numeric fields.
 # Keep the public writer aligned with its project-specific helpers and
 # the enclosing simulation publication task, which already allows this.
@@ -2310,11 +2444,11 @@ _CHECK_WRITE_ASSETS_ENSURE_07: Final[
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
 @deal.has('network', 'write', 'read')
-@deal.ensure(_CHECK_WRITE_ASSETS_ENSURE_03)
-@deal.ensure(_CHECK_WRITE_ASSETS_ENSURE_04)
-@deal.ensure(_CHECK_WRITE_ASSETS_ENSURE_05)
-@deal.ensure(_CHECK_WRITE_ASSETS_ENSURE_06)
-@deal.ensure(_CHECK_WRITE_ASSETS_ENSURE_07)
+@deal.ensure(_DEAL_POLICY_13.ensure_03)
+@deal.ensure(_DEAL_POLICY_13.ensure_04)
+@deal.ensure(_DEAL_POLICY_13.ensure_05)
+@deal.ensure(_DEAL_POLICY_13.ensure_06)
+@deal.ensure(_DEAL_POLICY_13.ensure_07)
 def write_assets(project: str, data: AssetData) -> AssetBuild:
     """Create the report's CSV/TeX/JSON assets from the Dask terminal record.
 

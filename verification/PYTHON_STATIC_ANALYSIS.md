@@ -4204,6 +4204,122 @@ analyzer counts must be measured, not inferred. Do not weaken
 the runtime or independent Deal lint checks to obtain those
 reductions.
 
+## R100 measured R63 validation; R101 grouped typed validator policies
+
+R63 (clean revision `25b0d459c611d2c69716e8ae88d04c84ba2c39fc`,
+computer10; evidence archive SHA-256
+`ba07d1defe45a2cba1aed9f0c4cf3ac9fb7e1b2e92815ff36c28a4a7a47cc0ae`)
+passed the mandatory Deal lint gate and both 134-test runs
+(34.53 and 34.23 seconds). Full make check failed in three
+mandatory Mypy core scans, each on the same NamedTuple field
+overriding tuple.index at reporting/simulate.py:1001.
+The annotated BasedPyright evidence records ten errors in
+27 files (9.328 seconds), seven in the maintained simulation
+and three intended negative-control diagnostics; raw upstream
+BasedPyright reports 2418 (9.493 seconds). Full make check
+exited 2 after 436.08 seconds, maximum RSS 875576 KiB,
+zero swaps. Accordingly R61 remains the fully validated
+baseline rather than R63 becoming an accepted reduction cycle.
+
+The R63 archived analyzer records measure four independent
+targets meeting the 50% reduction against R61: maintained
+Flake8 9 to 4 (55.56%), total Flake8 59 to 4 (93.22%),
+Prospector 1721 to 655 (61.94%), and Pylint 1748 to 500
+(71.40%), Pylint score 9.05/10 rather than 6.60/10.
+Ruff rises 1894 to 1938 (2.32% increase); its 1368 E731
+lambda assignments and 498 S101 assertions account for most
+records. These are separate overlapping analyzer metrics.
+
+R101 repairs the reported simulation typing boundaries:
+rename the Towers input index to case_index (no inherited
+tuple method is overwritten), give its delayed case table an
+unambiguous field name, inspect its typed positional slot at
+the precondition boundary to avoid callable-descriptor
+inference, and widen dynamic Dask keys to object before
+Boolean inspection. The fixed tuple's layout, model indices,
+task metadata, key validation and numerical operations are
+unchanged. The single-mode and paired graph contracts remain.
+
+Group 1160 independently typed named lambda constants in 111
+frozen, slotted standard-library dataclass policy records,
+across 17 maintained modules. Each field has the original
+Callable annotation and stores the original lambda expression
+with its actual argument names and defaults. The original
+private predicate names map one-to-one to named fields; every
+decorator still checks its individual proposition, in the
+same order. Check exact location-independent whole-module AST
+equivalence by reconstructing each original annotated
+assignment from the migrated field annotation, keyword lambda
+and inverse reference mapping. The only non-migration AST
+changes are the separately documented simulation type fixes
+and verifier/control changes. Original comment text is
+retained, with long comments rewrapped; no fixture, scientific
+formula, RNG stream, analyzer selection or pin is altered.
+
+The original structural audit now extracts the exact original
+lambda nodes from the canonical Final policy constructor.
+The pinned native Deal linter receives the original astroid
+lambda from the defining lexical scope, using the same
+upstream resolver for every non-policy expression. Reject
+unresolved or ambiguous policy bindings and absent members.
+This is source-resolution support, not a diagnostic filter:
+the unchanged native DEL011 and DEL012 rules and existing
+location repair evaluate the expressions as before. The
+policy AST parser and source resolver add 33 distinct Deal
+contracts; the astroid interface uses checked dynamic nominal
+classes and narrow protocols rather than assuming an untyped
+dependency implements a typed interface. The maintained
+controls now include grouped positive/negative postchecks,
+positional and keyword prechecks, cross-module negative
+prechecks, unmatched-field failure, and duplicate grouped
+predicates counting as one obligation.
+
+Locally use the pinned Deal 4.24.6 and astroid 3.3.11
+implementations and their actual CLI for disposable controls.
+The native positive grouped pre/post probes exit zero; the
+invalid positional and keyword prechecks and cross-module
+precheck report DEL011, and the invalid grouped postcheck
+reports DEL012. An unresolved field produces a failing
+invocation, and two equivalent fields plus one inline
+predicate count as one distinct and two duplicates. Resolve
+1625 grouped decorator references and compare each restored
+native lambda AST to its source node: zero mismatches.
+Targeted native Deal scans of numeric, moments, statistics
+and simulate yield zero findings; the original negative
+fixture still yields its intended DEL012 for -1. The scratch
+environment lacks the complete pinned Dask/pytest/type-checker
+and linter-stub environment, so this is not a complete
+computer10 result. The structural audit gives 27 files,
+165 named functions, 2640 distinct contracts and a minimum
+of 15, with zero violations; all sources compile. The
+actual pinned five Flake8 component implementations still
+give exactly four maintained C901 findings, none in fixtures.
+
+With actual Deal/NumPy/SciPy, 264 input cases (including 192
+moment-estimator combinations) produce byte-identical
+serialized outcomes or exception categories in R100 and
+R101. Regenerating the three retained summary records gives
+byte-identical hashes for all 41 produced report files
+(10 Hoeflin, 14 Towers, 17 Sequential). The two fixtures
+remain byte-identical to R100, and the ordered random.org
+seed catalog retains SHA-256
+`1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3`.
+
+The actual R63 Ruff E731 count exactly matches the 1368
+source AST lambda assignments. R101 has 237 such assignments,
+a net reduction of 1131 (82.68%), after adding both fully
+contracted verifier helpers. The twelve added test assertions
+bring the source assertion count from 498 to 510. Holding
+other codes constant would put Ruff at 819, below the R61
+target of 947. This is a structural projection, not a
+measured pinned Ruff run, and the new policy declarations
+and verifier code may change other analyzer findings.
+R64 must measure all five categories with the unchanged
+inventories and rules, rerun strict typing and all real
+runtime/static negative controls, and pass all mandatory
+gates. The R61 five-metric acceptance bounds remain
+4, 29, 947, 860, and 874, respectively.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

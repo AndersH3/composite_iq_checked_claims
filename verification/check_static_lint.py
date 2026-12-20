@@ -54,7 +54,8 @@ class LintReport(TypedDict):
 
 # Use the independently contracted and tested AST normalization helper
 # for Deal 4.24.6. All 24+ source files still go through the full real linter;
-# only bad synthetic AST source ranges are normalized prior to compilation.
+# Bad synthetic AST source ranges are normalized before compilation; the
+# grouped policy resolver returns the original lambda to the native rules.
 # Resolve the repository-owned helper even when a regression test runs
 # the real Deal linter in a disposable, out-of-tree temporary directory.
 LINT_BOOTSTRAP = f"""\
@@ -65,10 +66,13 @@ sys.path.insert(0, {str(ROOT.joinpath("tests"))!r})
 sys.path.insert(0, {str(ROOT)!r})
 from deal._cached_property import cached_property
 from deal.linter._contract import Contract
-from verification.deal_lint_compat import compile_fixed_locations
+from verification.deal_lint_compat import (
+    compile_fixed_locations, resolve_policy_member,
+)
 from deal._cli._main import main
 
 Contract.bytecode = cached_property(compile_fixed_locations)
+Contract._resolve_name = staticmethod(resolve_policy_member)
 raise SystemExit(main(sys.argv[1:]))
 """
 
@@ -177,7 +181,7 @@ _CHECK_LINT_PATHS_ENSURE_15: Final[
 @deal.ensure(_CHECK_LINT_PATHS_ENSURE_14)
 @deal.ensure(_CHECK_LINT_PATHS_ENSURE_15)
 def lint_paths(root: Path, paths: list[Path]) -> LintReport:
-    """Run the complete Deal linter with normalized synthetic AST locations.
+    """Run the full Deal linter with exact policy and AST location resolution.
 
     Invariants: each path is constrained by preconditions to remain under
     the requested root, and input order is retained in both the command line

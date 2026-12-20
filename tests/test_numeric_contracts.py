@@ -1,5 +1,6 @@
 """Check domain rejection and independent mathematical properties."""
 
+from dataclasses import dataclass
 from conftest import scalar_approx
 from conftest import (
     ROOT,
@@ -34,77 +35,109 @@ UNIT = st.floats(
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_GUARD_PRE_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
-    lambda _: protected_history_intact()
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestVarianceRejectsInvalidDomain:
+
+    """Immutable named validators for test variance rejects invalid domain."""
+
+    pre_protected_history: Callable[[object], bool]
+    post_protected_history: Callable[[object], bool]
+    post_reference_inputs: Callable[[object], bool]
+    post_returns_none: Callable[[object], bool]
+    pre_analyses_hoeflin_ferg_rify_calculations_py_file: Callable[
+        [object], bool,
+    ]
+    pre_towers_verifier_py_file: Callable[[object], bool]
+    pre_analyses_hoeflin_ferg__data_thresholds_csv_file: Callable[
+        [object], bool,
+    ]
+    pre_towers_admission_csv_file: Callable[[object], bool]
+    pre_towers_followup_grid_csv_file: Callable[[object], bool]
+    pre_library_python_numeric_py_file: Callable[[object], bool]
+    pre_tests_conftest_py_file: Callable[[object], bool]
+    pre_requirements_dev_txt_file: Callable[[object], bool]
+    pre_property_example_budget: Callable[[object], bool]
+    pre_property_deterministic: Callable[[object], bool]
+    pre_analyses_hoeflin_ferguson_readme_md_file: Callable[[object], bool]
+    pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file: Callable[
+        [object], bool,
+    ]
+    pre_analyses_hoeflin_ferguson_data_directory: Callable[[object], bool]
+
+
+_DEAL_POLICY_01: Final[DealPolicyTestVarianceRejectsInvalidDomain] = (
+    DealPolicyTestVarianceRejectsInvalidDomain(
+        pre_protected_history=(lambda _: protected_history_intact()),
+        post_protected_history=(lambda result: protected_history_intact()),
+        post_reference_inputs=(lambda result: reference_inputs_intact()),
+        post_returns_none=(lambda result: result is None),
+        pre_analyses_hoeflin_ferg_rify_calculations_py_file=(
+            lambda _: ROOT.joinpath(
+                'analyses',
+                'hoeflin-ferguson',
+                'scripts',
+                'verify_calculations.py',
+            ).is_file()
+        ),
+        pre_towers_verifier_py_file=(
+            lambda _: ROOT.joinpath(
+                'analyses',
+                'towers-multiple-test-admissions',
+                'scripts',
+                'verify_calculations.py',
+            ).is_file()
+        ),
+        pre_analyses_hoeflin_ferg__data_thresholds_csv_file=(
+            lambda _: ROOT.joinpath(
+                'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+            ).is_file()
+        ),
+        pre_towers_admission_csv_file=(
+            lambda _: ROOT.joinpath(
+                'analyses',
+                'towers-multiple-test-admissions',
+                'data',
+                'admission_probabilities.csv',
+            ).is_file()
+        ),
+        pre_towers_followup_grid_csv_file=(
+            lambda _: ROOT.joinpath(
+                'analyses',
+                'towers-multiple-test-admissions',
+                'data',
+                'followup_grid.csv',
+            ).is_file()
+        ),
+        pre_library_python_numeric_py_file=(
+            lambda _: ROOT.joinpath(
+                'library', 'python', 'numeric.py',
+            ).is_file()
+        ),
+        pre_tests_conftest_py_file=(
+            lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
+        ),
+        pre_requirements_dev_txt_file=(
+            lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
+        ),
+        pre_property_example_budget=(lambda _: PROPERTY.max_examples == 40),
+        pre_property_deterministic=(lambda _: PROPERTY.derandomize is True),
+        pre_analyses_hoeflin_ferguson_readme_md_file=(
+            lambda _: ROOT.joinpath(
+                'analyses', 'hoeflin-ferguson', 'README.md',
+            ).is_file()
+        ),
+        pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file=(
+            lambda _: ROOT.joinpath(
+                'analyses', 'hoeflin-ferguson', 'composite_iq_analysis.tex',
+            ).is_file()
+        ),
+        pre_analyses_hoeflin_ferguson_data_directory=(
+            lambda _: ROOT.joinpath(
+                'analyses', 'hoeflin-ferguson', 'data',
+            ).is_dir()
+        ),
+    )
 )
-_GUARD_POST_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
-    lambda result: protected_history_intact()
-)
-_GUARD_POST_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
-    lambda result: reference_inputs_intact()
-)
-_GUARD_POST_RETURNS_NONE: Final[Callable[[object], bool]] = (
-    lambda result: result is None
-)
-_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE: (
-    Final[Callable[[object], bool]]
-) = lambda _: ROOT.joinpath(
-    'analyses', 'hoeflin-ferguson', 'scripts', 'verify_calculations.py',
-).is_file()
-_GUARD_PRE_TOWERS_VERIFIER_PY_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'analyses',
-    'towers-multiple-test-admissions',
-    'scripts',
-    'verify_calculations.py',
-).is_file()
-_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-).is_file()
-_GUARD_PRE_TOWERS_ADMISSION_CSV_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'analyses',
-    'towers-multiple-test-admissions',
-    'data',
-    'admission_probabilities.csv',
-).is_file()
-_GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'analyses', 'towers-multiple-test-admissions', 'data', 'followup_grid.csv',
-).is_file()
-_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('library', 'python', 'numeric.py').is_file()
-)
-_GUARD_PRE_TESTS_CONFTEST_PY_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
-)
-_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE: Final[Callable[[object], bool]] = (
-    lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
-)
-_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET: Final[Callable[[object], bool]] = (
-    lambda _: PROPERTY.max_examples == 40
-)
-_GUARD_PRE_PROPERTY_DETERMINISTIC: Final[Callable[[object], bool]] = (
-    lambda _: PROPERTY.derandomize is True
-)
-_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_README_MD_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'analyses', 'hoeflin-ferguson', 'README.md',
-).is_file()
-_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_COMPOSITE_IQ_ANALYSIS_TEX_FILE: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath(
-    'analyses', 'hoeflin-ferguson', 'composite_iq_analysis.tex',
-).is_file()
-_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_DIRECTORY: Final[
-    Callable[[object], bool]
-] = lambda _: ROOT.joinpath('analyses', 'hoeflin-ferguson', 'data').is_dir()
 
 
 @pytest.mark.parametrize(
@@ -122,31 +155,31 @@ _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_DIRECTORY: Final[
         (3, True),
     ],
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_variance_rejects_invalid_domain(
     hoeflin: ModuleType,
     n: int | float,
@@ -167,31 +200,31 @@ def test_variance_rejects_invalid_domain(
 
 
 @pytest.mark.parametrize('quantile', [-1.0, 10.1, math.nan, math.inf, True])
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_threshold_rejects_invalid_quantile(
     hoeflin: HoeflinNumbers,
     quantile: float,
@@ -209,31 +242,31 @@ def test_threshold_rejects_invalid_quantile(
 
 @PROPERTY
 @given(n=st.integers(1, 1_000_000), rho=UNIT)
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_variance_between_independent_and_identical_limits(
     hoeflin: HoeflinNumbers,
     n: int,
@@ -255,31 +288,31 @@ def test_variance_between_independent_and_identical_limits(
 
 @PROPERTY
 @given(n=st.integers(1, 500_000), extra=st.integers(1, 500_000), rho=UNIT)
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_more_tests_reduce_required_mean_at_fixed_correlation(
     hoeflin: HoeflinNumbers,
     n: int,
@@ -302,31 +335,31 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
 @given(
     rho=UNIT, quantile=st.floats(0, 10, allow_nan=False, allow_infinity=False),
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_one_test_is_unaffected_by_intertest_correlation(
     hoeflin: HoeflinNumbers,
     rho: float,
@@ -356,30 +389,30 @@ _R72_CHECK_TEST_CORRECTED_HUNDRED_TEST_THRESHOLD_AND_STORED_TABLE_PRE_01: (
 @deal.pre(
     _R72_CHECK_TEST_CORRECTED_HUNDRED_TEST_THRESHOLD_AND_STORED_TABLE_PRE_01,
 )
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_corrected_hundred_test_threshold_and_stored_table(
     hoeflin: HoeflinNumbers,
 ) -> None:
@@ -410,31 +443,31 @@ def test_corrected_hundred_test_threshold_and_stored_table(
         (True, 0.2, 0),
     ],
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_union_rejects_impossible_probabilities(
     towers: TowersNumbers,
     p_a: float,
@@ -462,31 +495,31 @@ def test_union_rejects_impossible_probabilities(
         (False, 0.2),
     ],
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_conditional_rejects_invalid_domain(
     towers: TowersNumbers,
     joint: float,
@@ -503,31 +536,31 @@ def test_conditional_rejects_invalid_domain(
 
 @PROPERTY
 @given(a=st.sets(st.integers(0, 15)), b=st.sets(st.integers(0, 15)))
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_union_matches_independent_finite_set_counting(
     towers: TowersNumbers,
     a: set[int],
@@ -559,31 +592,31 @@ def test_union_matches_independent_finite_set_counting(
         (True, 1, 0.7),
     ],
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_joint_tail_rejects_invalid_domain(
     towers: TowersNumbers,
     a: float,
@@ -605,31 +638,31 @@ def test_joint_tail_rejects_invalid_domain(
     a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
     b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_independent_gaussian_tail_factorizes(
     towers: TowersNumbers,
     a: float,
@@ -653,31 +686,31 @@ def test_independent_gaussian_tail_factorizes(
     b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
     rho=st.floats(-0.5, 0.8, allow_nan=False, allow_infinity=False),
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_joint_tail_is_symmetric_and_bounded(
     towers: TowersNumbers,
     a: float,
@@ -701,31 +734,31 @@ def test_joint_tail_is_symmetric_and_bounded(
         (0.02, 0.001, 0.0006585888039150674),
     ],
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_admission_reference_overlaps(
     towers: TowersNumbers,
     p_a: float,
@@ -752,30 +785,30 @@ _R72_CHECK_TEST_HIGHER_CORRELATION_INCREASES_MIXED_OVERLAP_PRE_01: Final[
 
 
 @deal.pre(_R72_CHECK_TEST_HIGHER_CORRELATION_INCREASES_MIXED_OVERLAP_PRE_01)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_higher_correlation_increases_mixed_overlap(
     towers: TowersNumbers,
 ) -> None:
@@ -798,30 +831,30 @@ _R72_CHECK_TEST_TOWERS_REFERENCE_CSVS_PRE_01: Final[
 
 
 @deal.pre(_R72_CHECK_TEST_TOWERS_REFERENCE_CSVS_PRE_01)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_towers_reference_csvs(
     towers: TowersNumbers,
 ) -> None:
@@ -917,33 +950,33 @@ def test_towers_reference_csvs(
 
 
 @pytest.mark.parametrize('kernel', ['variance', 'conditional'])
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has(
     'stdout', 'stderr', 'read', 'write', 'import', 'global', 'random', 'time',
 )
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_deal_generated_contract_cases(
     hoeflin: HoeflinNumbers,
     towers: TowersNumbers,
@@ -1004,31 +1037,31 @@ def test_deal_generated_contract_cases(
         (10**500, False),
     ],
 )
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_legacy_finite_number_guards_reject_invalid_types(
     hoeflin: HoeflinNumbers,
     towers: TowersNumbers,
@@ -1044,47 +1077,65 @@ def test_legacy_finite_number_guards_reject_invalid_types(
 # test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_TEST_HOEFLIN_CSV_TWELVE_DIGIT_ROWS_ENSURE_02: Final[
-    Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]
-] = lambda hoeflin, tmp_path, monkeypatch, result: protected_history_intact()
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2:
 
-_R72_CHECK_TEST_HOEFLIN_CSV_TWELVE_DIGIT_ROWS_ENSURE_03: Final[
-    Callable[[HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str]
-] = lambda hoeflin, tmp_path, monkeypatch, result: reference_inputs_intact()
+    """Immutable named validators for the following callable boundary."""
+
+    ensure_02: Callable[
+        [HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str,
+    ]
+    ensure_03: Callable[
+        [HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str,
+    ]
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
+_DEAL_POLICY_02: Final[
+    DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2
+] = DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2(
+    ensure_02=(
+        lambda hoeflin, tmp_path, monkeypatch, result:
+            protected_history_intact()
+    ),
+    ensure_03=(
+        lambda hoeflin, tmp_path, monkeypatch, result:
+            reference_inputs_intact()
+    ),
+)
+
+
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
 @deal.ensure(
-    _R72_CHECK_TEST_HOEFLIN_CSV_TWELVE_DIGIT_ROWS_ENSURE_02,
+    _DEAL_POLICY_02.ensure_02,
 )
 @deal.ensure(
-    _R72_CHECK_TEST_HOEFLIN_CSV_TWELVE_DIGIT_ROWS_ENSURE_03,
+    _DEAL_POLICY_02.ensure_03,
 )
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('read', 'write', 'global', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_README_MD_FILE)
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_COMPOSITE_IQ_ANALYSIS_TEX_FILE)
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_DIRECTORY)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferguson_readme_md_file)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferguson_data_directory)
 def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     hoeflin: HoeflinNumbers,
     tmp_path: Path,
@@ -1122,31 +1173,31 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     assert len(stored) == len(rows) + 1
 
 
-@deal.pre(_GUARD_PRE_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
-@deal.post(_GUARD_POST_RETURNS_NONE)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(
-    _GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_SCRIPTS_VERIFY_CALCULATIONS_PY_FILE,
+    _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_VERIFIER_PY_FILE,
+    _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
-@deal.pre(_GUARD_PRE_ANALYSES_HOEFLIN_FERGUSON_DATA_THRESHOLDS_CSV_FILE)
+@deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
 @deal.pre(
-    _GUARD_PRE_TOWERS_ADMISSION_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
 @deal.pre(
-    _GUARD_PRE_TOWERS_FOLLOWUP_GRID_CSV_FILE,
+    _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
-@deal.pre(_GUARD_PRE_LIBRARY_PYTHON_NUMERIC_PY_FILE)
-@deal.pre(_GUARD_PRE_TESTS_CONFTEST_PY_FILE)
-@deal.pre(_GUARD_PRE_REQUIREMENTS_DEV_TXT_FILE)
-@deal.pre(_GUARD_PRE_PROPERTY_EXAMPLE_BUDGET)
-@deal.pre(_GUARD_PRE_PROPERTY_DETERMINISTIC)
+@deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+@deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+@deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+@deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     towers: TowersNumbers,
     tmp_path: Path,

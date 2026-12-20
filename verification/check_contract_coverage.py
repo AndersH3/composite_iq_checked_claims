@@ -474,6 +474,152 @@ def audit_function(
     }
 
 
+# A policy is a frozen typed record of individually named validators.
+# Recognize only its canonical, source-visible constructor. Each assertion
+# below is an independent structural or preservation obligation.
+_POLICY_PRE_NODE: Final[Callable[[object], bool | str]] = (
+    lambda statement: isinstance(statement, ast.AnnAssign)
+)
+_POLICY_PRE_TARGET: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.target, ast.Name)
+    and statement.target.id.startswith('_DEAL_POLICY_')
+)
+_POLICY_PRE_FINAL: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.annotation, ast.Subscript)
+    and isinstance(statement.annotation.value, ast.Name)
+    and statement.annotation.value.id == 'Final'
+)
+_POLICY_PRE_TYPE: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.annotation, ast.Subscript)
+    and isinstance(statement.annotation.slice, ast.Name)
+    and statement.annotation.slice.id.startswith('DealPolicy')
+)
+_POLICY_PRE_CONSTRUCTOR: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.value, ast.Call)
+    and isinstance(statement.value.func, ast.Name)
+    and isinstance(statement.annotation, ast.Subscript)
+    and isinstance(statement.annotation.slice, ast.Name)
+    and statement.value.func.id == statement.annotation.slice.id
+)
+_POLICY_PRE_KEYWORDS_ONLY: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.value, ast.Call)
+    and not statement.value.args
+)
+_POLICY_PRE_NONEMPTY: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.value, ast.Call)
+    and bool(statement.value.keywords)
+)
+_POLICY_PRE_FIELD_NAMES: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.value, ast.Call)
+    and all(
+        kw.arg is not None and kw.arg.isidentifier()
+        and not kw.arg.startswith('_')
+        for kw in statement.value.keywords
+    )
+)
+_POLICY_PRE_DISTINCT_FIELDS: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.value, ast.Call)
+    and len({kw.arg for kw in statement.value.keywords})
+    == len(statement.value.keywords)
+)
+_POLICY_PRE_LAMBDAS: Final[Callable[[ast.AnnAssign], bool | str]] = (
+    lambda statement: isinstance(statement.value, ast.Call)
+    and all(
+        isinstance(kw.value, ast.Lambda) for kw in statement.value.keywords
+    )
+)
+_POLICY_POST_MAPPING: Final[Callable[[object], bool | str]] = (
+    lambda result: isinstance(result, dict)
+)
+_POLICY_POST_VALUES: Final[Callable[[dict[str, ast.Lambda]], bool | str]] = (
+    lambda result: all(
+        isinstance(cast(object, value), ast.Lambda)
+        for value in result.values()
+    )
+)
+_POLICY_ENSURE_ORDER: Final[
+    Callable[[ast.AnnAssign, dict[str, ast.Lambda]], bool | str]
+] = (
+    lambda statement, result: isinstance(statement.value, ast.Call)
+    and tuple(result) == tuple(kw.arg for kw in statement.value.keywords)
+)
+_POLICY_ENSURE_IDENTITY: Final[
+    Callable[[ast.AnnAssign, dict[str, ast.Lambda]], bool | str]
+] = (
+    lambda statement, result: isinstance(statement.value, ast.Call)
+    and all(
+        kw.arg is not None and result.get(kw.arg) is kw.value
+        for kw in statement.value.keywords
+    )
+)
+_POLICY_ENSURE_COUNT: Final[
+    Callable[[ast.AnnAssign, dict[str, ast.Lambda]], bool | str]
+] = (
+    lambda statement, result: isinstance(statement.value, ast.Call)
+    and len(result) == len(statement.value.keywords)
+)
+
+
+@deal.pre(_POLICY_PRE_NODE)
+@deal.pre(_POLICY_PRE_TARGET)
+@deal.pre(_POLICY_PRE_FINAL)
+@deal.pre(_POLICY_PRE_TYPE)
+@deal.pre(_POLICY_PRE_CONSTRUCTOR)
+@deal.pre(_POLICY_PRE_KEYWORDS_ONLY)
+@deal.pre(_POLICY_PRE_NONEMPTY)
+@deal.pre(_POLICY_PRE_FIELD_NAMES)
+@deal.pre(_POLICY_PRE_DISTINCT_FIELDS)
+@deal.pre(_POLICY_PRE_LAMBDAS)
+@deal.post(_POLICY_POST_MAPPING)
+@deal.post(_POLICY_POST_VALUES)
+@deal.ensure(_POLICY_ENSURE_ORDER)
+@deal.ensure(_POLICY_ENSURE_IDENTITY)
+@deal.ensure(_POLICY_ENSURE_COUNT)
+@deal.raises(ValueError, TypeError)
+@deal.has()
+def policy_members(statement: ast.AnnAssign) -> dict[str, ast.Lambda]:
+    """Extract the exact lambdas from a canonical immutable policy binding.
+
+    Validate the full constructor shape even with runtime contracts disabled.
+    Keep the original nodes and insertion order, never execute the policy
+    constructor or evaluate its predicates during structural inspection.
+    Malformed or ambiguous policy declarations cannot count as coverage.
+    """
+    target, annotation, call = (
+        statement.target, statement.annotation, statement.value,
+    )
+    if (
+        not isinstance(target, ast.Name)
+        or not target.id.startswith('_DEAL_POLICY_')
+        or not isinstance(annotation, ast.Subscript)
+        or not isinstance(annotation.value, ast.Name)
+        or annotation.value.id != 'Final'
+        or not isinstance(annotation.slice, ast.Name)
+        or not annotation.slice.id.startswith('DealPolicy')
+        or not isinstance(call, ast.Call)
+        or not isinstance(call.func, ast.Name)
+        or call.func.id != annotation.slice.id
+        or bool(call.args)
+        or not call.keywords
+    ):
+        raise ValueError('Expected a canonical immutable Deal policy')
+    if (
+        len({kw.arg for kw in call.keywords}) != len(call.keywords)
+        or any(
+            kw.arg is None or not kw.arg.isidentifier()
+            or kw.arg.startswith('_') or not isinstance(kw.value, ast.Lambda)
+            for kw in call.keywords
+        )
+    ):
+        raise ValueError('Expected unique named lambda policy fields')
+    # The preceding validation guarantees that the filters select every
+    # keyword; the explicit narrowing also protects the typed boundary.
+    return {
+        kw.arg: kw.value for kw in call.keywords
+        if kw.arg is not None and isinstance(kw.value, ast.Lambda)
+    }
+
+
 # Typed predicates for audit_file; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
@@ -590,6 +736,7 @@ def audit_file(path: Path) -> FileAudit:
     # decorators are in scope. Do not execute imports or guess nested
     # bindings; arbitrary Python semantic equivalence is not decidable here.
     named_predicates: dict[str, ast.Lambda] = {}
+    policies: dict[str, dict[str, ast.Lambda]] = {}
     for statement in tree.body:
         if (
             isinstance(statement, ast.AnnAssign)
@@ -600,16 +747,36 @@ def audit_file(path: Path) -> FileAudit:
             and isinstance(statement.value, ast.Lambda)
         ):
             named_predicates[statement.target.id] = statement.value
+        elif (
+            isinstance(statement, ast.AnnAssign)
+            and isinstance(statement.target, ast.Name)
+            and statement.target.id.startswith('_DEAL_POLICY_')
+        ):
+            policies[statement.target.id] = policy_members(statement)
         elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for decorator in statement.decorator_list:
-                if (
+                if not (
                     isinstance(decorator, ast.Call)
                     and is_contract(decorator, aliases)
                     and decorator.args
-                    and isinstance(decorator.args[0], ast.Name)
-                    and decorator.args[0].id in named_predicates
                 ):
-                    decorator.args[0] = named_predicates[decorator.args[0].id]
+                    continue
+                predicate = decorator.args[0]
+                if (
+                    isinstance(predicate, ast.Name)
+                    and predicate.id in named_predicates
+                ):
+                    decorator.args[0] = named_predicates[predicate.id]
+                elif (
+                    isinstance(predicate, ast.Attribute)
+                    and isinstance(predicate.value, ast.Name)
+                    and predicate.value.id.startswith('_DEAL_POLICY_')
+                ):
+                    # A missing binding or member is a hard audit failure.
+                    members = policies.get(predicate.value.id, {})
+                    if predicate.attr not in members:
+                        raise ValueError('Unresolved Deal policy member')
+                    decorator.args[0] = members[predicate.attr]
     functions = [
         node
         for node in ast.walk(tree)

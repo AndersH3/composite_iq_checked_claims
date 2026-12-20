@@ -18,6 +18,7 @@ Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI assisted the formal derivation, implementation and tests.
 """
 
+from dataclasses import dataclass
 from fractions import Fraction
 from typing import Final, TypedDict
 
@@ -50,84 +51,90 @@ class SequentialMoments(TypedDict):
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_01: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = (lambda n, k, a, c: type(n) is int and n >= 1)
+@dataclass(frozen=True, slots=True)
+class DealPolicyAdmissibleEquicorrelation:
 
-_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_02: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = (lambda n, k, a, c: type(k) is int and k >= 1)
+    """Immutable named validators for admissible equicorrelation."""
 
-_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_03: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = (
-    lambda n, k, a, c: type(n) is int and type(k) is int and n + k <= 1_000_000
+    pre_01: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_02: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_03: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_04: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_05: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    post_01: Callable[[bool], bool | str]
+    ensure_01: Callable[
+        [int, int, Fraction | int, Fraction | int, bool], bool | str,
+    ]
+    ensure_02: Callable[
+        [int, int, Fraction | int, Fraction | int, bool], bool | str,
+    ]
+    ensure_03: Callable[
+        [int, int, Fraction | int, Fraction | int, bool], bool | str,
+    ]
+    ensure_04: Callable[
+        [int, int, Fraction | int, Fraction | int, bool], bool | str,
+    ]
+    ensure_05: Callable[
+        [int, int, Fraction | int, Fraction | int, bool], bool | str,
+    ]
+    ensure_06: Callable[
+        [int, int, Fraction | int, Fraction | int, bool], bool | str,
+    ]
+    ensure_07: Callable[
+        [int, int, Fraction | int, Fraction | int, bool], bool | str,
+    ]
+
+
+_DEAL_POLICY_01: Final[DealPolicyAdmissibleEquicorrelation] = (
+    DealPolicyAdmissibleEquicorrelation(
+        pre_01=(lambda n, k, a, c: type(n) is int and n >= 1),
+        pre_02=(lambda n, k, a, c: type(k) is int and k >= 1),
+        pre_03=(
+            lambda n, k, a, c: type(n) is int
+            and type(k) is int
+            and (n + k <= 1000000)
+        ),
+        pre_04=(lambda n, k, a, c: type(a) in (Fraction, int)),
+        pre_05=(lambda n, k, a, c: type(c) in (Fraction, int)),
+        post_01=(lambda result: type(result) is bool),
+        ensure_01=(
+            lambda n, k, a, c, result: c >= -Fraction(1, n + k - 1)
+            or result is False
+        ),
+        ensure_02=(
+            lambda n, k, a, c, result: c != -Fraction(1, n + k - 1)
+            or result is True
+        ),
+        ensure_03=(
+            lambda n, k, a, c, result: not -Fraction(1, n + k - 1) < c < 0
+            or result is True
+        ),
+        ensure_04=(lambda n, k, a, c, result: c != 0 or result is True),
+        ensure_05=(lambda n, k, a, c, result: not 0 < c < 1 or result is True),
+        ensure_06=(lambda n, k, a, c, result: c != 1 or result is True),
+        ensure_07=(lambda n, k, a, c, result: c <= 1 or result is False),
+    )
 )
 
-_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_04: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = lambda n, k, a, c: type(a) in (Fraction, int)
 
-_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_05: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = lambda n, k, a, c: type(c) in (Fraction, int)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_POST_01: Final[
-    Callable[[bool], bool | str]
-] = (lambda result: type(result) is bool)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_01: Final[
-    Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
-] = (
-    lambda n, k, a, c, result: c >= -Fraction(1, n + k - 1) or result is False
-)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_02: Final[
-    Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
-] = (lambda n, k, a, c, result: c != -Fraction(1, n + k - 1) or result is True)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_03: Final[
-    Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
-] = (
-    lambda n, k, a, c, result: not -Fraction(1, n + k - 1) < c < 0
-    or result is True
-)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_04: Final[
-    Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
-] = (lambda n, k, a, c, result: c != 0 or result is True)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_05: Final[
-    Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
-] = (lambda n, k, a, c, result: not 0 < c < 1 or result is True)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_06: Final[
-    Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
-] = (lambda n, k, a, c, result: c != 1 or result is True)
-
-_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_07: Final[
-    Callable[[int, int, Fraction | int, Fraction | int, bool], bool | str]
-] = (lambda n, k, a, c, result: c <= 1 or result is False)
-
-
-@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_01)
-@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_02)
-@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_03)
-@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_04)
-@deal.pre(_CHECK_ADMISSIBLE_EQUICORRELATION_PRE_05)
-@deal.post(_CHECK_ADMISSIBLE_EQUICORRELATION_POST_01)
+@deal.pre(_DEAL_POLICY_01.pre_01)
+@deal.pre(_DEAL_POLICY_01.pre_02)
+@deal.pre(_DEAL_POLICY_01.pre_03)
+@deal.pre(_DEAL_POLICY_01.pre_04)
+@deal.pre(_DEAL_POLICY_01.pre_05)
+@deal.post(_DEAL_POLICY_01.post_01)
 @deal.raises()
 @deal.has()
 # Seven disjoint correlation regions partition the exact rational domain.
 # The two endpoints deliberately remain admissible, including the full
 # covariance's singular negative boundary and the diagonal support at one.
-@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_01)
-@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_02)
-@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_03)
-@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_04)
-@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_05)
-@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_06)
-@deal.ensure(_CHECK_ADMISSIBLE_EQUICORRELATION_ENSURE_07)
+@deal.ensure(_DEAL_POLICY_01.ensure_01)
+@deal.ensure(_DEAL_POLICY_01.ensure_02)
+@deal.ensure(_DEAL_POLICY_01.ensure_03)
+@deal.ensure(_DEAL_POLICY_01.ensure_04)
+@deal.ensure(_DEAL_POLICY_01.ensure_05)
+@deal.ensure(_DEAL_POLICY_01.ensure_06)
+@deal.ensure(_DEAL_POLICY_01.ensure_07)
 def admissible_equicorrelation(
     n: int,
     k: int,
@@ -164,185 +171,170 @@ def admissible_equicorrelation(
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-_CHECK_EQUAL_INITIAL_SCORES_PRE_01: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = (lambda n, k, a, c: type(n) is int and n >= 1)
+@dataclass(frozen=True, slots=True)
+class DealPolicyEqualInitialScores:
 
-_CHECK_EQUAL_INITIAL_SCORES_PRE_02: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = (lambda n, k, a, c: type(k) is int and k >= 1)
+    """Immutable named validators for equal initial scores."""
 
-_CHECK_EQUAL_INITIAL_SCORES_PRE_03: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = (
-    lambda n, k, a, c: type(n) is int and type(k) is int and n + k <= 1_000_000
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_PRE_04: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = lambda n, k, a, c: type(a) in (Fraction, int)
-
-_CHECK_EQUAL_INITIAL_SCORES_PRE_05: Final[
-    Callable[[int, int, Fraction | int, Fraction | int], bool | str]
-] = lambda n, k, a, c: type(c) in (Fraction, int)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_01: Final[
-    Callable[
+    pre_01: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_02: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_03: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_04: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    pre_05: Callable[[int, int, Fraction | int, Fraction | int], bool | str]
+    ensure_01: Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
     ]
-] = lambda n, k, a, c, result: set(result) == {
-    'initial_count',
-    'future_count',
-    'total_count',
-    'next_prediction',
-    'inclusive_mean',
-    'population_variance',
-    'conditional_variance',
-}
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_02: Final[
-    Callable[
+    ensure_02: Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
     ]
-] = (
-    lambda n, k, a, c, result: result['initial_count'] == n
-    and result['future_count'] == k
-    and result['total_count'] == n + k
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_03: Final[
-    Callable[
+    ensure_03: Callable[
         [int, int, Fraction | int, Fraction | int, SequentialMoments],
         bool | str,
     ]
-] = lambda n, k, a, c, result: all(
-    type(result[key]) is Fraction
-    for key in (
-        'next_prediction',
-        'inclusive_mean',
-        'population_variance',
-        'conditional_variance',
+    ensure_04: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_05: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_06: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_07: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_08: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_09: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_10: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_11: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+    ensure_12: Callable[
+        [int, int, Fraction | int, Fraction | int, SequentialMoments],
+        bool | str,
+    ]
+
+
+_DEAL_POLICY_02: Final[DealPolicyEqualInitialScores] = (
+    DealPolicyEqualInitialScores(
+        pre_01=(lambda n, k, a, c: type(n) is int and n >= 1),
+        pre_02=(lambda n, k, a, c: type(k) is int and k >= 1),
+        pre_03=(
+            lambda n, k, a, c: type(n) is int
+            and type(k) is int
+            and (n + k <= 1000000)
+        ),
+        pre_04=(lambda n, k, a, c: type(a) in (Fraction, int)),
+        pre_05=(lambda n, k, a, c: type(c) in (Fraction, int)),
+        ensure_01=(
+            lambda n, k, a, c, result: set(result)
+            == {
+                'initial_count',
+                'future_count',
+                'total_count',
+                'next_prediction',
+                'inclusive_mean',
+                'population_variance',
+                'conditional_variance',
+            }
+        ),
+        ensure_02=(
+            lambda n, k, a, c, result: result['initial_count'] == n
+            and result['future_count'] == k
+            and (result['total_count'] == n + k)
+        ),
+        ensure_03=(
+            lambda n, k, a, c, result: all(
+                (
+                    type(result[key]) is Fraction
+                    for key in (
+                        'next_prediction',
+                        'inclusive_mean',
+                        'population_variance',
+                        'conditional_variance',
+                    )
+                ),
+            )
+        ),
+        ensure_04=(
+            lambda n, k, a, c, result: result['next_prediction']
+            * (1 + (n - 1) * c)
+            == n * c * a
+        ),
+        ensure_05=(
+            lambda n, k, a, c, result: result['inclusive_mean'] * (n + k)
+            == n * a + k * result['next_prediction']
+        ),
+        ensure_06=(
+            lambda n, k, a, c, result: result['inclusive_mean']
+            * (n + k)
+            * (1 + (n - 1) * c)
+            == n * (1 + (n + k - 1) * c) * a
+        ),
+        ensure_07=(
+            lambda n, k, a, c, result: result['population_variance'] * (n + k)
+            == 1 + (n + k - 1) * c
+        ),
+        ensure_08=(
+            lambda n, k, a, c, result: result['conditional_variance']
+            * (n + k) ** 2
+            * (1 + (n - 1) * c)
+            == k * (1 - c) * (1 + (n + k - 1) * c)
+        ),
+        ensure_09=(
+            lambda n, k, a, c, result: 0
+            <= result['conditional_variance']
+            <= result['population_variance']
+        ),
+        ensure_10=(
+            lambda n, k, a, c, result: c != 1
+            or result['conditional_variance'] == 0
+        ),
+        ensure_11=(
+            lambda n, k, a, c, result: c != 0 or result['next_prediction'] == 0
+        ),
+        ensure_12=(
+            lambda n, k, a, c, result: result['inclusive_mean'] - a
+            == Fraction(k, n + k) * (result['next_prediction'] - a)
+        ),
     )
 )
 
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_04: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = (
-    lambda n, k, a, c, result: result['next_prediction'] * (1 + (n - 1) * c)
-    == n * c * a
-)
 
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_05: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = (
-    lambda n, k, a, c, result: result['inclusive_mean'] * (n + k)
-    == n * a + k * result['next_prediction']
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_06: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = (
-    lambda n, k, a, c, result: result['inclusive_mean']
-    * (n + k)
-    * (1 + (n - 1) * c)
-    == n * (1 + (n + k - 1) * c) * a
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_07: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = (
-    lambda n, k, a, c, result: result['population_variance'] * (n + k)
-    == 1 + (n + k - 1) * c
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_08: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = lambda n, k, a, c, result: result['conditional_variance'] * (
-    n + k
-) ** 2 * (
-    1 + (n - 1) * c
-) == k * (
-    1 - c
-) * (
-    1 + (n + k - 1) * c
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_09: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = (
-    lambda n, k, a, c, result: 0
-    <= result['conditional_variance']
-    <= result['population_variance']
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_10: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = (
-    lambda n, k, a, c, result: c != 1 or result['conditional_variance'] == 0
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_11: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = (
-    lambda n, k, a, c, result: c != 0 or result['next_prediction'] == 0
-)
-
-_CHECK_EQUAL_INITIAL_SCORES_ENSURE_12: Final[
-    Callable[
-        [int, int, Fraction | int, Fraction | int, SequentialMoments],
-        bool | str,
-    ]
-] = lambda n, k, a, c, result: result['inclusive_mean'] - a == Fraction(
-    k, n + k,
-) * (
-    result['next_prediction'] - a
-)
-
-
-@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_01)
-@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_02)
-@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_03)
-@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_04)
-@deal.pre(_CHECK_EQUAL_INITIAL_SCORES_PRE_05)
+@deal.pre(_DEAL_POLICY_02.pre_01)
+@deal.pre(_DEAL_POLICY_02.pre_02)
+@deal.pre(_DEAL_POLICY_02.pre_03)
+@deal.pre(_DEAL_POLICY_02.pre_04)
+@deal.pre(_DEAL_POLICY_02.pre_05)
 @deal.pre(admissible_equicorrelation)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_01)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_02)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_03)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_04)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_05)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_06)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_07)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_08)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_09)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_10)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_11)
-@deal.ensure(_CHECK_EQUAL_INITIAL_SCORES_ENSURE_12)
+@deal.ensure(_DEAL_POLICY_02.ensure_01)
+@deal.ensure(_DEAL_POLICY_02.ensure_02)
+@deal.ensure(_DEAL_POLICY_02.ensure_03)
+@deal.ensure(_DEAL_POLICY_02.ensure_04)
+@deal.ensure(_DEAL_POLICY_02.ensure_05)
+@deal.ensure(_DEAL_POLICY_02.ensure_06)
+@deal.ensure(_DEAL_POLICY_02.ensure_07)
+@deal.ensure(_DEAL_POLICY_02.ensure_08)
+@deal.ensure(_DEAL_POLICY_02.ensure_09)
+@deal.ensure(_DEAL_POLICY_02.ensure_10)
+@deal.ensure(_DEAL_POLICY_02.ensure_11)
+@deal.ensure(_DEAL_POLICY_02.ensure_12)
 @deal.raises()
 @deal.has()
 def equal_initial_scores(

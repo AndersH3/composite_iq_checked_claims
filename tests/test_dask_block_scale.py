@@ -9,6 +9,7 @@ Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI assisted the performance refactor and test construction.
 """
 
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -68,22 +69,30 @@ delayed: Final[Callable[..., Callable[..., object]]] = cast(
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-_GUARD_POST_RETURNS_NONE: Final[Callable[[object], bool]] = (
-    lambda result: result is None
-)
-_GUARD_POST_PROTECTED_HISTORY: Final[Callable[[object], bool]] = (
-    lambda result: protected_history_intact()
-)
-_GUARD_POST_REFERENCE_INPUTS: Final[Callable[[object], bool]] = (
-    lambda result: reference_inputs_intact()
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams:
+
+    """Immutable named validators for the following callable boundary."""
+
+    post_returns_none: Callable[[object], bool]
+    post_protected_history: Callable[[object], bool]
+    post_reference_inputs: Callable[[object], bool]
+
+
+_DEAL_POLICY_01: Final[
+    DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams
+] = DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(
+    post_returns_none=(lambda result: result is None),
+    post_protected_history=(lambda result: protected_history_intact()),
+    post_reference_inputs=(lambda result: reference_inputs_intact()),
 )
 
 
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
-@deal.post(_GUARD_POST_RETURNS_NONE)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.has('network', 'read', 'random', 'import', 'syscall', 'global')
 @deal.raises(
     AssertionError,
@@ -256,9 +265,9 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
-@deal.post(_GUARD_POST_RETURNS_NONE)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
 @deal.raises(
     AssertionError,
@@ -450,9 +459,9 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
 @deal.pre(lambda: protected_history_intact())
 @deal.pre(lambda: reference_inputs_intact())
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
-@deal.post(_GUARD_POST_RETURNS_NONE)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.has('network', 'read', 'import', 'random', 'global', 'syscall')
 @deal.raises(
     AssertionError,
@@ -614,75 +623,51 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 # test_dry_run_reports_scaling_without_touching_published_results; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_01: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = lambda capsys: protected_history_intact()
+@dataclass(frozen=True, slots=True)
+class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2:
 
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_02: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = lambda capsys: reference_inputs_intact()
+    """Immutable named validators for the following callable boundary."""
 
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_03: Final[
-    Callable[[object], bool | str]
-] = (
-    lambda capsys: capsys is not None
-)
+    pre_01: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_02: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_03: Callable[[object], bool | str]
+    pre_09: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_10: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_11: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_12: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_13: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_14: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_15: Callable[[pytest.CaptureFixture[str]], bool | str]
 
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_09: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = (
-    lambda capsys: simulate.DEFAULT_TRIALS > 1_000_000
-)
 
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_10: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = (
-    lambda capsys: simulate.DEFAULT_REPLICATES == 8
-)
-
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_11: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = (
-    lambda capsys: simulate.DEFAULT_CHUNK == 500_000
-)
-
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_12: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = (
-    lambda capsys: simulate.DEFAULT_TRIALS == 5_000_000
-)
-
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_13: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = (
-    lambda capsys: len(simulate.SEEDS) >= 8
-)
-
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_14: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = (
-    lambda capsys: len(set(simulate.SEEDS[:8])) == 8
-)
-
-_R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_15: Final[
-    Callable[[pytest.CaptureFixture[str]], bool | str]
-] = (
-    lambda capsys: len(simulate.PROJECTS) == 3
+_DEAL_POLICY_02: Final[
+    DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2
+] = DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(
+    pre_01=(lambda capsys: protected_history_intact()),
+    pre_02=(lambda capsys: reference_inputs_intact()),
+    pre_03=(lambda capsys: capsys is not None),
+    pre_09=(lambda capsys: simulate.DEFAULT_TRIALS > 1000000),
+    pre_10=(lambda capsys: simulate.DEFAULT_REPLICATES == 8),
+    pre_11=(lambda capsys: simulate.DEFAULT_CHUNK == 500000),
+    pre_12=(lambda capsys: simulate.DEFAULT_TRIALS == 5000000),
+    pre_13=(lambda capsys: len(simulate.SEEDS) >= 8),
+    pre_14=(lambda capsys: len(set(simulate.SEEDS[:8])) == 8),
+    pre_15=(lambda capsys: len(simulate.PROJECTS) == 3),
 )
 
 
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_01,
+    _DEAL_POLICY_02.pre_01,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_02,
+    _DEAL_POLICY_02.pre_02,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_03,
+    _DEAL_POLICY_02.pre_03,
 )
-@deal.post(_GUARD_POST_RETURNS_NONE)
-@deal.post(_GUARD_POST_PROTECTED_HISTORY)
-@deal.post(_GUARD_POST_REFERENCE_INPUTS)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.has(
     'network',
     'read',
@@ -714,26 +699,26 @@ _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_15: Final[
     SystemExit,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_09,
+    _DEAL_POLICY_02.pre_09,
 )
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_10,
+    _DEAL_POLICY_02.pre_10,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_11,
+    _DEAL_POLICY_02.pre_11,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_12,
+    _DEAL_POLICY_02.pre_12,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_13,
+    _DEAL_POLICY_02.pre_13,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_14,
+    _DEAL_POLICY_02.pre_14,
 )
 @deal.pre(
-    _R72_CHECK_TEST_DRY_RUN_PRESERVES_PUBLICATIONS_PRE_15,
+    _DEAL_POLICY_02.pre_15,
 )
 def test_dry_run_reports_scaling_without_touching_published_results(
     capsys: pytest.CaptureFixture[str],

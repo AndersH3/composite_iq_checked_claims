@@ -578,6 +578,40 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     assert named_row['duplicate_contract_count'] == 2
     assert named_report['duplicated'] == [named_row]
 
+    # Separately named fields still carry the original lambda obligation.
+    # A frozen typed policy must not manufacture distinct contracts.
+    grouped = tmp_path / 'grouped_lambda_duplicates.py'
+    grouped.write_text(
+        'from collections.abc import Callable\n'
+        'from dataclasses import dataclass\nfrom typing import Final\n'
+        'import deal\n@dataclass(frozen=True, slots=True)\n'
+        'class DealPolicyProbe:\n'
+        '    first: Callable[[object], bool]\n'
+        '    second: Callable[[object], bool]\n'
+        '_DEAL_POLICY_PROBE: Final[DealPolicyProbe] = DealPolicyProbe(\n'
+        '    first=lambda _: 1 == 1, second=lambda _: 1 == 1,\n'
+        ')\n@deal.pre(_DEAL_POLICY_PROBE.first)\n'
+        '@deal.pre(_DEAL_POLICY_PROBE.second)\n'
+        '@deal.pre(lambda _: 1 == 1)\n'
+        'def checked(value):\n    return value\n',
+        encoding='utf-8',
+    )
+    grouped_report = coverage_checker.audit_file(grouped)
+    (grouped_row,) = grouped_report['function_contracts']
+    assert grouped_row['contract_count'] == 3
+    assert grouped_row['distinct_contract_count'] == 1
+    assert grouped_row['duplicate_contract_count'] == 2
+    assert grouped_report['duplicated'] == [grouped_row]
+    # Unknown fields and bindings are hard failures, not novel identities.
+    grouped.write_text(
+        grouped.read_text(encoding='utf-8').replace(
+            '_DEAL_POLICY_PROBE.second)', '_DEAL_POLICY_PROBE.absent)',
+        ),
+        encoding='utf-8',
+    )
+    with pytest.raises(ValueError, match='Unresolved Deal policy member'):
+        coverage_checker.audit_file(grouped)
+
     # Preserve lambda defaults but ignore diagnostic-only message differences.
     # Async callables must receive exactly the same structural audit.
     boundaries = tmp_path / 'identity_boundaries.py'

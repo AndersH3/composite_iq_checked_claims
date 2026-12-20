@@ -544,6 +544,73 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
         for row in named_report['diagnostics']
     )
 
+    # A grouped policy must be checked by the same native postcondition
+    # rule, not treated as an opaque attribute or an accepted identifier.
+    grouped = tmp_path.joinpath('grouped_post.py')
+    grouped.write_text(
+        'from collections.abc import Callable\n'
+        'from dataclasses import dataclass\nfrom typing import Final\n'
+        'import deal\n@dataclass(frozen=True, slots=True)\n'
+        'class DealPolicyProbe:\n    positive: Callable[[float], bool]\n'
+        '_DEAL_POLICY_PROBE: Final[DealPolicyProbe] = DealPolicyProbe(\n'
+        '    positive=lambda result: result > 0,\n'
+        ')\n@deal.post(_DEAL_POLICY_PROBE.positive)\n'
+        'def checked():\n    return -1.0\n',
+        encoding='utf-8',
+    )
+    grouped_report = lint_checker.lint_paths(tmp_path, [grouped])
+    assert grouped_report['returncode'] == 1
+    assert grouped_report['stderr'] == ''
+    assert any(
+        isinstance(row, dict)
+        and cast(Mapping[object, object], row).get('code') == 'DEL012'
+        for row in grouped_report['diagnostics']
+    )
+    grouped.write_text(
+        grouped.read_text(encoding='utf-8').replace(
+            'return -1.0', 'return 1.0',
+        ),
+        encoding='utf-8',
+    )
+    valid_grouped = lint_checker.lint_paths(tmp_path, [grouped])
+    assert valid_grouped['returncode'] == 0
+    assert valid_grouped['stderr'] == '' and valid_grouped['diagnostics'] == []
+
+    # A caller in another module must resolve the callee's own policy,
+    # rather than search for a coincidentally named group in the caller.
+    callee = tmp_path.joinpath('grouped_callee.py')
+    callee.write_text(
+        grouped.read_text(encoding='utf-8').replace(
+            'lambda result: result > 0', 'lambda value: value > 0',
+        ).replace('@deal.post(', '@deal.pre(').replace(
+            'def checked():\n    return 1.0',
+            'def checked(value):\n    return value',
+        ),
+        encoding='utf-8',
+    )
+    caller = tmp_path.joinpath('grouped_caller.py')
+    caller.write_text(
+        'from grouped_callee import checked\nimport deal\n'
+        '@deal.raises()\ndef caller():\n    return checked(-1.0)\n',
+        encoding='utf-8',
+    )
+    imported = lint_checker.lint_paths(tmp_path, [caller, callee])
+    assert imported['returncode'] == 1 and imported['stderr'] == ''
+    assert any(
+        isinstance(row, dict)
+        and cast(Mapping[object, object], row).get('code') == 'DEL011'
+        for row in imported['diagnostics']
+    )
+    # A missing policy field cannot silently become a skipped validator.
+    grouped.write_text(
+        grouped.read_text(encoding='utf-8').replace(
+            '_DEAL_POLICY_PROBE.positive)', '_DEAL_POLICY_PROBE.absent)',
+        ),
+        encoding='utf-8',
+    )
+    unresolved = lint_checker.lint_paths(tmp_path, [grouped])
+    assert unresolved['returncode'] != 0 and unresolved['stderr']
+
     # Deal's CheckPre is a FuncRule: it analyzes calls inside contracted
     # function bodies, not arbitrary module-level expressions. Match the
     # upstream test_check_pre pattern. Exercise inline, annotated named,
@@ -553,6 +620,7 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
     for style, validator in (
         ('inline', 'lambda value: value > 0'),
         ('named', 'positive'),
+        ('grouped', '_DEAL_POLICY_PROBE.positive'),
         ('bound', 'bound_positive'),
     ):
         for case, argument, expected_value in (
@@ -566,12 +634,18 @@ def test_new_unsafe_implementation_is_reported_by_the_real_linter(
             )
             probe.write_text(
                 'from collections.abc import Callable\nfrom typing import '
-                'Final, TypedDict\nimport deal\n'
+                'Final, TypedDict\nfrom dataclasses import dataclass\n'
+                'import deal\n'
                 'positive: Final[Callable[[float], bool]] = lambda value: '
                 'value > 0\n'
                 'class Bound(TypedDict):\n    value: float\n'
                 'bound_positive: Final[Callable[[Bound], bool]] = lambda '
                 "_: _['value'] > 0\n"
+                '@dataclass(frozen=True, slots=True)\n'
+                'class DealPolicyProbe:\n'
+                '    positive: Callable[[float], bool]\n'
+                '_DEAL_POLICY_PROBE: Final[DealPolicyProbe] = '
+                'DealPolicyProbe(positive=lambda value: value > 0)\n'
                 f'@deal.pre({validator})\n'
                 f'def checked({signature}) -> float:\n'
                 '    return value\n'
