@@ -1,5 +1,11 @@
-"""Exercise the actual lint process and its fail-closed acceptance boundary."""
+"""Exercise native lint and report process boundaries with independent tests.
 
+Check exact diagnostic acceptance, immutable policy resolution, and fixed
+external-report command dispatch without launching those report tools.
+"""
+
+import os
+import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
@@ -9,6 +15,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
 from unittest import TestCase
+from unittest.mock import ANY, patch
 
 import deal
 import pytest
@@ -19,6 +26,7 @@ from conftest import (
     reference_inputs_intact,
 )
 
+from reporting import provenance
 from reporting.provenance import executable_path
 from verification.check_static_lint import LintReport
 
@@ -1037,3 +1045,190 @@ def test_executable_discovery_preserves_selected_basename(
         _CHECK.assertTrue(found.is_absolute() and found.is_symlink())
         with pytest.raises(FileNotFoundError):
             executable_path('r109-missing')
+
+
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+@deal.has('network', 'global', 'read', 'write', 'syscall', 'import')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+def test_report_typeset_dispatch_preserves_both_build_policies(
+    tmp_path: Path,
+) -> None:
+    """Verify the exact engine command and log path without a TeX process.
+
+    The two workflows differ only in the force-rebuild flag and timeout;
+    retain the common working directory, bibliography path, compiler flags,
+    redirected diagnostics and checked subprocess status.
+    """
+    directory = tmp_path / 'analysis'
+    directory.mkdir()
+    bibliography = tmp_path / 'bibliography'
+    bibliography.mkdir()
+    directory.joinpath('book.tex').write_text('disposable source')
+    log = tmp_path / 'compiler.log'
+    program = tmp_path / 'latexmk'
+    for force, timeout in ((False, 180), (True, 240)):
+        with (
+            patch.object(provenance, 'executable_path', return_value=program)
+            as discover,
+            patch.object(subprocess, 'run') as run,
+        ):
+            provenance.typeset_report(
+                directory, bibliography, 'book', log, force=force,
+            )
+        discover.assert_called_once_with('latexmk')
+        run.assert_called_once_with(
+            [
+                program, *(['-g'] if force else []), '-xelatex',
+                '-outdir=output/pdf', '-interaction=nonstopmode',
+                '-halt-on-error', 'book.tex',
+            ],
+            cwd=directory,
+            env={
+                **os.environ,
+                'BIBINPUTS': str(bibliography) + os.pathsep
+                + str(directory) + os.pathsep,
+            },
+            stdout=ANY, stderr=subprocess.STDOUT, check=True, timeout=timeout,
+        )
+        _CHECK.assertTrue(log.is_file())
+
+
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+@deal.has('network', 'global', 'read', 'write', 'syscall', 'import')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+def test_report_pdf_text_preserves_poppler_modes(tmp_path: Path) -> None:
+    """Check exact metadata and first-page arguments with text-mode capture.
+
+    Use a disposable marker, not a new report or a fabricated numerical
+    result. The mocked native process provides two known text payloads.
+    Neither payload may be stripped or replaced by the adapter.
+    """
+    pdf = tmp_path / 'report.pdf'
+    pdf.write_bytes(b'disposable marker')
+    for first_page, name, flags, expected in (
+        (False, 'pdfinfo', [], 'Pages: 2\nAuthor: Anders Hellström\n'),
+        (True, 'pdftotext', ['-f', '1', '-l', '1'], 'Anders Hellström\n\f'),
+    ):
+        program = tmp_path / name
+        argv: list[str | Path] = [
+            program, *flags, str(pdf), *(['-'] if first_page else []),
+        ]
+        completed = subprocess.CompletedProcess(
+            argv, 0, stdout=expected, stderr='',
+        )
+        with (
+            patch.object(provenance, 'executable_path', return_value=program)
+            as discover,
+            patch.object(subprocess, 'run', return_value=completed)
+            as run,
+        ):
+            observed = provenance.report_pdf_text(pdf, first_page=first_page)
+        discover.assert_called_once_with(name)
+        run.assert_called_once_with(
+            argv, capture_output=True, text=True, check=True, timeout=30,
+        )
+        _CHECK.assertIs(observed, completed)
+        _CHECK.assertEqual(observed.stdout, expected)
+
+
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+@deal.has('network', 'global', 'read', 'write', 'syscall', 'import')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+def test_report_render_dispatch_preserves_cleanup_and_timeouts(
+    tmp_path: Path,
+) -> None:
+    """Verify the binary renderer modes, including cleanup on failed builds.
+
+    A simulated nonzero document-only renderer exits before any new page
+    exists; stale page images must already have been removed. The simulation
+    mode retains existing files and uses its original shorter timeout.
+    """
+    pdf = tmp_path / 'report.pdf'
+    pdf.write_bytes(b'disposable marker')
+    render = tmp_path / 'pages'
+    render.mkdir()
+    stale = render / 'page-99.png'
+    stale.write_bytes(b'old render')
+    unrelated = render / 'notes.txt'
+    unrelated.write_text('keep unchanged')
+    program = tmp_path / 'pdftoppm'
+    argv: list[str | Path] = [
+        program, '-scale-to', '1200', '-png', str(pdf), str(render / 'page'),
+    ]
+    with (
+        patch.object(provenance, 'executable_path', return_value=program),
+        patch.object(subprocess, 'run') as run,
+    ):
+        provenance.render_report_pages(pdf, render, clean_stale=False)
+        run.assert_called_once_with(
+            argv, capture_output=True, check=True, timeout=120,
+        )
+    _CHECK.assertTrue(stale.is_file())
+    with (
+        patch.object(provenance, 'executable_path', return_value=program),
+        patch.object(
+            subprocess, 'run',
+            side_effect=subprocess.CalledProcessError(1, argv),
+        ) as run,
+        pytest.raises(subprocess.CalledProcessError),
+    ):
+        provenance.render_report_pages(pdf, render, clean_stale=True)
+    run.assert_called_once_with(
+        argv, capture_output=True, check=True, timeout=180,
+    )
+    _CHECK.assertFalse(stale.exists())
+    _CHECK.assertEqual(unrelated.read_text(), 'keep unchanged')

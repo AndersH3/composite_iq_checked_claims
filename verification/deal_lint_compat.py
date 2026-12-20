@@ -11,7 +11,7 @@ import ast
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from importlib import import_module
-from types import CodeType
+from types import CodeType, MappingProxyType
 from typing import Final, Protocol, cast, runtime_checkable
 
 import deal
@@ -21,6 +21,22 @@ from verification.check_contract_coverage import (
     policy_members,
     tuple_policy_members,
 )
+
+
+# AST location attributes are present only on locatable node subclasses.
+# Check the writable structural boundary before updating a single endpoint.
+@runtime_checkable
+class _LineEndpoint(Protocol):
+    """Writable end-line metadata of a located Python AST node."""
+
+    end_lineno: int | None
+
+
+@runtime_checkable
+class _ColumnEndpoint(Protocol):
+    """Writable end-column metadata of a located Python AST node."""
+
+    end_col_offset: int | None
 
 
 # Typed predicates for compile_fixed_locations; input and result types
@@ -175,7 +191,9 @@ def compile_fixed_locations(contract: Contract) -> CodeType:
         if end_line < start_line:
             # AST declares location attributes only on some subclasses.
             # The preceding getattr checks establish the attribute exists.
-            setattr(node, 'end_lineno', start_line)
+            if not isinstance(node, _LineEndpoint):
+                raise TypeError('Expected writable AST end-line metadata')
+            node.end_lineno = start_line
             end_line = start_line
         start_col = cast(object, getattr(node, 'col_offset', None))
         end_col = cast(object, getattr(node, 'end_col_offset', None))
@@ -187,7 +205,11 @@ def compile_fixed_locations(contract: Contract) -> CodeType:
             if not isinstance(start_col, int) or not isinstance(end_col, int):
                 raise TypeError('AST column locations must be integers')
             if end_col < start_col:
-                setattr(node, 'end_col_offset', start_col)
+                if not isinstance(node, _ColumnEndpoint):
+                    raise TypeError(
+                        'Expected writable AST end-column metadata',
+                    )
+                node.end_col_offset = start_col
     return compile(module, filename='<ast>', mode='exec')
 
 
@@ -275,9 +297,19 @@ _selected_node_types = {
 }
 if not all(isinstance(value, type) for value in _selected_node_types.values()):
     raise TypeError('Expected pinned astroid source node classes')
-_NODE_TYPES: Final[Mapping[str, type[object]]] = cast(
-    Mapping[str, type[object]], _selected_node_types,
+_NODE_TYPES: Final[Mapping[str, type[object]]] = MappingProxyType(
+    cast(Mapping[str, type[object]], _selected_node_types),
 )
+# Classify the eight pinned node types by object identity, not by spelling,
+# inheritance, or a metaclass-defined equality/hash operation. The forward
+# registry keeps those class objects alive, making their identities stable.
+# A reverse registry gives the resolver one nominal vocabulary for both
+# source and result nodes, without widening acceptance to subclasses.
+_NODE_KINDS: Final[Mapping[int, str]] = MappingProxyType(
+    {id(node_class): name for name, node_class in _NODE_TYPES.items()},
+)
+if len(_NODE_KINDS) != len(_NODE_CLASS_NAMES):
+    raise TypeError('Expected distinct pinned astroid node classes')
 
 # The pinned private hook already resolves a direct named lambda into its
 # definition. The original implementation handles every non-policy node.
@@ -306,7 +338,7 @@ _DEAL_POLICY_TUPLE_RESOLUTION: Final[DealPolicyTupleResolution] = (
     DealPolicyTupleResolution(
         pre_assignment=lambda assignment, name, parsed:
         isinstance(assignment, SourceNode)
-        and type(assignment) is _NODE_TYPES['AnnAssign'],
+        and _NODE_KINDS.get(id(type(assignment))) == 'AnnAssign',
         pre_name=lambda assignment, name, parsed: name.isidentifier()
         and not name.startswith('_'),
         pre_parent=lambda assignment, name, parsed:
@@ -319,7 +351,7 @@ _DEAL_POLICY_TUPLE_RESOLUTION: Final[DealPolicyTupleResolution] = (
         pre_parsed_call=lambda assignment, name, parsed:
         isinstance(parsed.value, ast.Call) and len(parsed.value.args) == 1,
         post_node=lambda result: isinstance(result, SourceNode)
-        and type(result) is _NODE_TYPES['Lambda'],
+        and _NODE_KINDS.get(id(type(result))) == 'Lambda',
     )
 )
 
@@ -341,7 +373,8 @@ class DealPolicyTupleResolutionResult:
 _DEAL_POLICY_TUPLE_RESOLUTION_RESULT: Final[
     DealPolicyTupleResolutionResult
 ] = DealPolicyTupleResolutionResult(
-    post_parent=lambda result: type(result.parent) is _NODE_TYPES['Tuple'],
+    post_parent=lambda result:
+    _NODE_KINDS.get(id(type(result.parent))) == 'Tuple',
     post_identity=lambda result: isinstance(result.parent, _TupleNode)
     and any(item is result for item in result.parent.elts),
     post_line=lambda result: result.lineno is not None and result.lineno > 0,
@@ -393,7 +426,7 @@ def resolve_tuple_member(
         and isinstance(arguments, SourceNode)
         and isinstance(arguments, _ValueNode)
         and isinstance(arguments.value, _TupleNode)
-        and type(arguments.value) is _NODE_TYPES['Tuple']
+        and _NODE_KINDS.get(id(type(arguments.value))) == 'Tuple'
     ):
         raise ValueError('Missing tuple policy schema or arguments')
     schema_nodes = ast.parse(record.as_string()).body
@@ -407,7 +440,7 @@ def resolve_tuple_member(
         raise ValueError('Unresolved Deal tuple policy field')
     validators = arguments.value.elts
     original = validators[tuple(members).index(name)]
-    if type(original) is _NODE_TYPES['Lambda'] and isinstance(
+    if _NODE_KINDS.get(id(type(original))) == 'Lambda' and isinstance(
         original, SourceNode,
     ):
         return original
@@ -448,7 +481,7 @@ _DEAL_POLICY_COMPAT_04: Final[DealPolicyResolve4] = DealPolicyResolve4(
         or node.end_col_offset >= 0
     ),
     pre_attribute=(
-        lambda node: type(node) is not _NODE_TYPES['Attribute']
+        lambda node: _NODE_KINDS.get(id(type(node))) != 'Attribute'
         or (
             isinstance(node, _AttributeNode)
             and node.attrname.isidentifier()
@@ -472,14 +505,14 @@ class DealPolicyResolve5:
 
 _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
     pre_attr_base=(
-        lambda node: type(node) is not _NODE_TYPES['Attribute']
+        lambda node: _NODE_KINDS.get(id(type(node))) != 'Attribute'
         or (
             isinstance(node, _AttributeNode)
             and isinstance(node.expr, SourceNode)
         )
     ),
     pre_name=(
-        lambda node: type(node) is not _NODE_TYPES['Name']
+        lambda node: _NODE_KINDS.get(id(type(node))) != 'Name'
         or (isinstance(node, _NameNode) and node.name.isidentifier())
     ),
     post_node=(
@@ -487,8 +520,8 @@ _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
         and type(result).__module__.startswith('astroid.')
     ),
     ensure_unchanged=(
-        lambda node, result: type(node)
-        in (_NODE_TYPES['Name'], _NODE_TYPES['Attribute'])
+        lambda node, result:
+        _NODE_KINDS.get(id(type(node))) in ('Name', 'Attribute')
         or result is node
     ),
     ensure_policy_lambda=(
@@ -497,7 +530,7 @@ _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
             and isinstance(node.expr, _NameNode)
             and node.expr.name.startswith('_DEAL_POLICY_')
         )
-        or type(result) is _NODE_TYPES['Lambda']
+        or _NODE_KINDS.get(id(type(result))) == 'Lambda'
     ),
     ensure_policy_field=(
         lambda node, result: not (
@@ -506,19 +539,19 @@ _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
             and node.expr.name.startswith('_DEAL_POLICY_')
         )
         or (
-            type(result.parent) is _NODE_TYPES['Keyword']
+            _NODE_KINDS.get(id(type(result.parent))) == 'Keyword'
             and isinstance(result.parent, _KeywordNode)
             and (result.parent.arg == node.attrname)
             and (result.parent.value is result)
         )
         or (
-            type(result.parent) is _NODE_TYPES['Tuple']
+            _NODE_KINDS.get(id(type(result.parent))) == 'Tuple'
             and isinstance(result.parent, _TupleNode)
             and any(item is result for item in result.parent.elts)
         )
     ),
     ensure_other_attribute=(
-        lambda node, result: type(node) is not _NODE_TYPES['Attribute']
+        lambda node, result: _NODE_KINDS.get(id(type(node))) != 'Attribute'
         or (
             isinstance(node, _AttributeNode)
             and isinstance(node.expr, _NameNode)
@@ -555,9 +588,9 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
     lambda. Missing or ambiguous source definitions fail closed.
     """
     if not (
-        type(node) is _NODE_TYPES['Attribute']
+        _NODE_KINDS.get(id(type(node))) == 'Attribute'
         and isinstance(node, _AttributeNode)
-        and type(node.expr) is _NODE_TYPES['Name']
+        and _NODE_KINDS.get(id(type(node.expr))) == 'Name'
         and isinstance(node.expr, _NameNode)
         and node.expr.name.startswith('_DEAL_POLICY_')
     ):
@@ -567,16 +600,16 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
         return resolved
     _, definitions = node.expr.lookup(node.expr.name)
     if len(definitions) != 1 or not (
-        type(definitions[0]) is _NODE_TYPES['AssignName']
+        _NODE_KINDS.get(id(type(definitions[0]))) == 'AssignName'
         and isinstance(definitions[0], SourceNode)
     ):
         raise ValueError('Ambiguous Deal policy binding')
     assignment = definitions[0].parent
     if not (
-        type(assignment) is _NODE_TYPES['AnnAssign']
+        _NODE_KINDS.get(id(type(assignment))) == 'AnnAssign'
         and isinstance(assignment, SourceNode)
         and isinstance(assignment, _ValueNode)
-        and type(assignment.value) is _NODE_TYPES['Call']
+        and _NODE_KINDS.get(id(type(assignment.value))) == 'Call'
         and isinstance(assignment.value, _CallNode)
     ):
         raise ValueError('Expected an annotated Deal policy constructor')
@@ -591,7 +624,7 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
         if (
             isinstance(keyword, _KeywordNode)
             and keyword.arg == node.attrname
-            and type(keyword.value) is _NODE_TYPES['Lambda']
+            and _NODE_KINDS.get(id(type(keyword.value))) == 'Lambda'
             and isinstance(keyword.value, SourceNode)
         ):
             return keyword.value

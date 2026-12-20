@@ -16,7 +16,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import partial
-from importlib import import_module
 from operator import getitem, methodcaller
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, cast
@@ -24,7 +23,6 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 import dask.array as da
-import dask.base as dask_base
 import deal
 import numpy as np
 import pytest
@@ -42,33 +40,12 @@ from library.python.statistics import (
     moment_estimates,
     sample_identifiers,
 )
-from reporting import assets, statistics
+from reporting import assets, simulate, statistics
+from reporting.block_simulations import compute, delayed
 from reporting.simulate import GraphConfig
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
-
-# Keep Dask's public compute function; its inferred variadic interface
-# is incomplete in the pinned release. Resolve the real results only at
-# the checked tuple/schema boundary, never by asserting their contents.
-compute: Final[Callable[..., object]] = cast(
-    Callable[..., object], dask_base.compute,
-)
-
-# Access the canonical module rather than its identically named package
-# attribute: dask.delayed is both a submodule and the public curry object.
-# The pinned factory wraps supplied functions in callable Delayed leaves.
-# Keep the exact factory identity and arguments; the Python call checks
-# the returned wrapper's callability and each graph checks its actual
-# resulting task. No result schema or concrete task type is asserted here.
-_raw_delayed_factory: object = cast(
-    object, import_module('dask.delayed').delayed,
-)
-if not callable(_raw_delayed_factory):
-    raise TypeError('Dask delayed factory must be callable')
-delayed: Final[Callable[..., Callable[..., object]]] = cast(
-    Callable[..., Callable[..., object]], _raw_delayed_factory,
-)
 
 
 HOEFLIN = 'hoeflin-ferguson'
@@ -1345,8 +1322,6 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
     Fixed seeds/chunks reproduce rows; whole-vector SDs use the
     stated scale.
     """
-    from reporting import simulate
-
     builder = (
         simulate.graph_hoeflin
         if project == HOEFLIN
@@ -1816,8 +1791,6 @@ def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
     records rather than manufacturing mock results or bypassing contracts.
     No published simulation files are written.
     """
-    from reporting import simulate
-
     raw_reference: object = delayed(simulate.reference_data)(TOWERS)
     if not isinstance(raw_reference, Delayed):
         raise AssertionError
@@ -1899,8 +1872,6 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     towers_rows: list[dict[str, object]],
 ) -> None:
     """Keep reference cutoffs lazy and preserve event partitions."""
-    from reporting import simulate
-
     # Supply real lazy cutoffs and a single malformed label projection.
     # A wrong metadata node must fail during graph construction, before
     # execution or a summary graph can conceal the malformed dependency.
@@ -2124,8 +2095,6 @@ def test_invalid_dask_simulation_domains_are_rejected(
     change: GraphConfigOverride,
 ) -> None:
     """A replicate needs two observations, valid chunks and distinct seeds."""
-    from reporting import simulate
-
     # Preserve all required keys while overriding only the selected field.
     damaged: GraphConfig = {
         'trials': change.get('trials', small_config['trials']),

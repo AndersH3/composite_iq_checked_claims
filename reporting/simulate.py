@@ -24,6 +24,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
@@ -41,7 +42,6 @@ from typing import (
 )
 
 import dask.array as da
-import dask.base as dask_base
 import deal
 from dask.delayed import Delayed
 from dask.highlevelgraph import HighLevelGraph
@@ -79,31 +79,23 @@ from reporting.block_simulations import (
     sequential_block,
     towers_block,
 )
-from reporting.provenance import InputDigest, digest, dump, executable_path
+from reporting.block_simulations import (
+    compute as compute,
+)
+from reporting.block_simulations import (
+    delayed as delayed,
+)
+from reporting.provenance import (
+    InputDigest,
+    digest,
+    dump,
+    render_report_pages,
+    report_pdf_text,
+    typeset_report,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Keep Dask's public compute function; its inferred variadic interface
-# is incomplete in the pinned release. Resolve the real results only at
-# the checked tuple/schema boundary, never by asserting their contents.
-compute: Final[Callable[..., object]] = cast(
-    Callable[..., object], dask_base.compute,
-)
-
-# Access the canonical module rather than its identically named package
-# attribute: dask.delayed is both a submodule and the public curry object.
-# The pinned factory wraps supplied functions in callable Delayed leaves.
-# Keep the exact factory identity and arguments; the Python call checks
-# the returned wrapper's callability and each graph checks its actual
-# resulting task. No result schema or concrete task type is asserted here.
-_raw_delayed_factory: object = cast(
-    object, import_module('dask.delayed').delayed,
-)
-if not callable(_raw_delayed_factory):
-    raise TypeError('Dask delayed factory must be callable')
-delayed: Final[Callable[..., Callable[..., object]]] = cast(
-    Callable[..., Callable[..., object]], _raw_delayed_factory,
-)
 
 PROJECTS = (
     'hoeflin-ferguson',
@@ -2899,6 +2891,8 @@ _DEAL_POLICY_16: Final[DealPolicyBuildReport] = (
     subprocess.SubprocessError,
     CalledProcessError,
     TimeoutExpired,
+    PermissionError,
+    UnicodeDecodeError,
 )
 @deal.has('network', 'read', 'write', 'syscall')
 @deal.post(_DEAL_POLICY_16.post_07)
@@ -2920,39 +2914,12 @@ def build_report(result: AssetBuild) -> SimulationPDF:
     }[project]
     directory = ROOT.joinpath('analyses', project)
     log_directory = directory.joinpath('simulation-data')
-    with log_directory.joinpath('build.log').open(
-        'w', encoding='utf-8',
-    ) as stream:
-        subprocess.run(
-            [
-                executable_path('latexmk'),
-                '-xelatex',
-                '-outdir=output/pdf',
-                '-interaction=nonstopmode',
-                '-halt-on-error',
-                stem + '.tex',
-            ],
-            cwd=directory,
-            env={
-                **os.environ,
-                'BIBINPUTS': str(ROOT.joinpath('reporting'))
-                + os.pathsep
-                + str(directory)
-                + os.pathsep,
-            },
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-            check=True,
-            timeout=180,
-        )
+    typeset_report(
+        directory, ROOT.joinpath('reporting'), stem,
+        log_directory.joinpath('build.log'), force=False,
+    )
     pdf = directory.joinpath('output/pdf', stem + '.pdf')
-    info = subprocess.run(
-        [executable_path('pdfinfo'), str(pdf)],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    ).stdout
+    info = report_pdf_text(pdf, first_page=False).stdout
     pages = int(
         next(
             line.split(':', 1)[1]
@@ -2961,20 +2928,7 @@ def build_report(result: AssetBuild) -> SimulationPDF:
         ),
     )
     render = directory.joinpath('tmp', 'pdfs', stem)
-    render.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
-            executable_path('pdftoppm'),
-            '-scale-to',
-            '1200',
-            '-png',
-            str(pdf),
-            str(render.joinpath('page')),
-        ],
-        capture_output=True,
-        check=True,
-        timeout=120,
-    )
+    render_report_pages(pdf, render, clean_stale=False)
     return {
         'project': project,
         'xelatex': True,
@@ -3843,7 +3797,6 @@ def _compute_campaign_manifest(
         if args.scheduler == 'distributed':
             # Optional worker memory spilling and live observability. No nested
             # Dask computations: all reductions and file writes are DAG nodes.
-            from contextlib import AbstractContextManager, nullcontext
 
             from dask.distributed import (
                 Client,

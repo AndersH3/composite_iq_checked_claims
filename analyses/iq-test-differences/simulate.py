@@ -15,12 +15,10 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
-from importlib import import_module
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, cast
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
-import dask.base as dask_base
 import deal
 import numpy as np
 from dask.delayed import Delayed
@@ -38,29 +36,8 @@ from library.python.numeric import (
     exact_python_int,
     parse_random_seeds,
 )
+from reporting.block_simulations import compute, delayed
 from reporting.provenance import digest, dump
-
-# Keep Dask's public compute function; its inferred variadic interface
-# is incomplete in the pinned release. Resolve the real results only at
-# the checked tuple/schema boundary, never by asserting their contents.
-compute: Final[Callable[..., object]] = cast(
-    Callable[..., object], dask_base.compute,
-)
-
-# Access the canonical module rather than its identically named package
-# attribute: dask.delayed is both a submodule and the public curry object.
-# The pinned factory wraps supplied functions in callable Delayed leaves.
-# Keep the exact factory identity and arguments; the Python call checks
-# the returned wrapper's callability and each graph checks its actual
-# resulting task. No result schema or concrete task type is asserted here.
-_raw_delayed_factory: object = cast(
-    object, import_module('dask.delayed').delayed,
-)
-if not callable(_raw_delayed_factory):
-    raise TypeError('Dask delayed factory must be callable')
-delayed: Final[Callable[..., Callable[..., object]]] = cast(
-    Callable[..., Callable[..., object]], _raw_delayed_factory,
-)
 
 MODES = (
     'Gaussian',
@@ -1170,37 +1147,41 @@ if __name__ == '__main__':
     }
     # Bind the new experiment to the exact seed file and ordered root
     # prefix. Old summary.json files retain their historical single seed.
-    metadata = dict(
-        seeds=cli_seeds,
-        seed_source={
+    metadata = {
+        'seeds': cli_seeds,
+        'seed_source': {
             'path': 'random_seeds.txt',
             'sha256': seed_catalog.sha256,
         },
-        seed_derivation=(
+        'seed_derivation': (
             'SeedSequence((root,1004,scenario_index,'
             'block_index)).generate_state(1, dtype=uint64)'
         ),
-        rows_per_scenario=total,
-        settings=settings,
-        elapsed_seconds=time.perf_counter() - started,
-        source_sha256=digest(Path(__file__)),
-        bit_generator='PCG64',
-        scheduler='threads',
-        shared_seed_parser_sha256=digest(
+        'rows_per_scenario': total,
+        'settings': settings,
+        'elapsed_seconds': time.perf_counter() - started,
+        'source_sha256': digest(Path(__file__)),
+        'bit_generator': 'PCG64',
+        'scheduler': 'threads',
+        'shared_seed_parser_sha256': digest(
             Path(__file__).resolve().parents[2] / 'library/python/numeric.py',
         ),
-        shared_reducer_sha256=digest(
+        'shared_reducer_sha256': digest(
             Path(__file__).resolve().parents[2] / 'library/python/moments.py',
         ),
-        provenance_sha256=digest(
+        'provenance_sha256': digest(
             Path(__file__).resolve().parents[2] / 'reporting/provenance.py',
         ),
-        python=platform.python_version(),
-        versions={
+        'dask_adapter_sha256': digest(
+            Path(__file__).resolve().parents[2]
+            / 'reporting/block_simulations.py',
+        ),
+        'python': platform.python_version(),
+        'versions': {
             name: version(name) for name in ('numpy', 'scipy', 'dask', 'deal')
         },
-        rows=rows,
-    )
+        'rows': rows,
+    }
     dump(output / 'summary.json', metadata)
     lines = [
         f"{row['label']} & {row['means'][0]:.5f} & {row['analytic'][0]:.5f} & "

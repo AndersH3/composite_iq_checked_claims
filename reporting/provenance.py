@@ -1,9 +1,9 @@
 """Content-addressed provenance for the active Python/Dask/Deal workflow.
 
 This module replaces the earlier build-system-specific hashing helper.
-Only Python standard-library SHA-256 and JSON serialization are used.
-Both functions are annotated with explicit contracts and return no
-probability-model or numerical-validity guarantees.
+Use standard-library SHA-256, JSON serialization, executable discovery
+and shell-free subprocess boundaries for both report workflows. Explicit
+contracts protect artifact paths and evidence, not scientific validity.
 Author/requester: Anders Hellström. AI-assisted development.
 """
 
@@ -15,8 +15,10 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
@@ -346,3 +348,366 @@ def executable_path(name: str) -> Path:
         raise FileNotFoundError(f'Executable not found on PATH: {name}')
     selected = Path(found)
     return selected.parent.resolve() / selected.name
+
+
+# Both document-only and simulation-only builds select the same engine and
+# bibliography search path. The force option also selects the historically
+# longer document-only timeout. Do not expose arbitrary command arguments.
+type _TypesetCheck = Callable[[Path, Path, str, Path, bool], bool | str]
+
+
+class DealPolicyTypeset(NamedTuple):
+    """Validate report input, destination isolation, and build-log creation."""
+
+    pre_types: Callable[[object, object, object, object, object], bool | str]
+    pre_directory: _TypesetCheck
+    pre_bibliography: _TypesetCheck
+    pre_absolute: _TypesetCheck
+    pre_stem: _TypesetCheck
+    pre_plain: _TypesetCheck
+    pre_source: _TypesetCheck
+    pre_log_parent: _TypesetCheck
+    pre_log_file: _TypesetCheck
+    pre_distinct: _TypesetCheck
+    pre_force: _TypesetCheck
+    post_none: Callable[[object], bool | str]
+    ensure_evidence: Callable[
+        [Path, Path, str, Path, bool, None], bool | str,
+    ]
+
+
+_DEAL_ARGS_TYPESET: Final[
+    tuple[
+        Callable[[object, object, object, object, object], bool | str],
+        _TypesetCheck, _TypesetCheck, _TypesetCheck, _TypesetCheck,
+        _TypesetCheck, _TypesetCheck, _TypesetCheck, _TypesetCheck,
+        _TypesetCheck, _TypesetCheck, Callable[[object], bool | str],
+        Callable[[Path, Path, str, Path, bool, None], bool | str],
+    ]
+] = (
+    lambda directory, bibliography, stem, log_path, force:
+    isinstance(directory, Path) and isinstance(bibliography, Path)
+    and isinstance(stem, str) and isinstance(log_path, Path),
+    lambda directory, bibliography, stem, log_path, force: directory.is_dir(),
+    lambda directory, bibliography, stem, log_path, force:
+    bibliography.is_dir(),
+    lambda directory, bibliography, stem, log_path, force:
+    directory.is_absolute() and bibliography.is_absolute()
+    and log_path.is_absolute(),
+    lambda directory, bibliography, stem, log_path, force:
+    bool(stem) and not stem.startswith('-') and stem not in ('.', '..'),
+    lambda directory, bibliography, stem, log_path, force:
+    Path(stem).name == stem and '\x00' not in stem,
+    lambda directory, bibliography, stem, log_path, force:
+    directory.joinpath(stem + '.tex').is_file(),
+    lambda directory, bibliography, stem, log_path, force:
+    log_path.parent.is_dir(),
+    lambda directory, bibliography, stem, log_path, force:
+    not log_path.is_dir(),
+    lambda directory, bibliography, stem, log_path, force:
+    log_path.resolve() != directory.joinpath(stem + '.tex').resolve(),
+    lambda directory, bibliography, stem, log_path, force:
+    isinstance(cast(object, force), bool),
+    lambda result: result is None,
+    lambda directory, bibliography, stem, log_path, force, result:
+    log_path.is_file(),
+)
+
+
+_DEAL_POLICY_TYPESET: Final[DealPolicyTypeset] = (
+    DealPolicyTypeset(*_DEAL_ARGS_TYPESET)
+)
+
+
+@deal.pre(_DEAL_POLICY_TYPESET.pre_types)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_directory)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_bibliography)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_absolute)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_stem)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_plain)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_source)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_log_parent)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_log_file)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_distinct)
+@deal.pre(_DEAL_POLICY_TYPESET.pre_force)
+@deal.post(_DEAL_POLICY_TYPESET.post_none)
+@deal.ensure(_DEAL_POLICY_TYPESET.ensure_evidence)
+@deal.raises(
+    OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
+    subprocess.SubprocessError, CalledProcessError, TimeoutExpired,
+)
+@deal.has('network', 'read', 'write', 'syscall')
+def typeset_report(
+    directory: Path, bibliography: Path, stem: str, log_path: Path,
+    *, force: bool,
+) -> None:
+    """Run the fixed XeLaTeX build and retain its combined compiler output.
+
+    The output directory, bibliography search order, compiler flags, working
+    directory and timeouts are the shared historical build policy. Force a
+    rebuild only for document-only revisions. Reject unsafe stems and protect
+    the source file from accidental truncation by the log destination.
+    """
+    if (
+        not stem or stem.startswith('-') or stem in ('.', '..')
+        or Path(stem).name != stem or '\x00' in stem
+    ):
+        raise ValueError('Expected a single report source stem')
+    source = directory.joinpath(stem + '.tex')
+    if log_path.resolve() == source.resolve():
+        raise ValueError('Build log must not overwrite the report source')
+    if not source.is_file():
+        raise FileNotFoundError(str(source))
+    # Preserve the previous ordering, including the forced rebuild flag.
+    flags = ['-g'] if force else []
+    with log_path.open('w', encoding='utf-8') as stream:
+        subprocess.run(
+            [
+                executable_path('latexmk'),
+                *flags,
+                '-xelatex',
+                '-outdir=output/pdf',
+                '-interaction=nonstopmode',
+                '-halt-on-error',
+                stem + '.tex',
+            ],
+            cwd=directory,
+            env={
+                **os.environ,
+                'BIBINPUTS': str(bibliography)
+                + os.pathsep + str(directory) + os.pathsep,
+            },
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            check=True,
+            timeout=240 if force else 180,
+        )
+
+
+# Poppler runs text-mode commands only for document metadata and title
+# extraction. Keeping this boundary separate preserves binary render stderr.
+type _PDFTextCheck = Callable[[Path, bool], bool | str]
+type _PDFTextResult = Callable[[subprocess.CompletedProcess[str]], bool | str]
+type _PDFTextEnsure = Callable[
+    [Path, bool, subprocess.CompletedProcess[str]], bool | str,
+]
+
+
+class DealPolicyPDFText(NamedTuple):
+    """Require a readable report and a successful text-mode observation."""
+
+    pre_types: Callable[[object, object], bool | str]
+    pre_absolute: _PDFTextCheck
+    pre_suffix: _PDFTextCheck
+    pre_file: _PDFTextCheck
+    pre_size: _PDFTextCheck
+    pre_readable: _PDFTextCheck
+    pre_nul: _PDFTextCheck
+    post_type: Callable[[object], bool | str]
+    post_status: _PDFTextResult
+    post_stdout: _PDFTextResult
+    post_stderr: _PDFTextResult
+    post_nonempty: _PDFTextResult
+    post_newlines: _PDFTextResult
+    ensure_metadata: _PDFTextEnsure
+    ensure_pages: _PDFTextEnsure
+    ensure_preserved: _PDFTextEnsure
+
+
+_DEAL_ARGS_PDF_TEXT: Final[
+    tuple[
+        Callable[[object, object], bool | str],
+        _PDFTextCheck, _PDFTextCheck, _PDFTextCheck, _PDFTextCheck,
+        _PDFTextCheck, _PDFTextCheck, Callable[[object], bool | str],
+        _PDFTextResult, _PDFTextResult, _PDFTextResult, _PDFTextResult,
+        _PDFTextResult,
+        _PDFTextEnsure, _PDFTextEnsure, _PDFTextEnsure,
+    ]
+] = (
+    lambda pdf, first_page:
+    isinstance(pdf, Path) and isinstance(first_page, bool),
+    lambda pdf, first_page: pdf.is_absolute(),
+    lambda pdf, first_page: pdf.suffix == '.pdf',
+    lambda pdf, first_page: pdf.is_file(),
+    lambda pdf, first_page: pdf.stat().st_size > 0,
+    lambda pdf, first_page: os.access(pdf, os.R_OK),
+    lambda pdf, first_page: '\x00' not in str(pdf),
+    lambda result: isinstance(result, subprocess.CompletedProcess),
+    lambda result: result.returncode == 0,
+    lambda result: isinstance(cast(object, result.stdout), str),
+    lambda result: isinstance(cast(object, result.stderr), str),
+    lambda result: bool(result.stdout.strip()),
+    lambda result: '\r' not in result.stdout,
+    lambda pdf, first_page, result: first_page or sum(
+        line.startswith('Pages:') for line in result.stdout.splitlines()
+    ) == 1,
+    lambda pdf, first_page, result: first_page or any(
+        line.startswith('Pages:') and line.split(':', 1)[1].strip().isdigit()
+        and int(line.split(':', 1)[1]) >= 1
+        for line in result.stdout.splitlines()
+    ),
+    lambda pdf, first_page, result: pdf.is_file(),
+)
+
+
+_DEAL_POLICY_PDF_TEXT: Final[DealPolicyPDFText] = (
+    DealPolicyPDFText(*_DEAL_ARGS_PDF_TEXT)
+)
+
+
+@deal.pre(_DEAL_POLICY_PDF_TEXT.pre_types)
+@deal.pre(_DEAL_POLICY_PDF_TEXT.pre_absolute)
+@deal.pre(_DEAL_POLICY_PDF_TEXT.pre_suffix)
+@deal.pre(_DEAL_POLICY_PDF_TEXT.pre_file)
+@deal.pre(_DEAL_POLICY_PDF_TEXT.pre_size)
+@deal.pre(_DEAL_POLICY_PDF_TEXT.pre_readable)
+@deal.pre(_DEAL_POLICY_PDF_TEXT.pre_nul)
+@deal.post(_DEAL_POLICY_PDF_TEXT.post_type)
+@deal.post(_DEAL_POLICY_PDF_TEXT.post_status)
+@deal.post(_DEAL_POLICY_PDF_TEXT.post_stdout)
+@deal.post(_DEAL_POLICY_PDF_TEXT.post_stderr)
+@deal.post(_DEAL_POLICY_PDF_TEXT.post_nonempty)
+@deal.post(_DEAL_POLICY_PDF_TEXT.post_newlines)
+@deal.ensure(_DEAL_POLICY_PDF_TEXT.ensure_metadata)
+@deal.ensure(_DEAL_POLICY_PDF_TEXT.ensure_pages)
+@deal.ensure(_DEAL_POLICY_PDF_TEXT.ensure_preserved)
+@deal.raises(
+    OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
+    UnicodeDecodeError, subprocess.SubprocessError,
+    CalledProcessError, TimeoutExpired,
+)
+@deal.has('network', 'read', 'syscall')
+def report_pdf_text(
+    pdf: Path, *, first_page: bool,
+) -> subprocess.CompletedProcess[str]:
+    """Read PDF metadata or extract the title page with the fixed Poppler CLI.
+
+    Both text operations use the original 30-second timeout and universal
+    newline decoding. Metadata must contain a positive page count; a report
+    title page cannot be empty. Return the typed native process evidence,
+    including stdout, stderr and exit status. No report bytes are modified.
+    """
+    if not pdf.is_absolute() or pdf.suffix != '.pdf':
+        raise ValueError('Expected an absolute report PDF path')
+    argv: list[str | Path]
+    if first_page:
+        argv = [
+            executable_path('pdftotext'), '-f', '1', '-l', '1', str(pdf), '-',
+        ]
+    else:
+        argv = [executable_path('pdfinfo'), str(pdf)]
+    completed = subprocess.run(
+        argv, capture_output=True, text=True, check=True, timeout=30,
+    )
+    # Retain the typed native result object; callers consume its exact
+    # stdout without stripping or changing any metadata.
+    return completed
+
+
+# Rendering remains a binary-capture operation. The two report entry points
+# use different timeouts and cleanup policies; keep those differences explicit.
+type _RenderCheck = Callable[[Path, Path, bool], bool | str]
+type _RenderEnsure = Callable[[Path, Path, bool, None], bool | str]
+
+
+class DealPolicyRender(NamedTuple):
+    """Protect source and page destinations at the binary renderer boundary."""
+
+    pre_types: Callable[[object, object, object], bool | str]
+    pre_absolute: _RenderCheck
+    pre_pdf_suffix: _RenderCheck
+    pre_pdf_file: _RenderCheck
+    pre_pdf_size: _RenderCheck
+    pre_pdf_readable: _RenderCheck
+    pre_render_dir: _RenderCheck
+    pre_separate_output: _RenderCheck
+    pre_path_nul: _RenderCheck
+    post_none: Callable[[object], bool | str]
+    ensure_pdf: _RenderEnsure
+    ensure_directory: _RenderEnsure
+    ensure_images: _RenderEnsure
+
+
+_DEAL_ARGS_RENDER: Final[
+    tuple[
+        Callable[[object, object, object], bool | str],
+        _RenderCheck, _RenderCheck, _RenderCheck, _RenderCheck, _RenderCheck,
+        _RenderCheck, _RenderCheck, _RenderCheck,
+        Callable[[object], bool | str],
+        _RenderEnsure, _RenderEnsure, _RenderEnsure,
+    ]
+] = (
+    lambda pdf, render, clean_stale: isinstance(pdf, Path)
+    and isinstance(render, Path) and isinstance(clean_stale, bool),
+    lambda pdf, render, clean_stale:
+    pdf.is_absolute() and render.is_absolute(),
+    lambda pdf, render, clean_stale: pdf.suffix == '.pdf',
+    lambda pdf, render, clean_stale: pdf.is_file(),
+    lambda pdf, render, clean_stale: pdf.stat().st_size > 0,
+    lambda pdf, render, clean_stale: os.access(pdf, os.R_OK),
+    lambda pdf, render, clean_stale: not render.exists() or render.is_dir(),
+    lambda pdf, render, clean_stale:
+    not pdf.resolve().is_relative_to(render.resolve()),
+    lambda pdf, render, clean_stale:
+    '\x00' not in str(pdf) and '\x00' not in str(render),
+    lambda result: result is None,
+    lambda pdf, render, clean_stale, result: pdf.is_file(),
+    lambda pdf, render, clean_stale, result: render.is_dir(),
+    lambda pdf, render, clean_stale, result:
+    any(page.is_file() for page in render.glob('page-*.png')),
+)
+
+
+_DEAL_POLICY_RENDER: Final[DealPolicyRender] = (
+    DealPolicyRender(*_DEAL_ARGS_RENDER)
+)
+
+
+@deal.pre(_DEAL_POLICY_RENDER.pre_types)
+@deal.pre(_DEAL_POLICY_RENDER.pre_absolute)
+@deal.pre(_DEAL_POLICY_RENDER.pre_pdf_suffix)
+@deal.pre(_DEAL_POLICY_RENDER.pre_pdf_file)
+@deal.pre(_DEAL_POLICY_RENDER.pre_pdf_size)
+@deal.pre(_DEAL_POLICY_RENDER.pre_pdf_readable)
+@deal.pre(_DEAL_POLICY_RENDER.pre_render_dir)
+@deal.pre(_DEAL_POLICY_RENDER.pre_separate_output)
+@deal.pre(_DEAL_POLICY_RENDER.pre_path_nul)
+@deal.post(_DEAL_POLICY_RENDER.post_none)
+@deal.ensure(_DEAL_POLICY_RENDER.ensure_pdf)
+@deal.ensure(_DEAL_POLICY_RENDER.ensure_directory)
+@deal.ensure(_DEAL_POLICY_RENDER.ensure_images)
+@deal.raises(
+    OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
+    subprocess.SubprocessError, CalledProcessError, TimeoutExpired,
+)
+@deal.has('network', 'read', 'write', 'syscall')
+def render_report_pages(
+    pdf: Path, render: Path, *, clean_stale: bool,
+) -> None:
+    """Render all report pages at the historical 1200-pixel output scale.
+
+    The document-only workflow clears only its own generated page files
+    before rendering and allows 180 seconds. The simulation workflow retains
+    its existing cleanup policy and 120-second timeout. Both use binary
+    capture and fail on a nonzero renderer exit.
+    """
+    if (
+        not pdf.is_absolute() or not render.is_absolute()
+        or pdf.suffix != '.pdf'
+    ):
+        raise ValueError('Expected absolute report and render paths')
+    if pdf.resolve().is_relative_to(render.resolve()):
+        raise ValueError('Render directory must not contain the report PDF')
+    render.mkdir(parents=True, exist_ok=True)
+    if clean_stale:
+        for stale in render.glob('page-*.png'):
+            stale.unlink()
+    subprocess.run(
+        [
+            executable_path('pdftoppm'), '-scale-to', '1200', '-png',
+            str(pdf), str(render.joinpath('page')),
+        ],
+        capture_output=True,
+        check=True,
+        timeout=180 if clean_stale else 120,
+    )

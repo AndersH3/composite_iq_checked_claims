@@ -10,6 +10,8 @@ variation; it does NOT average block standard deviations.
 Changing chunk size changes the block-addressed PRNG streams. All samples
 are synthetic Gaussian-model draws, not empirical IQ measurements. This
 module does not write reports or alter existing recorded simulation assets.
+The shared Dask compute and delayed adapters preserve the upstream callable
+identities for all report and test graph builders.
 
 Researcher/requester: Anders Hellström.
 AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
@@ -21,8 +23,10 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
 from collections.abc import Callable, Mapping, Sequence
+from importlib import import_module
 from typing import Final, NamedTuple, TypedDict, cast
 
+import dask.base as dask_base
 import deal
 import numpy as np
 
@@ -38,6 +42,28 @@ from library.python.moments import (
 )
 from library.python.numeric import exact_python_int
 from library.python.statistics import event_result, moment_result
+
+# Keep Dask's public compute function; its inferred variadic interface
+# is incomplete in the pinned release. Resolve the real results only at
+# the checked tuple/schema boundary, never by asserting their contents.
+compute: Final[Callable[..., object]] = cast(
+    Callable[..., object], dask_base.compute,
+)
+
+# Access the canonical module rather than its identically named package
+# attribute: dask.delayed is both a submodule and the public curry object.
+# The pinned factory wraps supplied functions in callable Delayed leaves.
+# Keep the exact factory identity and arguments; the Python call checks
+# the returned wrapper's callability and each graph checks its actual
+# resulting task. No result schema or concrete task type is asserted here.
+_raw_delayed_factory: object = cast(
+    object, import_module('dask.delayed').delayed,
+)
+if not callable(_raw_delayed_factory):
+    raise TypeError('Dask delayed factory must be callable')
+delayed: Final[Callable[..., Callable[..., object]]] = cast(
+    Callable[..., Callable[..., object]], _raw_delayed_factory,
+)
 
 # Vectorized worker tasks own these blocks; only dictionaries of scalar
 # sufficient statistics are transferred to the Dask scheduler.

@@ -5110,6 +5110,115 @@ proof, LaTeX report, PDF, seed catalog or retained numerical artifact
 was changed. Run the existing ShellCheck-first validation script for
 R72 against the exact new branch head and retain its archive.
 
+## R72 measured verification and R110 shared report boundaries (2026-12-20)
+
+Computer10 supplied the full validation result for R109,
+`5df4f5f6d759e4628cc9f71df9752766de63449f`. The R72 archive
+`python-analysis-r72.tar.gz` has SHA-256
+`b84692d1f76b8e9157735438b36b22bcffa73b20441f68a3c711b2c022ae49f5`.
+Elapsed wall time 488.16 seconds, peak RSS 893336 KiB, no swaps,
+exit status 0. All mandatory gates and 137 tests passed. The 27
+Python files contained 181 documented functions and 2901 distinct
+contracts, minimum 15. Annotated BasedPyright has the exact three
+deliberate fixture diagnostics; upstream BasedPyright has 2680.
+The actual measured baseline matches all R109 candidate lint counts.
+
+R110 centralizes seven shell-free external report command sites in
+three documented, independently contracted helpers in
+`reporting/provenance.py`: XeLaTeX/latexmk compilation, Poppler
+metadata/title extraction, and binary page rendering. Preserve the
+original flags and bibliography search order, force rebuild only for
+document-only revisions, 240/180-second compiler timeouts, 30-second
+text extraction, 180/120-second render timeouts, and separate stale-page
+cleanup policies. Preserve exact native process text, report author
+and layout checks, and command failure propagation. The typed native
+CompletedProcess boundary checks captured text and metadata; reject
+missing/unreadable input and unsafe or source-overlapping destinations.
+Both metadata call sites explicitly supply the mode rather than rely on
+Deal's runtime forwarding of omitted default arguments.
+
+Use runtime-checkable writable endpoint protocols and an immutable
+exact-class identity registry in the native lint compatibility module.
+Identity-based dispatch retains the prior exact-class semantics (not
+subclass or custom metaclass equality). Retain the pinned dynamic
+private API lookup. Centralize the five duplicate Dask callable
+adapters in the existing shared block simulation module; the adapters
+still reference the original upstream callables. Reuse existing
+module-level imports rather than repeat test-local imports; leave
+optional distributed imports lazy. Include the shared Dask adapter
+source digest in the standalone IQ-gap run metadata and in the
+document revision source digest inventory.
+
+Add three regression tests verifying all report process flags, text
+versus binary capture, timeouts, and independent cleanup/failure
+behavior, including preserving the simulation stale-image policy.
+A separate real Poppler smoke test used a disposable two-page PDF,
+verified author metadata and title extraction, and produced two page
+images under active Deal contracts. This was not an actual repository
+XeLaTeX report build. The live smoke test caught an omitted argument
+at the newly factored boundary; require and pass the mode explicitly.
+A real IQ-gap CLI differential with two roots, 1000 rows per
+replicate, 500-row blocks, and two workers produced all ten scenario
+records exactly equal and both generated LaTeX tables byte-identical
+to R109. Metadata changes are limited to elapsed time, source and
+provenance hashes, and the new adapter hash. Eight default/100 maximum
+replicates, seed catalog, and prior retained artifacts are unchanged.
+
+Nine Python files changed (+716/-279 lines before the final same-line
+explicit-mode correction). Both deliberate control fixtures, analyzer
+rules, inventory, dependency pins, report and Rocq proof sources,
+historical simulation artifacts, and shell scripts are unchanged.
+The native local structural audit covers 187 documented functions,
+3006 distinct Deal contracts, minimum 15, zero coverage problems.
+Native Deal accepts all 26 positive files and retains exactly DEL012
+(row 147, value -1) on the original negative fixture. Runtime regression,
+plain and Deal-plugin Mypy, annotated BasedPyright exact-control
+and auxiliary static-analysis evidence are detailed below.
+
+| Metric | R72 actual | R110 local candidate | Reduction | R73 target |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | stays zero | 0 |
+| Complete Flake8 | 0 | 0 | stays zero | 0 |
+| Ruff | 12 | 6 | 50.00% | 6 |
+| Prospector (raw) | 578 | 570 | 1.38% | 289 |
+| Pylint | 302 | 269 | 10.93% | 151 |
+| Prospector (coherent, supplemental) | 152 | 132 | 13.16% | 76 |
+
+The two zero-Flake8 objectives and Ruff target are met. The raw
+Prospector, Pylint and supplemental coherent targets are not met.
+Raw and coherent diagnostic multisets are identical after removing
+exactly 438 contradictory D203/D213 messages (241/197 respectively);
+these messages are still included in the raw count, exceeding the raw
+target by themselves. Exact-class dispatch reduces Pylint C0123
+findings from 63 to 45. Remaining Ruff findings are five S603 external
+process boundaries and one B009 pinned private-interface lookup;
+do not suppress or conceal them merely to meet a numeric goal.
+
+On the final corrected source the local regression suite passed all
+140 tests (52.26 seconds). Plain and native upstream Deal-plugin
+Mypy both accepted the 24-file core and all three standalone
+entry points independently. Pyflakes is clean. The annotated
+BasedPyright report matches the exact three R72 deliberate control
+diagnostics (including spans and text, after relocating the source
+root). The local upstream BasedPyright scan reports 2776 errors,
+96 more (3.58% higher) than the actual R72 baseline; this is a
+regression in the unannotated measurement and not a successful
+reduction. No new annotated diagnostic or analyzer exemption was
+introduced. Full exact-inventory local scans were repeated after
+the explicit-mode correction; their counts are as tabulated.
+
+R110 is a partial candidate, not a newly established validated
+baseline. The complete computer10 checkout, full make check including
+the full auxiliary analyzer and patched plugin controls, and
+ShellCheck (unavailable in the local snapshot) remain for R73.
+No unchecked repository shell scripts were executed. Run
+the existing ShellCheck-first validation instructions for R73 and
+retain the full measurement archive before advancing the validated
+baseline. Prioritize raw Prospector's incompatible documentation
+rules as a separately transparent configuration issue, and continue
+structural reduction of Pylint and coherent Prospector findings
+without deleting meaningful predicates or weakening soundness.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

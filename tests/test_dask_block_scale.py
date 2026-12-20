@@ -19,14 +19,12 @@ from collections.abc import Callable, Mapping, Sized
 from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
-from importlib import import_module
 from json import JSONDecodeError
 from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, NamedTuple, cast
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
 
-import dask.base as dask_base
 import deal
 import numpy as np
 import pytest
@@ -45,31 +43,10 @@ from library.python.numeric import (
     valid_seed_values,
 )
 from reporting import block_simulations, simulate
+from reporting.block_simulations import compute, delayed
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
-
-# Keep Dask's public compute function; its inferred variadic interface
-# is incomplete in the pinned release. Resolve the real results only at
-# the checked tuple/schema boundary, never by asserting their contents.
-compute: Final[Callable[..., object]] = cast(
-    Callable[..., object], dask_base.compute,
-)
-
-# Access the canonical module rather than its identically named package
-# attribute: dask.delayed is both a submodule and the public curry object.
-# The pinned factory wraps supplied functions in callable Delayed leaves.
-# Keep the exact factory identity and arguments; the Python call checks
-# the returned wrapper's callability and each graph checks its actual
-# resulting task. No result schema or concrete task type is asserted here.
-_raw_delayed_factory: object = cast(
-    object, import_module('dask.delayed').delayed,
-)
-if not callable(_raw_delayed_factory):
-    raise TypeError('Dask delayed factory must be callable')
-delayed: Final[Callable[..., Callable[..., object]]] = cast(
-    Callable[..., Callable[..., object]], _raw_delayed_factory,
-)
 
 
 # Reusable, explicitly typed value predicates. The short precondition

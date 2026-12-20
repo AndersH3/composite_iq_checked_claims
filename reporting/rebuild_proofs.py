@@ -9,50 +9,33 @@ XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 import argparse
 import csv
 import json
-import os
 import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
-from importlib import import_module
 from importlib.metadata import version
 from json import JSONDecodeError
 from pathlib import Path
 from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, Literal, NamedTuple, TypedDict, cast
 
-import dask.base as dask_base
 import deal
 from dask.delayed import Delayed
 from dask.highlevelgraph import HighLevelGraph
 from dask.multiprocessing import RemoteException
 
 from library.python.numeric import exact_python_int
+from reporting.block_simulations import compute, delayed
 from reporting.provenance import InputDigest as InputDigest
-from reporting.provenance import digest, dump, executable_path
-
-# Keep Dask's public compute function; its inferred variadic interface
-# is incomplete in the pinned release. Resolve the real results only at
-# the checked tuple/schema boundary, never by asserting their contents.
-compute: Final[Callable[..., object]] = cast(
-    Callable[..., object], dask_base.compute,
+from reporting.provenance import (
+    digest,
+    dump,
+    render_report_pages,
+    report_pdf_text,
+    typeset_report,
 )
 
-# Access the canonical module rather than its identically named package
-# attribute: dask.delayed is both a submodule and the public curry object.
-# The pinned factory wraps supplied functions in callable Delayed leaves.
-# Keep the exact factory identity and arguments; the Python call checks
-# the returned wrapper's callability and each graph checks its actual
-# resulting task. No result schema or concrete task type is asserted here.
-_raw_delayed_factory: object = cast(
-    object, import_module('dask.delayed').delayed,
-)
-if not callable(_raw_delayed_factory):
-    raise TypeError('Dask delayed factory must be callable')
-delayed: Final[Callable[..., Callable[..., object]]] = cast(
-    Callable[..., Callable[..., object]], _raw_delayed_factory,
-)
 ROOT = Path(__file__).resolve().parents[1]
 BOOK_MANIFEST = ROOT.joinpath('library', 'latex', 'books.txt')
 # The structural audit validates both book types per project; this consumer
@@ -450,6 +433,8 @@ _DEAL_POLICY_02: Final[DealPolicyBuildDocument] = (
     subprocess.SubprocessError,
     CalledProcessError,
     TimeoutExpired,
+    PermissionError,
+    UnicodeDecodeError,
 )
 @deal.has('network', 'read', 'write', 'syscall')
 @deal.post(_DEAL_POLICY_02.post_13)
@@ -471,32 +456,10 @@ def build_document(
     directory = ROOT.joinpath('analyses', project)
     evidence = RECORD.parent
     evidence.mkdir(parents=True, exist_ok=True)
-    with evidence.joinpath(stem + '.build.txt').open(
-        'w', encoding='utf-8',
-    ) as stream:
-        subprocess.run(
-            [
-                executable_path('latexmk'),
-                '-g',
-                '-xelatex',
-                '-outdir=output/pdf',
-                '-interaction=nonstopmode',
-                '-halt-on-error',
-                stem + '.tex',
-            ],
-            cwd=directory,
-            env={
-                **os.environ,
-                'BIBINPUTS': str(ROOT.joinpath('reporting'))
-                + os.pathsep
-                + str(directory)
-                + os.pathsep,
-            },
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-            check=True,
-            timeout=240,
-        )
+    typeset_report(
+        directory, ROOT.joinpath('reporting'), stem,
+        evidence.joinpath(stem + '.build.txt'), force=True,
+    )
     log = directory.joinpath('output', 'pdf', stem + '.log').read_text(
         encoding='utf-8',
     )
@@ -564,13 +527,7 @@ def build_document(
             + repr(diagnostics),
         )
     pdf = directory.joinpath('output', 'pdf', stem + '.pdf')
-    info = subprocess.run(
-        [executable_path('pdfinfo'), str(pdf)],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    ).stdout
+    info = report_pdf_text(pdf, first_page=False).stdout
     author = next(
         (
             line.split(':', 1)[1].strip()
@@ -581,13 +538,7 @@ def build_document(
     )
     if author != 'Anders Hellström':
         raise ValueError('Incorrect PDF author metadata: ' + stem)
-    title = subprocess.run(
-        [executable_path('pdftotext'), '-f', '1', '-l', '1', str(pdf), '-'],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    ).stdout
+    title = report_pdf_text(pdf, first_page=True).stdout
     # Check the author declaration as well as extracted text: a prefixed name
     # or a second role line is not an acceptable replacement for the author.
     source = directory.joinpath(stem + '.tex').read_text(encoding='utf-8')
@@ -608,24 +559,8 @@ def build_document(
         ),
     )
     render = directory.joinpath('tmp', 'pdfs', 'contextual-attribution', stem)
-    render.mkdir(parents=True, exist_ok=True)
-    # A shorter revised PDF must not leave a stale final page in visual QA.
-    # Only this report's temporary, reproducible page images are removed.
-    for stale in render.glob('page-*.png'):
-        stale.unlink()
-    subprocess.run(
-        [
-            executable_path('pdftoppm'),
-            '-scale-to',
-            '1200',
-            '-png',
-            str(pdf),
-            str(render.joinpath('page')),
-        ],
-        capture_output=True,
-        check=True,
-        timeout=180,
-    )
+    # Remove stale page images before the document-only visual QA run.
+    render_report_pages(pdf, render, clean_stale=True)
     return {
         'project': project,
         'stem': stem,
@@ -797,6 +732,7 @@ def record_revision(
     sources += [
         Path(__file__).resolve(),
         ROOT.joinpath('reporting', 'provenance.py'),
+        ROOT.joinpath('reporting', 'block_simulations.py'),
         ROOT.joinpath('library', 'python', 'statistics.py'),
         ROOT.joinpath('AGENTS.md'),
         ROOT.joinpath('requirements-dev.txt'),
@@ -972,6 +908,8 @@ _DEAL_POLICY_05: Final[DealPolicyMain] = (
     TimeoutExpired,
     RuntimeError,
     SystemExit,
+    PermissionError,
+    UnicodeDecodeError,
 )
 @deal.has('network', 'read', 'write', 'syscall', 'import', 'stdout', 'stderr')
 @deal.pre(_DEAL_POLICY_05.r77_main_frame_05)
