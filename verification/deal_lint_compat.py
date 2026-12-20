@@ -17,7 +17,10 @@ from typing import Final, Protocol, cast, runtime_checkable
 import deal
 from deal.linter._contract import Category, Contract
 
-from verification.check_contract_coverage import policy_members
+from verification.check_contract_coverage import (
+    policy_members,
+    tuple_policy_members,
+)
 
 
 # Typed predicates for compile_fixed_locations; input and result types
@@ -231,6 +234,21 @@ class _CallNode(Protocol):
     """Constructor call provides its ordered keyword expression nodes."""
 
     keywords: list[object]
+    args: list[object]
+
+
+@runtime_checkable
+class _BodyNode(Protocol):
+    """Source statement sequence retaining the original lexical order."""
+
+    body: list[object]
+
+
+@runtime_checkable
+class _TupleNode(Protocol):
+    """Original tuple value nodes in the declared positional order."""
+
+    elts: list[object]
 
 
 @runtime_checkable
@@ -242,12 +260,12 @@ class _KeywordNode(Protocol):
 
 
 # The dynamic module namespace contains unrelated objects. Select exactly
-# the seven nominal classes required by the resolver and validate every
+# the nominal classes required by the resolver and validate every
 # value before exposing the read-only, class-typed registry. This ensures
 # exact class identity checks are meaningful to strict type checkers.
 _NODE_CLASS_NAMES = (
     'Attribute', 'Name', 'AssignName', 'AnnAssign',
-    'Call', 'Keyword', 'Lambda',
+    'Call', 'Keyword', 'Lambda', 'Tuple',
 )
 _raw_node_namespace: Mapping[str, object] = cast(
     Mapping[str, object], vars(import_module('astroid.nodes')),
@@ -269,6 +287,131 @@ if not callable(_raw_resolver):
 _UPSTREAM_RESOLVER: Final[Callable[[SourceNode], object]] = cast(
     Callable[[SourceNode], object], _raw_resolver,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyTupleResolution:
+    """Guard the typed boundary between astroid and the source audit."""
+
+    pre_assignment: Callable[[object, str, ast.AnnAssign], bool | str]
+    pre_name: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
+    pre_parent: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
+    pre_location: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
+    pre_parsed_target: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
+    pre_parsed_call: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
+    post_node: Callable[[object], bool | str]
+
+
+_DEAL_POLICY_TUPLE_RESOLUTION: Final[DealPolicyTupleResolution] = (
+    DealPolicyTupleResolution(
+        pre_assignment=lambda assignment, name, parsed:
+        isinstance(assignment, SourceNode)
+        and type(assignment) is _NODE_TYPES['AnnAssign'],
+        pre_name=lambda assignment, name, parsed: name.isidentifier()
+        and not name.startswith('_'),
+        pre_parent=lambda assignment, name, parsed:
+        isinstance(assignment.parent, _BodyNode),
+        pre_location=lambda assignment, name, parsed:
+        assignment.lineno is not None and assignment.lineno > 0,
+        pre_parsed_target=lambda assignment, name, parsed:
+        isinstance(parsed.target, ast.Name)
+        and parsed.target.id.startswith('_DEAL_POLICY_'),
+        pre_parsed_call=lambda assignment, name, parsed:
+        isinstance(parsed.value, ast.Call) and len(parsed.value.args) == 1,
+        post_node=lambda result: isinstance(result, SourceNode)
+        and type(result) is _NODE_TYPES['Lambda'],
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyTupleResolutionResult:
+    """Preserve the defining tuple, source positions and original member."""
+
+    post_parent: Callable[[SourceNode], bool | str]
+    post_identity: Callable[[SourceNode], bool | str]
+    post_line: Callable[[SourceNode], bool | str]
+    post_column: Callable[[SourceNode], bool | str]
+    post_text: Callable[[SourceNode], bool | str]
+    ensure_preceding: Callable[
+        [SourceNode, str, ast.AnnAssign, SourceNode], bool | str,
+    ]
+
+
+_DEAL_POLICY_TUPLE_RESOLUTION_RESULT: Final[
+    DealPolicyTupleResolutionResult
+] = DealPolicyTupleResolutionResult(
+    post_parent=lambda result: type(result.parent) is _NODE_TYPES['Tuple'],
+    post_identity=lambda result: isinstance(result.parent, _TupleNode)
+    and any(item is result for item in result.parent.elts),
+    post_line=lambda result: result.lineno is not None and result.lineno > 0,
+    post_column=lambda result: result.col_offset is not None
+    and result.col_offset >= 0,
+    post_text=lambda result: result.as_string().startswith('lambda '),
+    ensure_preceding=lambda assignment, name, parsed, result:
+    result.lineno is not None and assignment.lineno is not None
+    and result.lineno < assignment.lineno,
+)
+
+
+@deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_assignment)
+@deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_name)
+@deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parent)
+@deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_location)
+@deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parsed_target)
+@deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parsed_call)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_node)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_parent)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_identity)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_line)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_column)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_text)
+@deal.ensure(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.ensure_preceding)
+@deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+@deal.has('read', 'import', 'global')
+def resolve_tuple_member(
+    assignment: SourceNode, name: str, parsed: ast.AnnAssign,
+) -> SourceNode:
+    """Return the original validator in the defining immutable tuple.
+
+    The preceding statements must match the same schema as the AST auditor.
+    Lexical source positions and parent links remain intact; failures never
+    silently bypass the native Deal linter.
+    """
+    # The class and typed tuple immediately precede the binding.
+    # Keep the exact original astroid lambda rather than reparsing it
+    # into a detached node with a changed lexical scope.
+    if not isinstance(assignment.parent, _BodyNode):
+        raise ValueError('Missing tuple policy statement scope')
+    body = assignment.parent.body
+    index = body.index(assignment)
+    if index < 2:
+        raise ValueError('Missing preceding tuple policy declarations')
+    record, arguments = body[index - 2], body[index - 1]
+    if not (
+        isinstance(record, SourceNode)
+        and isinstance(arguments, SourceNode)
+        and isinstance(arguments, _ValueNode)
+        and isinstance(arguments.value, _TupleNode)
+        and type(arguments.value) is _NODE_TYPES['Tuple']
+    ):
+        raise ValueError('Missing tuple policy schema or arguments')
+    schema_nodes = ast.parse(record.as_string()).body
+    argument_nodes = ast.parse(arguments.as_string()).body
+    if len(schema_nodes) != 1 or len(argument_nodes) != 1:
+        raise ValueError('Invalid tuple policy source declarations')
+    members = tuple_policy_members(
+        schema_nodes[0], argument_nodes[0], parsed,
+    )
+    if name not in members:
+        raise ValueError('Unresolved Deal tuple policy field')
+    validators = arguments.value.elts
+    original = validators[tuple(members).index(name)]
+    if type(original) is _NODE_TYPES['Lambda'] and isinstance(
+        original, SourceNode,
+    ):
+        return original
+    raise ValueError('Missing original Deal tuple policy lambda')
 
 
 @dataclass(frozen=True, slots=True)
@@ -368,6 +511,11 @@ _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
             and (result.parent.arg == node.attrname)
             and (result.parent.value is result)
         )
+        or (
+            type(result.parent) is _NODE_TYPES['Tuple']
+            and isinstance(result.parent, _TupleNode)
+            and any(item is result for item in result.parent.elts)
+        )
     ),
     ensure_other_attribute=(
         lambda node, result: type(node) is not _NODE_TYPES['Attribute']
@@ -435,6 +583,8 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
     parsed = ast.parse(assignment.as_string()).body
     if len(parsed) != 1 or not isinstance(parsed[0], ast.AnnAssign):
         raise ValueError('Invalid Deal policy source assignment')
+    if assignment.value.args:
+        return resolve_tuple_member(assignment, node.attrname, parsed[0])
     if node.attrname not in policy_members(parsed[0]):
         raise ValueError('Unresolved Deal policy field')
     for keyword in assignment.value.keywords:

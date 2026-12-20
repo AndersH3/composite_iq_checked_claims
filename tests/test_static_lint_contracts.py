@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from math import isclose
 from pathlib import Path
 from types import ModuleType
-from typing import Final, Protocol, cast, runtime_checkable
+from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
 from unittest import TestCase
 
 import deal
@@ -19,6 +19,7 @@ from conftest import (
     reference_inputs_intact,
 )
 
+from reporting.provenance import executable_path
 from verification.check_static_lint import LintReport
 
 # Standard-library value assertions remain active under Python -O.
@@ -51,81 +52,114 @@ class DivisionProbe(Protocol):
     positive_ratio: Callable[[float, float], float]
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[object], bool]
+
+
 # Reusable, explicitly typed value predicates. The short precondition
 # parameter receives Deal's bound-argument mapping, but no field is used;
 # object is therefore the precise accepted supertype. The postconditions
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyLintTestGuards:
+class DealPolicyLintTestGuards(NamedTuple):
     """Protect the source inventory and lint-control test infrastructure."""
 
-    post_protected_history: Callable[[object], bool]
-    post_reference_inputs: Callable[[object], bool]
-    pre_coverage_checker: Callable[[object], bool]
-    pre_lint_checker: Callable[[object], bool]
-    pre_negative_fixture: Callable[[object], bool]
-    pre_division_fixture: Callable[[object], bool]
-    pre_lint_tests: Callable[[object], bool]
-    pre_coverage_tests: Callable[[object], bool]
-    pre_conftest: Callable[[object], bool]
-    pre_contract_workflow: Callable[[object], bool]
-    pre_agent_policy: Callable[[object], bool]
-    pre_dev_requirements: Callable[[object], bool]
-    pre_numeric_library: Callable[[object], bool]
-    pre_statistics_library: Callable[[object], bool]
-    pre_simulation_source: Callable[[object], bool]
-    pre_provenance_source: Callable[[object], bool]
-    pre_protected_history: Callable[[object], bool]
-    post_returns_none: Callable[[object], bool]
+    post_protected_history: _PolicyValidator1
+    post_reference_inputs: _PolicyValidator1
+    pre_coverage_checker: _PolicyValidator1
+    pre_lint_checker: _PolicyValidator1
+    pre_negative_fixture: _PolicyValidator1
+    pre_division_fixture: _PolicyValidator1
+    pre_lint_tests: _PolicyValidator1
+    pre_coverage_tests: _PolicyValidator1
+    pre_conftest: _PolicyValidator1
+    pre_contract_workflow: _PolicyValidator1
+    pre_agent_policy: _PolicyValidator1
+    pre_dev_requirements: _PolicyValidator1
+    pre_numeric_library: _PolicyValidator1
+    pre_statistics_library: _PolicyValidator1
+    pre_simulation_source: _PolicyValidator1
+    pre_provenance_source: _PolicyValidator1
+    pre_protected_history: _PolicyValidator1
+    post_returns_none: _PolicyValidator1
+
+
+_DEAL_ARGS_TEST_GUARDS: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+    ]
+] = (
+    # post_protected_history
+    lambda result: protected_history_intact(),
+    # post_reference_inputs
+    lambda result: reference_inputs_intact(),
+    # pre_coverage_checker
+    lambda _: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+    # pre_lint_checker
+    lambda _: ROOT.joinpath(
+        'verification', 'check_static_lint.py',
+    ).is_file(),
+    # pre_negative_fixture
+    lambda _: ROOT.joinpath(
+        'tests', 'fixtures', 'contract_negative_control.py',
+    ).is_file(),
+    # pre_division_fixture
+    lambda _: ROOT.joinpath(
+        'tests', 'fixtures', 'nonzero_division_lint_probe.py',
+    ).is_file(),
+    # pre_lint_tests
+    lambda _: ROOT.joinpath(
+        'tests', 'test_static_lint_contracts.py',
+    ).is_file(),
+    # pre_coverage_tests
+    lambda _: ROOT.joinpath(
+        'tests', 'test_contract_coverage.py',
+    ).is_file(),
+    # pre_conftest
+    lambda _: ROOT.joinpath('tests', 'conftest.py').is_file(),
+    # pre_contract_workflow
+    lambda _: ROOT.joinpath(
+        '.github', 'workflows', 'python-contracts.yml',
+    ).is_file(),
+    # pre_agent_policy
+    lambda _: ROOT.joinpath('AGENTS.md').is_file(),
+    # pre_dev_requirements
+    lambda _: ROOT.joinpath(
+        'requirements-dev.txt',
+    ).is_file(),
+    # pre_numeric_library
+    lambda _: ROOT.joinpath(
+        'library', 'python', 'numeric.py',
+    ).is_file(),
+    # pre_statistics_library
+    lambda _: ROOT.joinpath(
+        'library', 'python', 'statistics.py',
+    ).is_file(),
+    # pre_simulation_source
+    lambda _: ROOT.joinpath(
+        'reporting', 'simulate.py',
+    ).is_file(),
+    # pre_provenance_source
+    lambda _: ROOT.joinpath(
+        'reporting', 'provenance.py',
+    ).is_file(),
+    # pre_protected_history
+    lambda _: protected_history_intact(),
+    # post_returns_none
+    lambda result: result is None,
+)
 
 
 _DEAL_POLICY_TEST_GUARDS: Final[DealPolicyLintTestGuards] = (
-    DealPolicyLintTestGuards(
-        post_protected_history=lambda result: protected_history_intact(),
-        post_reference_inputs=lambda result: reference_inputs_intact(),
-        pre_coverage_checker=lambda _: ROOT.joinpath(
-            'verification', 'check_contract_coverage.py',
-        ).is_file(),
-        pre_lint_checker=lambda _: ROOT.joinpath(
-            'verification', 'check_static_lint.py',
-        ).is_file(),
-        pre_negative_fixture=lambda _: ROOT.joinpath(
-            'tests', 'fixtures', 'contract_negative_control.py',
-        ).is_file(),
-        pre_division_fixture=lambda _: ROOT.joinpath(
-            'tests', 'fixtures', 'nonzero_division_lint_probe.py',
-        ).is_file(),
-        pre_lint_tests=lambda _: ROOT.joinpath(
-            'tests', 'test_static_lint_contracts.py',
-        ).is_file(),
-        pre_coverage_tests=lambda _: ROOT.joinpath(
-            'tests', 'test_contract_coverage.py',
-        ).is_file(),
-        pre_conftest=lambda _: ROOT.joinpath('tests', 'conftest.py').is_file(),
-        pre_contract_workflow=lambda _: ROOT.joinpath(
-            '.github', 'workflows', 'python-contracts.yml',
-        ).is_file(),
-        pre_agent_policy=lambda _: ROOT.joinpath('AGENTS.md').is_file(),
-        pre_dev_requirements=lambda _: ROOT.joinpath(
-            'requirements-dev.txt',
-        ).is_file(),
-        pre_numeric_library=lambda _: ROOT.joinpath(
-            'library', 'python', 'numeric.py',
-        ).is_file(),
-        pre_statistics_library=lambda _: ROOT.joinpath(
-            'library', 'python', 'statistics.py',
-        ).is_file(),
-        pre_simulation_source=lambda _: ROOT.joinpath(
-            'reporting', 'simulate.py',
-        ).is_file(),
-        pre_provenance_source=lambda _: ROOT.joinpath(
-            'reporting', 'provenance.py',
-        ).is_file(),
-        pre_protected_history=lambda _: protected_history_intact(),
-        post_returns_none=lambda result: result is None,
-    )
+    DealPolicyLintTestGuards(*_DEAL_ARGS_TEST_GUARDS)
 )
 
 
@@ -865,3 +899,141 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
         rejects(1.0, 1.0)
     with pytest.raises(deal.PreContractError):
         rejects(a=1.0, b=1.0, abs_tol=0.0)
+
+
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+@deal.has('read', 'write', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+def test_native_tuple_policy_positive_and_negative(
+    lint_checker: LintChecker, tmp_path: Path,
+) -> None:
+    """Exercise native Deal rules over both successful and failing tuples.
+
+    Use two typed fields with different predicates, selecting the second.
+    This catches accidental positional substitution and missing validation.
+    Verify a concrete imported precondition failure in its defining module.
+    """
+    path = tmp_path / 'tuple_post.py'
+    source = (
+        'from collections.abc import Callable\n'
+        'from typing import Final, NamedTuple\nimport deal\n'
+        'class DealPolicyProbe(NamedTuple):\n'
+        '    """Two distinct validators for ordered slots."""\n'
+        '    negative: Callable[[float], bool]\n'
+        '    positive: Callable[[float], bool]\n'
+        '_DEAL_ARGS_PROBE: Final[tuple[Callable[[float], bool], '
+        'Callable[[float], bool]]] = (\n'
+        '    lambda result: result < 0, lambda result: result > 0,\n'
+        ')\n_DEAL_POLICY_PROBE: Final[DealPolicyProbe] = '
+        'DealPolicyProbe(*_DEAL_ARGS_PROBE)\n'
+        '@deal.post(_DEAL_POLICY_PROBE.positive)\n'
+        'def checked():\n    return -1.0\n'
+    )
+    for output, code in ((-1.0, 1), (1.0, 0)):
+        path.write_text(
+            source.replace('return -1.0', f'return {output}'),
+            encoding='utf-8',
+        )
+        result = lint_checker.lint_paths(tmp_path, [path])
+        _CHECK.assertEqual(result['returncode'], code)
+        _CHECK.assertEqual(result['stderr'], '')
+        _CHECK.assertEqual(
+            [
+                cast(Mapping[object, object], row).get('code')
+                for row in result['diagnostics'] if isinstance(row, dict)
+            ],
+            ['DEL012'] if code else [],
+        )
+    callee = tmp_path / 'tuple_callee.py'
+    callee.write_text(
+        source.replace('lambda result: result', 'lambda value: value')
+        .replace('@deal.post(', '@deal.pre(')
+        .replace('def checked():\n    return -1.0',
+                 'def checked(value):\n    return value'),
+        encoding='utf-8',
+    )
+    caller = tmp_path / 'tuple_caller.py'
+    caller.write_text(
+        'from tuple_callee import checked\nimport deal\n'
+        '@deal.raises()\ndef caller():\n    return checked(-1.0)\n',
+        encoding='utf-8',
+    )
+    imported = lint_checker.lint_paths(tmp_path, [caller, callee])
+    _CHECK.assertEqual(imported['returncode'], 1)
+    _CHECK.assertEqual(imported['stderr'], '')
+    _CHECK.assertIn(
+        'DEL011', [
+            cast(Mapping[object, object], row).get('code')
+            for row in imported['diagnostics'] if isinstance(row, dict)
+        ],
+    )
+    path.write_text(
+        source.replace(
+            '_DEAL_POLICY_PROBE.positive)', '_DEAL_POLICY_PROBE.absent)',
+        ),
+        encoding='utf-8',
+    )
+    unresolved = lint_checker.lint_paths(tmp_path, [path])
+    _CHECK.assertTrue(unresolved['returncode'] != 0 and unresolved['stderr'])
+
+
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+@deal.has('global', 'read', 'write', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+def test_executable_discovery_preserves_selected_basename(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Discover a PATH-selected executable without launching it.
+
+    Use a disposable executable marker and a symlink, verify the selected
+    basename and absolute path, and reject a missing name with the exact
+    declared exception. The temporary PATH never reaches a subprocess.
+    """
+    target = tmp_path / 'target'
+    target.write_bytes(b'not a runnable program')
+    target.chmod(0o700)
+    alias = tmp_path / 'r109-probe'
+    alias.symlink_to(target.name)
+    with monkeypatch.context() as scoped:
+        scoped.setenv('PATH', str(tmp_path))
+        found = executable_path(alias.name)
+        _CHECK.assertEqual(found, tmp_path.resolve() / alias.name)
+        _CHECK.assertTrue(found.is_absolute() and found.is_symlink())
+        with pytest.raises(FileNotFoundError):
+            executable_path('r109-missing')

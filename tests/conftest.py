@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
-from typing import Final, Protocol, cast, runtime_checkable
+from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
 
 import deal
 import pytest
@@ -128,90 +128,112 @@ _REFERENCE_HASHES = tuple(
 deal.enable(warn=False)
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[object], bool]
+
+
 # Reusable, explicitly typed value predicates. The short precondition
 # parameter receives Deal's bound-argument mapping, but no field is used;
 # object is therefore the precise accepted supertype. The postconditions
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyProtectedHistoryIntact:
+class DealPolicyProtectedHistoryIntact(NamedTuple):
     """Immutable named validators for protected history intact."""
 
-    guard_pre_root_absolute: Callable[[object], bool]
-    guard_pre_root_exists: Callable[[object], bool]
-    guard_pre_protected_inventory_present: Callable[[object], bool]
-    guard_pre_reference_inventory_present: Callable[[object], bool]
-    guard_pre_reporting_run_json_file: Callable[[object], bool]
-    guard_pre_analyses_hoefli__data_thresholds_csv_file: Callable[
-        [object], bool,
-    ]
-    guard_pre_towers_admission_csv_file: Callable[[object], bool]
-    guard_pre_verification_ch_contract_coverage_py_file: Callable[
-        [object], bool,
-    ]
-    guard_pre_verification_check_static_lint_py_file: Callable[[object], bool]
-    guard_post_returns_none: Callable[[object], bool]
+    guard_pre_root_absolute: _PolicyValidator1
+    guard_pre_root_exists: _PolicyValidator1
+    guard_pre_protected_inventory_present: _PolicyValidator1
+    guard_pre_reference_inventory_present: _PolicyValidator1
+    guard_pre_reporting_run_json_file: _PolicyValidator1
+    guard_pre_analyses_hoefli__data_thresholds_csv_file: _PolicyValidator1
+    guard_pre_towers_admission_csv_file: _PolicyValidator1
+    guard_pre_verification_ch_contract_coverage_py_file: _PolicyValidator1
+    guard_pre_verification_check_static_lint_py_file: _PolicyValidator1
+    guard_post_returns_none: _PolicyValidator1
     r72_check_protected_history_intact_post_02: Callable[[object], bool | str]
     r72_check_protected_history_intact_ensure_03: Callable[[bool], bool | str]
 
 
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, Callable[[object], bool | str],
+        Callable[[bool], bool | str],
+    ]
+] = (
+    # guard_pre_root_absolute
+    (lambda _: ROOT.is_absolute()),
+    # guard_pre_root_exists
+    (lambda _: ROOT.is_dir()),
+    # guard_pre_protected_inventory_present
+    (
+        lambda _: bool(_PROTECTED_HASHES)
+    ),
+    # guard_pre_reference_inventory_present
+    (
+        lambda _: bool(_REFERENCE_HASHES)
+    ),
+    # guard_pre_reporting_run_json_file
+    (
+        lambda _: ROOT.joinpath('reporting', 'run.json').is_file()
+    ),
+    # guard_pre_analyses_hoefli__data_thresholds_csv_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+        ).is_file()
+    ),
+    # guard_pre_towers_admission_csv_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses',
+            'towers-multiple-test-admissions',
+            'data',
+            'admission_probabilities.csv',
+        ).is_file()
+    ),
+    # guard_pre_verification_ch_contract_coverage_py_file
+    (
+        lambda _: ROOT.joinpath(
+            'verification', 'check_contract_coverage.py',
+        ).is_file()
+    ),
+    # guard_pre_verification_check_static_lint_py_file
+    (
+        lambda _: ROOT.joinpath(
+            'verification', 'check_static_lint.py',
+        ).is_file()
+    ),
+    # guard_post_returns_none
+    (lambda result: result is None),
+    # Typed predicates for protected_history_intact; input and result types
+    # mirror its signature.
+    # Preserve the complete original lambda and its runtime argument names.
+    # Runtime return-class validation must be able to inspect an arbitrary
+    # object.
+    # r72_check_protected_history_intact_post_02
+    (
+        lambda result: isinstance(result, bool)
+    ),
+    # r72_check_protected_history_intact_ensure_03
+    (
+        lambda result: not result
+        or all(
+            (
+                path.is_file()
+                and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+                for path, digest in _PROTECTED_HASHES
+            ),
+        )
+    ),
+)
+
+
 _DEAL_POLICY_01: Final[DealPolicyProtectedHistoryIntact] = (
-    DealPolicyProtectedHistoryIntact(
-        guard_pre_root_absolute=(lambda _: ROOT.is_absolute()),
-        guard_pre_root_exists=(lambda _: ROOT.is_dir()),
-        guard_pre_protected_inventory_present=(
-            lambda _: bool(_PROTECTED_HASHES)
-        ),
-        guard_pre_reference_inventory_present=(
-            lambda _: bool(_REFERENCE_HASHES)
-        ),
-        guard_pre_reporting_run_json_file=(
-            lambda _: ROOT.joinpath('reporting', 'run.json').is_file()
-        ),
-        guard_pre_analyses_hoefli__data_thresholds_csv_file=(
-            lambda _: ROOT.joinpath(
-                'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-            ).is_file()
-        ),
-        guard_pre_towers_admission_csv_file=(
-            lambda _: ROOT.joinpath(
-                'analyses',
-                'towers-multiple-test-admissions',
-                'data',
-                'admission_probabilities.csv',
-            ).is_file()
-        ),
-        guard_pre_verification_ch_contract_coverage_py_file=(
-            lambda _: ROOT.joinpath(
-                'verification', 'check_contract_coverage.py',
-            ).is_file()
-        ),
-        guard_pre_verification_check_static_lint_py_file=(
-            lambda _: ROOT.joinpath(
-                'verification', 'check_static_lint.py',
-            ).is_file()
-        ),
-        guard_post_returns_none=(lambda result: result is None),
-        # Typed predicates for protected_history_intact; input and result types
-        # mirror its signature.
-        # Preserve the complete original lambda and its runtime argument names.
-        # Runtime return-class validation must be able to inspect an arbitrary
-        # object.
-        r72_check_protected_history_intact_post_02=(
-            lambda result: isinstance(result, bool)
-        ),
-        r72_check_protected_history_intact_ensure_03=(
-            lambda result: not result
-            or all(
-                (
-                    path.is_file()
-                    and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-                    for path, digest in _PROTECTED_HASHES
-                ),
-            )
-        ),
-    )
+    DealPolicyProtectedHistoryIntact(*_DEAL_ARGS_01)
 )
 
 

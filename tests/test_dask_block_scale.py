@@ -22,7 +22,7 @@ from functools import partial
 from importlib import import_module
 from json import JSONDecodeError
 from subprocess import CalledProcessError, TimeoutExpired
-from typing import Final, cast
+from typing import Final, NamedTuple, cast
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
 
@@ -601,20 +601,22 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
             cells: list[int] = []
             for key in ('neither', 'a_only', 'b_only', 'both'):
                 cell = row[key]
-                assert type(cell) is int
-                cells.append(cell)
+                _CHECK.assertIs(type(cell), int)
+                cells.append(cast(int, cell))
             _CHECK.assertEqual(sum(cells), 12000)
             low, joint, high = (
                 row['joint_low'],
                 row['joint'],
                 row['joint_high'],
             )
-            assert (
-                isinstance(low, float)
-                and isinstance(joint, float)
-                and isinstance(high, float)
+            # The stdlib assertions enforce the original type predicates
+            # before the static narrowing, including under Python -O.
+            _CHECK.assertIsInstance(low, float)
+            _CHECK.assertIsInstance(joint, float)
+            _CHECK.assertIsInstance(high, float)
+            _CHECK.assertTrue(
+                cast(float, low) <= cast(float, joint) <= cast(float, high),
             )
-            _CHECK.assertTrue(low <= joint <= high)
     ho = [row for row in rows if row['project'] == 'hoeflin-ferguson']
     tw = [
         row
@@ -627,8 +629,12 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     _CHECK.assertTrue(len(ho) == 8 and len(tw) == 5 and (len(sq) == 24))
     for row in ho:
         c2, c3, rare_count = row['count2'], row['count3'], row['count_rare']
-        assert type(c2) is int and type(c3) is int and type(rare_count) is int
-        _CHECK.assertTrue(c2 >= c3 >= rare_count)
+        _CHECK.assertIs(type(c2), int)
+        _CHECK.assertIs(type(c3), int)
+        _CHECK.assertIs(type(rare_count), int)
+        _CHECK.assertTrue(
+            cast(int, c2) >= cast(int, c3) >= cast(int, rare_count),
+        )
     example = next(
         row
         for row in sq
@@ -684,39 +690,64 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
         )
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[pytest.CaptureFixture[str]], bool | str]
+
+
 # Typed predicates for
 # test_dry_run_reports_scaling_without_touching_published_results; input
 # and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2:
+class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
-    pre_01: Callable[[pytest.CaptureFixture[str]], bool | str]
-    pre_02: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_01: _PolicyValidator1
+    pre_02: _PolicyValidator1
     pre_03: Callable[[object], bool | str]
-    pre_09: Callable[[pytest.CaptureFixture[str]], bool | str]
-    pre_10: Callable[[pytest.CaptureFixture[str]], bool | str]
-    pre_11: Callable[[pytest.CaptureFixture[str]], bool | str]
-    pre_12: Callable[[pytest.CaptureFixture[str]], bool | str]
-    pre_13: Callable[[pytest.CaptureFixture[str]], bool | str]
-    pre_14: Callable[[pytest.CaptureFixture[str]], bool | str]
-    pre_15: Callable[[pytest.CaptureFixture[str]], bool | str]
+    pre_09: _PolicyValidator1
+    pre_10: _PolicyValidator1
+    pre_11: _PolicyValidator1
+    pre_12: _PolicyValidator1
+    pre_13: _PolicyValidator1
+    pre_14: _PolicyValidator1
+    pre_15: _PolicyValidator1
+
+
+_DEAL_ARGS_02: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, Callable[[object], bool | str],
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1,
+    ]
+] = (
+    # pre_01
+    (lambda capsys: protected_history_intact()),
+    # pre_02
+    (lambda capsys: reference_inputs_intact()),
+    # pre_03
+    (lambda capsys: capsys is not None),
+    # pre_09
+    (lambda capsys: simulate.DEFAULT_TRIALS > 1000000),
+    # pre_10
+    (lambda capsys: simulate.DEFAULT_REPLICATES == 8),
+    # pre_11
+    (lambda capsys: simulate.DEFAULT_CHUNK == 500000),
+    # pre_12
+    (lambda capsys: simulate.DEFAULT_TRIALS == 5000000),
+    # pre_13
+    (lambda capsys: len(simulate.SEEDS) >= 8),
+    # pre_14
+    (lambda capsys: len(set(simulate.SEEDS[:8])) == 8),
+    # pre_15
+    (lambda capsys: len(simulate.PROJECTS) == 3),
+)
 
 
 _DEAL_POLICY_02: Final[
     DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2
-] = DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(
-    pre_01=(lambda capsys: protected_history_intact()),
-    pre_02=(lambda capsys: reference_inputs_intact()),
-    pre_03=(lambda capsys: capsys is not None),
-    pre_09=(lambda capsys: simulate.DEFAULT_TRIALS > 1000000),
-    pre_10=(lambda capsys: simulate.DEFAULT_REPLICATES == 8),
-    pre_11=(lambda capsys: simulate.DEFAULT_CHUNK == 500000),
-    pre_12=(lambda capsys: simulate.DEFAULT_TRIALS == 5000000),
-    pre_13=(lambda capsys: len(simulate.SEEDS) >= 8),
-    pre_14=(lambda capsys: len(set(simulate.SEEDS[:8])) == 8),
-    pre_15=(lambda capsys: len(simulate.PROJECTS) == 3),
+] = (
+    DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(*_DEAL_ARGS_02)
 )
 
 

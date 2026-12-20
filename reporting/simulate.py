@@ -79,7 +79,7 @@ from reporting.block_simulations import (
     sequential_block,
     towers_block,
 )
-from reporting.provenance import InputDigest, digest, dump
+from reporting.provenance import InputDigest, digest, dump, executable_path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -374,55 +374,87 @@ class ExecutionPlan(TypedDict):
 _ReferenceJoint = Callable[[float, float, float], object]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCheckedReferenceJoint:
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[_ReferenceJoint, float, float, float], bool]
+type _PolicyValidator2 = Callable[[object], bool]
+type _PolicyValidator3 = Callable[[int | float], bool]
+type _PolicyValidator4 = (
+    Callable[[_ReferenceJoint, float, float, float, int | float], bool]
+)
+
+
+class DealPolicyCheckedReferenceJoint(NamedTuple):
     """Immutable named validators for checked reference joint."""
 
     callable: Callable[[object, float, float, float], bool]
-    finite_a: Callable[[_ReferenceJoint, float, float, float], bool]
-    finite_b: Callable[[_ReferenceJoint, float, float, float], bool]
-    finite_rho: Callable[[_ReferenceJoint, float, float, float], bool]
-    domain_a: Callable[[_ReferenceJoint, float, float, float], bool]
-    domain_b: Callable[[_ReferenceJoint, float, float, float], bool]
-    domain_rho: Callable[[_ReferenceJoint, float, float, float], bool]
-    real: Callable[[object], bool]
-    finite: Callable[[int | float], bool]
-    nonnegative: Callable[[int | float], bool]
-    probability: Callable[[int | float], bool]
-    lower: Callable[[_ReferenceJoint, float, float, float, int | float], bool]
-    upper: Callable[[_ReferenceJoint, float, float, float, int | float], bool]
+    finite_a: _PolicyValidator1
+    finite_b: _PolicyValidator1
+    finite_rho: _PolicyValidator1
+    domain_a: _PolicyValidator1
+    domain_b: _PolicyValidator1
+    domain_rho: _PolicyValidator1
+    real: _PolicyValidator2
+    finite: _PolicyValidator3
+    nonnegative: _PolicyValidator3
+    probability: _PolicyValidator3
+    lower: _PolicyValidator4
+    upper: _PolicyValidator4
+
+
+_DEAL_ARGS_01: Final[
+    tuple[
+        Callable[[object, float, float, float], bool], _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator2,
+        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
+        _PolicyValidator4, _PolicyValidator4,
+    ]
+] = (
+    # callable
+    (lambda joint_tail, a, b, rho: callable(joint_tail)),
+    # finite_a
+    (lambda joint_tail, a, b, rho: finite_real(a)),
+    # finite_b
+    (lambda joint_tail, a, b, rho: finite_real(b)),
+    # finite_rho
+    (lambda joint_tail, a, b, rho: finite_real(rho)),
+    # domain_a
+    (lambda joint_tail, a, b, rho: -8 <= a <= 8),
+    # domain_b
+    (lambda joint_tail, a, b, rho: -8 <= b <= 8),
+    # domain_rho
+    (lambda joint_tail, a, b, rho: -0.95 <= rho <= 0.95),
+    # real
+    (
+        lambda result: isinstance(result, (int, float))
+        and (not isinstance(result, bool))
+    ),
+    # finite
+    (lambda result: math.isfinite(result)),
+    # nonnegative
+    (lambda result: result >= 0),
+    # probability
+    (lambda result: result <= 1 + 5e-14),
+    # The same numerical tolerance and marginal bounds as the maintained
+    # reference quadrature protect consumers of the dynamic scalar export.
+    # lower
+    (
+        lambda joint_tail, a, b, rho, result: max(
+            0, float(stats.norm.sf(a)) + float(stats.norm.sf(b)) - 1,
+        )
+        - 5e-14
+        <= result
+    ),
+    # upper
+    (
+        lambda joint_tail, a, b, rho, result: result
+        <= min(float(stats.norm.sf(a)), float(stats.norm.sf(b))) + 5e-14
+    ),
+)
 
 
 _DEAL_POLICY_01: Final[DealPolicyCheckedReferenceJoint] = (
-    DealPolicyCheckedReferenceJoint(
-        callable=(lambda joint_tail, a, b, rho: callable(joint_tail)),
-        finite_a=(lambda joint_tail, a, b, rho: finite_real(a)),
-        finite_b=(lambda joint_tail, a, b, rho: finite_real(b)),
-        finite_rho=(lambda joint_tail, a, b, rho: finite_real(rho)),
-        domain_a=(lambda joint_tail, a, b, rho: -8 <= a <= 8),
-        domain_b=(lambda joint_tail, a, b, rho: -8 <= b <= 8),
-        domain_rho=(lambda joint_tail, a, b, rho: -0.95 <= rho <= 0.95),
-        real=(
-            lambda result: isinstance(result, (int, float))
-            and (not isinstance(result, bool))
-        ),
-        finite=(lambda result: math.isfinite(result)),
-        nonnegative=(lambda result: result >= 0),
-        probability=(lambda result: result <= 1 + 5e-14),
-        # The same numerical tolerance and marginal bounds as the maintained
-        # reference quadrature protect consumers of the dynamic scalar export.
-        lower=(
-            lambda joint_tail, a, b, rho, result: max(
-                0, float(stats.norm.sf(a)) + float(stats.norm.sf(b)) - 1,
-            )
-            - 5e-14
-            <= result
-        ),
-        upper=(
-            lambda joint_tail, a, b, rho, result: result
-            <= min(float(stats.norm.sf(a)), float(stats.norm.sf(b))) + 5e-14
-        ),
-    )
+    DealPolicyCheckedReferenceJoint(*_DEAL_ARGS_01)
 )
 
 
@@ -467,56 +499,77 @@ def checked_reference_joint(
     return value
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator5 = Callable[[object], bool | str]
+type _PolicyValidator6 = Callable[[ReferenceData], bool | str]
+
+
 # Typed predicates for reference_data; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyReferenceData:
+class DealPolicyReferenceData(NamedTuple):
     """Immutable named validators for reference data."""
 
     pre_01: Callable[[str], bool | str]
-    post_02: Callable[[object], bool | str]
+    post_02: _PolicyValidator5
     post_03: Callable[[Mapping[str, object]], bool | str]
-    post_04: Callable[[ReferenceData], bool | str]
-    post_05: Callable[[ReferenceData], bool | str]
+    post_04: _PolicyValidator6
+    post_05: _PolicyValidator6
     ensure_06: Callable[[str, ReferenceData], bool | str]
-    post_07: Callable[[ReferenceData], bool | str]
-    post_08: Callable[[ReferenceData], bool | str]
-    post_09: Callable[[ReferenceData], bool | str]
-    post_10: Callable[[ReferenceData], bool | str]
-    post_13: Callable[[ReferenceData], bool | str]
-    post_14: Callable[[ReferenceData], bool | str]
-    post_15: Callable[[ReferenceData], bool | str]
+    post_07: _PolicyValidator6
+    post_08: _PolicyValidator6
+    post_09: _PolicyValidator6
+    post_10: _PolicyValidator6
+    post_13: _PolicyValidator6
+    post_14: _PolicyValidator6
+    post_15: _PolicyValidator6
 
 
-_DEAL_POLICY_02: Final[DealPolicyReferenceData] = DealPolicyReferenceData(
-    pre_01=(lambda project: project in PROJECTS),
-    post_02=(
+_DEAL_ARGS_02: Final[
+    tuple[
+        Callable[[str], bool | str], _PolicyValidator5,
+        Callable[[Mapping[str, object]], bool | str], _PolicyValidator6,
+        _PolicyValidator6, Callable[[str, ReferenceData], bool | str],
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator6,
+    ]
+] = (
+    # pre_01
+    (lambda project: project in PROJECTS),
+    # post_02
+    (
         lambda result: isinstance(result, dict)
         and set(cast(Mapping[object, object], result).keys())
         == {'project', 'sources', 'cases'}
     ),
-    post_03=(
+    # post_03
+    (
         lambda result: isinstance(result['cases'], list)
         and isinstance(result['sources'], list)
     ),
-    post_04=(
+    # post_04
+    (
         lambda result: len(result['cases'])
         == (5 if result['project'] == PROJECTS[1] else 0)
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: len(result['sources'])
         == (1 if result['project'] == PROJECTS[1] else 0)
     ),
-    ensure_06=(lambda project, result: result['project'] == project),
-    post_07=(
+    # ensure_06
+    (lambda project, result: result['project'] == project),
+    # post_07
+    (
         lambda result: all(
             (len(row['sha256']) == 64 for row in result['sources']),
         )
     ),
     # Runtime class checks widen the inspected value to object; no schema
     # or narrower type is asserted, and Deal still evaluates isinstance.
-    post_08=(
+    # post_08
+    (
         lambda result: all(
             (
                 isinstance(cast(object, row['path']), str)
@@ -525,15 +578,18 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceData] = DealPolicyReferenceData(
             ),
         )
     ),
-    post_09=(
+    # post_09
+    (
         lambda result: len({row['path'] for row in result['sources']})
         == len(result['sources'])
     ),
-    post_10=(
+    # post_10
+    (
         lambda result: len({row['case_index'] for row in result['cases']})
         == len(result['cases'])
     ),
-    post_13=(
+    # post_13
+    (
         lambda result: all(
             (
                 0 < case['p_a'] < 1 and 0 < case['p_b'] < 1
@@ -541,7 +597,8 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceData] = DealPolicyReferenceData(
             ),
         )
     ),
-    post_14=(
+    # post_14
+    (
         lambda result: all(
             (
                 exact_python_int(case['case_index'])
@@ -550,11 +607,17 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceData] = DealPolicyReferenceData(
             ),
         )
     ),
-    post_15=(
+    # post_15
+    (
         lambda result: all(
             (source['path'].endswith('.py') for source in result['sources']),
         )
     ),
+)
+
+
+_DEAL_POLICY_02: Final[DealPolicyReferenceData] = (
+    DealPolicyReferenceData(*_DEAL_ARGS_02)
 )
 
 
@@ -688,8 +751,11 @@ class _HoeflinArrayInput(NamedTuple):
 _HoeflinCasePre = Callable[[_HoeflinArrayInput], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyHoeflinArrayCase:
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator7 = Callable[[Delayed], bool | str]
+
+
+class DealPolicyHoeflinArrayCase(NamedTuple):
     """Immutable named validators for hoeflin array case."""
 
     pre_trials: _HoeflinCasePre
@@ -703,52 +769,77 @@ class DealPolicyHoeflinArrayCase:
     pre_latent: _HoeflinCasePre
     pre_residual: _HoeflinCasePre
     pre_threshold: _HoeflinCasePre
-    post_delayed: Callable[[object], bool | str]
-    post_key_type: Callable[[Delayed], bool | str]
-    post_key_nonempty: Callable[[Delayed], bool | str]
-    post_graph: Callable[[Delayed], bool | str]
+    post_delayed: _PolicyValidator5
+    post_key_type: _PolicyValidator7
+    post_key_nonempty: _PolicyValidator7
+    post_graph: _PolicyValidator7
+
+
+_DEAL_ARGS_03: Final[
+    tuple[
+        _HoeflinCasePre, _HoeflinCasePre, _HoeflinCasePre, _HoeflinCasePre,
+        _HoeflinCasePre, _HoeflinCasePre, _HoeflinCasePre, _HoeflinCasePre,
+        _HoeflinCasePre, _HoeflinCasePre, _HoeflinCasePre, _PolicyValidator5,
+        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
+    ]
+] = (
+    # pre_trials
+    (lambda request: 2 <= request.stream.n <= 1000000),
+    # pre_replicate
+    (
+        lambda request: 1 <= request.stream.replicate <= len(SEEDS)
+    ),
+    # pre_seed
+    (lambda request: valid_seed_values((request.stream.seed,))),
+    # pre_battery
+    (lambda request: request.battery.battery_size in COUNTS),
+    # pre_variance
+    (
+        lambda request: request.battery.variance
+        == 0.6 + 0.4 / request.battery.battery_size
+    ),
+    # pre_weight
+    (
+        lambda request: request.battery.residual_weight
+        == math.sqrt(0.4 / request.battery.battery_size)
+    ),
+    # pre_sd
+    (
+        lambda request: request.battery.sd
+        == math.sqrt(request.battery.variance)
+    ),
+    # pre_mse
+    (
+        lambda request: request.battery.mse
+        == 1 - 0.6 / request.battery.variance
+    ),
+    # pre_latent
+    (
+        lambda request: cast(object, request.latent.shape)
+        == (request.stream.n,)
+    ),
+    # pre_residual
+    (
+        lambda request: cast(object, request.residual.shape)
+        == (request.stream.n,)
+    ),
+    # pre_threshold
+    (
+        lambda request: cast(object, request.rare_threshold.shape) == ()
+    ),
+    # post_delayed
+    (lambda result: isinstance(result, Delayed)),
+    # post_key_type
+    (lambda result: isinstance(result.key, str)),
+    # post_key_nonempty
+    (lambda result: bool(cast(object, result.key))),
+    # post_graph
+    (lambda result: bool(cast(object, result.dask))),
+)
 
 
 _DEAL_POLICY_03: Final[DealPolicyHoeflinArrayCase] = (
-    DealPolicyHoeflinArrayCase(
-        pre_trials=(lambda request: 2 <= request.stream.n <= 1000000),
-        pre_replicate=(
-            lambda request: 1 <= request.stream.replicate <= len(SEEDS)
-        ),
-        pre_seed=(lambda request: valid_seed_values((request.stream.seed,))),
-        pre_battery=(lambda request: request.battery.battery_size in COUNTS),
-        pre_variance=(
-            lambda request: request.battery.variance
-            == 0.6 + 0.4 / request.battery.battery_size
-        ),
-        pre_weight=(
-            lambda request: request.battery.residual_weight
-            == math.sqrt(0.4 / request.battery.battery_size)
-        ),
-        pre_sd=(
-            lambda request: request.battery.sd
-            == math.sqrt(request.battery.variance)
-        ),
-        pre_mse=(
-            lambda request: request.battery.mse
-            == 1 - 0.6 / request.battery.variance
-        ),
-        pre_latent=(
-            lambda request: cast(object, request.latent.shape)
-            == (request.stream.n,)
-        ),
-        pre_residual=(
-            lambda request: cast(object, request.residual.shape)
-            == (request.stream.n,)
-        ),
-        pre_threshold=(
-            lambda request: cast(object, request.rare_threshold.shape) == ()
-        ),
-        post_delayed=(lambda result: isinstance(result, Delayed)),
-        post_key_type=(lambda result: isinstance(result.key, str)),
-        post_key_nonempty=(lambda result: bool(cast(object, result.key))),
-        post_graph=(lambda result: bool(cast(object, result.dask))),
-    )
+    DealPolicyHoeflinArrayCase(*_DEAL_ARGS_03)
 )
 
 
@@ -855,44 +946,62 @@ def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
     return raw_row
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator8 = Callable[[GraphConfig], bool | str]
+type _PolicyValidator9 = Callable[[GraphConfig, object], bool | str]
+type _PolicyValidator10 = Callable[[GraphConfig, list[Delayed]], bool | str]
+
+
 # Typed predicates for graph_hoeflin; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphHoeflin:
+class DealPolicyGraphHoeflin(NamedTuple):
     """Immutable named validators for graph hoeflin."""
 
-    pre_01: Callable[[object], bool | str]
-    pre_02: Callable[[GraphConfig], bool | str]
-    pre_03: Callable[[GraphConfig], bool | str]
-    pre_04: Callable[[GraphConfig], bool | str]
-    ensure_05: Callable[[GraphConfig, object], bool | str]
-    ensure_06: Callable[[GraphConfig, list[Delayed]], bool | str]
-    pre_09: Callable[[GraphConfig], bool | str]
-    pre_10: Callable[[GraphConfig], bool | str]
-    ensure_11: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_12: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_13: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_14: Callable[[GraphConfig, list[Delayed]], bool | str]
-    ensure_15: Callable[[GraphConfig, list[Delayed]], bool | str]
+    pre_01: _PolicyValidator5
+    pre_02: _PolicyValidator8
+    pre_03: _PolicyValidator8
+    pre_04: _PolicyValidator8
+    ensure_05: _PolicyValidator9
+    ensure_06: _PolicyValidator10
+    pre_09: _PolicyValidator8
+    pre_10: _PolicyValidator8
+    ensure_11: _PolicyValidator10
+    ensure_12: _PolicyValidator10
+    ensure_13: _PolicyValidator10
+    ensure_14: _PolicyValidator10
+    ensure_15: _PolicyValidator10
 
 
-_DEAL_POLICY_04: Final[DealPolicyGraphHoeflin] = DealPolicyGraphHoeflin(
-    pre_01=(
+_DEAL_ARGS_04: Final[
+    tuple[
+        _PolicyValidator5, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator9, _PolicyValidator10,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator10,
+        _PolicyValidator10, _PolicyValidator10, _PolicyValidator10,
+        _PolicyValidator10,
+    ]
+] = (
+    # pre_01
+    (
         lambda config: isinstance(config, dict)
         and {'trials', 'chunk', 'seeds'}
         <= cast(Mapping[object, object], config).keys()
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda config: exact_python_int(config['trials'])
         and 2 <= config['trials'] <= 1000000
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda config: exact_python_int(config['chunk'])
         and 1 <= config['chunk'] <= config['trials']
     ),
-    pre_04=(lambda config: len(set(config['seeds'])) == len(config['seeds'])),
-    ensure_05=(
+    # pre_04
+    (lambda config: len(set(config['seeds'])) == len(config['seeds'])),
+    # ensure_05
+    (
         lambda config, result: isinstance(result, list)
         and bool(cast(Sequence[object], result))
         and all(
@@ -902,27 +1011,40 @@ _DEAL_POLICY_04: Final[DealPolicyGraphHoeflin] = DealPolicyGraphHoeflin(
             ),
         )
     ),
-    ensure_06=(
+    # ensure_06
+    (
         lambda config, result: len(result)
         == len(config['seeds']) * len(COUNTS)
     ),
-    pre_09=(lambda config: valid_seed_values(config['seeds'])),
-    pre_10=(lambda config: 1 <= len(config['seeds']) <= len(SEEDS)),
-    ensure_11=(
+    # pre_09
+    (lambda config: valid_seed_values(config['seeds'])),
+    # pre_10
+    (lambda config: 1 <= len(config['seeds']) <= len(SEEDS)),
+    # ensure_11
+    (
         lambda config, result: all(
             (isinstance(row.key, str) and bool(row.key) for row in result),
         )
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda config, result: len({row.key for row in result}) == len(result)
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda config, result: all(
             (bool(cast(object, row.dask)) for row in result),
         )
     ),
-    ensure_14=(lambda config, result: len(result) % len(COUNTS) == 0),
-    ensure_15=(lambda config, result: len(result) >= len(COUNTS)),
+    # ensure_14
+    (lambda config, result: len(result) % len(COUNTS) == 0),
+    # ensure_15
+    (lambda config, result: len(result) >= len(COUNTS)),
+)
+
+
+_DEAL_POLICY_04: Final[DealPolicyGraphHoeflin] = (
+    DealPolicyGraphHoeflin(*_DEAL_ARGS_04)
 )
 
 
@@ -1003,8 +1125,7 @@ class _TowersArrayInput(NamedTuple):
 _TowersCasePre = Callable[[_TowersArrayInput], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowersArrayCase:
+class DealPolicyTowersArrayCase(NamedTuple):
     """Immutable named validators for towers array case."""
 
     pre_trials: _TowersCasePre
@@ -1019,31 +1140,52 @@ class DealPolicyTowersArrayCase:
     pre_second: _TowersCasePre
 
 
-_DEAL_POLICY_05: Final[DealPolicyTowersArrayCase] = DealPolicyTowersArrayCase(
-    pre_trials=(lambda request: 2 <= request.stream.n <= 1000000),
-    pre_replicate=(
+_DEAL_ARGS_05: Final[
+    tuple[
+        _TowersCasePre, _TowersCasePre, _TowersCasePre, _TowersCasePre,
+        _TowersCasePre, _TowersCasePre, _TowersCasePre, _TowersCasePre,
+        _TowersCasePre, _TowersCasePre,
+    ]
+] = (
+    # pre_trials
+    (lambda request: 2 <= request.stream.n <= 1000000),
+    # pre_replicate
+    (
         lambda request: 1 <= request.stream.replicate <= len(SEEDS)
     ),
-    pre_seed=(lambda request: valid_seed_values((request.stream.seed,))),
-    pre_index=(lambda request: 0 <= request.case_index < 5),
+    # pre_seed
+    (lambda request: valid_seed_values((request.stream.seed,))),
+    # pre_index
+    (lambda request: 0 <= request.case_index < 5),
     # Delayed is callable and has dynamic attributes. Access the typed second
     # tuple slot (case_table) directly to avoid descriptor-style inference.
-    pre_cases=(lambda request: bool(cast(object, request[1].dask))),
-    pre_case_key=(
+    # pre_cases
+    (lambda request: bool(cast(object, request[1].dask))),
+    # pre_case_key
+    (
         lambda request: isinstance((key := cast(object, request[1].key)), str)
         and bool(key)
     ),
-    pre_case_graph=(
+    # pre_case_graph
+    (
         lambda request: cast(object, request.x.chunks)
         == cast(object, request.y.chunks)
     ),
-    pre_select=(lambda request: callable(request.select)),
-    pre_first=(
+    # pre_select
+    (lambda request: callable(request.select)),
+    # pre_first
+    (
         lambda request: cast(object, request.x.shape) == (request.stream.n,)
     ),
-    pre_second=(
+    # pre_second
+    (
         lambda request: cast(object, request.y.shape) == (request.stream.n,)
     ),
+)
+
+
+_DEAL_POLICY_05: Final[DealPolicyTowersArrayCase] = (
+    DealPolicyTowersArrayCase(*_DEAL_ARGS_05)
 )
 
 
@@ -1145,50 +1287,71 @@ def _towers_array_case(request: _TowersArrayInput) -> Delayed:
     return raw_row
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator11 = Callable[[GraphConfig, Delayed], bool | str]
+type _PolicyValidator12 = Callable[[GraphConfig, Delayed, object], bool | str]
+type _PolicyValidator13 = (
+    Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
+)
+
+
 # Typed predicates for graph_towers; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphTowers:
+class DealPolicyGraphTowers(NamedTuple):
     """Immutable named validators for graph towers."""
 
     pre_01: Callable[[object, Delayed], bool | str]
-    pre_02: Callable[[GraphConfig, Delayed], bool | str]
-    pre_03: Callable[[GraphConfig, Delayed], bool | str]
-    pre_04: Callable[[GraphConfig, Delayed], bool | str]
-    pre_05: Callable[[GraphConfig, object], bool | str]
-    ensure_06: Callable[[GraphConfig, Delayed, object], bool | str]
-    ensure_07: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
-    pre_10: Callable[[GraphConfig, Delayed], bool | str]
-    pre_11: Callable[[GraphConfig, Delayed], bool | str]
-    ensure_12: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
-    ensure_13: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
-    ensure_14: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
-    ensure_15: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
+    pre_02: _PolicyValidator11
+    pre_03: _PolicyValidator11
+    pre_04: _PolicyValidator11
+    pre_05: _PolicyValidator9
+    ensure_06: _PolicyValidator12
+    ensure_07: _PolicyValidator13
+    pre_10: _PolicyValidator11
+    pre_11: _PolicyValidator11
+    ensure_12: _PolicyValidator13
+    ensure_13: _PolicyValidator13
+    ensure_14: _PolicyValidator13
+    ensure_15: _PolicyValidator13
 
 
-_DEAL_POLICY_06: Final[DealPolicyGraphTowers] = DealPolicyGraphTowers(
-    pre_01=(
+_DEAL_ARGS_06: Final[
+    tuple[
+        Callable[[object, Delayed], bool | str], _PolicyValidator11,
+        _PolicyValidator11, _PolicyValidator11, _PolicyValidator9,
+        _PolicyValidator12, _PolicyValidator13, _PolicyValidator11,
+        _PolicyValidator11, _PolicyValidator13, _PolicyValidator13,
+        _PolicyValidator13, _PolicyValidator13,
+    ]
+] = (
+    # pre_01
+    (
         lambda config, reference: isinstance(config, dict)
         and {'trials', 'chunk', 'seeds'}
         <= cast(Mapping[object, object], config).keys()
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda config, reference: exact_python_int(config['trials'])
         and 2 <= config['trials'] <= 1000000
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda config, reference: exact_python_int(config['chunk'])
         and 1 <= config['chunk'] <= config['trials']
     ),
-    pre_04=(
+    # pre_04
+    (
         lambda config, reference: bool(config['seeds'])
         and len(set(config['seeds'])) == len(config['seeds'])
     ),
     # The runtime class check accepts an arbitrary object before any domain
     # check.
-    pre_05=(lambda config, reference: isinstance(reference, Delayed)),
-    ensure_06=(
+    # pre_05
+    (lambda config, reference: isinstance(reference, Delayed)),
+    # ensure_06
+    (
         lambda config, reference, result: isinstance(result, list)
         and all(
             (
@@ -1197,23 +1360,35 @@ _DEAL_POLICY_06: Final[DealPolicyGraphTowers] = DealPolicyGraphTowers(
             ),
         )
     ),
-    ensure_07=(
+    # ensure_07
+    (
         lambda config, reference, result: len(result)
         == 5 * len(config['seeds'])
     ),
-    pre_10=(lambda config, reference: valid_seed_values(config['seeds'])),
-    pre_11=(lambda config, reference: 1 <= len(config['seeds']) <= len(SEEDS)),
-    ensure_12=(
+    # pre_10
+    (lambda config, reference: valid_seed_values(config['seeds'])),
+    # pre_11
+    (lambda config, reference: 1 <= len(config['seeds']) <= len(SEEDS)),
+    # ensure_12
+    (
         lambda config, reference, result: all(
             (isinstance(row.key, str) and bool(row.key) for row in result),
         )
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda config, reference, result: len({row.key for row in result})
         == len(result)
     ),
-    ensure_14=(lambda config, reference, result: len(result) % 5 == 0),
-    ensure_15=(lambda config, reference, result: bool(result)),
+    # ensure_14
+    (lambda config, reference, result: len(result) % 5 == 0),
+    # ensure_15
+    (lambda config, reference, result: bool(result)),
+)
+
+
+_DEAL_POLICY_06: Final[DealPolicyGraphTowers] = (
+    DealPolicyGraphTowers(*_DEAL_ARGS_06)
 )
 
 
@@ -1296,8 +1471,7 @@ _SequentialModePre = Callable[[_SequentialModeInput], bool | str]
 
 # Each obligation protects immediate stream identifiers, the mathematical
 # mode and its published theory metadata, or the lazy array/task boundary.
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialModeTask:
+class DealPolicySequentialModeTask(NamedTuple):
     """Immutable named validators for sequential mode task."""
 
     trials: _SequentialModePre
@@ -1311,41 +1485,63 @@ class DealPolicySequentialModeTask:
     mean_finite: _SequentialModePre
     variance_domain: _SequentialModePre
     array_shape: _SequentialModePre
-    return_key: Callable[[Delayed], bool | str]
+    return_key: _PolicyValidator7
+
+
+_DEAL_ARGS_07: Final[
+    tuple[
+        _SequentialModePre, _SequentialModePre, _SequentialModePre,
+        _SequentialModePre, _SequentialModePre, _SequentialModePre,
+        _SequentialModePre, _SequentialModePre, _SequentialModePre,
+        _SequentialModePre, _SequentialModePre, _PolicyValidator7,
+    ]
+] = (
+    # trials
+    (lambda request: 2 <= request.stream.n <= 1000000),
+    # replicate
+    (
+        lambda request: 1 <= request.stream.replicate <= len(SEEDS)
+    ),
+    # seed
+    (lambda request: valid_seed_values((request.stream.seed,))),
+    # initial
+    (lambda request: request.r in (1, 2, 3)),
+    # future
+    (lambda request: request.case.k in (1, 2, 10, 0)),
+    # label
+    (lambda request: request.mode in ('population', 'conditional')),
+    # mean
+    (
+        lambda request: request.mean
+        == (0.0 if request.mode == 'population' else request.case.mean)
+    ),
+    # variance
+    (
+        lambda request: request.variance
+        == (
+            request.case.population_variance
+            if request.mode == 'population'
+            else request.case.conditional_variance
+        )
+    ),
+    # mean_finite
+    (lambda request: math.isfinite(request.mean)),
+    # variance_domain
+    (lambda request: 0 < request.variance <= 1),
+    # array_shape
+    (
+        lambda request: cast(object, request.values.shape)
+        == (request.stream.n,)
+    ),
+    # return_key
+    (
+        lambda result: isinstance(result.key, str) and bool(result.key)
+    ),
+)
 
 
 _DEAL_POLICY_07: Final[DealPolicySequentialModeTask] = (
-    DealPolicySequentialModeTask(
-        trials=(lambda request: 2 <= request.stream.n <= 1000000),
-        replicate=(
-            lambda request: 1 <= request.stream.replicate <= len(SEEDS)
-        ),
-        seed=(lambda request: valid_seed_values((request.stream.seed,))),
-        initial=(lambda request: request.r in (1, 2, 3)),
-        future=(lambda request: request.case.k in (1, 2, 10, 0)),
-        label=(lambda request: request.mode in ('population', 'conditional')),
-        mean=(
-            lambda request: request.mean
-            == (0.0 if request.mode == 'population' else request.case.mean)
-        ),
-        variance=(
-            lambda request: request.variance
-            == (
-                request.case.population_variance
-                if request.mode == 'population'
-                else request.case.conditional_variance
-            )
-        ),
-        mean_finite=(lambda request: math.isfinite(request.mean)),
-        variance_domain=(lambda request: 0 < request.variance <= 1),
-        array_shape=(
-            lambda request: cast(object, request.values.shape)
-            == (request.stream.n,)
-        ),
-        return_key=(
-            lambda result: isinstance(result.key, str) and bool(result.key)
-        ),
-    )
+    DealPolicySequentialModeTask(*_DEAL_ARGS_07)
 )
 
 
@@ -1417,8 +1613,11 @@ class _SequentialArrayInput(NamedTuple):
 _SequentialCasePre = Callable[[_SequentialArrayInput], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialArrayCase:
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator14 = Callable[[list[Delayed]], bool | str]
+
+
+class DealPolicySequentialArrayCase(NamedTuple):
     """Immutable named validators for sequential array case."""
 
     pre_trials: _SequentialCasePre
@@ -1434,70 +1633,100 @@ class DealPolicySequentialArrayCase:
     pre_population_noise: _SequentialCasePre
     pre_future_noise: _SequentialCasePre
     pre_posterior: _SequentialCasePre
-    post_rows: Callable[[object], bool | str]
-    post_paired: Callable[[list[Delayed]], bool | str]
-    post_key: Callable[[list[Delayed]], bool | str]
-    post_distinct: Callable[[list[Delayed]], bool | str]
-    post_graph: Callable[[list[Delayed]], bool | str]
+    post_rows: _PolicyValidator5
+    post_paired: _PolicyValidator14
+    post_key: _PolicyValidator14
+    post_distinct: _PolicyValidator14
+    post_graph: _PolicyValidator14
+
+
+_DEAL_ARGS_08: Final[
+    tuple[
+        _SequentialCasePre, _SequentialCasePre, _SequentialCasePre,
+        _SequentialCasePre, _SequentialCasePre, _SequentialCasePre,
+        _SequentialCasePre, _SequentialCasePre, _SequentialCasePre,
+        _SequentialCasePre, _SequentialCasePre, _SequentialCasePre,
+        _SequentialCasePre, _PolicyValidator5, _PolicyValidator14,
+        _PolicyValidator14, _PolicyValidator14, _PolicyValidator14,
+    ]
+] = (
+    # pre_trials
+    (lambda request: 2 <= request.stream.n <= 1000000),
+    # pre_replicate
+    (
+        lambda request: 1 <= request.stream.replicate <= len(SEEDS)
+    ),
+    # pre_seed
+    (lambda request: valid_seed_values((request.stream.seed,))),
+    # pre_initial
+    (lambda request: request.initial.r in (1, 2, 3)),
+    # pre_case
+    (lambda request: request.case in request.initial.cases),
+    # pre_future
+    (lambda request: request.case.k in (1, 2, 10, 0)),
+    # pre_mean
+    (lambda request: math.isfinite(request.case.mean)),
+    # pre_population_variance
+    (
+        lambda request: 0 < request.case.population_variance <= 1
+    ),
+    # pre_conditional_variance
+    (
+        lambda request: 0
+        < request.case.conditional_variance
+        <= request.case.population_variance
+    ),
+    # pre_latent
+    (
+        lambda request: cast(object, request.latent.shape)
+        == (request.stream.n,)
+    ),
+    # pre_population_noise
+    (
+        lambda request: cast(object, request.population_noise.shape)
+        == (request.stream.n, request.initial.r + 10)
+    ),
+    # pre_future_noise
+    (
+        lambda request: cast(object, request.future_noise.shape)
+        == (request.stream.n, 10)
+    ),
+    # pre_posterior
+    (
+        lambda request: cast(object, request.posterior.shape)
+        == (request.stream.n,)
+    ),
+    # post_rows
+    (
+        lambda result: isinstance(result, list)
+        and all(
+            (
+                isinstance(row, Delayed)
+                for row in cast(Sequence[object], result)
+            ),
+        )
+    ),
+    # post_paired
+    (lambda result: len(result) == 2),
+    # post_key
+    (
+        lambda result: all(
+            (isinstance(row.key, str) and bool(row.key) for row in result),
+        )
+    ),
+    # post_distinct
+    (lambda result: len({row.key for row in result}) == 2),
+    # post_graph
+    (
+        lambda result: all(
+            (bool(cast(object, row.dask)) for row in result),
+        )
+    ),
+)
 
 
 _DEAL_POLICY_08: Final[DealPolicySequentialArrayCase] = (
-    DealPolicySequentialArrayCase(
-        pre_trials=(lambda request: 2 <= request.stream.n <= 1000000),
-        pre_replicate=(
-            lambda request: 1 <= request.stream.replicate <= len(SEEDS)
-        ),
-        pre_seed=(lambda request: valid_seed_values((request.stream.seed,))),
-        pre_initial=(lambda request: request.initial.r in (1, 2, 3)),
-        pre_case=(lambda request: request.case in request.initial.cases),
-        pre_future=(lambda request: request.case.k in (1, 2, 10, 0)),
-        pre_mean=(lambda request: math.isfinite(request.case.mean)),
-        pre_population_variance=(
-            lambda request: 0 < request.case.population_variance <= 1
-        ),
-        pre_conditional_variance=(
-            lambda request: 0
-            < request.case.conditional_variance
-            <= request.case.population_variance
-        ),
-        pre_latent=(
-            lambda request: cast(object, request.latent.shape)
-            == (request.stream.n,)
-        ),
-        pre_population_noise=(
-            lambda request: cast(object, request.population_noise.shape)
-            == (request.stream.n, request.initial.r + 10)
-        ),
-        pre_future_noise=(
-            lambda request: cast(object, request.future_noise.shape)
-            == (request.stream.n, 10)
-        ),
-        pre_posterior=(
-            lambda request: cast(object, request.posterior.shape)
-            == (request.stream.n,)
-        ),
-        post_rows=(
-            lambda result: isinstance(result, list)
-            and all(
-                (
-                    isinstance(row, Delayed)
-                    for row in cast(Sequence[object], result)
-                ),
-            )
-        ),
-        post_paired=(lambda result: len(result) == 2),
-        post_key=(
-            lambda result: all(
-                (isinstance(row.key, str) and bool(row.key) for row in result),
-            )
-        ),
-        post_distinct=(lambda result: len({row.key for row in result}) == 2),
-        post_graph=(
-            lambda result: all(
-                (bool(cast(object, row.dask)) for row in result),
-            )
-        ),
-    )
+    DealPolicySequentialArrayCase(*_DEAL_ARGS_08)
 )
 
 
@@ -1718,69 +1947,100 @@ def graph_sequential(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator15 = Callable[[int, int], bool | str]
+type _PolicyValidator16 = Callable[[list[int]], bool | str]
+type _PolicyValidator17 = Callable[[int, int, list[int]], bool | str]
+
+
 # Typed predicates for block_sizes; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyBlockSizes:
+class DealPolicyBlockSizes(NamedTuple):
     """Immutable named validators for block sizes."""
 
-    pre_01: Callable[[int, int], bool | str]
-    pre_02: Callable[[int, int], bool | str]
-    pre_03: Callable[[int, int], bool | str]
-    post_04: Callable[[list[int]], bool | str]
-    post_05: Callable[[list[int]], bool | str]
-    ensure_06: Callable[[int, int, list[int]], bool | str]
-    ensure_07: Callable[[int, int, list[int]], bool | str]
-    ensure_08: Callable[[int, int, list[int]], bool | str]
-    ensure_09: Callable[[int, int, list[int]], bool | str]
-    ensure_10: Callable[[int, int, list[int]], bool | str]
-    ensure_11: Callable[[int, int, list[int]], bool | str]
-    ensure_14: Callable[[int, int, list[int]], bool | str]
-    ensure_15: Callable[[int, int, list[int]], bool | str]
+    pre_01: _PolicyValidator15
+    pre_02: _PolicyValidator15
+    pre_03: _PolicyValidator15
+    post_04: _PolicyValidator16
+    post_05: _PolicyValidator16
+    ensure_06: _PolicyValidator17
+    ensure_07: _PolicyValidator17
+    ensure_08: _PolicyValidator17
+    ensure_09: _PolicyValidator17
+    ensure_10: _PolicyValidator17
+    ensure_11: _PolicyValidator17
+    ensure_14: _PolicyValidator17
+    ensure_15: _PolicyValidator17
 
 
-_DEAL_POLICY_10: Final[DealPolicyBlockSizes] = DealPolicyBlockSizes(
-    pre_01=(
+_DEAL_ARGS_10: Final[
+    tuple[
+        _PolicyValidator15, _PolicyValidator15, _PolicyValidator15,
+        _PolicyValidator16, _PolicyValidator16, _PolicyValidator17,
+        _PolicyValidator17, _PolicyValidator17, _PolicyValidator17,
+        _PolicyValidator17, _PolicyValidator17, _PolicyValidator17,
+        _PolicyValidator17,
+    ]
+] = (
+    # pre_01
+    (
         lambda trials, chunk: exact_python_int(trials)
         and 2 <= trials <= 100000000
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda trials, chunk: exact_python_int(chunk) and 1 <= chunk <= 2000000
     ),
-    pre_03=(lambda trials, chunk: (trials + chunk - 1) // chunk <= 1024),
-    post_04=(
+    # pre_03
+    (lambda trials, chunk: (trials + chunk - 1) // chunk <= 1024),
+    # post_04
+    (
         lambda result: isinstance(cast(object, result), list) and bool(result)
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: all(
             (exact_python_int(value) and value >= 1 for value in result),
         )
     ),
-    ensure_06=(lambda trials, chunk, result: sum(result) == trials),
-    ensure_07=(lambda trials, chunk, result: max(result) <= chunk),
-    ensure_08=(
+    # ensure_06
+    (lambda trials, chunk, result: sum(result) == trials),
+    # ensure_07
+    (lambda trials, chunk, result: max(result) <= chunk),
+    # ensure_08
+    (
         lambda trials, chunk, result: len(result)
         == (trials + chunk - 1) // chunk
     ),
-    ensure_09=(
+    # ensure_09
+    (
         lambda trials, chunk, result: all(
             (value == chunk for value in result[:-1]),
         )
     ),
-    ensure_10=(
+    # ensure_10
+    (
         lambda trials, chunk, result: result[-1]
         == trials - chunk * (len(result) - 1)
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda trials, chunk, result: all(
             (value <= trials for value in result),
         )
     ),
-    ensure_14=(lambda trials, chunk, result: 1 <= len(result) <= 1024),
-    ensure_15=(
+    # ensure_14
+    (lambda trials, chunk, result: 1 <= len(result) <= 1024),
+    # ensure_15
+    (
         lambda trials, chunk, result: 1 <= result[-1] <= min(trials, chunk)
     ),
+)
+
+
+_DEAL_POLICY_10: Final[DealPolicyBlockSizes] = (
+    DealPolicyBlockSizes(*_DEAL_ARGS_10)
 )
 
 
@@ -1926,62 +2186,80 @@ def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
 # Typed predicates for graph_towers_blocks; input and result types
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraphTowersBlocks:
+class DealPolicyGraphTowersBlocks(NamedTuple):
     """Immutable named validators for graph towers blocks."""
 
-    pre_02: Callable[[GraphConfig, object], bool | str]
-    pre_03: Callable[[GraphConfig, Delayed], bool | str]
-    pre_04: Callable[[GraphConfig, Delayed], bool | str]
-    pre_06: Callable[[GraphConfig, Delayed], bool | str]
-    ensure_07: Callable[[GraphConfig, Delayed, object], bool | str]
+    pre_02: _PolicyValidator9
+    pre_03: _PolicyValidator11
+    pre_04: _PolicyValidator11
+    pre_06: _PolicyValidator11
+    ensure_07: _PolicyValidator12
     ensure_08: Callable[[GraphConfig, Delayed, Sequence[object]], bool | str]
-    ensure_10: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
-    pre_13: Callable[[GraphConfig, Delayed], bool | str]
-    ensure_14: Callable[[GraphConfig, Delayed, list[Delayed]], bool | str]
+    ensure_10: _PolicyValidator13
+    pre_13: _PolicyValidator11
+    ensure_14: _PolicyValidator13
+
+
+_DEAL_ARGS_12: Final[
+    tuple[
+        _PolicyValidator9, _PolicyValidator11, _PolicyValidator11,
+        _PolicyValidator11, _PolicyValidator12,
+        Callable[[GraphConfig, Delayed, Sequence[object]], bool | str],
+        _PolicyValidator13, _PolicyValidator11, _PolicyValidator13,
+    ]
+] = (
+    # The runtime class check accepts an arbitrary object before any domain
+    # check.
+    # pre_02
+    (lambda config, reference: isinstance(reference, Delayed)),
+    # pre_03
+    (
+        lambda config, reference: exact_python_int(config['trials'])
+        and 2 <= config['trials'] <= 100000000
+    ),
+    # pre_04
+    (
+        lambda config, reference: exact_python_int(config['chunk'])
+        and 1 <= config['chunk'] <= 2000000
+    ),
+    # pre_06
+    (
+        lambda config, reference: (config['trials'] + config['chunk'] - 1)
+        // config['chunk']
+        <= 1024
+    ),
+    # ensure_07
+    (
+        lambda config, reference, result: isinstance(result, list)
+        and len(cast(Sequence[object], result)) == 5 * len(config['seeds'])
+    ),
+    # ensure_08
+    (
+        lambda config, reference, result: all(
+            (isinstance(row, Delayed) for row in result),
+        )
+    ),
+    # ensure_10
+    (
+        lambda config, reference, result: all(row.key for row in result)
+    ),
+    # pre_13
+    (
+        lambda config, reference: valid_seed_values(
+            config['seeds'], offset=1000,
+        )
+    ),
+    # ensure_14
+    (
+        lambda config, reference, result: all(
+            (isinstance(row.key, str) for row in result),
+        )
+    ),
+)
 
 
 _DEAL_POLICY_12: Final[DealPolicyGraphTowersBlocks] = (
-    DealPolicyGraphTowersBlocks(
-        # The runtime class check accepts an arbitrary object before any domain
-        # check.
-        pre_02=(lambda config, reference: isinstance(reference, Delayed)),
-        pre_03=(
-            lambda config, reference: exact_python_int(config['trials'])
-            and 2 <= config['trials'] <= 100000000
-        ),
-        pre_04=(
-            lambda config, reference: exact_python_int(config['chunk'])
-            and 1 <= config['chunk'] <= 2000000
-        ),
-        pre_06=(
-            lambda config, reference: (config['trials'] + config['chunk'] - 1)
-            // config['chunk']
-            <= 1024
-        ),
-        ensure_07=(
-            lambda config, reference, result: isinstance(result, list)
-            and len(cast(Sequence[object], result)) == 5 * len(config['seeds'])
-        ),
-        ensure_08=(
-            lambda config, reference, result: all(
-                (isinstance(row, Delayed) for row in result),
-            )
-        ),
-        ensure_10=(
-            lambda config, reference, result: all(row.key for row in result)
-        ),
-        pre_13=(
-            lambda config, reference: valid_seed_values(
-                config['seeds'], offset=1000,
-            )
-        ),
-        ensure_14=(
-            lambda config, reference, result: all(
-                (isinstance(row.key, str) for row in result),
-            )
-        ),
-    )
+    DealPolicyGraphTowersBlocks(*_DEAL_ARGS_12)
 )
 
 
@@ -2129,96 +2407,132 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     return rows
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator18 = Callable[[PlanConfig, int], bool | str]
+type _PolicyValidator19 = (
+    Callable[[PlanConfig, int, ExecutionPlan], bool | str]
+)
+
+
 # Typed predicates for execution_plan; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyExecutionPlan:
+class DealPolicyExecutionPlan(NamedTuple):
     """Immutable named validators for execution plan."""
 
     pre_01: Callable[[object, int], bool | str]
-    pre_02: Callable[[PlanConfig, int], bool | str]
-    pre_03: Callable[[PlanConfig, int], bool | str]
-    pre_04: Callable[[PlanConfig, int], bool | str]
+    pre_02: _PolicyValidator18
+    pre_03: _PolicyValidator18
+    pre_04: _PolicyValidator18
     pre_05: Callable[[Mapping[str, object], int], bool | str]
-    pre_06: Callable[[PlanConfig, int], bool | str]
-    pre_07: Callable[[PlanConfig, int], bool | str]
-    pre_08: Callable[[PlanConfig, int], bool | str]
-    ensure_09: Callable[[PlanConfig, int, ExecutionPlan], bool | str]
-    ensure_10: Callable[[PlanConfig, int, ExecutionPlan], bool | str]
-    ensure_11: Callable[[PlanConfig, int, ExecutionPlan], bool | str]
-    ensure_12: Callable[[PlanConfig, int, ExecutionPlan], bool | str]
-    ensure_13: Callable[[PlanConfig, int, ExecutionPlan], bool | str]
-    ensure_14: Callable[[PlanConfig, int, ExecutionPlan], bool | str]
+    pre_06: _PolicyValidator18
+    pre_07: _PolicyValidator18
+    pre_08: _PolicyValidator18
+    ensure_09: _PolicyValidator19
+    ensure_10: _PolicyValidator19
+    ensure_11: _PolicyValidator19
+    ensure_12: _PolicyValidator19
+    ensure_13: _PolicyValidator19
+    ensure_14: _PolicyValidator19
     post_15: Callable[[ExecutionPlan], bool | str]
 
 
-_DEAL_POLICY_14: Final[DealPolicyExecutionPlan] = DealPolicyExecutionPlan(
-    pre_01=(
+_DEAL_ARGS_14: Final[
+    tuple[
+        Callable[[object, int], bool | str], _PolicyValidator18,
+        _PolicyValidator18, _PolicyValidator18,
+        Callable[[Mapping[str, object], int], bool | str], _PolicyValidator18,
+        _PolicyValidator18, _PolicyValidator18, _PolicyValidator19,
+        _PolicyValidator19, _PolicyValidator19, _PolicyValidator19,
+        _PolicyValidator19, _PolicyValidator19,
+        Callable[[ExecutionPlan], bool | str],
+    ]
+] = (
+    # pre_01
+    (
         lambda config, task_count: isinstance(config, dict)
         and {'trials', 'chunk', 'seeds', 'workers', 'engine', 'scheduler'}
         <= cast(Mapping[object, object], config).keys()
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda config, task_count: exact_python_int(task_count)
         and task_count > 0
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda config, task_count: exact_python_int(config['trials'])
         and config['trials'] >= 2
     ),
-    pre_04=(
+    # pre_04
+    (
         lambda config, task_count: exact_python_int(config['chunk'])
         and config['chunk'] >= 1
     ),
-    pre_05=(
+    # pre_05
+    (
         lambda config, task_count: isinstance(config['seeds'], list)
         and bool(cast(object, config['seeds']))
     ),
-    pre_06=(
+    # pre_06
+    (
         lambda config, task_count: exact_python_int(config['workers'])
         and 1 <= config['workers'] <= 32
     ),
-    pre_07=(
+    # pre_07
+    (
         lambda config, task_count: config['engine'] in ('blocks', 'arrays')
     ),
-    pre_08=(
+    # pre_08
+    (
         lambda config, task_count: config['scheduler']
         in ('processes', 'distributed', 'single-threaded')
     ),
-    ensure_09=(
+    # ensure_09
+    (
         lambda config, task_count, result: result['graph_tasks'] == task_count
     ),
-    ensure_10=(
+    # ensure_10
+    (
         lambda config, task_count, result: result['samples_per_case']
         == config['trials'] * len(config['seeds'])
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda config, task_count, result: result['blocks_per_replicate']
         == (config['trials'] + config['chunk'] - 1) // config['chunk']
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda config, task_count, result: result[
             'estimated_gaussian_input_bytes_per_sequential_block'
         ]
         == 8 * config['chunk'] * (13 + 10 + 1)
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda config, task_count, result: result[
             'expected_rare_events_per_case'
         ]
         == result['samples_per_case'] / 1000000
     ),
-    ensure_14=(
+    # ensure_14
+    (
         lambda config, task_count, result: result[
             'relative_poisson_noise_at_rare_event'
         ]
         > 0
     ),
-    post_15=(
+    # post_15
+    (
         lambda result: result['graph_tasks'] > 0
         and result['blocks_per_replicate'] > 0
     ),
+)
+
+
+_DEAL_POLICY_14: Final[DealPolicyExecutionPlan] = (
+    DealPolicyExecutionPlan(*_DEAL_ARGS_14)
 )
 
 
@@ -2267,121 +2581,102 @@ def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
     }
 
 
-# Typed predicates for analyze_and_write; input and result types mirror
-# its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAnalyzeAndWrite:
-    """Immutable named validators for analyze and write."""
-
-    pre_01: Callable[
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator20 = (
+    Callable[
         [str, list[dict[str, object]], ReferenceData, SimulationConfig],
         bool | str,
     ]
+)
+type _PolicyValidator21 = (
+    Callable[
+        [
+            str,
+            list[dict[str, object]],
+            ReferenceData,
+            SimulationConfig,
+            AssetBuild,
+        ],
+        bool | str,
+    ]
+)
+
+
+# Typed predicates for analyze_and_write; input and result types mirror
+# its signature.
+# Preserve the complete original lambda and its runtime argument names.
+class DealPolicyAnalyzeAndWrite(NamedTuple):
+    """Immutable named validators for analyze and write."""
+
+    pre_01: _PolicyValidator20
     pre_02: Callable[
         [str, object, ReferenceData, SimulationConfig], bool | str,
     ]
     pre_03: Callable[
-        [str, list[dict[str, object]], object, SimulationConfig], bool | str,
-    ]
-    ensure_04: Callable[
-        [
-            str,
-            list[dict[str, object]],
-            ReferenceData,
-            SimulationConfig,
-            AssetBuild,
-        ],
+        [str, list[dict[str, object]], object, SimulationConfig],
         bool | str,
     ]
-    post_05: Callable[[object], bool | str]
+    ensure_04: _PolicyValidator21
+    post_05: _PolicyValidator5
     pre_08: Callable[
         [str, list[dict[str, object]], ReferenceData, object], bool | str,
     ]
-    pre_09: Callable[
-        [str, list[dict[str, object]], ReferenceData, SimulationConfig],
-        bool | str,
-    ]
-    pre_10: Callable[
-        [str, list[dict[str, object]], ReferenceData, SimulationConfig],
-        bool | str,
-    ]
-    ensure_11: Callable[
-        [
-            str,
-            list[dict[str, object]],
-            ReferenceData,
-            SimulationConfig,
-            AssetBuild,
-        ],
-        bool | str,
-    ]
-    ensure_12: Callable[
-        [
-            str,
-            list[dict[str, object]],
-            ReferenceData,
-            SimulationConfig,
-            AssetBuild,
-        ],
-        bool | str,
-    ]
-    ensure_13: Callable[
-        [
-            str,
-            list[dict[str, object]],
-            ReferenceData,
-            SimulationConfig,
-            AssetBuild,
-        ],
-        bool | str,
-    ]
-    ensure_14: Callable[
-        [
-            str,
-            list[dict[str, object]],
-            ReferenceData,
-            SimulationConfig,
-            AssetBuild,
-        ],
-        bool | str,
-    ]
-    ensure_15: Callable[
-        [
-            str,
-            list[dict[str, object]],
-            ReferenceData,
-            SimulationConfig,
-            AssetBuild,
-        ],
-        bool | str,
-    ]
+    pre_09: _PolicyValidator20
+    pre_10: _PolicyValidator20
+    ensure_11: _PolicyValidator21
+    ensure_12: _PolicyValidator21
+    ensure_13: _PolicyValidator21
+    ensure_14: _PolicyValidator21
+    ensure_15: _PolicyValidator21
 
 
-_DEAL_POLICY_15: Final[DealPolicyAnalyzeAndWrite] = DealPolicyAnalyzeAndWrite(
-    pre_01=(lambda project, rows, reference, config: project in PROJECTS),
-    pre_02=(
+_DEAL_ARGS_15: Final[
+    tuple[
+        _PolicyValidator20,
+        Callable[[str, object, ReferenceData, SimulationConfig], bool | str],
+        Callable[
+            [str, list[dict[str, object]], object, SimulationConfig],
+            bool | str,
+        ],
+        _PolicyValidator21, _PolicyValidator5,
+        Callable[
+            [str, list[dict[str, object]], ReferenceData, object], bool | str,
+        ],
+        _PolicyValidator20, _PolicyValidator20, _PolicyValidator21,
+        _PolicyValidator21, _PolicyValidator21, _PolicyValidator21,
+        _PolicyValidator21,
+    ]
+] = (
+    # pre_01
+    (lambda project, rows, reference, config: project in PROJECTS),
+    # pre_02
+    (
         lambda project, rows, reference, config: isinstance(rows, list)
         and bool(cast(Sequence[object], rows))
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda project, rows, reference, config: isinstance(reference, dict)
         and cast(Mapping[object, object], reference)['project'] == project
     ),
-    ensure_04=(
+    # ensure_04
+    (
         lambda project, rows, reference, config, result: result['project']
         == project
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: isinstance(result, dict)
         and bool(cast(Mapping[object, object], result)['files'])
     ),
-    pre_08=(
+    # pre_08
+    (
         lambda project, rows, reference, config: isinstance(config, dict)
         and {'trials', 'chunk', 'seeds'}
         <= cast(Mapping[object, object], config).keys()
     ),
-    pre_09=(
+    # pre_09
+    (
         lambda project, rows, reference, config: all(
             (
                 isinstance(cast(object, row), dict)
@@ -2390,32 +2685,43 @@ _DEAL_POLICY_15: Final[DealPolicyAnalyzeAndWrite] = DealPolicyAnalyzeAndWrite(
             ),
         )
     ),
-    pre_10=(
+    # pre_10
+    (
         lambda project, rows, reference, config: bool(config['seeds'])
         and len(set(config['seeds'])) == len(config['seeds'])
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda project, rows, reference, config, result: result['n_rows'] > 0
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda project, rows, reference, config, result: result['n_replicates']
         == len(rows)
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda project, rows, reference, config, result: len(result['files'])
         >= 3
     ),
-    ensure_14=(
+    # ensure_14
+    (
         lambda project, rows, reference, config, result: all(
             (Path(path).is_file() for path in result['files']),
         )
     ),
-    ensure_15=(
+    # ensure_15
+    (
         lambda project, rows, reference, config, result: Path(
             result['directory'],
         ).name
         == 'simulation-data'
     ),
+)
+
+
+_DEAL_POLICY_15: Final[DealPolicyAnalyzeAndWrite] = (
+    DealPolicyAnalyzeAndWrite(*_DEAL_ARGS_15)
 )
 
 
@@ -2497,44 +2803,64 @@ def analyze_and_write(
     return write_assets(project, data)
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator22 = Callable[[SimulationPDF], bool | str]
+
+
 # Typed predicates for build_report; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyBuildReport:
+class DealPolicyBuildReport(NamedTuple):
     """Immutable named validators for build report."""
 
-    pre_01: Callable[[object], bool | str]
-    post_02: Callable[[SimulationPDF], bool | str]
-    post_03: Callable[[SimulationPDF], bool | str]
-    post_04: Callable[[SimulationPDF], bool | str]
-    post_07: Callable[[SimulationPDF], bool | str]
-    post_08: Callable[[SimulationPDF], bool | str]
-    post_09: Callable[[SimulationPDF], bool | str]
-    post_10: Callable[[SimulationPDF], bool | str]
-    post_11: Callable[[SimulationPDF], bool | str]
-    post_12: Callable[[SimulationPDF], bool | str]
-    post_13: Callable[[SimulationPDF], bool | str]
-    post_14: Callable[[SimulationPDF], bool | str]
-    post_15: Callable[[SimulationPDF], bool | str]
+    pre_01: _PolicyValidator5
+    post_02: _PolicyValidator22
+    post_03: _PolicyValidator22
+    post_04: _PolicyValidator22
+    post_07: _PolicyValidator22
+    post_08: _PolicyValidator22
+    post_09: _PolicyValidator22
+    post_10: _PolicyValidator22
+    post_11: _PolicyValidator22
+    post_12: _PolicyValidator22
+    post_13: _PolicyValidator22
+    post_14: _PolicyValidator22
+    post_15: _PolicyValidator22
 
 
-_DEAL_POLICY_16: Final[DealPolicyBuildReport] = DealPolicyBuildReport(
-    pre_01=(
+_DEAL_ARGS_16: Final[
+    tuple[
+        _PolicyValidator5, _PolicyValidator22, _PolicyValidator22,
+        _PolicyValidator22, _PolicyValidator22, _PolicyValidator22,
+        _PolicyValidator22, _PolicyValidator22, _PolicyValidator22,
+        _PolicyValidator22, _PolicyValidator22, _PolicyValidator22,
+        _PolicyValidator22,
+    ]
+] = (
+    # pre_01
+    (
         lambda result: isinstance(result, dict)
         and cast(Mapping[object, object], result)['project'] in PROJECTS
     ),
-    post_02=(
+    # post_02
+    (
         lambda result: isinstance(cast(object, result), dict)
         and result['pdf_pages'] > 0
     ),
-    post_03=(lambda result: len(result['pdf_sha256']) == 64),
-    post_04=(lambda result: result['xelatex'] is True),
-    post_07=(lambda result: result['project'] in PROJECTS),
-    post_08=(lambda result: result['pdf'].endswith('.pdf')),
-    post_09=(lambda result: result['pdf'].startswith('analyses/')),
-    post_10=(lambda result: result['pdf_sha256'].isascii()),
-    post_11=(
+    # post_03
+    (lambda result: len(result['pdf_sha256']) == 64),
+    # post_04
+    (lambda result: result['xelatex'] is True),
+    # post_07
+    (lambda result: result['project'] in PROJECTS),
+    # post_08
+    (lambda result: result['pdf'].endswith('.pdf')),
+    # post_09
+    (lambda result: result['pdf'].startswith('analyses/')),
+    # post_10
+    (lambda result: result['pdf_sha256'].isascii()),
+    # post_11
+    (
         lambda result: all(
             (
                 character in '0123456789abcdef'
@@ -2542,13 +2868,22 @@ _DEAL_POLICY_16: Final[DealPolicyBuildReport] = DealPolicyBuildReport(
             ),
         )
     ),
-    post_12=(lambda result: exact_python_int(result['pdf_pages'])),
-    post_13=(lambda result: Path(ROOT.joinpath(result['pdf'])).is_file()),
-    post_14=(
+    # post_12
+    (lambda result: exact_python_int(result['pdf_pages'])),
+    # post_13
+    (lambda result: Path(ROOT.joinpath(result['pdf'])).is_file()),
+    # post_14
+    (
         lambda result: set(result)
         == {'project', 'xelatex', 'pdf_pages', 'pdf_sha256', 'pdf'}
     ),
-    post_15=(lambda result: result['pdf_pages'] < 200),
+    # post_15
+    (lambda result: result['pdf_pages'] < 200),
+)
+
+
+_DEAL_POLICY_16: Final[DealPolicyBuildReport] = (
+    DealPolicyBuildReport(*_DEAL_ARGS_16)
 )
 
 
@@ -2558,6 +2893,8 @@ _DEAL_POLICY_16: Final[DealPolicyBuildReport] = DealPolicyBuildReport(
 @deal.post(_DEAL_POLICY_16.post_04)
 @deal.raises(
     OSError,
+    FileNotFoundError,
+    TypeError,
     ValueError,
     subprocess.SubprocessError,
     CalledProcessError,
@@ -2588,7 +2925,7 @@ def build_report(result: AssetBuild) -> SimulationPDF:
     ) as stream:
         subprocess.run(
             [
-                'latexmk',
+                executable_path('latexmk'),
                 '-xelatex',
                 '-outdir=output/pdf',
                 '-interaction=nonstopmode',
@@ -2610,7 +2947,7 @@ def build_report(result: AssetBuild) -> SimulationPDF:
         )
     pdf = directory.joinpath('output/pdf', stem + '.pdf')
     info = subprocess.run(
-        ['pdfinfo', str(pdf)],
+        [executable_path('pdfinfo'), str(pdf)],
         capture_output=True,
         text=True,
         check=True,
@@ -2627,7 +2964,7 @@ def build_report(result: AssetBuild) -> SimulationPDF:
     render.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [
-            'pdftoppm',
+            executable_path('pdftoppm'),
             '-scale-to',
             '1200',
             '-png',
@@ -2647,69 +2984,83 @@ def build_report(result: AssetBuild) -> SimulationPDF:
     }
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator23 = Callable[[SimulationRun], bool | str]
+type _PolicyValidator24 = (
+    Callable[
+        [
+            list[AssetBuild | SimulationPDF],
+            SimulationConfig,
+            int,
+            SimulationRun,
+        ],
+        bool | str,
+    ]
+)
+
+
 # Typed predicates for finalize_run; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFinalizeRun:
+class DealPolicyFinalizeRun(NamedTuple):
     """Immutable named validators for finalize run."""
 
     pre_01: Callable[[object, SimulationConfig, int], bool | str]
     pre_02: Callable[
         [list[AssetBuild | SimulationPDF], object, int], bool | str,
     ]
-    post_03: Callable[[SimulationRun], bool | str]
-    post_04: Callable[[SimulationRun], bool | str]
-    ensure_05: Callable[
-        [
-            list[AssetBuild | SimulationPDF],
-            SimulationConfig,
-            int,
-            SimulationRun,
-        ],
-        bool | str,
-    ]
-    ensure_06: Callable[
-        [
-            list[AssetBuild | SimulationPDF],
-            SimulationConfig,
-            int,
-            SimulationRun,
-        ],
-        bool | str,
-    ]
-    post_07: Callable[[SimulationRun], bool | str]
-    post_10: Callable[[SimulationRun], bool | str]
-    post_11: Callable[[SimulationRun], bool | str]
-    post_12: Callable[[SimulationRun], bool | str]
-    post_13: Callable[[SimulationRun], bool | str]
-    post_14: Callable[[SimulationRun], bool | str]
-    post_15: Callable[[SimulationRun], bool | str]
+    post_03: _PolicyValidator23
+    post_04: _PolicyValidator23
+    ensure_05: _PolicyValidator24
+    ensure_06: _PolicyValidator24
+    post_07: _PolicyValidator23
+    post_10: _PolicyValidator23
+    post_11: _PolicyValidator23
+    post_12: _PolicyValidator23
+    post_13: _PolicyValidator23
+    post_14: _PolicyValidator23
+    post_15: _PolicyValidator23
 
 
-_DEAL_POLICY_17: Final[DealPolicyFinalizeRun] = DealPolicyFinalizeRun(
-    pre_01=(
+_DEAL_ARGS_17: Final[
+    tuple[
+        Callable[[object, SimulationConfig, int], bool | str],
+        Callable[[list[AssetBuild | SimulationPDF], object, int], bool | str],
+        _PolicyValidator23, _PolicyValidator23, _PolicyValidator24,
+        _PolicyValidator24, _PolicyValidator23, _PolicyValidator23,
+        _PolicyValidator23, _PolicyValidator23, _PolicyValidator23,
+        _PolicyValidator23, _PolicyValidator23,
+    ]
+] = (
+    # pre_01
+    (
         lambda results, config, task_count: isinstance(results, list)
         and len(cast(Sequence[object], results)) == 3
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda results, config, task_count: isinstance(config, dict)
         and exact_python_int(task_count)
         and (task_count > 0)
     ),
-    post_03=(lambda result: result['schema'] == 'dask-simulation-reports-v1'),
-    post_04=(
+    # post_03
+    (lambda result: result['schema'] == 'dask-simulation-reports-v1'),
+    # post_04
+    (
         lambda result: len(result['results']) == 3 and bool(result['outputs'])
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda results, config, task_count, result: result['config'] == config
         and result['results'] == results
     ),
-    ensure_06=(
+    # ensure_06
+    (
         lambda results, config, task_count, result: result['graph_tasks']
         == task_count
     ),
-    post_07=(
+    # post_07
+    (
         lambda result: all(
             (
                 len(entry['sha256']) == 64
@@ -2717,10 +3068,14 @@ _DEAL_POLICY_17: Final[DealPolicyFinalizeRun] = DealPolicyFinalizeRun(
             ),
         )
     ),
-    post_10=(lambda result: result['matplotlib_used'] is False),
-    post_11=(lambda result: len(result['sources']) > 0),
-    post_12=(lambda result: len(result['outputs']) > 0),
-    post_13=(
+    # post_10
+    (lambda result: result['matplotlib_used'] is False),
+    # post_11
+    (lambda result: len(result['sources']) > 0),
+    # post_12
+    (lambda result: len(result['outputs']) > 0),
+    # post_13
+    (
         lambda result: all(
             (
                 entry['path'] and (not entry['path'].startswith('/'))
@@ -2728,8 +3083,10 @@ _DEAL_POLICY_17: Final[DealPolicyFinalizeRun] = DealPolicyFinalizeRun(
             ),
         )
     ),
-    post_14=(lambda result: result['graph_tasks'] > 0),
-    post_15=(
+    # post_14
+    (lambda result: result['graph_tasks'] > 0),
+    # post_15
+    (
         lambda result: all(
             (
                 set(entry) == {'path', 'sha256'}
@@ -2737,6 +3094,11 @@ _DEAL_POLICY_17: Final[DealPolicyFinalizeRun] = DealPolicyFinalizeRun(
             ),
         )
     ),
+)
+
+
+_DEAL_POLICY_17: Final[DealPolicyFinalizeRun] = (
+    DealPolicyFinalizeRun(*_DEAL_ARGS_17)
 )
 
 
@@ -2904,42 +3266,59 @@ class _R75BoundMainEnsure(TypedDict):
     result: int
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyMain:
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator25 = Callable[[_R75BoundMainPre], bool | str]
+
+
+class DealPolicyMain(NamedTuple):
     """Immutable named validators for main callable boundaries."""
 
     r75_check_main_ensure_08: Callable[[_R75BoundMainEnsure], bool | str]
-    r75_check_main_pre_10: Callable[[_R75BoundMainPre], bool | str]
-    r75_check_main_pre_11: Callable[[_R75BoundMainPre], bool | str]
-    r77_main_frame_01: Callable[[object], bool]
-    r77_main_frame_02: Callable[[object], bool]
-    r77_main_frame_03: Callable[[object], bool]
-    r77_main_frame_04: Callable[[object], bool]
-    r77_main_frame_05: Callable[[object], bool]
+    r75_check_main_pre_10: _PolicyValidator25
+    r75_check_main_pre_11: _PolicyValidator25
+    r77_main_frame_01: _PolicyValidator2
+    r77_main_frame_02: _PolicyValidator2
+    r77_main_frame_03: _PolicyValidator2
+    r77_main_frame_04: _PolicyValidator2
+    r77_main_frame_05: _PolicyValidator2
 
 
-_DEAL_POLICY_20: Final[DealPolicyMain] = DealPolicyMain(
-    r75_check_main_ensure_08=(
+_DEAL_ARGS_20: Final[
+    tuple[
+        Callable[[_R75BoundMainEnsure], bool | str], _PolicyValidator25,
+        _PolicyValidator25, _PolicyValidator2, _PolicyValidator2,
+        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
+    ]
+] = (
+    # r75_check_main_ensure_08
+    (
         lambda _: _['argv'] is None
         or all('\\x00' not in arg for arg in _['argv'])
     ),
-    r75_check_main_pre_10=(
+    # r75_check_main_pre_10
+    (
         lambda _: _['argv'] is None
         or not any(arg.isspace() for arg in _['argv'])
     ),
-    r75_check_main_pre_11=(
+    # r75_check_main_pre_11
+    (
         lambda _: _['argv'] is None
         or all(isinstance(cast(object, arg), str) for arg in _['argv'])
     ),
     # Closed CLI frame checks remain independent of the supplied argument list.
-    r77_main_frame_01=(lambda _: ROOT.is_dir()),
-    r77_main_frame_02=(
+    # r77_main_frame_01
+    (lambda _: ROOT.is_dir()),
+    # r77_main_frame_02
+    (
         lambda _: isinstance(cast(object, PROJECTS), tuple)
         and len(PROJECTS) == 3
     ),
-    r77_main_frame_03=(lambda _: len(set(PROJECTS)) == len(PROJECTS)),
-    r77_main_frame_04=(lambda _: ROOT.is_absolute()),
-    r77_main_frame_05=(
+    # r77_main_frame_03
+    (lambda _: len(set(PROJECTS)) == len(PROJECTS)),
+    # r77_main_frame_04
+    (lambda _: ROOT.is_absolute()),
+    # r77_main_frame_05
+    (
         lambda _: all(
             (
                 ROOT.joinpath('analyses', project).is_dir()
@@ -2947,6 +3326,11 @@ _DEAL_POLICY_20: Final[DealPolicyMain] = DealPolicyMain(
             ),
         )
     ),
+)
+
+
+_DEAL_POLICY_20: Final[DealPolicyMain] = (
+    DealPolicyMain(*_DEAL_ARGS_20)
 )
 
 
@@ -2958,8 +3342,7 @@ _CampaignArgsEnsure = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignArguments:
+class DealPolicyCampaignArguments(NamedTuple):
     """Validate parsed resource bounds and scheduler compatibility."""
 
     trials: _CampaignArgsEnsure
@@ -2973,27 +3356,45 @@ class DealPolicyCampaignArguments:
     distributed_flags: _CampaignArgsEnsure
 
 
+_DEAL_ARGS_CAMPAIGN_ARGS: Final[
+    tuple[
+        _CampaignArgsEnsure, _CampaignArgsEnsure, _CampaignArgsEnsure,
+        _CampaignArgsEnsure, _CampaignArgsEnsure, _CampaignArgsEnsure,
+        _CampaignArgsEnsure, _CampaignArgsEnsure, _CampaignArgsEnsure,
+    ]
+] = (
+    # trials
+    lambda argv, result: 2 <= result.trials <= 100_000_000,
+    # chunk
+    lambda argv, result: 1 <= result.chunk <= 2_000_000,
+    # workers
+    lambda argv, result: 1 <= result.workers <= 32,
+    # replicates
+    lambda argv, result: 1 <= result.replicates <= len(SEEDS),
+    # blocks
+    lambda argv, result: (
+        (result.trials + result.chunk - 1) // result.chunk <= 1024
+    ),
+    # engine
+    lambda argv, result: result.engine in ('blocks', 'arrays'),
+    # scheduler
+    lambda argv, result: result.scheduler in (
+        'processes', 'distributed', 'single-threaded',
+    ),
+    # array_limit
+    lambda argv, result: (
+        result.engine != 'arrays' or result.trials <= 1_000_000
+    ),
+    # distributed_flags
+    lambda argv, result: (
+        result.scheduler == 'distributed'
+        or not (result.dashboard_address or result.performance_report)
+    ),
+)
+
+
 _DEAL_POLICY_CAMPAIGN_ARGS: Final[DealPolicyCampaignArguments] = (
-    DealPolicyCampaignArguments(
-        trials=lambda argv, result: 2 <= result.trials <= 100_000_000,
-        chunk=lambda argv, result: 1 <= result.chunk <= 2_000_000,
-        workers=lambda argv, result: 1 <= result.workers <= 32,
-        replicates=lambda argv, result: 1 <= result.replicates <= len(SEEDS),
-        blocks=lambda argv, result: (
-            (result.trials + result.chunk - 1) // result.chunk <= 1024
-        ),
-        engine=lambda argv, result: result.engine in ('blocks', 'arrays'),
-        scheduler=lambda argv, result: result.scheduler in (
-            'processes', 'distributed', 'single-threaded',
-        ),
-        array_limit=lambda argv, result: (
-            result.engine != 'arrays' or result.trials <= 1_000_000
-        ),
-        distributed_flags=lambda argv, result: (
-            result.scheduler == 'distributed'
-            or not (result.dashboard_address or result.performance_report)
-        ),
-    )
+    DealPolicyCampaignArguments(*_DEAL_ARGS_CAMPAIGN_ARGS)
 )
 
 
@@ -3138,8 +3539,7 @@ _CampaignGraphEnsure = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignGraph:
+class DealPolicyCampaignGraph(NamedTuple):
     """Bind the requested graph to its exact sampling configuration."""
 
     trials: _CampaignGraphPre
@@ -3154,34 +3554,54 @@ class DealPolicyCampaignGraph:
     project_count: _CampaignGraphPre
 
 
+_DEAL_ARGS_CAMPAIGN_GRAPH: Final[
+    tuple[
+        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
+        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
+        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
+        _CampaignGraphPre,
+    ]
+] = (
+    # trials
+    lambda config, args: config['trials'] == args.trials,
+    # chunk
+    lambda config, args: (
+        config['chunk'] == min(args.chunk, args.trials)
+    ),
+    # replicates
+    lambda config, args: (
+        config['replicates'] == args.replicates == len(config['seeds'])
+    ),
+    # seed_prefix
+    lambda config, args: (
+        config['seeds'] == list(SEEDS[:args.replicates])
+    ),
+    # engine
+    lambda config, args: (
+        args.engine == config['engine']
+        and args.engine in ('blocks', 'arrays')
+    ),
+    # scheduler
+    lambda config, args: (
+        args.scheduler == config['scheduler']
+    ),
+    # workers
+    lambda config, args: args.workers == config['workers'],
+    # seed_catalog
+    lambda config, args: valid_seed_values(
+        config['seeds'], offset=2300,
+    ),
+    # source
+    lambda config, args: (
+        config['seed_source']['sha256'] == _SEED_CATALOG.sha256
+    ),
+    # project_count
+    lambda config, args: len(PROJECTS) == 3,
+)
+
+
 _DEAL_POLICY_CAMPAIGN_GRAPH: Final[DealPolicyCampaignGraph] = (
-    DealPolicyCampaignGraph(
-        trials=lambda config, args: config['trials'] == args.trials,
-        chunk=lambda config, args: (
-            config['chunk'] == min(args.chunk, args.trials)
-        ),
-        replicates=lambda config, args: (
-            config['replicates'] == args.replicates == len(config['seeds'])
-        ),
-        seed_prefix=lambda config, args: (
-            config['seeds'] == list(SEEDS[:args.replicates])
-        ),
-        engine=lambda config, args: (
-            args.engine == config['engine']
-            and args.engine in ('blocks', 'arrays')
-        ),
-        scheduler=lambda config, args: (
-            args.scheduler == config['scheduler']
-        ),
-        workers=lambda config, args: args.workers == config['workers'],
-        seed_catalog=lambda config, args: valid_seed_values(
-            config['seeds'], offset=2300,
-        ),
-        source=lambda config, args: (
-            config['seed_source']['sha256'] == _SEED_CATALOG.sha256
-        ),
-        project_count=lambda config, args: len(PROJECTS) == 3,
-    )
+    DealPolicyCampaignGraph(*_DEAL_ARGS_CAMPAIGN_GRAPH)
 )
 
 
@@ -3295,8 +3715,7 @@ _CampaignExecutionPre = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignExecution:
+class DealPolicyCampaignExecution(NamedTuple):
     """Validate the resource and observation domain at scheduler entry."""
 
     terminal: Callable[[_SimulationArguments, object], bool | str]
@@ -3313,30 +3732,54 @@ class DealPolicyCampaignExecution:
     result_type: Callable[[_SimulationArguments, Delayed, object], bool | str]
 
 
+_DEAL_ARGS_CAMPAIGN_EXEC: Final[
+    tuple[
+        Callable[[_SimulationArguments, object], bool | str],
+        _CampaignExecutionPre, _CampaignExecutionPre, _CampaignExecutionPre,
+        _CampaignExecutionPre, _CampaignExecutionPre, _CampaignExecutionPre,
+        _CampaignExecutionPre, _CampaignExecutionPre, _CampaignExecutionPre,
+        _CampaignExecutionPre,
+        Callable[[_SimulationArguments, Delayed, object], bool | str],
+    ]
+] = (
+    # terminal
+    lambda args, terminal: isinstance(terminal, Delayed),
+    # scheduler
+    lambda args, terminal: args.scheduler in (
+        'processes', 'distributed', 'single-threaded',
+    ),
+    # workers
+    lambda args, terminal: 1 <= args.workers <= 32,
+    # real_run
+    lambda args, terminal: not args.plan,
+    # options
+    lambda args, terminal: (
+        args.scheduler == 'distributed'
+        or not (args.dashboard_address or args.performance_report)
+    ),
+    # trials
+    lambda args, terminal: 2 <= args.trials <= 100_000_000,
+    # chunk
+    lambda args, terminal: 1 <= args.chunk <= 2_000_000,
+    # blocks
+    lambda args, terminal: (
+        (args.trials + args.chunk - 1) // args.chunk <= 1024
+    ),
+    # engine
+    lambda args, terminal: args.engine in ('blocks', 'arrays'),
+    # array_limit
+    lambda args, terminal: (
+        args.engine != 'arrays' or args.trials <= 1_000_000
+    ),
+    # replicates
+    lambda args, terminal: 1 <= args.replicates <= len(SEEDS),
+    # result_type
+    lambda args, terminal, result: isinstance(result, dict),
+)
+
+
 _DEAL_POLICY_CAMPAIGN_EXEC: Final[DealPolicyCampaignExecution] = (
-    DealPolicyCampaignExecution(
-        terminal=lambda args, terminal: isinstance(terminal, Delayed),
-        scheduler=lambda args, terminal: args.scheduler in (
-            'processes', 'distributed', 'single-threaded',
-        ),
-        workers=lambda args, terminal: 1 <= args.workers <= 32,
-        real_run=lambda args, terminal: not args.plan,
-        options=lambda args, terminal: (
-            args.scheduler == 'distributed'
-            or not (args.dashboard_address or args.performance_report)
-        ),
-        trials=lambda args, terminal: 2 <= args.trials <= 100_000_000,
-        chunk=lambda args, terminal: 1 <= args.chunk <= 2_000_000,
-        blocks=lambda args, terminal: (
-            (args.trials + args.chunk - 1) // args.chunk <= 1024
-        ),
-        engine=lambda args, terminal: args.engine in ('blocks', 'arrays'),
-        array_limit=lambda args, terminal: (
-            args.engine != 'arrays' or args.trials <= 1_000_000
-        ),
-        replicates=lambda args, terminal: 1 <= args.replicates <= len(SEEDS),
-        result_type=lambda args, terminal, result: isinstance(result, dict),
-    )
+    DealPolicyCampaignExecution(*_DEAL_ARGS_CAMPAIGN_EXEC)
 )
 
 

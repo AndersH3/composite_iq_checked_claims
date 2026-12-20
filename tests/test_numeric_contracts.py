@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 from types import ModuleType
-from typing import Final, cast
+from typing import Final, NamedTuple, cast
 from unittest import TestCase
 
 import deal
@@ -33,113 +33,139 @@ UNIT = st.floats(
 )
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[object], bool]
+
+
 # Reusable, explicitly typed value predicates. The short precondition
 # parameter receives Deal's bound-argument mapping, but no field is used;
 # object is therefore the precise accepted supertype. The postconditions
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestVarianceRejectsInvalidDomain:
+class DealPolicyTestVarianceRejectsInvalidDomain(NamedTuple):
     """Immutable named validators for test variance rejects invalid domain."""
 
-    pre_protected_history: Callable[[object], bool]
-    post_protected_history: Callable[[object], bool]
-    post_reference_inputs: Callable[[object], bool]
-    post_returns_none: Callable[[object], bool]
-    pre_analyses_hoeflin_ferg_rify_calculations_py_file: Callable[
-        [object], bool,
+    pre_protected_history: _PolicyValidator1
+    post_protected_history: _PolicyValidator1
+    post_reference_inputs: _PolicyValidator1
+    post_returns_none: _PolicyValidator1
+    pre_analyses_hoeflin_ferg_rify_calculations_py_file: _PolicyValidator1
+    pre_towers_verifier_py_file: _PolicyValidator1
+    pre_analyses_hoeflin_ferg__data_thresholds_csv_file: _PolicyValidator1
+    pre_towers_admission_csv_file: _PolicyValidator1
+    pre_towers_followup_grid_csv_file: _PolicyValidator1
+    pre_library_python_numeric_py_file: _PolicyValidator1
+    pre_tests_conftest_py_file: _PolicyValidator1
+    pre_requirements_dev_txt_file: _PolicyValidator1
+    pre_property_example_budget: _PolicyValidator1
+    pre_property_deterministic: _PolicyValidator1
+    pre_analyses_hoeflin_ferguson_readme_md_file: _PolicyValidator1
+    pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file: _PolicyValidator1
+    pre_analyses_hoeflin_ferguson_data_directory: _PolicyValidator1
+
+
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1,
     ]
-    pre_towers_verifier_py_file: Callable[[object], bool]
-    pre_analyses_hoeflin_ferg__data_thresholds_csv_file: Callable[
-        [object], bool,
-    ]
-    pre_towers_admission_csv_file: Callable[[object], bool]
-    pre_towers_followup_grid_csv_file: Callable[[object], bool]
-    pre_library_python_numeric_py_file: Callable[[object], bool]
-    pre_tests_conftest_py_file: Callable[[object], bool]
-    pre_requirements_dev_txt_file: Callable[[object], bool]
-    pre_property_example_budget: Callable[[object], bool]
-    pre_property_deterministic: Callable[[object], bool]
-    pre_analyses_hoeflin_ferguson_readme_md_file: Callable[[object], bool]
-    pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file: Callable[
-        [object], bool,
-    ]
-    pre_analyses_hoeflin_ferguson_data_directory: Callable[[object], bool]
+] = (
+    # pre_protected_history
+    (lambda _: protected_history_intact()),
+    # post_protected_history
+    (lambda result: protected_history_intact()),
+    # post_reference_inputs
+    (lambda result: reference_inputs_intact()),
+    # post_returns_none
+    (lambda result: result is None),
+    # pre_analyses_hoeflin_ferg_rify_calculations_py_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses',
+            'hoeflin-ferguson',
+            'scripts',
+            'verify_calculations.py',
+        ).is_file()
+    ),
+    # pre_towers_verifier_py_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses',
+            'towers-multiple-test-admissions',
+            'scripts',
+            'verify_calculations.py',
+        ).is_file()
+    ),
+    # pre_analyses_hoeflin_ferg__data_thresholds_csv_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+        ).is_file()
+    ),
+    # pre_towers_admission_csv_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses',
+            'towers-multiple-test-admissions',
+            'data',
+            'admission_probabilities.csv',
+        ).is_file()
+    ),
+    # pre_towers_followup_grid_csv_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses',
+            'towers-multiple-test-admissions',
+            'data',
+            'followup_grid.csv',
+        ).is_file()
+    ),
+    # pre_library_python_numeric_py_file
+    (
+        lambda _: ROOT.joinpath(
+            'library', 'python', 'numeric.py',
+        ).is_file()
+    ),
+    # pre_tests_conftest_py_file
+    (
+        lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
+    ),
+    # pre_requirements_dev_txt_file
+    (
+        lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
+    ),
+    # pre_property_example_budget
+    (lambda _: PROPERTY.max_examples == 40),
+    # pre_property_deterministic
+    (lambda _: PROPERTY.derandomize is True),
+    # pre_analyses_hoeflin_ferguson_readme_md_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses', 'hoeflin-ferguson', 'README.md',
+        ).is_file()
+    ),
+    # pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file
+    (
+        lambda _: ROOT.joinpath(
+            'analyses', 'hoeflin-ferguson', 'composite_iq_analysis.tex',
+        ).is_file()
+    ),
+    # pre_analyses_hoeflin_ferguson_data_directory
+    (
+        lambda _: ROOT.joinpath(
+            'analyses', 'hoeflin-ferguson', 'data',
+        ).is_dir()
+    ),
+)
 
 
 _DEAL_POLICY_01: Final[DealPolicyTestVarianceRejectsInvalidDomain] = (
-    DealPolicyTestVarianceRejectsInvalidDomain(
-        pre_protected_history=(lambda _: protected_history_intact()),
-        post_protected_history=(lambda result: protected_history_intact()),
-        post_reference_inputs=(lambda result: reference_inputs_intact()),
-        post_returns_none=(lambda result: result is None),
-        pre_analyses_hoeflin_ferg_rify_calculations_py_file=(
-            lambda _: ROOT.joinpath(
-                'analyses',
-                'hoeflin-ferguson',
-                'scripts',
-                'verify_calculations.py',
-            ).is_file()
-        ),
-        pre_towers_verifier_py_file=(
-            lambda _: ROOT.joinpath(
-                'analyses',
-                'towers-multiple-test-admissions',
-                'scripts',
-                'verify_calculations.py',
-            ).is_file()
-        ),
-        pre_analyses_hoeflin_ferg__data_thresholds_csv_file=(
-            lambda _: ROOT.joinpath(
-                'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-            ).is_file()
-        ),
-        pre_towers_admission_csv_file=(
-            lambda _: ROOT.joinpath(
-                'analyses',
-                'towers-multiple-test-admissions',
-                'data',
-                'admission_probabilities.csv',
-            ).is_file()
-        ),
-        pre_towers_followup_grid_csv_file=(
-            lambda _: ROOT.joinpath(
-                'analyses',
-                'towers-multiple-test-admissions',
-                'data',
-                'followup_grid.csv',
-            ).is_file()
-        ),
-        pre_library_python_numeric_py_file=(
-            lambda _: ROOT.joinpath(
-                'library', 'python', 'numeric.py',
-            ).is_file()
-        ),
-        pre_tests_conftest_py_file=(
-            lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
-        ),
-        pre_requirements_dev_txt_file=(
-            lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
-        ),
-        pre_property_example_budget=(lambda _: PROPERTY.max_examples == 40),
-        pre_property_deterministic=(lambda _: PROPERTY.derandomize is True),
-        pre_analyses_hoeflin_ferguson_readme_md_file=(
-            lambda _: ROOT.joinpath(
-                'analyses', 'hoeflin-ferguson', 'README.md',
-            ).is_file()
-        ),
-        pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file=(
-            lambda _: ROOT.joinpath(
-                'analyses', 'hoeflin-ferguson', 'composite_iq_analysis.tex',
-            ).is_file()
-        ),
-        pre_analyses_hoeflin_ferguson_data_directory=(
-            lambda _: ROOT.joinpath(
-                'analyses', 'hoeflin-ferguson', 'data',
-            ).is_dir()
-        ),
-    )
+    DealPolicyTestVarianceRejectsInvalidDomain(*_DEAL_ARGS_01)
 )
 
 

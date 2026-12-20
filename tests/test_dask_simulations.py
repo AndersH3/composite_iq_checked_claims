@@ -19,7 +19,7 @@ from functools import partial
 from importlib import import_module
 from operator import getitem, methodcaller
 from pathlib import Path
-from typing import Final, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, cast
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -88,77 +88,111 @@ class GraphConfigOverride(TypedDict, total=False):
     seeds: list[int]
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[object], bool]
+type _PolicyValidator2 = Callable[[object], bool | str]
+
+
 # Reusable, explicitly typed value predicates. The short precondition
 # parameter receives Deal's bound-argument mapping, but no field is used;
 # object is therefore the precise accepted supertype. The postconditions
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyMomentMeta:
+class DealPolicyMomentMeta(NamedTuple):
     """Immutable named validators for moment meta."""
 
-    guard_post_protected_history: Callable[[object], bool]
-    guard_post_reference_inputs: Callable[[object], bool]
-    guard_post_returns_none: Callable[[object], bool]
-    guard_pre_three_distinct_projects: Callable[[object], bool]
-    guard_pre_reporting_block_simulations_py_file: Callable[[object], bool]
-    guard_pre_reporting_simulate_py_file: Callable[[object], bool]
-    guard_pre_reporting_assets_py_file: Callable[[object], bool]
-    guard_pre_statistics_moment_result_callable: Callable[[object], bool]
-    guard_pre_statistics_event_result_callable: Callable[[object], bool]
-    guard_pre_statistics_pool_rows_callable: Callable[[object], bool]
-    guard_pre_assets_write_assets_callable: Callable[[object], bool]
-    guard_pre_protected_history: Callable[[object], bool]
-    guard_pre_reference_inputs: Callable[[object], bool]
-    guard_pre_asset_root_matches: Callable[[object], bool]
-    check_moment_meta_post_04: Callable[[object], bool | str]
+    guard_post_protected_history: _PolicyValidator1
+    guard_post_reference_inputs: _PolicyValidator1
+    guard_post_returns_none: _PolicyValidator1
+    guard_pre_three_distinct_projects: _PolicyValidator1
+    guard_pre_reporting_block_simulations_py_file: _PolicyValidator1
+    guard_pre_reporting_simulate_py_file: _PolicyValidator1
+    guard_pre_reporting_assets_py_file: _PolicyValidator1
+    guard_pre_statistics_moment_result_callable: _PolicyValidator1
+    guard_pre_statistics_event_result_callable: _PolicyValidator1
+    guard_pre_statistics_pool_rows_callable: _PolicyValidator1
+    guard_pre_assets_write_assets_callable: _PolicyValidator1
+    guard_pre_protected_history: _PolicyValidator1
+    guard_pre_reference_inputs: _PolicyValidator1
+    guard_pre_asset_root_matches: _PolicyValidator1
+    check_moment_meta_post_04: _PolicyValidator2
     check_moment_meta_post_05: Callable[
         [dict[str, str | int | float]], bool | str,
     ]
 
 
-_DEAL_POLICY_01: Final[DealPolicyMomentMeta] = DealPolicyMomentMeta(
-    guard_post_protected_history=(lambda result: protected_history_intact()),
-    guard_post_reference_inputs=(lambda result: reference_inputs_intact()),
-    guard_post_returns_none=(lambda result: result is None),
-    guard_pre_three_distinct_projects=(
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator2,
+        Callable[[dict[str, str | int | float]], bool | str],
+    ]
+] = (
+    # guard_post_protected_history
+    (lambda result: protected_history_intact()),
+    # guard_post_reference_inputs
+    (lambda result: reference_inputs_intact()),
+    # guard_post_returns_none
+    (lambda result: result is None),
+    # guard_pre_three_distinct_projects
+    (
         lambda _: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3
     ),
-    guard_pre_reporting_block_simulations_py_file=(
+    # guard_pre_reporting_block_simulations_py_file
+    (
         lambda _: ROOT.joinpath('reporting', 'block_simulations.py').is_file()
     ),
-    guard_pre_reporting_simulate_py_file=(
+    # guard_pre_reporting_simulate_py_file
+    (
         lambda _: ROOT.joinpath('reporting', 'simulate.py').is_file()
     ),
-    guard_pre_reporting_assets_py_file=(
+    # guard_pre_reporting_assets_py_file
+    (
         lambda _: ROOT.joinpath('reporting', 'assets.py').is_file()
     ),
-    guard_pre_statistics_moment_result_callable=(
+    # guard_pre_statistics_moment_result_callable
+    (
         lambda _: callable(statistics.moment_result)
     ),
-    guard_pre_statistics_event_result_callable=(
+    # guard_pre_statistics_event_result_callable
+    (
         lambda _: callable(statistics.event_result)
     ),
-    guard_pre_statistics_pool_rows_callable=(
+    # guard_pre_statistics_pool_rows_callable
+    (
         lambda _: callable(statistics.pool_rows)
     ),
-    guard_pre_assets_write_assets_callable=(
+    # guard_pre_assets_write_assets_callable
+    (
         lambda _: callable(assets.write_assets)
     ),
-    guard_pre_protected_history=(lambda _: protected_history_intact()),
-    guard_pre_reference_inputs=(lambda _: reference_inputs_intact()),
-    guard_pre_asset_root_matches=(lambda _: assets.ROOT == ROOT),
+    # guard_pre_protected_history
+    (lambda _: protected_history_intact()),
+    # guard_pre_reference_inputs
+    (lambda _: reference_inputs_intact()),
+    # guard_pre_asset_root_matches
+    (lambda _: assets.ROOT == ROOT),
     # Typed predicates for moment_meta; input and result types mirror its
     # signature.
     # Preserve the complete original lambda and its runtime argument names.
-    check_moment_meta_post_04=(
+    # check_moment_meta_post_04
+    (
         lambda result: isinstance(result, dict)
         and cast(Mapping[object, object], result)['project'] == HOEFLIN
     ),
-    check_moment_meta_post_05=(
+    # check_moment_meta_post_05
+    (
         lambda result: result['n_samples'] == 3 and result['n'] == 2
     ),
+)
+
+
+_DEAL_POLICY_01: Final[DealPolicyMomentMeta] = (
+    DealPolicyMomentMeta(*_DEAL_ARGS_01)
 )
 
 
@@ -383,8 +417,7 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
 # test_pool_rejects_duplicate_or_incompatible_replicates; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyDaskTestDomains:
+class DealPolicyDaskTestDomains(NamedTuple):
     """Retain the distinct domain predicates for Dask regression scenarios."""
 
     duplicate_replicates_pre: Callable[
@@ -410,40 +443,65 @@ class DealPolicyDaskTestDomains:
     ]
 
 
-_DEAL_POLICY_TEST_DOMAINS: Final[DealPolicyDaskTestDomains] = (
-    DealPolicyDaskTestDomains(
-        duplicate_replicates_pre=lambda moment_meta, damage: damage
-        in {
-            'duplicate',
-            'duplicate_seed',
-            'boolean_replicate',
-            'negative_seed',
-            'theory',
-            'project',
-            'zero_size',
-            'one_size',
-        },
-        invalid_moments_pre=lambda moment_meta, field, value: field
-        in {'mean', 'variance', 'mse'},
-        event_partition_pre=lambda event_meta, counts: isinstance(
-            counts, tuple,
-        )
-        and len(cast(Sequence[object], counts)) == 4,
-        csv_schema_pre=lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
-        and tmp_path.is_dir(),
-        lazy_moments_pre=lambda small_config, project, tmp_path: project
-        in {HOEFLIN, SEQUENTIAL},
-        towers_pairs_pre=lambda small_config, tmp_path, towers_rows: (
-            isinstance(small_config, dict)
-        )
-        and cast(Mapping[object, object], small_config)['trials'] == 2000,
-        invalid_domains_pre=lambda small_config, change: isinstance(
-            change, dict,
-        )
-        and len(cast(Mapping[object, object], change)) == 1,
-        pooled_corruption_pre=lambda moment_meta, event_meta, project: project
-        in {HOEFLIN, TOWERS},
+_DEAL_ARGS_TEST_DOMAINS: Final[
+    tuple[
+        Callable[[dict[str, str | int | float], str], bool | str],
+        Callable[[dict[str, str | int | float], str, float], bool | str],
+        Callable[[dict[str, str | int | float], object], bool | str],
+        Callable[[object, int | None | tuple[str, ...]], bool | str],
+        Callable[[GraphConfig, str, Path], bool | str],
+        Callable[[object, Path, list[dict[str, object]]], bool | str],
+        Callable[[GraphConfig, object], bool | str],
+        Callable[
+            [dict[str, str | int | float], dict[str, str | int | float], str],
+            bool | str,
+        ],
+    ]
+] = (
+    # duplicate_replicates_pre
+    lambda moment_meta, damage: damage
+    in {
+        'duplicate',
+        'duplicate_seed',
+        'boolean_replicate',
+        'negative_seed',
+        'theory',
+        'project',
+        'zero_size',
+        'one_size',
+    },
+    # invalid_moments_pre
+    lambda moment_meta, field, value: field
+    in {'mean', 'variance', 'mse'},
+    # event_partition_pre
+    lambda event_meta, counts: isinstance(
+        counts, tuple,
     )
+    and len(cast(Sequence[object], counts)) == 4,
+    # csv_schema_pre
+    lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
+    and tmp_path.is_dir(),
+    # lazy_moments_pre
+    lambda small_config, project, tmp_path: project
+    in {HOEFLIN, SEQUENTIAL},
+    # towers_pairs_pre
+    lambda small_config, tmp_path, towers_rows: (
+        isinstance(small_config, dict)
+    )
+    and cast(Mapping[object, object], small_config)['trials'] == 2000,
+    # invalid_domains_pre
+    lambda small_config, change: isinstance(
+        change, dict,
+    )
+    and len(cast(Mapping[object, object], change)) == 1,
+    # pooled_corruption_pre
+    lambda moment_meta, event_meta, project: project
+    in {HOEFLIN, TOWERS},
+)
+
+
+_DEAL_POLICY_TEST_DOMAINS: Final[DealPolicyDaskTestDomains] = (
+    DealPolicyDaskTestDomains(*_DEAL_ARGS_TEST_DOMAINS)
 )
 
 
@@ -671,8 +729,8 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     if len(endpoints) != 2:
         raise AssertionError
     interval_low, interval_high = endpoints
-    assert isinstance(interval_low, (float, np.floating))
-    assert isinstance(interval_high, (float, np.floating))
+    _CHECK.assertIsInstance(interval_low, (float, np.floating))
+    _CHECK.assertIsInstance(interval_high, (float, np.floating))
     _CHECK.assertEqual(
         row['conditional_b_given_a_low'],
         scalar_approx(interval_low),
@@ -685,8 +743,10 @@ def test_conditional_intervals_use_observed_marginal_denominators(
         row['conditional_b_given_a_low'],
         row['conditional_b_given_a_high'],
     )
-    assert isinstance(low, float) and isinstance(high, float)
-    _CHECK.assertTrue(low < 0.5 < high)
+    _CHECK.assertIsInstance(low, float)
+    _CHECK.assertIsInstance(high, float)
+    # Cast only after the explicit runtime class checks above.
+    _CHECK.assertTrue(cast(float, low) < 0.5 < cast(float, high))
     reverse = binomtest(100, 300).proportion_ci(method='wilson')
     _CHECK.assertEqual(
         row['conditional_a_given_b_low'],
@@ -1371,12 +1431,16 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             row['variance'],
             row['theory_variance'],
         )
-        assert isinstance(error, float) and isinstance(variance, float)
-        assert isinstance(theory, float) and theory > 0
-        _CHECK.assertLess(abs(error), 8)
+        _CHECK.assertIsInstance(error, float)
+        _CHECK.assertIsInstance(variance, float)
+        _CHECK.assertIsInstance(theory, float)
+        _CHECK.assertGreater(cast(float, theory), 0)
+        _CHECK.assertLess(abs(cast(float, error)), 8)
         # These broad fixed-seed smoke bounds detect missing square roots,
         # variance scaling mistakes and forgotten conditioned starting terms.
-        _CHECK.assertTrue(0.65 < variance / theory < 1.35)
+        _CHECK.assertTrue(
+            0.65 < cast(float, variance) / cast(float, theory) < 1.35,
+        )
     if project == HOEFLIN:
         pooled = assets.public_scalar_rows(
             statistics.pool_rows(project, list(first)),
@@ -1480,20 +1544,25 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
                 row['sd_low_iq'],
                 row['sd_high_iq'],
             )
-            assert (
-                isinstance(mean, float)
-                and isinstance(variance, float)
-                and isinstance(se, float)
+            _CHECK.assertIsInstance(mean, float)
+            _CHECK.assertIsInstance(variance, float)
+            _CHECK.assertIsInstance(se, float)
+            _CHECK.assertIsInstance(sd, float)
+            _CHECK.assertIsInstance(low_sd, float)
+            _CHECK.assertIsInstance(high_sd, float)
+            _CHECK.assertEqual(
+                row['mean_iq'], scalar_approx(100 + 15 * cast(float, mean)),
             )
-            assert (
-                isinstance(sd, float)
-                and isinstance(low_sd, float)
-                and isinstance(high_sd, float)
+            _CHECK.assertEqual(
+                cast(float, sd) ** 2,
+                scalar_approx(225 * cast(float, variance)),
             )
-            _CHECK.assertEqual(row['mean_iq'], scalar_approx(100 + 15 * mean))
-            _CHECK.assertEqual(sd ** 2, scalar_approx(225 * variance))
-            _CHECK.assertEqual(row['mean_se_iq'], scalar_approx(15 * se))
-            _CHECK.assertTrue(low_sd <= sd <= high_sd)
+            _CHECK.assertEqual(
+                row['mean_se_iq'], scalar_approx(15 * cast(float, se)),
+            )
+            _CHECK.assertTrue(
+                cast(float, low_sd) <= cast(float, sd) <= cast(float, high_sd),
+            )
         _CHECK.assertTrue(all(isinstance(row['mode'], str) for row in first))
         populations = [
             row
@@ -1577,6 +1646,14 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         _CHECK.assertEqual((pooled, replicas, small_config), before)
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator3 = Callable[[GraphConfig], bool | str]
+type _PolicyValidator4 = Callable[[list[dict[str, object]]], bool | str]
+type _PolicyValidator5 = (
+    Callable[[GraphConfig, list[dict[str, object]]], bool | str]
+)
+
+
 # Separate the actual Dask execution boundary from consumers of its resolved
 # records. Pytest supplies the records to tests as a normal fixture argument;
 # the static Deal evaluator need not approximate the lazy graph as an
@@ -1585,68 +1662,91 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowersRows:
+class DealPolicyTowersRows(NamedTuple):
     """Immutable named validators for towers rows."""
 
-    pre_02: Callable[[object], bool | str]
-    pre_03: Callable[[GraphConfig], bool | str]
-    pre_04: Callable[[GraphConfig], bool | str]
-    pre_05: Callable[[GraphConfig], bool | str]
-    pre_06: Callable[[GraphConfig], bool | str]
-    pre_07: Callable[[GraphConfig], bool | str]
-    pre_08: Callable[[GraphConfig], bool | str]
-    post_09: Callable[[object], bool | str]
+    pre_02: _PolicyValidator2
+    pre_03: _PolicyValidator3
+    pre_04: _PolicyValidator3
+    pre_05: _PolicyValidator3
+    pre_06: _PolicyValidator3
+    pre_07: _PolicyValidator3
+    pre_08: _PolicyValidator3
+    post_09: _PolicyValidator2
     post_10: Callable[[Sequence[object]], bool | str]
-    post_11: Callable[[list[dict[str, object]]], bool | str]
-    post_12: Callable[[list[dict[str, object]]], bool | str]
-    ensure_13: Callable[[GraphConfig, list[dict[str, object]]], bool | str]
-    post_14: Callable[[list[dict[str, object]]], bool | str]
-    ensure_15: Callable[[GraphConfig, list[dict[str, object]]], bool | str]
-    post_16: Callable[[list[dict[str, object]]], bool | str]
-    post_17: Callable[[list[dict[str, object]]], bool | str]
+    post_11: _PolicyValidator4
+    post_12: _PolicyValidator4
+    ensure_13: _PolicyValidator5
+    post_14: _PolicyValidator4
+    ensure_15: _PolicyValidator5
+    post_16: _PolicyValidator4
+    post_17: _PolicyValidator4
 
 
-_DEAL_POLICY_09: Final[DealPolicyTowersRows] = DealPolicyTowersRows(
-    pre_02=(lambda small_config: isinstance(small_config, dict)),
-    pre_03=(
+_DEAL_ARGS_09: Final[
+    tuple[
+        _PolicyValidator2, _PolicyValidator3, _PolicyValidator3,
+        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
+        _PolicyValidator3, _PolicyValidator2,
+        Callable[[Sequence[object]], bool | str], _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator5, _PolicyValidator4,
+        _PolicyValidator5, _PolicyValidator4, _PolicyValidator4,
+    ]
+] = (
+    # pre_02
+    (lambda small_config: isinstance(small_config, dict)),
+    # pre_03
+    (
         lambda small_config: {'trials', 'chunk', 'seeds'}
         <= small_config.keys()
     ),
-    pre_04=(lambda small_config: small_config['trials'] == 2000),
-    pre_05=(
+    # pre_04
+    (lambda small_config: small_config['trials'] == 2000),
+    # pre_05
+    (
         lambda small_config: 0
         < small_config['chunk']
         <= small_config['trials']
     ),
-    pre_06=(lambda small_config: len(small_config['seeds']) == 1),
-    pre_07=(lambda small_config: protected_history_intact()),
-    pre_08=(lambda small_config: reference_inputs_intact()),
-    post_09=(
+    # pre_06
+    (lambda small_config: len(small_config['seeds']) == 1),
+    # pre_07
+    (lambda small_config: protected_history_intact()),
+    # pre_08
+    (lambda small_config: reference_inputs_intact()),
+    # post_09
+    (
         lambda result: isinstance(result, list)
         and (
             not cast(Sequence[object], result)
             or len(cast(Sequence[object], result)) == 5
         )
     ),
-    post_10=(lambda result: all(isinstance(row, dict) for row in result)),
-    post_11=(
+    # post_10
+    (lambda result: all(isinstance(row, dict) for row in result)),
+    # post_11
+    (
         lambda result: not result
         or {row['case_index'] for row in result} == {1, 2, 3, 4, 5}
     ),
-    post_12=(lambda result: all(row['project'] == TOWERS for row in result)),
-    ensure_13=(
+    # post_12
+    (lambda result: all(row['project'] == TOWERS for row in result)),
+    # ensure_13
+    (
         lambda small_config, result: all(
             (row['n_samples'] == small_config['trials'] for row in result),
         )
     ),
-    post_14=(lambda result: all(row['replicate'] == 1 for row in result)),
-    ensure_15=(
+    # post_14
+    (lambda result: all(row['replicate'] == 1 for row in result)),
+    # ensure_15
+    (
         lambda small_config, result: all(
             (row['seed'] == small_config['seeds'][0] + 1000 for row in result),
         )
     ),
-    post_16=(
+    # post_16
+    (
         lambda result: all(
             (
                 type(row[key]) is int
@@ -1655,7 +1755,8 @@ _DEAL_POLICY_09: Final[DealPolicyTowersRows] = DealPolicyTowersRows(
             ),
         )
     ),
-    post_17=(
+    # post_17
+    (
         lambda result: all(
             (
                 sum(
@@ -1675,6 +1776,11 @@ _DEAL_POLICY_09: Final[DealPolicyTowersRows] = DealPolicyTowersRows(
             ),
         )
     ),
+)
+
+
+_DEAL_POLICY_09: Final[DealPolicyTowersRows] = (
+    DealPolicyTowersRows(*_DEAL_ARGS_09)
 )
 
 
@@ -2104,58 +2210,79 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
         statistics.pool_rows(project, [first, second])
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator6 = Callable[[Path, pytest.MonkeyPatch], bool | str]
+type _PolicyValidator7 = Callable[[Path, pytest.MonkeyPatch, None], bool | str]
+
+
 # Regression for the retained campaign: no new random draws are needed
 # to verify that its generated report text agrees with its observed counts.
 # Typed predicates for test_hoeflin_retained_rare_count_range; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestHoeflinRetainedRareCountRange:
+class DealPolicyTestHoeflinRetainedRareCountRange(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     pre_01: Callable[[object, pytest.MonkeyPatch], bool | str]
-    pre_02: Callable[[Path, pytest.MonkeyPatch], bool | str]
-    pre_03: Callable[[Path, pytest.MonkeyPatch], bool | str]
-    pre_04: Callable[[Path, pytest.MonkeyPatch], bool | str]
-    pre_08: Callable[[Path, pytest.MonkeyPatch], bool | str]
-    pre_09: Callable[[Path, pytest.MonkeyPatch], bool | str]
-    ensure_14: Callable[[Path, pytest.MonkeyPatch, None], bool | str]
-    ensure_15: Callable[[Path, pytest.MonkeyPatch, None], bool | str]
+    pre_02: _PolicyValidator6
+    pre_03: _PolicyValidator6
+    pre_04: _PolicyValidator6
+    pre_08: _PolicyValidator6
+    pre_09: _PolicyValidator6
+    ensure_14: _PolicyValidator7
+    ensure_15: _PolicyValidator7
+
+
+_DEAL_ARGS_10: Final[
+    tuple[
+        Callable[[object, pytest.MonkeyPatch], bool | str], _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator7, _PolicyValidator7,
+    ]
+] = (
+    # pre_01
+    (lambda tmp_path, monkeypatch: isinstance(tmp_path, Path)),
+    # pre_02
+    (lambda tmp_path, monkeypatch: tmp_path.is_dir()),
+    # pre_03
+    (lambda tmp_path, monkeypatch: not any(tmp_path.iterdir())),
+    # pre_04
+    (
+        lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT)
+    ),
+    # pre_08
+    (
+        lambda tmp_path, monkeypatch: ROOT.joinpath(
+            'analyses', HOEFLIN, 'simulation-data', 'summary.json',
+        ).is_file()
+    ),
+    # pre_09
+    (
+        lambda tmp_path, monkeypatch: ROOT.joinpath(
+            'analyses', HOEFLIN, 'simulation-data', 'moments.csv',
+        ).is_file()
+    ),
+    # ensure_14
+    (
+        lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
+            'analyses',
+            HOEFLIN,
+            'simulation-data',
+            'results-discussion.tex',
+        ).is_file()
+    ),
+    # ensure_15
+    (
+        lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
+            'analyses', HOEFLIN, 'simulation-data', 'macros.tex',
+        ).is_file()
+    ),
+)
 
 
 _DEAL_POLICY_10: Final[DealPolicyTestHoeflinRetainedRareCountRange] = (
-    DealPolicyTestHoeflinRetainedRareCountRange(
-        pre_01=(lambda tmp_path, monkeypatch: isinstance(tmp_path, Path)),
-        pre_02=(lambda tmp_path, monkeypatch: tmp_path.is_dir()),
-        pre_03=(lambda tmp_path, monkeypatch: not any(tmp_path.iterdir())),
-        pre_04=(
-            lambda tmp_path, monkeypatch: not tmp_path.is_relative_to(ROOT)
-        ),
-        pre_08=(
-            lambda tmp_path, monkeypatch: ROOT.joinpath(
-                'analyses', HOEFLIN, 'simulation-data', 'summary.json',
-            ).is_file()
-        ),
-        pre_09=(
-            lambda tmp_path, monkeypatch: ROOT.joinpath(
-                'analyses', HOEFLIN, 'simulation-data', 'moments.csv',
-            ).is_file()
-        ),
-        ensure_14=(
-            lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
-                'analyses',
-                HOEFLIN,
-                'simulation-data',
-                'results-discussion.tex',
-            ).is_file()
-        ),
-        ensure_15=(
-            lambda tmp_path, monkeypatch, result: tmp_path.joinpath(
-                'analyses', HOEFLIN, 'simulation-data', 'macros.tex',
-            ).is_file()
-        ),
-    )
+    DealPolicyTestHoeflinRetainedRareCountRange(*_DEAL_ARGS_10)
 )
 
 

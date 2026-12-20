@@ -13,7 +13,7 @@ AI disclosure: AI-assisted source consolidation; regression checks pending.
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
 import numpy as np
@@ -260,77 +260,97 @@ class _R75BoundMergeMomentsPre(TypedDict):
     method: str
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMergeMomentsEnsure:
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[_R75BoundMergeMomentsPre], bool | str]
+
+
+class DealPolicyR75boundMergeMomentsEnsure(NamedTuple):
     """Immutable named validators for R75Bound merge moments ensure."""
 
-    pre_01: Callable[[_R75BoundMergeMomentsPre], bool | str]
+    pre_01: _PolicyValidator1
     pre_02: Callable[[Mapping[str, object]], bool | str]
-    pre_03: Callable[[_R75BoundMergeMomentsPre], bool | str]
-    pre_04: Callable[[_R75BoundMergeMomentsPre], bool | str]
-    pre_05: Callable[[_R75BoundMergeMomentsPre], bool | str]
-    pre_06: Callable[[_R75BoundMergeMomentsPre], bool | str]
-    pre_07: Callable[[_R75BoundMergeMomentsPre], bool | str]
-    pre_08: Callable[[_R75BoundMergeMomentsPre], bool | str]
+    pre_03: _PolicyValidator1
+    pre_04: _PolicyValidator1
+    pre_05: _PolicyValidator1
+    pre_06: _PolicyValidator1
+    pre_07: _PolicyValidator1
+    pre_08: _PolicyValidator1
+
+
+_DEAL_ARGS_05: Final[
+    tuple[
+        _PolicyValidator1, Callable[[Mapping[str, object]], bool | str],
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+    ]
+] = (
+    # pre_01
+    (lambda _: _['method'] in ('chan', 'two_pass')),
+    # pre_02
+    (
+        lambda _: isinstance(_['parts'], list)
+        and bool(cast(Sequence[object], _['parts']))
+    ),
+    # pre_03
+    (
+        lambda _: all(
+            (
+                isinstance(cast(object, item), dict)
+                and {'n', 'mean', 'm2', 'mse_sum', 'counts'} <= item.keys()
+                for item in _['parts']
+            ),
+        )
+    ),
+    # pre_04
+    (
+        lambda _: all(
+            (
+                exact_python_int(item['n']) and item['n'] > 0
+                for item in _['parts']
+            ),
+        )
+    ),
+    # pre_05
+    (
+        lambda _: all(
+            (
+                math.isfinite(item['mean'])
+                and math.isfinite(item['m2'])
+                and math.isfinite(item['mse_sum'])
+                for item in _['parts']
+            ),
+        )
+    ),
+    # pre_06
+    (
+        lambda _: all(
+            (
+                item['m2'] >= 0 and item['mse_sum'] >= 0
+                for item in _['parts']
+            ),
+        )
+    ),
+    # pre_07
+    (
+        lambda _: all(len(item['counts']) == 3 for item in _['parts'])
+    ),
+    # pre_08
+    (
+        lambda _: all(
+            (
+                item['counts'][0]
+                >= item['counts'][1]
+                >= item['counts'][2]
+                >= 0
+                for item in _['parts']
+            ),
+        )
+    ),
+)
 
 
 _DEAL_POLICY_05: Final[DealPolicyR75boundMergeMomentsEnsure] = (
-    DealPolicyR75boundMergeMomentsEnsure(
-        pre_01=(lambda _: _['method'] in ('chan', 'two_pass')),
-        pre_02=(
-            lambda _: isinstance(_['parts'], list)
-            and bool(cast(Sequence[object], _['parts']))
-        ),
-        pre_03=(
-            lambda _: all(
-                (
-                    isinstance(cast(object, item), dict)
-                    and {'n', 'mean', 'm2', 'mse_sum', 'counts'} <= item.keys()
-                    for item in _['parts']
-                ),
-            )
-        ),
-        pre_04=(
-            lambda _: all(
-                (
-                    exact_python_int(item['n']) and item['n'] > 0
-                    for item in _['parts']
-                ),
-            )
-        ),
-        pre_05=(
-            lambda _: all(
-                (
-                    math.isfinite(item['mean'])
-                    and math.isfinite(item['m2'])
-                    and math.isfinite(item['mse_sum'])
-                    for item in _['parts']
-                ),
-            )
-        ),
-        pre_06=(
-            lambda _: all(
-                (
-                    item['m2'] >= 0 and item['mse_sum'] >= 0
-                    for item in _['parts']
-                ),
-            )
-        ),
-        pre_07=(
-            lambda _: all(len(item['counts']) == 3 for item in _['parts'])
-        ),
-        pre_08=(
-            lambda _: all(
-                (
-                    item['counts'][0]
-                    >= item['counts'][1]
-                    >= item['counts'][2]
-                    >= 0
-                    for item in _['parts']
-                ),
-            )
-        ),
-    )
+    DealPolicyR75boundMergeMomentsEnsure(*_DEAL_ARGS_05)
 )
 
 

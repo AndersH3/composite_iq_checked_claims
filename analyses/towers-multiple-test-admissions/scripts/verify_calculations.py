@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Final, TypedDict, TypeGuard, cast
+from typing import Final, NamedTuple, TypedDict, TypeGuard, cast
 
 import deal
 import numpy as np
@@ -74,155 +74,181 @@ class _VerifierArguments(argparse.Namespace):
     write: bool
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[object], bool]
+type _PolicyValidator2 = Callable[[float, float, float], bool | str]
+type _PolicyValidator3 = Callable[[float], bool | str]
+type _PolicyValidator4 = (
+    Callable[
+        [float, float, float, float], bool | str,
+    ]
+)
+
+
 # Reusable, explicitly typed value predicates. The short precondition
 # parameter receives Deal's bound-argument mapping, but no field is used;
 # object is therefore the precise accepted supertype. The postconditions
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyProbabilityUnion:
+class DealPolicyProbabilityUnion(NamedTuple):
     """Immutable named validators for probability union."""
 
-    guard_post_returns_none: Callable[[object], bool]
-    guard_pre_root_absolute: Callable[[object], bool]
-    guard_pre_root_exists: Callable[[object], bool]
-    guard_pre_four_cases: Callable[[object], bool]
-    guard_pre_unique_case_names: Callable[[object], bool]
-    guard_pre_valid_case_names: Callable[[object], bool]
-    guard_pre_case_a_probabilities: Callable[[object], bool]
-    guard_pre_case_b_probabilities: Callable[[object], bool]
-    guard_pre_rho_in_quadrature_domain: Callable[[object], bool]
-    guard_pre_admission_fields_unique_eleven: Callable[[object], bool]
-    guard_pre_grid_fields_unique_eleven: Callable[[object], bool]
-    check_probability_union_pre_01: Callable[[float, float, float], bool | str]
-    check_probability_union_post_01: Callable[[float], bool | str]
-    check_probability_union_ensure_01: Callable[
-        [float, float, float, float], bool | str,
+    guard_post_returns_none: _PolicyValidator1
+    guard_pre_root_absolute: _PolicyValidator1
+    guard_pre_root_exists: _PolicyValidator1
+    guard_pre_four_cases: _PolicyValidator1
+    guard_pre_unique_case_names: _PolicyValidator1
+    guard_pre_valid_case_names: _PolicyValidator1
+    guard_pre_case_a_probabilities: _PolicyValidator1
+    guard_pre_case_b_probabilities: _PolicyValidator1
+    guard_pre_rho_in_quadrature_domain: _PolicyValidator1
+    guard_pre_admission_fields_unique_eleven: _PolicyValidator1
+    guard_pre_grid_fields_unique_eleven: _PolicyValidator1
+    check_probability_union_pre_01: _PolicyValidator2
+    check_probability_union_post_01: _PolicyValidator3
+    check_probability_union_ensure_01: _PolicyValidator4
+    check_probability_union_ensure_02: _PolicyValidator4
+    check_probability_union_ensure_03: _PolicyValidator4
+    check_probability_union_ensure_04: _PolicyValidator4
+    check_probability_union_ensure_05: _PolicyValidator4
+    check_probability_union_ensure_06: _PolicyValidator4
+    check_probability_union_ensure_07: _PolicyValidator4
+    check_probability_union_ensure_08: _PolicyValidator4
+    check_probability_union_ensure_09: _PolicyValidator4
+    check_probability_union_ensure_10: _PolicyValidator4
+    check_probability_union_ensure_11: _PolicyValidator4
+
+
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator2,
+        _PolicyValidator3, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
     ]
-    check_probability_union_ensure_02: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_03: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_04: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_05: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_06: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_07: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_08: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_09: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_10: Callable[
-        [float, float, float, float], bool | str,
-    ]
-    check_probability_union_ensure_11: Callable[
-        [float, float, float, float], bool | str,
-    ]
+] = (
+    # guard_post_returns_none
+    (lambda result: result is None),
+    # guard_pre_root_absolute
+    (lambda _: ROOT.is_absolute()),
+    # guard_pre_root_exists
+    (lambda _: ROOT.is_dir()),
+    # guard_pre_four_cases
+    (lambda _: len(CASES) == 4),
+    # guard_pre_unique_case_names
+    (
+        lambda _: len({row[0] for row in CASES}) == len(CASES)
+    ),
+    # Runtime class checks widen the inspected value to object; no schema
+    # or narrower type is asserted, and Deal still evaluates isinstance.
+    # guard_pre_valid_case_names
+    (
+        lambda _: all(
+            (
+                isinstance(cast(object, row[0]), str) and bool(row[0])
+                for row in CASES
+            ),
+        )
+    ),
+    # guard_pre_case_a_probabilities
+    (
+        lambda _: all(0 < row[1] < 1 for row in CASES)
+    ),
+    # guard_pre_case_b_probabilities
+    (
+        lambda _: all(0 < row[2] < 1 for row in CASES)
+    ),
+    # guard_pre_rho_in_quadrature_domain
+    (
+        lambda _: finite_real(RHO) and -0.95 <= RHO <= 0.95
+    ),
+    # guard_pre_admission_fields_unique_eleven
+    (
+        lambda _: len(ADMISSION_FIELDS) == 11
+        and len(set(ADMISSION_FIELDS)) == 11
+    ),
+    # guard_pre_grid_fields_unique_eleven
+    (
+        lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11
+    ),
+    # Typed predicates for probability_union: preserve the original checks
+    # and call
+    # signature. The annotations mirror the protected function's parameter
+    # and return types; each binding is evaluated only when Deal calls it.
+    # check_probability_union_pre_01
+    (
+        lambda p_a, p_b, joint: all(
+            (finite_real(p) and 0 <= p <= 1 for p in (p_a, p_b, joint)),
+        )
+        and max(0, p_a + p_b - 1) <= joint <= min(p_a, p_b)
+    ),
+    # check_probability_union_post_01
+    (
+        lambda result: finite_real(result)
+        and -5e-15 <= result <= 1 + 5e-15
+    ),
+    # check_probability_union_ensure_01
+    (
+        lambda p_a, p_b, joint, result: max(p_a, p_b) - 5e-15
+        <= result
+        <= min(1, p_a + p_b) + 5e-15
+    ),
+    # check_probability_union_ensure_02
+    (
+        lambda p_a, p_b, joint, result: result == p_a + p_b - joint
+    ),
+    # check_probability_union_ensure_03
+    (
+        lambda p_a, p_b, joint, result: result + 5e-15 >= p_a
+    ),
+    # check_probability_union_ensure_04
+    (
+        lambda p_a, p_b, joint, result: result + 5e-15 >= p_b
+    ),
+    # check_probability_union_ensure_05
+    (
+        lambda p_a, p_b, joint, result: result <= p_a + p_b + 5e-15
+    ),
+    # check_probability_union_ensure_06
+    (
+        lambda p_a, p_b, joint, result: joint != 0
+        or math.isclose(result, p_a + p_b, rel_tol=0, abs_tol=5e-15)
+    ),
+    # check_probability_union_ensure_07
+    (
+        lambda p_a, p_b, joint, result: math.isclose(
+            result + joint, p_a + p_b, rel_tol=0, abs_tol=1e-14,
+        )
+    ),
+    # check_probability_union_ensure_08
+    (
+        lambda p_a, p_b, joint, result: joint != min(p_a, p_b)
+        or math.isclose(result, max(p_a, p_b), rel_tol=0, abs_tol=1e-14)
+    ),
+    # check_probability_union_ensure_09
+    (
+        lambda p_a, p_b, joint, result: p_a != 0
+        or math.isclose(result, p_b, rel_tol=0, abs_tol=1e-14)
+    ),
+    # check_probability_union_ensure_10
+    (
+        lambda p_a, p_b, joint, result: p_b != 0
+        or math.isclose(result, p_a, rel_tol=0, abs_tol=1e-14)
+    ),
+    # check_probability_union_ensure_11
+    (
+        lambda p_a, p_b, joint, result: result >= 0
+    ),
+)
 
 
 _DEAL_POLICY_01: Final[DealPolicyProbabilityUnion] = (
-    DealPolicyProbabilityUnion(
-        guard_post_returns_none=(lambda result: result is None),
-        guard_pre_root_absolute=(lambda _: ROOT.is_absolute()),
-        guard_pre_root_exists=(lambda _: ROOT.is_dir()),
-        guard_pre_four_cases=(lambda _: len(CASES) == 4),
-        guard_pre_unique_case_names=(
-            lambda _: len({row[0] for row in CASES}) == len(CASES)
-        ),
-        # Runtime class checks widen the inspected value to object; no schema
-        # or narrower type is asserted, and Deal still evaluates isinstance.
-        guard_pre_valid_case_names=(
-            lambda _: all(
-                (
-                    isinstance(cast(object, row[0]), str) and bool(row[0])
-                    for row in CASES
-                ),
-            )
-        ),
-        guard_pre_case_a_probabilities=(
-            lambda _: all(0 < row[1] < 1 for row in CASES)
-        ),
-        guard_pre_case_b_probabilities=(
-            lambda _: all(0 < row[2] < 1 for row in CASES)
-        ),
-        guard_pre_rho_in_quadrature_domain=(
-            lambda _: finite_real(RHO) and -0.95 <= RHO <= 0.95
-        ),
-        guard_pre_admission_fields_unique_eleven=(
-            lambda _: len(ADMISSION_FIELDS) == 11
-            and len(set(ADMISSION_FIELDS)) == 11
-        ),
-        guard_pre_grid_fields_unique_eleven=(
-            lambda _: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11
-        ),
-        # Typed predicates for probability_union: preserve the original checks
-        # and call
-        # signature. The annotations mirror the protected function's parameter
-        # and return types; each binding is evaluated only when Deal calls it.
-        check_probability_union_pre_01=(
-            lambda p_a, p_b, joint: all(
-                (finite_real(p) and 0 <= p <= 1 for p in (p_a, p_b, joint)),
-            )
-            and max(0, p_a + p_b - 1) <= joint <= min(p_a, p_b)
-        ),
-        check_probability_union_post_01=(
-            lambda result: finite_real(result)
-            and -5e-15 <= result <= 1 + 5e-15
-        ),
-        check_probability_union_ensure_01=(
-            lambda p_a, p_b, joint, result: max(p_a, p_b) - 5e-15
-            <= result
-            <= min(1, p_a + p_b) + 5e-15
-        ),
-        check_probability_union_ensure_02=(
-            lambda p_a, p_b, joint, result: result == p_a + p_b - joint
-        ),
-        check_probability_union_ensure_03=(
-            lambda p_a, p_b, joint, result: result + 5e-15 >= p_a
-        ),
-        check_probability_union_ensure_04=(
-            lambda p_a, p_b, joint, result: result + 5e-15 >= p_b
-        ),
-        check_probability_union_ensure_05=(
-            lambda p_a, p_b, joint, result: result <= p_a + p_b + 5e-15
-        ),
-        check_probability_union_ensure_06=(
-            lambda p_a, p_b, joint, result: joint != 0
-            or math.isclose(result, p_a + p_b, rel_tol=0, abs_tol=5e-15)
-        ),
-        check_probability_union_ensure_07=(
-            lambda p_a, p_b, joint, result: math.isclose(
-                result + joint, p_a + p_b, rel_tol=0, abs_tol=1e-14,
-            )
-        ),
-        check_probability_union_ensure_08=(
-            lambda p_a, p_b, joint, result: joint != min(p_a, p_b)
-            or math.isclose(result, max(p_a, p_b), rel_tol=0, abs_tol=1e-14)
-        ),
-        check_probability_union_ensure_09=(
-            lambda p_a, p_b, joint, result: p_a != 0
-            or math.isclose(result, p_b, rel_tol=0, abs_tol=1e-14)
-        ),
-        check_probability_union_ensure_10=(
-            lambda p_a, p_b, joint, result: p_b != 0
-            or math.isclose(result, p_a, rel_tol=0, abs_tol=1e-14)
-        ),
-        check_probability_union_ensure_11=(
-            lambda p_a, p_b, joint, result: result >= 0
-        ),
-    )
+    DealPolicyProbabilityUnion(*_DEAL_ARGS_01)
 )
 
 
@@ -249,57 +275,85 @@ def probability_union(p_a: float, p_b: float, joint: float) -> float:
     return p_a + p_b - joint
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator5 = Callable[[float, float], bool | str]
+
+
 # Typed predicates for conditional_probability: preserve the original
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyConditionalProbability:
+class DealPolicyConditionalProbability(NamedTuple):
     """Immutable named validators for conditional probability."""
 
-    pre_01: Callable[[float, float], bool | str]
-    pre_02: Callable[[float, float], bool | str]
-    post_01: Callable[[float], bool | str]
-    ensure_01: Callable[[float, float, float], bool | str]
-    ensure_02: Callable[[float, float, float], bool | str]
-    ensure_03: Callable[[float, float, float], bool | str]
-    ensure_04: Callable[[float, float, float], bool | str]
-    ensure_05: Callable[[float, float, float], bool | str]
+    pre_01: _PolicyValidator5
+    pre_02: _PolicyValidator5
+    post_01: _PolicyValidator3
+    ensure_01: _PolicyValidator2
+    ensure_02: _PolicyValidator2
+    ensure_03: _PolicyValidator2
+    ensure_04: _PolicyValidator2
+    ensure_05: _PolicyValidator2
     pre_03: Callable[[object, float], bool | str]
     pre_04: Callable[[float, object], bool | str]
-    pre_05: Callable[[float, float], bool | str]
-    pre_06: Callable[[float, float], bool | str]
-    ensure_06: Callable[[float, float, float], bool | str]
+    pre_05: _PolicyValidator5
+    pre_06: _PolicyValidator5
+    ensure_06: _PolicyValidator2
+
+
+_DEAL_ARGS_02: Final[
+    tuple[
+        _PolicyValidator5, _PolicyValidator5, _PolicyValidator3,
+        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
+        _PolicyValidator2, _PolicyValidator2,
+        Callable[[object, float], bool | str],
+        Callable[[float, object], bool | str], _PolicyValidator5,
+        _PolicyValidator5, _PolicyValidator2,
+    ]
+] = (
+    # pre_01
+    (lambda joint, marginal: finite_real(joint)),
+    # pre_02
+    (
+        lambda joint, marginal: finite_real(marginal)
+        and 0 <= joint <= marginal <= 1
+        and (marginal > 0)
+    ),
+    # post_01
+    (lambda result: finite_real(result) and 0 <= result <= 1),
+    # ensure_01
+    (lambda joint, marginal, result: result == joint / marginal),
+    # ensure_02
+    (
+        lambda joint, marginal, result: math.isclose(
+            result * marginal, joint, rel_tol=8e-15, abs_tol=1e-15,
+        )
+    ),
+    # ensure_03
+    (lambda joint, marginal, result: joint != 0 or result == 0),
+    # ensure_04
+    (
+        lambda joint, marginal, result: joint != marginal or result == 1
+    ),
+    # ensure_05
+    (
+        lambda joint, marginal, result: marginal != 1 or result == joint
+    ),
+    # pre_03
+    (lambda joint, marginal: isinstance(joint, (int, float))),
+    # pre_04
+    (lambda joint, marginal: isinstance(marginal, (int, float))),
+    # pre_05
+    (lambda joint, marginal: not isinstance(joint, bool)),
+    # pre_06
+    (lambda joint, marginal: not isinstance(marginal, bool)),
+    # ensure_06
+    (lambda joint, marginal, result: result + 2e-15 >= joint),
+)
 
 
 _DEAL_POLICY_02: Final[DealPolicyConditionalProbability] = (
-    DealPolicyConditionalProbability(
-        pre_01=(lambda joint, marginal: finite_real(joint)),
-        pre_02=(
-            lambda joint, marginal: finite_real(marginal)
-            and 0 <= joint <= marginal <= 1
-            and (marginal > 0)
-        ),
-        post_01=(lambda result: finite_real(result) and 0 <= result <= 1),
-        ensure_01=(lambda joint, marginal, result: result == joint / marginal),
-        ensure_02=(
-            lambda joint, marginal, result: math.isclose(
-                result * marginal, joint, rel_tol=8e-15, abs_tol=1e-15,
-            )
-        ),
-        ensure_03=(lambda joint, marginal, result: joint != 0 or result == 0),
-        ensure_04=(
-            lambda joint, marginal, result: joint != marginal or result == 1
-        ),
-        ensure_05=(
-            lambda joint, marginal, result: marginal != 1 or result == joint
-        ),
-        pre_03=(lambda joint, marginal: isinstance(joint, (int, float))),
-        pre_04=(lambda joint, marginal: isinstance(marginal, (int, float))),
-        pre_05=(lambda joint, marginal: not isinstance(joint, bool)),
-        pre_06=(lambda joint, marginal: not isinstance(marginal, bool)),
-        ensure_06=(lambda joint, marginal, result: result + 2e-15 >= joint),
-    )
+    DealPolicyConditionalProbability(*_DEAL_ARGS_02)
 )
 
 
@@ -439,32 +493,45 @@ class _R75BoundJointTailEnsure(TypedDict):
     result: float
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyJointTail:
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator6 = Callable[[float], bool]
+
+
+class DealPolicyJointTail(NamedTuple):
     """Immutable named validators for joint tail."""
 
     r75_check_joint_tail_ensure_03: Callable[
         [_R75BoundJointTailEnsure], bool | str,
     ]
-    r77_density_pre_01: Callable[[float], bool]
-    r77_density_pre_02: Callable[[float], bool]
-    r77_density_post_03: Callable[[float], bool]
-    r77_density_pre_04: Callable[[object], bool]
-    r77_density_pre_05: Callable[[float], bool]
-    r77_density_pre_06: Callable[[float], bool]
-    r77_density_pre_07: Callable[[float], bool]
-    r77_density_pre_08: Callable[[float], bool]
-    r77_density_pre_09: Callable[[float], bool]
-    r77_density_pre_10: Callable[[float], bool]
-    r77_density_pre_11: Callable[[float], bool]
-    r77_density_pre_12: Callable[[float], bool]
-    r77_density_post_13: Callable[[float], bool]
-    joint_tail_post_02: Callable[[float], bool | str]
+    r77_density_pre_01: _PolicyValidator6
+    r77_density_pre_02: _PolicyValidator6
+    r77_density_post_03: _PolicyValidator6
+    r77_density_pre_04: _PolicyValidator1
+    r77_density_pre_05: _PolicyValidator6
+    r77_density_pre_06: _PolicyValidator6
+    r77_density_pre_07: _PolicyValidator6
+    r77_density_pre_08: _PolicyValidator6
+    r77_density_pre_09: _PolicyValidator6
+    r77_density_pre_10: _PolicyValidator6
+    r77_density_pre_11: _PolicyValidator6
+    r77_density_pre_12: _PolicyValidator6
+    r77_density_post_13: _PolicyValidator6
+    joint_tail_post_02: _PolicyValidator3
     joint_tail_pre_01: Callable[[_R75BoundJointTailPre], bool | str]
 
 
-_DEAL_POLICY_04: Final[DealPolicyJointTail] = DealPolicyJointTail(
-    r75_check_joint_tail_ensure_03=(
+_DEAL_ARGS_04: Final[
+    tuple[
+        Callable[[_R75BoundJointTailEnsure], bool | str], _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator1,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator3, Callable[[_R75BoundJointTailPre], bool | str],
+    ]
+] = (
+    # r75_check_joint_tail_ensure_03
+    (
         lambda _: max(0, float(norm.sf(_['a'])) + float(norm.sf(_['b'])) - 1)
         - 5e-14
         <= _['result']
@@ -473,27 +540,47 @@ _DEAL_POLICY_04: Final[DealPolicyJointTail] = DealPolicyJointTail(
     # The nested Plackett integrand's validators depend only on its own input
     # or result, never on the enclosing cutoff coordinates. Retain their exact
     # expressions and argument names in typed module-level bindings.
-    r77_density_pre_01=(lambda r: finite_real(r)),
-    r77_density_pre_02=(lambda r: -0.95 <= r <= 0.95),
-    r77_density_post_03=(lambda result: finite_real(result) and result >= 0),
-    r77_density_pre_04=(lambda r: isinstance(r, (int, float))),
-    r77_density_pre_05=(lambda r: not isinstance(r, bool)),
-    r77_density_pre_06=(lambda r: r >= -0.95),
-    r77_density_pre_07=(lambda r: r <= 0.95),
-    r77_density_pre_08=(lambda r: -1 < r < 1),
-    r77_density_pre_09=(lambda r: 0 <= r * r < 1),
-    r77_density_pre_10=(lambda r: 1 - r * r > 0),
-    r77_density_pre_11=(lambda r: 1 - r * r >= 0.0975),
-    r77_density_pre_12=(lambda r: abs(r) <= 0.95),
-    r77_density_post_13=(lambda result: result < 1),
-    joint_tail_post_02=lambda result: finite_real(result)
+    # r77_density_pre_01
+    (lambda r: finite_real(r)),
+    # r77_density_pre_02
+    (lambda r: -0.95 <= r <= 0.95),
+    # r77_density_post_03
+    (lambda result: finite_real(result) and result >= 0),
+    # r77_density_pre_04
+    (lambda r: isinstance(r, (int, float))),
+    # r77_density_pre_05
+    (lambda r: not isinstance(r, bool)),
+    # r77_density_pre_06
+    (lambda r: r >= -0.95),
+    # r77_density_pre_07
+    (lambda r: r <= 0.95),
+    # r77_density_pre_08
+    (lambda r: -1 < r < 1),
+    # r77_density_pre_09
+    (lambda r: 0 <= r * r < 1),
+    # r77_density_pre_10
+    (lambda r: 1 - r * r > 0),
+    # r77_density_pre_11
+    (lambda r: 1 - r * r >= 0.0975),
+    # r77_density_pre_12
+    (lambda r: abs(r) <= 0.95),
+    # r77_density_post_13
+    (lambda result: result < 1),
+    # joint_tail_post_02
+    lambda result: finite_real(result)
     and 0 <= result <= 1 + 5e-14,
-    joint_tail_pre_01=lambda _: finite_real(_['a'])
+    # joint_tail_pre_01
+    lambda _: finite_real(_['a'])
     and finite_real(_['b'])
     and finite_real(_['rho'])
     and (-8 <= _['a'] <= 8)
     and (-8 <= _['b'] <= 8)
     and (-0.95 <= _['rho'] <= 0.95),
+)
+
+
+_DEAL_POLICY_04: Final[DealPolicyJointTail] = (
+    DealPolicyJointTail(*_DEAL_ARGS_04)
 )
 
 
@@ -574,34 +661,47 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     return float(value)
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator7 = Callable[[object, object, bool], bool | str]
+
+
 # Typed predicates for valid_fields_rows; input and result types mirror
 # its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidFieldsRows:
+class DealPolicyValidFieldsRows(NamedTuple):
     """Immutable named validators for valid fields rows."""
 
     post_01: Callable[[object], bool | str]
-    ensure_04: Callable[[object, object, bool], bool | str]
-    ensure_05: Callable[[object, object, bool], bool | str]
-    ensure_06: Callable[[object, object, bool], bool | str]
-    ensure_07: Callable[[object, object, bool], bool | str]
-    ensure_08: Callable[[object, object, bool], bool | str]
-    ensure_09: Callable[[object, object, bool], bool | str]
-    ensure_10: Callable[[object, object, bool], bool | str]
-    ensure_11: Callable[[object, object, bool], bool | str]
-    ensure_12: Callable[[object, object, bool], bool | str]
-    ensure_13: Callable[[object, object, bool], bool | str]
-    ensure_14: Callable[[object, object, bool], bool | str]
-    ensure_15: Callable[[object, object, bool], bool | str]
+    ensure_04: _PolicyValidator7
+    ensure_05: _PolicyValidator7
+    ensure_06: _PolicyValidator7
+    ensure_07: _PolicyValidator7
+    ensure_08: _PolicyValidator7
+    ensure_09: _PolicyValidator7
+    ensure_10: _PolicyValidator7
+    ensure_11: _PolicyValidator7
+    ensure_12: _PolicyValidator7
+    ensure_13: _PolicyValidator7
+    ensure_14: _PolicyValidator7
+    ensure_15: _PolicyValidator7
 
 
-_DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
-    post_01=(lambda result: isinstance(result, bool)),
+_DEAL_ARGS_05: Final[
+    tuple[
+        Callable[[object], bool | str], _PolicyValidator7, _PolicyValidator7,
+        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
+        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
+        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
+        _PolicyValidator7,
+    ]
+] = (
+    # post_01
+    (lambda result: isinstance(result, bool)),
     # After each concrete class guard, inspect only the read-only object
     # sequence/mapping interface. Individual cell types still require checks.
-    ensure_04=(
+    # ensure_04
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(fields, (list, tuple))
@@ -617,7 +717,8 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(fields, (list, tuple))
@@ -632,16 +733,20 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_06=(
+    # ensure_06
+    (
         lambda rows, fields, result: not result
         or isinstance(fields, (list, tuple))
     ),
-    ensure_07=(lambda rows, fields, result: not result or bool(fields)),
-    ensure_08=(
+    # ensure_07
+    (lambda rows, fields, result: not result or bool(fields)),
+    # ensure_08
+    (
         lambda rows, fields, result: not result
         or isinstance(rows, (list, tuple))
     ),
-    ensure_09=(
+    # ensure_09
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(rows, (list, tuple))
@@ -661,7 +766,8 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_10=(
+    # ensure_10
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(rows, (list, tuple))
@@ -681,7 +787,8 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(fields, (list, tuple))
@@ -696,7 +803,8 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(fields, (list, tuple))
@@ -715,7 +823,8 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(fields, (list, tuple))
@@ -734,7 +843,8 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_14=(
+    # ensure_14
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(rows, (list, tuple))
@@ -752,7 +862,8 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
-    ensure_15=(
+    # ensure_15
+    (
         lambda rows, fields, result: not result
         or (
             isinstance(rows, (list, tuple))
@@ -772,6 +883,11 @@ _DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = DealPolicyValidFieldsRows(
             )
         )
     ),
+)
+
+
+_DEAL_POLICY_05: Final[DealPolicyValidFieldsRows] = (
+    DealPolicyValidFieldsRows(*_DEAL_ARGS_05)
 )
 
 
@@ -833,38 +949,51 @@ def valid_fields_rows(
     return True
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator8 = Callable[[object, bool], bool | str]
+
+
 # Typed predicates for valid_admissions: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidAdmissions:
+class DealPolicyValidAdmissions(NamedTuple):
     """Immutable named validators for valid admissions."""
 
-    ensure_01: Callable[[object, bool], bool | str]
-    ensure_02: Callable[[object, bool], bool | str]
-    ensure_03: Callable[[object, bool], bool | str]
-    ensure_04: Callable[[object, bool], bool | str]
-    ensure_05: Callable[[object, bool], bool | str]
-    ensure_06: Callable[[object, bool], bool | str]
-    ensure_07: Callable[[object, bool], bool | str]
-    ensure_08: Callable[[object, bool], bool | str]
-    ensure_09: Callable[[object, bool], bool | str]
-    ensure_10: Callable[[object, bool], bool | str]
-    ensure_11: Callable[[object, bool], bool | str]
-    ensure_12: Callable[[object, bool], bool | str]
-    ensure_13: Callable[[object, bool], bool | str]
+    ensure_01: _PolicyValidator8
+    ensure_02: _PolicyValidator8
+    ensure_03: _PolicyValidator8
+    ensure_04: _PolicyValidator8
+    ensure_05: _PolicyValidator8
+    ensure_06: _PolicyValidator8
+    ensure_07: _PolicyValidator8
+    ensure_08: _PolicyValidator8
+    ensure_09: _PolicyValidator8
+    ensure_10: _PolicyValidator8
+    ensure_11: _PolicyValidator8
+    ensure_12: _PolicyValidator8
+    ensure_13: _PolicyValidator8
 
 
-_DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
-    ensure_01=(
+_DEAL_ARGS_06: Final[
+    tuple[
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8,
+    ]
+] = (
+    # ensure_01
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
             and len(rows) == len(CASES)
         )
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -872,11 +1001,13 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             == list(CASES)
         )
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda rows, result: not result
         or valid_fields_rows(rows, ADMISSION_FIELDS)
     ),
-    ensure_04=(
+    # ensure_04
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -891,7 +1022,8 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -906,7 +1038,8 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
-    ensure_06=(
+    # ensure_06
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -918,21 +1051,24 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
-    ensure_07=(
+    # ensure_07
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
             and len({row['case'] for row in rows}) == len(CASES)
         )
     ),
-    ensure_08=(
+    # ensure_08
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
             and all(row['rho'] == RHO for row in rows)
         )
     ),
-    ensure_09=(
+    # ensure_09
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -949,7 +1085,8 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
-    ensure_10=(
+    # ensure_10
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -966,7 +1103,8 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -985,7 +1123,8 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -1007,7 +1146,8 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, ADMISSION_FIELDS)
@@ -1029,6 +1169,11 @@ _DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = DealPolicyValidAdmissions(
             )
         )
     ),
+)
+
+
+_DEAL_POLICY_06: Final[DealPolicyValidAdmissions] = (
+    DealPolicyValidAdmissions(*_DEAL_ARGS_06)
 )
 
 
@@ -1122,33 +1267,41 @@ def valid_admissions(rows: object) -> bool:
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidGrid:
+class DealPolicyValidGrid(NamedTuple):
     """Immutable named validators for valid grid."""
 
-    ensure_01: Callable[[object, bool], bool | str]
-    ensure_02: Callable[[object, bool], bool | str]
-    ensure_03: Callable[[object, bool], bool | str]
-    ensure_04: Callable[[object, bool], bool | str]
-    ensure_05: Callable[[object, bool], bool | str]
-    ensure_06: Callable[[object, bool], bool | str]
-    ensure_07: Callable[[object, bool], bool | str]
-    ensure_08: Callable[[object, bool], bool | str]
-    ensure_09: Callable[[object, bool], bool | str]
-    ensure_10: Callable[[object, bool], bool | str]
-    ensure_11: Callable[[object, bool], bool | str]
-    ensure_12: Callable[[object, bool], bool | str]
+    ensure_01: _PolicyValidator8
+    ensure_02: _PolicyValidator8
+    ensure_03: _PolicyValidator8
+    ensure_04: _PolicyValidator8
+    ensure_05: _PolicyValidator8
+    ensure_06: _PolicyValidator8
+    ensure_07: _PolicyValidator8
+    ensure_08: _PolicyValidator8
+    ensure_09: _PolicyValidator8
+    ensure_10: _PolicyValidator8
+    ensure_11: _PolicyValidator8
+    ensure_12: _PolicyValidator8
 
 
-_DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
-    ensure_01=(
+_DEAL_ARGS_07: Final[
+    tuple[
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+    ]
+] = (
+    # ensure_01
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
             and tuple(row['cutoff_iq'] for row in rows) == (133, 150, 164)
         )
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1171,14 +1324,17 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda rows, result: not result
         or (valid_fields_rows(rows, GRID_FIELDS) and len(rows) == 3)
     ),
-    ensure_04=(
+    # ensure_04
+    (
         lambda rows, result: not result or valid_fields_rows(rows, GRID_FIELDS)
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1190,7 +1346,8 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
-    ensure_06=(
+    # ensure_06
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1202,7 +1359,8 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
-    ensure_07=(
+    # ensure_07
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1216,7 +1374,8 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
-    ensure_08=(
+    # ensure_08
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1228,7 +1387,8 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
-    ensure_09=(
+    # ensure_09
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1240,7 +1400,8 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
-    ensure_10=(
+    # ensure_10
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1252,14 +1413,16 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
             and all(finite_real(row['published_joint']) for row in rows)
         )
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda rows, result: not result
         or (
             valid_fields_rows(rows, GRID_FIELDS)
@@ -1271,6 +1434,11 @@ _DEAL_POLICY_07: Final[DealPolicyValidGrid] = DealPolicyValidGrid(
             )
         )
     ),
+)
+
+
+_DEAL_POLICY_07: Final[DealPolicyValidGrid] = (
+    DealPolicyValidGrid(*_DEAL_ARGS_07)
 )
 
 
@@ -1334,33 +1502,47 @@ def valid_grid(rows: object) -> bool:
     return True
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator9 = Callable[[list[AdmissionRow]], bool | str]
+
+
 # Typed predicates for admission_rows: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAdmissionRows:
+class DealPolicyAdmissionRows(NamedTuple):
     """Immutable named validators for admission rows."""
 
-    post_01: Callable[[list[AdmissionRow]], bool | str]
-    post_02: Callable[[list[AdmissionRow]], bool | str]
-    post_03: Callable[[list[AdmissionRow]], bool | str]
-    post_04: Callable[[list[AdmissionRow]], bool | str]
-    post_05: Callable[[list[AdmissionRow]], bool | str]
-    post_06: Callable[[list[AdmissionRow]], bool | str]
-    post_07: Callable[[list[AdmissionRow]], bool | str]
-    post_08: Callable[[list[AdmissionRow]], bool | str]
-    post_09: Callable[[list[AdmissionRow]], bool | str]
-    post_10: Callable[[list[AdmissionRow]], bool | str]
+    post_01: _PolicyValidator9
+    post_02: _PolicyValidator9
+    post_03: _PolicyValidator9
+    post_04: _PolicyValidator9
+    post_05: _PolicyValidator9
+    post_06: _PolicyValidator9
+    post_07: _PolicyValidator9
+    post_08: _PolicyValidator9
+    post_09: _PolicyValidator9
+    post_10: _PolicyValidator9
 
 
-_DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = DealPolicyAdmissionRows(
-    post_01=(lambda result: not result or len(result) == len(CASES)),
-    post_02=(
+_DEAL_ARGS_08: Final[
+    tuple[
+        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
+        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
+        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
+        _PolicyValidator9,
+    ]
+] = (
+    # post_01
+    (lambda result: not result or len(result) == len(CASES)),
+    # post_02
+    (
         lambda result: not result
         or [row['case'] for row in result] == [label for label, _, _ in CASES]
     ),
-    post_03=(lambda result: all(row['rho'] == RHO for row in result)),
-    post_04=(
+    # post_03
+    (lambda result: all(row['rho'] == RHO for row in result)),
+    # post_04
+    (
         lambda result: not result
         or (
             len(result) == len(CASES)
@@ -1372,7 +1554,8 @@ _DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = DealPolicyAdmissionRows(
             )
         )
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: all(
             (
                 row['union'] == row['p_a'] + row['p_b'] - row['joint']
@@ -1380,7 +1563,8 @@ _DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = DealPolicyAdmissionRows(
             ),
         )
     ),
-    post_06=(
+    # post_06
+    (
         lambda result: all(
             (
                 row['joint'] <= min(row['p_a'], row['p_b']) + 5e-14
@@ -1388,7 +1572,8 @@ _DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = DealPolicyAdmissionRows(
             ),
         )
     ),
-    post_07=(
+    # post_07
+    (
         lambda result: all(
             (
                 row['joint'] >= max(0, row['p_a'] + row['p_b'] - 1) - 5e-14
@@ -1396,7 +1581,8 @@ _DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = DealPolicyAdmissionRows(
             ),
         )
     ),
-    post_08=(
+    # post_08
+    (
         lambda result: all(
             (
                 row['union'] + 5e-14 >= max(row['p_a'], row['p_b'])
@@ -1404,16 +1590,23 @@ _DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = DealPolicyAdmissionRows(
             ),
         )
     ),
-    post_09=(
+    # post_09
+    (
         lambda result: all(
             (row['conditional_b_given_a'] <= 1 + 5e-14 for row in result),
         )
     ),
-    post_10=(
+    # post_10
+    (
         lambda result: all(
             (row['conditional_a_given_b'] <= 1 + 5e-14 for row in result),
         )
     ),
+)
+
+
+_DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = (
+    DealPolicyAdmissionRows(*_DEAL_ARGS_08)
 )
 
 
@@ -1491,32 +1684,45 @@ def admission_rows() -> list[AdmissionRow]:
     return rows
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator10 = Callable[[list[GridRow]], bool | str]
+
+
 # Typed predicates for basic_grid: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyBasicGrid:
+class DealPolicyBasicGrid(NamedTuple):
     """Immutable named validators for basic grid."""
 
-    post_01: Callable[[list[GridRow]], bool | str]
-    post_02: Callable[[list[GridRow]], bool | str]
-    post_03: Callable[[list[GridRow]], bool | str]
-    post_04: Callable[[list[GridRow]], bool | str]
-    post_05: Callable[[list[GridRow]], bool | str]
-    post_06: Callable[[list[GridRow]], bool | str]
-    post_07: Callable[[list[GridRow]], bool | str]
-    post_08: Callable[[list[GridRow]], bool | str]
-    post_09: Callable[[list[GridRow]], bool | str]
-    post_10: Callable[[list[GridRow]], bool | str]
+    post_01: _PolicyValidator10
+    post_02: _PolicyValidator10
+    post_03: _PolicyValidator10
+    post_04: _PolicyValidator10
+    post_05: _PolicyValidator10
+    post_06: _PolicyValidator10
+    post_07: _PolicyValidator10
+    post_08: _PolicyValidator10
+    post_09: _PolicyValidator10
+    post_10: _PolicyValidator10
 
 
-_DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
-    post_01=(lambda result: not result or len(result) == 3),
-    post_02=(
+_DEAL_ARGS_09: Final[
+    tuple[
+        _PolicyValidator10, _PolicyValidator10, _PolicyValidator10,
+        _PolicyValidator10, _PolicyValidator10, _PolicyValidator10,
+        _PolicyValidator10, _PolicyValidator10, _PolicyValidator10,
+        _PolicyValidator10,
+    ]
+] = (
+    # post_01
+    (lambda result: not result or len(result) == 3),
+    # post_02
+    (
         lambda result: not result
         or tuple(row['cutoff_iq'] for row in result) == (133, 150, 164)
     ),
-    post_03=(
+    # post_03
+    (
         lambda result: all(
             (
                 row['grid_minus_published']
@@ -1525,7 +1731,8 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
             ),
         )
     ),
-    post_04=(
+    # post_04
+    (
         lambda result: all(
             (
                 row['grid_conditional']
@@ -1534,7 +1741,8 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
             ),
         )
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: all(
             (
                 row['grid_div_rounded']
@@ -1543,7 +1751,8 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
             ),
         )
     ),
-    post_06=(
+    # post_06
+    (
         lambda result: all(
             (
                 row['grid_joint'] <= row['grid_marginal'] + 1e-13
@@ -1551,7 +1760,8 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
             ),
         )
     ),
-    post_07=(
+    # post_07
+    (
         lambda result: all(
             (
                 row['joint_continuous'] <= row['marginal_continuous'] + 1e-13
@@ -1559,13 +1769,16 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
             ),
         )
     ),
-    post_08=(lambda result: all(row['grid_marginal'] > 0 for row in result)),
-    post_09=(
+    # post_08
+    (lambda result: all(row['grid_marginal'] > 0 for row in result)),
+    # post_09
+    (
         lambda result: all(
             (row['published_rounded_denominator'] > 0 for row in result),
         )
     ),
-    post_10=(
+    # post_10
+    (
         lambda result: all(
             (
                 abs(
@@ -1577,6 +1790,11 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = DealPolicyBasicGrid(
             ),
         )
     ),
+)
+
+
+_DEAL_POLICY_09: Final[DealPolicyBasicGrid] = (
+    DealPolicyBasicGrid(*_DEAL_ARGS_09)
 )
 
 

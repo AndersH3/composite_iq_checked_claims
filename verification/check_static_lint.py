@@ -491,6 +491,8 @@ def accepted(positive: LintReport, negative: LintReport) -> bool:
 @deal.raises(
     SystemExit,
     OSError,
+    FileNotFoundError,
+    TypeError,
     ValueError,
     JSONDecodeError,
     subprocess.SubprocessError,

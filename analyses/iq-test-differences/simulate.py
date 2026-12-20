@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from pathlib import Path
-from typing import Final, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, cast
 
 # The CLI is launched from its analysis directory; Makefile sets PYTHONPATH.
 import dask.base as dask_base
@@ -106,143 +106,140 @@ class _IQScenarioRow(TypedDict):
     replicate_means: list[list[float]]
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = (
+    Callable[[int, int, int, float, float, float, str], bool | str]
+)
+type _PolicyValidator2 = (
+    Callable[
+        [tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str,
+    ]
+)
+type _PolicyValidator3 = (
+    Callable[
+        [
+            int,
+            int,
+            int,
+            float,
+            float,
+            float,
+            str,
+            tuple[MomentSummary, MomentSummary, MomentSummary],
+        ],
+        bool | str,
+    ]
+)
+
+
 # Typed predicates for simulate_block; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicySimulateBlock:
+class DealPolicySimulateBlock(NamedTuple):
     """Immutable named validators for simulate block."""
 
-    pre_01: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_02: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_03: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_04: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_05: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_06: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_07: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_08: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_09: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_10: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_11: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_12: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_13: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_14: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_15: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_16: Callable[[int, int, int, float, float, float, str], bool | str]
-    pre_17: Callable[[int, int, int, float, float, float, str], bool | str]
+    pre_01: _PolicyValidator1
+    pre_02: _PolicyValidator1
+    pre_03: _PolicyValidator1
+    pre_04: _PolicyValidator1
+    pre_05: _PolicyValidator1
+    pre_06: _PolicyValidator1
+    pre_07: _PolicyValidator1
+    pre_08: _PolicyValidator1
+    pre_09: _PolicyValidator1
+    pre_10: _PolicyValidator1
+    pre_11: _PolicyValidator1
+    pre_12: _PolicyValidator1
+    pre_13: _PolicyValidator1
+    pre_14: _PolicyValidator1
+    pre_15: _PolicyValidator1
+    pre_16: _PolicyValidator1
+    pre_17: _PolicyValidator1
     post_18: Callable[[object], bool | str]
-    post_19: Callable[
-        [tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str,
-    ]
-    post_20: Callable[
-        [tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str,
-    ]
-    post_21: Callable[
-        [tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str,
-    ]
-    post_22: Callable[
-        [tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str,
-    ]
-    ensure_23: Callable[
-        [
-            int,
-            int,
-            int,
-            float,
-            float,
-            float,
-            str,
-            tuple[MomentSummary, MomentSummary, MomentSummary],
-        ],
-        bool | str,
-    ]
-    post_24: Callable[
-        [tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str,
-    ]
-    post_25: Callable[
-        [tuple[MomentSummary, MomentSummary, MomentSummary]], bool | str,
-    ]
-    ensure_26: Callable[
-        [
-            int,
-            int,
-            int,
-            float,
-            float,
-            float,
-            str,
-            tuple[MomentSummary, MomentSummary, MomentSummary],
-        ],
-        bool | str,
-    ]
-    ensure_27: Callable[
-        [
-            int,
-            int,
-            int,
-            float,
-            float,
-            float,
-            str,
-            tuple[MomentSummary, MomentSummary, MomentSummary],
-        ],
-        bool | str,
-    ]
-    ensure_28: Callable[
-        [
-            int,
-            int,
-            int,
-            float,
-            float,
-            float,
-            str,
-            tuple[MomentSummary, MomentSummary, MomentSummary],
-        ],
-        bool | str,
-    ]
+    post_19: _PolicyValidator2
+    post_20: _PolicyValidator2
+    post_21: _PolicyValidator2
+    post_22: _PolicyValidator2
+    ensure_23: _PolicyValidator3
+    post_24: _PolicyValidator2
+    post_25: _PolicyValidator2
+    ensure_26: _PolicyValidator3
+    ensure_27: _PolicyValidator3
+    ensure_28: _PolicyValidator3
 
 
-_DEAL_POLICY_01: Final[DealPolicySimulateBlock] = DealPolicySimulateBlock(
-    pre_01=(lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(seed)),
-    pre_02=(lambda seed, n, k, rho, mu, sigma, mode: 0 <= seed < 2**64),
-    pre_03=(lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(n)),
-    pre_04=(lambda seed, n, k, rho, mu, sigma, mode: 2 <= n <= 1000000),
-    pre_05=(lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(k)),
-    pre_06=(lambda seed, n, k, rho, mu, sigma, mode: 2 <= k <= 100),
-    pre_07=(
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, Callable[[object], bool | str],
+        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
+        _PolicyValidator2, _PolicyValidator3, _PolicyValidator2,
+        _PolicyValidator2, _PolicyValidator3, _PolicyValidator3,
+        _PolicyValidator3,
+    ]
+] = (
+    # pre_01
+    (lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(seed)),
+    # pre_02
+    (lambda seed, n, k, rho, mu, sigma, mode: 0 <= seed < 2**64),
+    # pre_03
+    (lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(n)),
+    # pre_04
+    (lambda seed, n, k, rho, mu, sigma, mode: 2 <= n <= 1000000),
+    # pre_05
+    (lambda seed, n, k, rho, mu, sigma, mode: exact_python_int(k)),
+    # pre_06
+    (lambda seed, n, k, rho, mu, sigma, mode: 2 <= k <= 100),
+    # pre_07
+    (
         lambda seed, n, k, rho, mu, sigma, mode: type(rho) in (float, int)
     ),
-    pre_08=(lambda seed, n, k, rho, mu, sigma, mode: -1 <= rho <= 1),
-    pre_09=(
+    # pre_08
+    (lambda seed, n, k, rho, mu, sigma, mode: -1 <= rho <= 1),
+    # pre_09
+    (
         lambda seed, n, k, rho, mu, sigma, mode: k >= 2
         and rho >= -1.0 / (k - 1)
     ),
-    pre_10=(lambda seed, n, k, rho, mu, sigma, mode: type(mu) in (float, int)),
-    pre_11=(lambda seed, n, k, rho, mu, sigma, mode: abs(mu) <= 1000),
-    pre_12=(
+    # pre_10
+    (lambda seed, n, k, rho, mu, sigma, mode: type(mu) in (float, int)),
+    # pre_11
+    (lambda seed, n, k, rho, mu, sigma, mode: abs(mu) <= 1000),
+    # pre_12
+    (
         lambda seed, n, k, rho, mu, sigma, mode: type(sigma) in (float, int)
     ),
-    pre_13=(lambda seed, n, k, rho, mu, sigma, mode: 0 < sigma <= 100),
-    pre_14=(lambda seed, n, k, rho, mu, sigma, mode: mode in MODES),
-    pre_15=(
+    # pre_13
+    (lambda seed, n, k, rho, mu, sigma, mode: 0 < sigma <= 100),
+    # pre_14
+    (lambda seed, n, k, rho, mu, sigma, mode: mode in MODES),
+    # pre_15
+    (
         lambda seed, n, k, rho, mu, sigma, mode: mode == 'Gaussian'
         or rho == 0.6
     ),
-    pre_16=(
+    # pre_16
+    (
         lambda seed, n, k, rho, mu, sigma, mode: mode != 'Conditional'
         or k == 2
     ),
-    pre_17=(
+    # pre_17
+    (
         lambda seed, n, k, rho, mu, sigma, mode: mode
         in ('Gaussian', 'Conditional')
         or k == 5
     ),
-    post_18=(
+    # post_18
+    (
         lambda result: isinstance(result, tuple)
         and len(cast(Sequence[object], result)) == 3
     ),
-    post_19=(
+    # post_19
+    (
         lambda result: all(
             (
                 math.isfinite(row['mean']) and math.isfinite(row['m2'])
@@ -250,38 +247,52 @@ _DEAL_POLICY_01: Final[DealPolicySimulateBlock] = DealPolicySimulateBlock(
             ),
         )
     ),
-    post_20=(lambda result: all(row['m2'] >= 0 for row in result)),
-    post_21=(
+    # post_20
+    (lambda result: all(row['m2'] >= 0 for row in result)),
+    # post_21
+    (
         lambda result: 0
         <= result[0]['mean']
         <= result[1]['mean'] + MOMENT_ATOL
     ),
-    post_22=(
+    # post_22
+    (
         lambda result: abs(result[2]['mean'])
         <= result[0]['mean'] + MOMENT_ATOL
     ),
-    ensure_23=(
+    # ensure_23
+    (
         lambda seed, n, k, rho, mu, sigma, mode, result: all(
             (row['n'] == n for row in result),
         )
     ),
-    post_24=(
+    # post_24
+    (
         lambda result: all(row['counts'] == (0, 0, 0) for row in result)
     ),
-    post_25=(lambda result: all(row['mse_sum'] == 0 for row in result)),
-    ensure_26=(
+    # post_25
+    (lambda result: all(row['mse_sum'] == 0 for row in result)),
+    # ensure_26
+    (
         lambda seed, n, k, rho, mu, sigma, mode, result: k != 2
         or result[0] == result[1]
     ),
-    ensure_27=(
+    # ensure_27
+    (
         lambda seed, n, k, rho, mu, sigma, mode, result: mode != 'Block'
         or result[0] == result[1]
     ),
-    ensure_28=(
+    # ensure_28
+    (
         lambda seed, n, k, rho, mu, sigma, mode, result: mode != 'Gaussian'
         or rho != 1
         or all(row['mean'] == row['m2'] == 0 for row in result)
     ),
+)
+
+
+_DEAL_POLICY_01: Final[DealPolicySimulateBlock] = (
+    DealPolicySimulateBlock(*_DEAL_ARGS_01)
 )
 
 
@@ -384,107 +395,144 @@ def simulate_block(
     )
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator4 = Callable[[int, float, float, float, str], bool | str]
+type _PolicyValidator5 = Callable[[FloatArray], bool | str]
+type _PolicyValidator6 = (
+    Callable[
+        [int, float, float, float, str, FloatArray], bool | str,
+    ]
+)
+
+
 # Separate the analytic reference from the random-number implementation.
 # Typed predicates for analytic_means; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAnalyticMeans:
+class DealPolicyAnalyticMeans(NamedTuple):
     """Immutable named validators for analytic means."""
 
-    pre_01: Callable[[int, float, float, float, str], bool | str]
-    pre_02: Callable[[int, float, float, float, str], bool | str]
-    pre_03: Callable[[int, float, float, float, str], bool | str]
-    pre_04: Callable[[int, float, float, float, str], bool | str]
-    pre_05: Callable[[int, float, float, float, str], bool | str]
-    pre_06: Callable[[int, float, float, float, str], bool | str]
-    pre_07: Callable[[int, float, float, float, str], bool | str]
-    pre_08: Callable[[int, float, float, float, str], bool | str]
-    pre_09: Callable[[int, float, float, float, str], bool | str]
-    pre_10: Callable[[int, float, float, float, str], bool | str]
-    pre_11: Callable[[int, float, float, float, str], bool | str]
-    pre_12: Callable[[int, float, float, float, str], bool | str]
-    pre_13: Callable[[int, float, float, float, str], bool | str]
-    post_14: Callable[[FloatArray], bool | str]
-    post_15: Callable[[FloatArray], bool | str]
-    post_16: Callable[[FloatArray], bool | str]
-    post_17: Callable[[FloatArray], bool | str]
-    ensure_18: Callable[
-        [int, float, float, float, str, FloatArray], bool | str,
-    ]
-    ensure_19: Callable[
-        [int, float, float, float, str, FloatArray], bool | str,
-    ]
-    ensure_20: Callable[
-        [int, float, float, float, str, FloatArray], bool | str,
-    ]
-    ensure_21: Callable[
-        [int, float, float, float, str, FloatArray], bool | str,
-    ]
-    ensure_22: Callable[
-        [int, float, float, float, str, FloatArray], bool | str,
-    ]
+    pre_01: _PolicyValidator4
+    pre_02: _PolicyValidator4
+    pre_03: _PolicyValidator4
+    pre_04: _PolicyValidator4
+    pre_05: _PolicyValidator4
+    pre_06: _PolicyValidator4
+    pre_07: _PolicyValidator4
+    pre_08: _PolicyValidator4
+    pre_09: _PolicyValidator4
+    pre_10: _PolicyValidator4
+    pre_11: _PolicyValidator4
+    pre_12: _PolicyValidator4
+    pre_13: _PolicyValidator4
+    post_14: _PolicyValidator5
+    post_15: _PolicyValidator5
+    post_16: _PolicyValidator5
+    post_17: _PolicyValidator5
+    ensure_18: _PolicyValidator6
+    ensure_19: _PolicyValidator6
+    ensure_20: _PolicyValidator6
+    ensure_21: _PolicyValidator6
+    ensure_22: _PolicyValidator6
 
 
-_DEAL_POLICY_02: Final[DealPolicyAnalyticMeans] = DealPolicyAnalyticMeans(
-    pre_01=(lambda k, rho, mu, sigma, mode: exact_python_int(k)),
-    pre_02=(lambda k, rho, mu, sigma, mode: 2 <= k <= 100),
-    pre_03=(lambda k, rho, mu, sigma, mode: type(rho) in (float, int)),
-    pre_04=(lambda k, rho, mu, sigma, mode: -1 <= rho <= 1),
-    pre_05=(lambda k, rho, mu, sigma, mode: k >= 2 and rho >= -1.0 / (k - 1)),
-    pre_06=(lambda k, rho, mu, sigma, mode: type(mu) in (float, int)),
-    pre_07=(lambda k, rho, mu, sigma, mode: abs(mu) <= 1000),
-    pre_08=(lambda k, rho, mu, sigma, mode: type(sigma) in (float, int)),
-    pre_09=(lambda k, rho, mu, sigma, mode: 0 < sigma <= 100),
-    pre_10=(lambda k, rho, mu, sigma, mode: mode in MODES),
-    pre_11=(lambda k, rho, mu, sigma, mode: mode == 'Gaussian' or rho == 0.6),
-    pre_12=(lambda k, rho, mu, sigma, mode: mode != 'Conditional' or k == 2),
-    pre_13=(
+_DEAL_ARGS_02: Final[
+    tuple[
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator5, _PolicyValidator5,
+        _PolicyValidator5, _PolicyValidator5, _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator6,
+    ]
+] = (
+    # pre_01
+    (lambda k, rho, mu, sigma, mode: exact_python_int(k)),
+    # pre_02
+    (lambda k, rho, mu, sigma, mode: 2 <= k <= 100),
+    # pre_03
+    (lambda k, rho, mu, sigma, mode: type(rho) in (float, int)),
+    # pre_04
+    (lambda k, rho, mu, sigma, mode: -1 <= rho <= 1),
+    # pre_05
+    (lambda k, rho, mu, sigma, mode: k >= 2 and rho >= -1.0 / (k - 1)),
+    # pre_06
+    (lambda k, rho, mu, sigma, mode: type(mu) in (float, int)),
+    # pre_07
+    (lambda k, rho, mu, sigma, mode: abs(mu) <= 1000),
+    # pre_08
+    (lambda k, rho, mu, sigma, mode: type(sigma) in (float, int)),
+    # pre_09
+    (lambda k, rho, mu, sigma, mode: 0 < sigma <= 100),
+    # pre_10
+    (lambda k, rho, mu, sigma, mode: mode in MODES),
+    # pre_11
+    (lambda k, rho, mu, sigma, mode: mode == 'Gaussian' or rho == 0.6),
+    # pre_12
+    (lambda k, rho, mu, sigma, mode: mode != 'Conditional' or k == 2),
+    # pre_13
+    (
         lambda k, rho, mu, sigma, mode: mode in ('Gaussian', 'Conditional')
         or k == 5
     ),
     # Runtime class checks widen the inspected value to object; no schema
     # or narrower type is asserted, and Deal still evaluates isinstance.
-    post_14=(
+    # post_14
+    (
         lambda result: isinstance(cast(object, result), np.ndarray)
         and result.shape == (3,)
     ),
-    post_15=(lambda result: bool(np.isfinite(result).all())),
+    # post_15
+    (lambda result: bool(np.isfinite(result).all())),
     # Keep comparisons in the array's existing floating dtype. Indexed
     # one-element slices avoid NumPy's incompletely typed scalar extraction;
     # all() reduces the exact same inequalities to a Python truth value.
     # The independent shape postcondition requires exactly three elements.
-    post_16=(
+    # post_16
+    (
         lambda result: bool(
             (result[:1] >= 0).all()
             and (result[:1] <= result[1:2] + MOMENT_ATOL).all(),
         )
     ),
-    post_17=(
+    # post_17
+    (
         lambda result: bool(
             (np.abs(result[2:3]) <= result[:1] + MOMENT_ATOL).all(),
         )
     ),
-    ensure_18=(
+    # ensure_18
+    (
         lambda k, rho, mu, sigma, mode, result: mode == 'Conditional'
         or result[2] == 0
     ),
-    ensure_19=(
+    # ensure_19
+    (
         lambda k, rho, mu, sigma, mode, result: k != 2
         or result[0] == result[1]
     ),
-    ensure_20=(
+    # ensure_20
+    (
         lambda k, rho, mu, sigma, mode, result: mode != 'Block'
         or result[0] == result[1]
     ),
-    ensure_21=(
+    # ensure_21
+    (
         lambda k, rho, mu, sigma, mode, result: rho != 1
         or np.count_nonzero(result) == 0
     ),
-    ensure_22=(
+    # ensure_22
+    (
         lambda k, rho, mu, sigma, mode, result: mode != 'Conditional'
         or math.isclose(float(result[2:3].reshape(())), (1 - rho) * (145 - mu))
     ),
+)
+
+
+_DEAL_POLICY_02: Final[DealPolicyAnalyticMeans] = (
+    DealPolicyAnalyticMeans(*_DEAL_ARGS_02)
 )
 
 

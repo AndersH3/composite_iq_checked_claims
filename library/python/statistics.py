@@ -15,7 +15,7 @@ import math
 import numbers
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, SupportsIndex, TypedDict, cast
+from typing import Final, NamedTuple, SupportsIndex, TypedDict, cast
 
 import deal
 from scipy.stats import binomtest, chi2, norm
@@ -80,6 +80,17 @@ class GridRow(TypedDict):
     grid_minus_published: float
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[Mapping[str, object]], bool | str]
+type _PolicyValidator2 = Callable[[object], bool | str]
+type _PolicyValidator3 = Callable[[tuple[int, int, int]], bool | str]
+type _PolicyValidator4 = (
+    Callable[
+        [Mapping[str, object], tuple[int, int, int]], bool | str,
+    ]
+)
+
+
 # Validate and normalize stream identifiers at the statistical boundary.
 # NumPy Integral values are accepted here and converted to exact Python
 # integers; the downstream JSON report projection is deliberately stricter.
@@ -87,52 +98,70 @@ class GridRow(TypedDict):
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicySampleIdentifiers:
+class DealPolicySampleIdentifiers(NamedTuple):
     """Immutable named validators for sample identifiers."""
 
-    pre_01: Callable[[Mapping[str, object]], bool | str]
-    pre_02: Callable[[Mapping[str, object]], bool | str]
-    pre_03: Callable[[Mapping[str, object]], bool | str]
-    pre_04: Callable[[Mapping[str, object]], bool | str]
-    post_01: Callable[[object], bool | str]
-    post_02: Callable[[tuple[int, int, int]], bool | str]
-    post_03: Callable[[tuple[int, int, int]], bool | str]
-    post_04: Callable[[tuple[int, int, int]], bool | str]
-    post_05: Callable[[tuple[int, int, int]], bool | str]
-    post_06: Callable[[tuple[int, int, int]], bool | str]
-    post_07: Callable[[tuple[int, int, int]], bool | str]
-    ensure_01: Callable[
-        [Mapping[str, object], tuple[int, int, int]], bool | str,
+    pre_01: _PolicyValidator1
+    pre_02: _PolicyValidator1
+    pre_03: _PolicyValidator1
+    pre_04: _PolicyValidator1
+    post_01: _PolicyValidator2
+    post_02: _PolicyValidator3
+    post_03: _PolicyValidator3
+    post_04: _PolicyValidator3
+    post_05: _PolicyValidator3
+    post_06: _PolicyValidator3
+    post_07: _PolicyValidator3
+    ensure_01: _PolicyValidator4
+    ensure_02: _PolicyValidator4
+    ensure_03: _PolicyValidator4
+
+
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator2, _PolicyValidator3,
+        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
+        _PolicyValidator3, _PolicyValidator3, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4,
     ]
-    ensure_02: Callable[
-        [Mapping[str, object], tuple[int, int, int]], bool | str,
-    ]
-    ensure_03: Callable[
-        [Mapping[str, object], tuple[int, int, int]], bool | str,
-    ]
+] = (
+    # pre_01
+    (lambda meta: isinstance(meta, dict)),
+    # pre_02
+    (lambda meta: 'n_samples' in meta),
+    # pre_03
+    (lambda meta: 'replicate' in meta),
+    # pre_04
+    (lambda meta: 'seed' in meta),
+    # post_01
+    (
+        lambda result: isinstance(result, tuple)
+        and len(cast(Sequence[object], result)) == 3
+    ),
+    # post_02
+    (lambda result: exact_python_int(result[0])),
+    # post_03
+    (lambda result: exact_python_int(result[1])),
+    # post_04
+    (lambda result: exact_python_int(result[2])),
+    # post_05
+    (lambda result: result[0] >= 2),
+    # post_06
+    (lambda result: result[1] >= 0),
+    # post_07
+    (lambda result: result[2] >= 0),
+    # ensure_01
+    (lambda meta, result: result[0] == meta['n_samples']),
+    # ensure_02
+    (lambda meta, result: result[1] == meta['replicate']),
+    # ensure_03
+    (lambda meta, result: result[2] == meta['seed']),
+)
 
 
 _DEAL_POLICY_01: Final[DealPolicySampleIdentifiers] = (
-    DealPolicySampleIdentifiers(
-        pre_01=(lambda meta: isinstance(meta, dict)),
-        pre_02=(lambda meta: 'n_samples' in meta),
-        pre_03=(lambda meta: 'replicate' in meta),
-        pre_04=(lambda meta: 'seed' in meta),
-        post_01=(
-            lambda result: isinstance(result, tuple)
-            and len(cast(Sequence[object], result)) == 3
-        ),
-        post_02=(lambda result: exact_python_int(result[0])),
-        post_03=(lambda result: exact_python_int(result[1])),
-        post_04=(lambda result: exact_python_int(result[2])),
-        post_05=(lambda result: result[0] >= 2),
-        post_06=(lambda result: result[1] >= 0),
-        post_07=(lambda result: result[2] >= 0),
-        ensure_01=(lambda meta, result: result[0] == meta['n_samples']),
-        ensure_02=(lambda meta, result: result[1] == meta['replicate']),
-        ensure_03=(lambda meta, result: result[2] == meta['seed']),
-    )
+    DealPolicySampleIdentifiers(*_DEAL_ARGS_01)
 )
 
 
@@ -178,90 +207,112 @@ def sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
     return values[0], values[1], values[2]
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator5 = (
+    Callable[[int, float, float, float, float, float], bool | str]
+)
+type _PolicyValidator6 = (
+    Callable[
+        [int, float, float, float, float, float, dict[str, float]], bool | str,
+    ]
+)
+
+
 # Sequential reporting uses a single affine IQ scale. Keeping the
 # transformation separate makes the model-independent moment logic clearer.
 # Typed predicates for _sequential_iq_fields: preserve the original
 # checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialIqFields:
+class DealPolicySequentialIqFields(NamedTuple):
     """Immutable named validators for sequential iq fields."""
 
-    pre_01: Callable[[int, float, float, float, float, float], bool | str]
-    pre_02: Callable[[int, float, float, float, float, float], bool | str]
-    pre_03: Callable[[int, float, float, float, float, float], bool | str]
-    pre_04: Callable[[int, float, float, float, float, float], bool | str]
-    pre_05: Callable[[int, float, float, float, float, float], bool | str]
-    pre_06: Callable[[int, float, float, float, float, float], bool | str]
-    ensure_01: Callable[
-        [int, float, float, float, float, float, dict[str, float]], bool | str,
-    ]
-    ensure_02: Callable[
-        [int, float, float, float, float, float, dict[str, float]], bool | str,
-    ]
-    ensure_03: Callable[
-        [int, float, float, float, float, float, dict[str, float]], bool | str,
-    ]
-    ensure_04: Callable[
-        [int, float, float, float, float, float, dict[str, float]], bool | str,
-    ]
-    ensure_05: Callable[
-        [int, float, float, float, float, float, dict[str, float]], bool | str,
-    ]
+    pre_01: _PolicyValidator5
+    pre_02: _PolicyValidator5
+    pre_03: _PolicyValidator5
+    pre_04: _PolicyValidator5
+    pre_05: _PolicyValidator5
+    pre_06: _PolicyValidator5
+    ensure_01: _PolicyValidator6
+    ensure_02: _PolicyValidator6
+    ensure_03: _PolicyValidator6
+    ensure_04: _PolicyValidator6
+    ensure_05: _PolicyValidator6
     post_01: Callable[[dict[str, float]], bool | str]
-    ensure_06: Callable[
-        [int, float, float, float, float, float, dict[str, float]], bool | str,
+    ensure_06: _PolicyValidator6
+
+
+_DEAL_ARGS_02: Final[
+    tuple[
+        _PolicyValidator5, _PolicyValidator5, _PolicyValidator5,
+        _PolicyValidator5, _PolicyValidator5, _PolicyValidator5,
+        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
+        _PolicyValidator6, _PolicyValidator6,
+        Callable[[dict[str, float]], bool | str], _PolicyValidator6,
     ]
+] = (
+    # pre_01
+    (
+        lambda n, mean, mu, variance, v, se: exact_python_int(n) and n >= 2
+    ),
+    # pre_02
+    (lambda n, mean, mu, variance, v, se: math.isfinite(mean)),
+    # pre_03
+    (lambda n, mean, mu, variance, v, se: math.isfinite(mu)),
+    # pre_04
+    (
+        lambda n, mean, mu, variance, v, se: math.isfinite(variance)
+        and variance >= 0
+    ),
+    # pre_05
+    (
+        lambda n, mean, mu, variance, v, se: math.isfinite(v) and v >= 0
+    ),
+    # pre_06
+    (
+        lambda n, mean, mu, variance, v, se: math.isfinite(se) and se >= 0
+    ),
+    # ensure_01
+    (
+        lambda n, mean, mu, variance, v, se, result: result['mean_iq']
+        == 100 + 15 * mean
+    ),
+    # ensure_02
+    (
+        lambda n, mean, mu, variance, v, se, result: result[
+            'theory_mean_iq'
+        ]
+        == 100 + 15 * mu
+    ),
+    # ensure_03
+    (
+        lambda n, mean, mu, variance, v, se, result: result['sd_iq']
+        == 15 * math.sqrt(variance)
+    ),
+    # ensure_04
+    (
+        lambda n, mean, mu, variance, v, se, result: result['theory_sd_iq']
+        == 15 * math.sqrt(v)
+    ),
+    # ensure_05
+    (
+        lambda n, mean, mu, variance, v, se, result: result['mean_se_iq']
+        == 15 * se
+    ),
+    # post_01
+    (
+        lambda result: 0 <= result['sd_low_iq'] <= result['sd_high_iq']
+    ),
+    # ensure_06
+    (
+        lambda n, mean, mu, variance, v, se, result: variance != 0
+        or result['sd_low_iq'] == result['sd_high_iq'] == 0
+    ),
+)
 
 
 _DEAL_POLICY_02: Final[DealPolicySequentialIqFields] = (
-    DealPolicySequentialIqFields(
-        pre_01=(
-            lambda n, mean, mu, variance, v, se: exact_python_int(n) and n >= 2
-        ),
-        pre_02=(lambda n, mean, mu, variance, v, se: math.isfinite(mean)),
-        pre_03=(lambda n, mean, mu, variance, v, se: math.isfinite(mu)),
-        pre_04=(
-            lambda n, mean, mu, variance, v, se: math.isfinite(variance)
-            and variance >= 0
-        ),
-        pre_05=(
-            lambda n, mean, mu, variance, v, se: math.isfinite(v) and v >= 0
-        ),
-        pre_06=(
-            lambda n, mean, mu, variance, v, se: math.isfinite(se) and se >= 0
-        ),
-        ensure_01=(
-            lambda n, mean, mu, variance, v, se, result: result['mean_iq']
-            == 100 + 15 * mean
-        ),
-        ensure_02=(
-            lambda n, mean, mu, variance, v, se, result: result[
-                'theory_mean_iq'
-            ]
-            == 100 + 15 * mu
-        ),
-        ensure_03=(
-            lambda n, mean, mu, variance, v, se, result: result['sd_iq']
-            == 15 * math.sqrt(variance)
-        ),
-        ensure_04=(
-            lambda n, mean, mu, variance, v, se, result: result['theory_sd_iq']
-            == 15 * math.sqrt(v)
-        ),
-        ensure_05=(
-            lambda n, mean, mu, variance, v, se, result: result['mean_se_iq']
-            == 15 * se
-        ),
-        post_01=(
-            lambda result: 0 <= result['sd_low_iq'] <= result['sd_high_iq']
-        ),
-        ensure_06=(
-            lambda n, mean, mu, variance, v, se, result: variance != 0
-            or result['sd_low_iq'] == result['sd_high_iq'] == 0
-        ),
-    )
+    DealPolicySequentialIqFields(*_DEAL_ARGS_02)
 )
 
 
@@ -334,113 +385,85 @@ class MomentEstimates(TypedDict):
     theory_rate_rare: float
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator7 = (
+    Callable[
+        [int, object, object, object, Sequence[object], Mapping[str, object]],
+        bool | str,
+    ]
+)
+type _PolicyValidator8 = (
+    Callable[
+        [
+            int,
+            object,
+            object,
+            object,
+            Sequence[object],
+            Mapping[str, object],
+            MomentEstimates,
+        ],
+        bool | str,
+    ]
+)
+type _PolicyValidator9 = Callable[[MomentEstimates], bool | str]
+
+
 # Separate model-independent moment calculations from case metadata and
 # project-specific IQ units. The flat publication record remains unchanged.
 # Typed predicates for moment_estimates: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyMomentEstimates:
+class DealPolicyMomentEstimates(NamedTuple):
     """Immutable named validators for moment estimates."""
 
-    pre_01: Callable[
-        [int, object, object, object, Sequence[object], Mapping[str, object]],
-        bool | str,
-    ]
-    pre_02: Callable[
-        [int, object, object, object, Sequence[object], Mapping[str, object]],
-        bool | str,
-    ]
-    pre_03: Callable[
-        [int, object, object, object, Sequence[object], Mapping[str, object]],
-        bool | str,
-    ]
-    ensure_01: Callable[
-        [
-            int,
-            object,
-            object,
-            object,
-            Sequence[object],
-            Mapping[str, object],
-            MomentEstimates,
-        ],
-        bool | str,
-    ]
-    ensure_02: Callable[
-        [
-            int,
-            object,
-            object,
-            object,
-            Sequence[object],
-            Mapping[str, object],
-            MomentEstimates,
-        ],
-        bool | str,
-    ]
-    ensure_03: Callable[
-        [
-            int,
-            object,
-            object,
-            object,
-            Sequence[object],
-            Mapping[str, object],
-            MomentEstimates,
-        ],
-        bool | str,
-    ]
-    ensure_04: Callable[
-        [
-            int,
-            object,
-            object,
-            object,
-            Sequence[object],
-            Mapping[str, object],
-            MomentEstimates,
-        ],
-        bool | str,
-    ]
-    ensure_05: Callable[
-        [
-            int,
-            object,
-            object,
-            object,
-            Sequence[object],
-            Mapping[str, object],
-            MomentEstimates,
-        ],
-        bool | str,
-    ]
-    post_01: Callable[[MomentEstimates], bool | str]
-    post_02: Callable[[MomentEstimates], bool | str]
-    post_03: Callable[[MomentEstimates], bool | str]
-    post_04: Callable[[MomentEstimates], bool | str]
-    post_05: Callable[[MomentEstimates], bool | str]
-    post_06: Callable[[MomentEstimates], bool | str]
-    post_07: Callable[[MomentEstimates], bool | str]
-    post_08: Callable[[MomentEstimates], bool | str]
+    pre_01: _PolicyValidator7
+    pre_02: _PolicyValidator7
+    pre_03: _PolicyValidator7
+    ensure_01: _PolicyValidator8
+    ensure_02: _PolicyValidator8
+    ensure_03: _PolicyValidator8
+    ensure_04: _PolicyValidator8
+    ensure_05: _PolicyValidator8
+    post_01: _PolicyValidator9
+    post_02: _PolicyValidator9
+    post_03: _PolicyValidator9
+    post_04: _PolicyValidator9
+    post_05: _PolicyValidator9
+    post_06: _PolicyValidator9
+    post_07: _PolicyValidator9
+    post_08: _PolicyValidator9
 
 
-_DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = DealPolicyMomentEstimates(
-    pre_01=(
+_DEAL_ARGS_03: Final[
+    tuple[
+        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator8, _PolicyValidator9,
+        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
+        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
+        _PolicyValidator9,
+    ]
+] = (
+    # pre_01
+    (
         lambda n, mean, variance, mse, counts, meta: exact_python_int(n)
         and n >= 2
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda n, mean, variance, mse, counts, meta: isinstance(
             counts, (tuple, list),
         )
         and len(counts) == 3
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda n, mean, variance, mse, counts, meta: isinstance(meta, dict)
         and {'theory_mean', 'theory_variance'} <= meta.keys()
     ),
-    ensure_01=(
+    # ensure_01
+    (
         lambda n, mean, variance, mse, counts, meta, result: (
             result['count2'],
             result['count3'],
@@ -448,48 +471,65 @@ _DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = DealPolicyMomentEstimates(
         )
         == tuple(counts)
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda n, mean, variance, mse, counts, meta, result: 0
         <= result['count_rare']
         <= result['count3']
         <= result['count2']
         <= n
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda n, mean, variance, mse, counts, meta, result: result['rate2']
         == result['count2'] / n
     ),
-    ensure_04=(
+    # ensure_04
+    (
         lambda n, mean, variance, mse, counts, meta, result: result['rate3']
         == result['count3'] / n
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda n, mean, variance, mse, counts, meta, result: result[
             'rate_rare'
         ]
         == result['count_rare'] / n
     ),
-    post_01=(lambda result: math.isfinite(result['mean'])),
-    post_02=(
+    # post_01
+    (lambda result: math.isfinite(result['mean'])),
+    # post_02
+    (
         lambda result: math.isfinite(result['variance'])
         and result['variance'] >= 0
     ),
-    post_03=(
+    # post_03
+    (
         lambda result: math.isfinite(result['mse']) and result['mse'] >= 0
     ),
-    post_04=(
+    # post_04
+    (
         lambda result: result['observed_sd'] == math.sqrt(result['variance'])
     ),
-    post_05=(lambda result: result['mean_se'] >= 0),
-    post_06=(lambda result: result['mean_error_se'] >= 0),
-    post_07=(
+    # post_05
+    (lambda result: result['mean_se'] >= 0),
+    # post_06
+    (lambda result: result['mean_error_se'] >= 0),
+    # post_07
+    (
         lambda result: 0
         <= result['rare_low']
         <= result['rate_rare']
         <= result['rare_high']
         <= 1
     ),
-    post_08=(lambda result: result['theory_rate_rare'] == 1e-06),
+    # post_08
+    (lambda result: result['theory_rate_rare'] == 1e-06),
+)
+
+
+_DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = (
+    DealPolicyMomentEstimates(*_DEAL_ARGS_03)
 )
 
 
@@ -894,104 +934,117 @@ def moment_result(
     return row
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator10 = Callable[[int, int], bool | str]
+type _PolicyValidator11 = (
+    Callable[
+        [int, int, tuple[float, float, float] | tuple[None, None, None]],
+        bool | str,
+    ]
+)
+type _PolicyValidator12 = (
+    Callable[
+        [int, int, tuple[float | None, float | None, float | None]],
+        bool | str,
+    ]
+)
+
+
 # The same selected-denominator calculation applies in both directions.
 # A zero denominator has no conditional probability or confidence interval.
 # Typed predicates for _conditional_wilson: preserve the original checks
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyConditionalWilson:
+class DealPolicyConditionalWilson(NamedTuple):
     """Immutable named validators for conditional wilson."""
 
-    pre_01: Callable[[int, int], bool | str]
-    pre_02: Callable[[int, int], bool | str]
-    pre_03: Callable[[int, int], bool | str]
-    pre_04: Callable[[int, int], bool | str]
-    ensure_01: Callable[
-        [int, int, tuple[float, float, float] | tuple[None, None, None]],
-        bool | str,
+    pre_01: _PolicyValidator10
+    pre_02: _PolicyValidator10
+    pre_03: _PolicyValidator10
+    pre_04: _PolicyValidator10
+    ensure_01: _PolicyValidator11
+    ensure_02: _PolicyValidator11
+    ensure_03: _PolicyValidator11
+    ensure_04: _PolicyValidator12
+    ensure_05: _PolicyValidator12
+    ensure_06: _PolicyValidator11
+    ensure_07: _PolicyValidator11
+    ensure_08: _PolicyValidator11
+
+
+_DEAL_ARGS_07: Final[
+    tuple[
+        _PolicyValidator10, _PolicyValidator10, _PolicyValidator10,
+        _PolicyValidator10, _PolicyValidator11, _PolicyValidator11,
+        _PolicyValidator11, _PolicyValidator12, _PolicyValidator12,
+        _PolicyValidator11, _PolicyValidator11, _PolicyValidator11,
     ]
-    ensure_02: Callable[
-        [int, int, tuple[float, float, float] | tuple[None, None, None]],
-        bool | str,
-    ]
-    ensure_03: Callable[
-        [int, int, tuple[float, float, float] | tuple[None, None, None]],
-        bool | str,
-    ]
-    ensure_04: Callable[
-        [int, int, tuple[float | None, float | None, float | None]],
-        bool | str,
-    ]
-    ensure_05: Callable[
-        [int, int, tuple[float | None, float | None, float | None]],
-        bool | str,
-    ]
-    ensure_06: Callable[
-        [int, int, tuple[float, float, float] | tuple[None, None, None]],
-        bool | str,
-    ]
-    ensure_07: Callable[
-        [int, int, tuple[float, float, float] | tuple[None, None, None]],
-        bool | str,
-    ]
-    ensure_08: Callable[
-        [int, int, tuple[float, float, float] | tuple[None, None, None]],
-        bool | str,
-    ]
+] = (
+    # pre_01
+    (lambda both, selected: exact_python_int(both)),
+    # pre_02
+    (lambda both, selected: exact_python_int(selected)),
+    # pre_03
+    (lambda both, selected: both >= 0),
+    # pre_04
+    (lambda both, selected: both <= selected),
+    # ensure_01
+    (
+        lambda both, selected, result: selected != 0
+        or result == (None, None, None)
+    ),
+    # ensure_02
+    (
+        lambda both, selected, result: selected == 0
+        or result[0] == both / selected
+    ),
+    # ensure_03
+    (
+        lambda both, selected, result: selected == 0
+        or all(isinstance(value, float) for value in result)
+    ),
+    # ensure_04
+    (
+        lambda both, selected, result: selected == 0
+        or (
+            result[1] is not None
+            and result[0] is not None
+            and (0 <= result[1] <= result[0])
+        )
+    ),
+    # ensure_05
+    (
+        lambda both, selected, result: selected == 0
+        or (
+            result[0] is not None
+            and result[2] is not None
+            and (result[0] <= result[2] <= 1)
+        )
+    ),
+    # ensure_06
+    (
+        lambda both, selected, result: selected == 0
+        or both != 0
+        or result[1] == 0
+    ),
+    # ensure_07
+    (
+        lambda both, selected, result: selected == 0
+        or both != selected
+        or result[2] == 1
+    ),
+    # ensure_08
+    (
+        lambda both, selected, result: selected == 0
+        or both != 0
+        or (result[2] is not None and result[2] > 0)
+    ),
+)
 
 
 _DEAL_POLICY_07: Final[DealPolicyConditionalWilson] = (
-    DealPolicyConditionalWilson(
-        pre_01=(lambda both, selected: exact_python_int(both)),
-        pre_02=(lambda both, selected: exact_python_int(selected)),
-        pre_03=(lambda both, selected: both >= 0),
-        pre_04=(lambda both, selected: both <= selected),
-        ensure_01=(
-            lambda both, selected, result: selected != 0
-            or result == (None, None, None)
-        ),
-        ensure_02=(
-            lambda both, selected, result: selected == 0
-            or result[0] == both / selected
-        ),
-        ensure_03=(
-            lambda both, selected, result: selected == 0
-            or all(isinstance(value, float) for value in result)
-        ),
-        ensure_04=(
-            lambda both, selected, result: selected == 0
-            or (
-                result[1] is not None
-                and result[0] is not None
-                and (0 <= result[1] <= result[0])
-            )
-        ),
-        ensure_05=(
-            lambda both, selected, result: selected == 0
-            or (
-                result[0] is not None
-                and result[2] is not None
-                and (result[0] <= result[2] <= 1)
-            )
-        ),
-        ensure_06=(
-            lambda both, selected, result: selected == 0
-            or both != 0
-            or result[1] == 0
-        ),
-        ensure_07=(
-            lambda both, selected, result: selected == 0
-            or both != selected
-            or result[2] == 1
-        ),
-        ensure_08=(
-            lambda both, selected, result: selected == 0
-            or both != 0
-            or (result[2] is not None and result[2] > 0)
-        ),
-    )
+    DealPolicyConditionalWilson(*_DEAL_ARGS_07)
 )
 
 
@@ -1066,60 +1119,78 @@ class EventEstimates(TypedDict):
     mean_error_se: float
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator13 = (
+    Callable[[int, Sequence[object], Mapping[str, object]], bool | str]
+)
+type _PolicyValidator14 = (
+    Callable[
+        [int, Sequence[object], Mapping[str, object], EventEstimates],
+        bool | str,
+    ]
+)
+type _PolicyValidator15 = Callable[[EventEstimates], bool | str]
+
+
 # The typed numerical kernel neither reads nor rewrites provenance.
 # Typed predicates for event_estimates: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyEventEstimates:
+class DealPolicyEventEstimates(NamedTuple):
     """Immutable named validators for event estimates."""
 
-    pre_01: Callable[[int, Sequence[object], Mapping[str, object]], bool | str]
-    pre_02: Callable[[int, Sequence[object], Mapping[str, object]], bool | str]
-    pre_03: Callable[[int, Sequence[object], Mapping[str, object]], bool | str]
-    pre_04: Callable[[int, Sequence[object], Mapping[str, object]], bool | str]
-    ensure_01: Callable[
-        [int, Sequence[object], Mapping[str, object], EventEstimates],
-        bool | str,
-    ]
-    post_01: Callable[[EventEstimates], bool | str]
-    post_02: Callable[[EventEstimates], bool | str]
-    post_03: Callable[[EventEstimates], bool | str]
-    post_04: Callable[[EventEstimates], bool | str]
-    ensure_02: Callable[
-        [int, Sequence[object], Mapping[str, object], EventEstimates],
-        bool | str,
-    ]
-    ensure_03: Callable[
-        [int, Sequence[object], Mapping[str, object], EventEstimates],
-        bool | str,
-    ]
-    post_05: Callable[[EventEstimates], bool | str]
-    post_06: Callable[[EventEstimates], bool | str]
-    post_07: Callable[[EventEstimates], bool | str]
-    post_08: Callable[[EventEstimates], bool | str]
-    post_09: Callable[[EventEstimates], bool | str]
-    post_10: Callable[[EventEstimates], bool | str]
+    pre_01: _PolicyValidator13
+    pre_02: _PolicyValidator13
+    pre_03: _PolicyValidator13
+    pre_04: _PolicyValidator13
+    ensure_01: _PolicyValidator14
+    post_01: _PolicyValidator15
+    post_02: _PolicyValidator15
+    post_03: _PolicyValidator15
+    post_04: _PolicyValidator15
+    ensure_02: _PolicyValidator14
+    ensure_03: _PolicyValidator14
+    post_05: _PolicyValidator15
+    post_06: _PolicyValidator15
+    post_07: _PolicyValidator15
+    post_08: _PolicyValidator15
+    post_09: _PolicyValidator15
+    post_10: _PolicyValidator15
 
 
-_DEAL_POLICY_08: Final[DealPolicyEventEstimates] = DealPolicyEventEstimates(
-    pre_01=(lambda n, counts, meta: exact_python_int(n) and n >= 2),
-    pre_02=(
+_DEAL_ARGS_08: Final[
+    tuple[
+        _PolicyValidator13, _PolicyValidator13, _PolicyValidator13,
+        _PolicyValidator13, _PolicyValidator14, _PolicyValidator15,
+        _PolicyValidator15, _PolicyValidator15, _PolicyValidator15,
+        _PolicyValidator14, _PolicyValidator14, _PolicyValidator15,
+        _PolicyValidator15, _PolicyValidator15, _PolicyValidator15,
+        _PolicyValidator15, _PolicyValidator15,
+    ]
+] = (
+    # pre_01
+    (lambda n, counts, meta: exact_python_int(n) and n >= 2),
+    # pre_02
+    (
         lambda n, counts, meta: isinstance(counts, (tuple, list))
         and len(counts) == 4
     ),
-    pre_03=(lambda n, counts, meta: isinstance(meta, dict)),
-    pre_04=(
+    # pre_03
+    (lambda n, counts, meta: isinstance(meta, dict)),
+    # pre_04
+    (
         lambda n, counts, meta: {'p_a', 'p_b', 'theory_joint'} <= meta.keys()
     ),
-    ensure_01=(
+    # ensure_01
+    (
         lambda n, counts, meta, result: result['neither']
         + result['a_only']
         + result['b_only']
         + result['both']
         == n
     ),
-    post_01=(
+    # post_01
+    (
         lambda result: min(
             result['neither'],
             result['a_only'],
@@ -1128,55 +1199,71 @@ _DEAL_POLICY_08: Final[DealPolicyEventEstimates] = DealPolicyEventEstimates(
         )
         >= 0
     ),
-    post_02=(
+    # post_02
+    (
         lambda result: result['marginal_a']
         == result['a_only'] + result['both']
     ),
-    post_03=(
+    # post_03
+    (
         lambda result: result['marginal_b']
         == result['b_only'] + result['both']
     ),
-    post_04=(
+    # post_04
+    (
         lambda result: result['union_count']
         == result['a_only'] + result['b_only'] + result['both']
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda n, counts, meta, result: result['joint'] == result['both'] / n
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda n, counts, meta, result: result['union']
         == result['union_count'] / n
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: 0
         <= result['joint_low']
         <= result['joint']
         <= result['joint_high']
         <= 1
     ),
-    post_06=(
+    # post_06
+    (
         lambda result: 0
         <= result['union_low']
         <= result['union']
         <= result['union_high']
         <= 1
     ),
-    post_07=(
+    # post_07
+    (
         lambda result: 0
         <= result['exact_joint_low']
         <= result['joint']
         <= result['exact_joint_high']
         <= 1
     ),
-    post_08=(
+    # post_08
+    (
         lambda result: result['marginal_a'] != 0
         or result['conditional_b_given_a'] is None
     ),
-    post_09=(
+    # post_09
+    (
         lambda result: result['marginal_b'] != 0
         or result['conditional_a_given_b'] is None
     ),
-    post_10=(lambda result: result['mean_error_se'] >= 0),
+    # post_10
+    (lambda result: result['mean_error_se'] >= 0),
+)
+
+
+_DEAL_POLICY_08: Final[DealPolicyEventEstimates] = (
+    DealPolicyEventEstimates(*_DEAL_ARGS_08)
 )
 
 
@@ -1314,63 +1401,68 @@ def event_estimates(
     }
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator16 = (
+    Callable[
+        [Mapping[str, object], Sequence[SupportsIndex]], bool | str,
+    ]
+)
+type _PolicyValidator17 = (
+    Callable[
+        [Mapping[str, object], Sequence[SupportsIndex], dict[str, object]],
+        bool | str,
+    ]
+)
+type _PolicyValidator18 = Callable[[dict[str, object]], bool | str]
+
+
 # Typed predicates for event_result: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyEventResult:
+class DealPolicyEventResult(NamedTuple):
     """Immutable named validators for event result."""
 
-    pre_01: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex]], bool | str,
-    ]
-    pre_02: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex]], bool | str,
-    ]
-    pre_03: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex]], bool | str,
-    ]
-    ensure_01: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex], dict[str, object]],
-        bool | str,
-    ]
-    ensure_02: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex], dict[str, object]],
-        bool | str,
-    ]
-    ensure_03: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex], dict[str, object]],
-        bool | str,
-    ]
-    post_02: Callable[[dict[str, object]], bool | str]
-    post_03: Callable[[dict[str, object]], bool | str]
-    ensure_04: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex], dict[str, object]],
-        bool | str,
-    ]
-    ensure_05: Callable[
-        [Mapping[str, object], Sequence[SupportsIndex], dict[str, object]],
-        bool | str,
-    ]
-    post_04: Callable[[dict[str, object]], bool | str]
-    post_05: Callable[[dict[str, object]], bool | str]
+    pre_01: _PolicyValidator16
+    pre_02: _PolicyValidator16
+    pre_03: _PolicyValidator16
+    ensure_01: _PolicyValidator17
+    ensure_02: _PolicyValidator17
+    ensure_03: _PolicyValidator17
+    post_02: _PolicyValidator18
+    post_03: _PolicyValidator18
+    ensure_04: _PolicyValidator17
+    ensure_05: _PolicyValidator17
+    post_04: _PolicyValidator18
+    post_05: _PolicyValidator18
 
 
-_DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
-    pre_01=(
+_DEAL_ARGS_09: Final[
+    tuple[
+        _PolicyValidator16, _PolicyValidator16, _PolicyValidator16,
+        _PolicyValidator17, _PolicyValidator17, _PolicyValidator17,
+        _PolicyValidator18, _PolicyValidator18, _PolicyValidator17,
+        _PolicyValidator17, _PolicyValidator18, _PolicyValidator18,
+    ]
+] = (
+    # pre_01
+    (
         lambda meta, counts: isinstance(meta, dict)
         and meta.keys() >= EVENT_META
     ),
-    pre_02=(lambda meta, counts: meta['project'] == TOWERS),
-    pre_03=(
+    # pre_02
+    (lambda meta, counts: meta['project'] == TOWERS),
+    # pre_03
+    (
         lambda meta, counts: isinstance(counts, (tuple, list))
         and len(counts) == 4
     ),
-    ensure_01=(
+    # ensure_01
+    (
         lambda meta, counts, result: sum(int(count) for count in counts)
         == result['n_samples']
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda meta, counts, result: (
             result['neither'],
             result['a_only'],
@@ -1379,11 +1471,13 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
         )
         == tuple(counts)
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda meta, counts, result: result['joint']
         == int(counts[3]) / sample_identifiers(meta)[0]
     ),
-    post_02=(
+    # post_02
+    (
         lambda result: isinstance(result['joint_low'], float)
         and isinstance(result['joint'], float)
         and isinstance(result['joint_high'], float)
@@ -1395,7 +1489,8 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
             <= 1
         )
     ),
-    post_03=(
+    # post_03
+    (
         lambda result: isinstance(result['union_low'], float)
         and isinstance(result['union'], float)
         and isinstance(result['union_high'], float)
@@ -1407,7 +1502,8 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
             <= 1
         )
     ),
-    ensure_04=(
+    # ensure_04
+    (
         lambda meta, counts, result: result['conditional_b_given_a']
         == (
             int(counts[3]) / (int(counts[1]) + int(counts[3]))
@@ -1415,7 +1511,8 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
             else None
         )
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda meta, counts, result: result['conditional_a_given_b']
         == (
             int(counts[3]) / (int(counts[2]) + int(counts[3]))
@@ -1423,16 +1520,23 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult(
             else None
         )
     ),
-    post_04=(
+    # post_04
+    (
         lambda result: exact_python_int(result['a_only'])
         and exact_python_int(result['both'])
         and (result['marginal_a'] == result['a_only'] + result['both'])
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: exact_python_int(result['b_only'])
         and exact_python_int(result['both'])
         and (result['marginal_b'] == result['b_only'] + result['both'])
     ),
+)
+
+
+_DEAL_POLICY_09: Final[DealPolicyEventResult] = (
+    DealPolicyEventResult(*_DEAL_ARGS_09)
 )
 
 
@@ -1486,87 +1590,87 @@ def event_result(
     return row
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator19 = (
+    Callable[
+        [Mapping[str, object], list[MomentSummary]], bool | str,
+    ]
+)
+type _PolicyValidator20 = (
+    Callable[
+        [Mapping[str, object], list[MomentSummary], dict[str, object]],
+        bool | str,
+    ]
+)
+
+
 # This boundary receives sufficient statistics already validated by pool_rows.
 # Reuse MomentSummary for the two-pass merge rather than duplicate its schema.
 # Typed predicates for _pool_moment_group: preserve the original checks
 # and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPoolMomentGroup:
+class DealPolicyPoolMomentGroup(NamedTuple):
     """Immutable named validators for pool moment group."""
 
-    check_pool_moment_group_pre_01: Callable[
-        [Mapping[str, object], list[MomentSummary]], bool | str,
-    ]
-    check_pool_moment_group_pre_02: Callable[
-        [Mapping[str, object], list[MomentSummary]], bool | str,
-    ]
+    check_pool_moment_group_pre_01: _PolicyValidator19
+    check_pool_moment_group_pre_02: _PolicyValidator19
     check_pool_moment_group_pre_03: Callable[
         [Mapping[str, object], object], bool | str,
     ]
-    check_pool_moment_group_pre_04: Callable[
-        [Mapping[str, object], list[MomentSummary]], bool | str,
-    ]
-    check_pool_moment_group_pre_05: Callable[
-        [Mapping[str, object], list[MomentSummary]], bool | str,
-    ]
-    check_pool_moment_group_post_01: Callable[[object], bool | str]
-    check_pool_moment_group_post_02: Callable[[dict[str, object]], bool | str]
-    check_pool_moment_group_ensure_01: Callable[
-        [Mapping[str, object], list[MomentSummary], dict[str, object]],
-        bool | str,
-    ]
-    check_pool_moment_group_ensure_02: Callable[
-        [Mapping[str, object], list[MomentSummary], dict[str, object]],
-        bool | str,
-    ]
-    check_pool_moment_group_ensure_03: Callable[
-        [Mapping[str, object], list[MomentSummary], dict[str, object]],
-        bool | str,
-    ]
-    check_pool_moment_group_ensure_04: Callable[
-        [Mapping[str, object], list[MomentSummary], dict[str, object]],
-        bool | str,
-    ]
-    r72_check_pool_moment_group_ensure_09: Callable[
-        [Mapping[str, object], list[MomentSummary], dict[str, object]],
-        bool | str,
-    ]
-    r72_check_pool_moment_group_ensure_10: Callable[
-        [Mapping[str, object], list[MomentSummary], dict[str, object]],
-        bool | str,
-    ]
-    r72_check_pool_moment_group_ensure_11: Callable[
-        [Mapping[str, object], list[MomentSummary], dict[str, object]],
-        bool | str,
-    ]
+    check_pool_moment_group_pre_04: _PolicyValidator19
+    check_pool_moment_group_pre_05: _PolicyValidator19
+    check_pool_moment_group_post_01: _PolicyValidator2
+    check_pool_moment_group_post_02: _PolicyValidator18
+    check_pool_moment_group_ensure_01: _PolicyValidator20
+    check_pool_moment_group_ensure_02: _PolicyValidator20
+    check_pool_moment_group_ensure_03: _PolicyValidator20
+    check_pool_moment_group_ensure_04: _PolicyValidator20
+    r72_check_pool_moment_group_ensure_09: _PolicyValidator20
+    r72_check_pool_moment_group_ensure_10: _PolicyValidator20
+    r72_check_pool_moment_group_ensure_11: _PolicyValidator20
 
 
-_DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
-    check_pool_moment_group_pre_01=(
+_DEAL_ARGS_10: Final[
+    tuple[
+        _PolicyValidator19, _PolicyValidator19,
+        Callable[[Mapping[str, object], object], bool | str],
+        _PolicyValidator19, _PolicyValidator19, _PolicyValidator2,
+        _PolicyValidator18, _PolicyValidator20, _PolicyValidator20,
+        _PolicyValidator20, _PolicyValidator20, _PolicyValidator20,
+        _PolicyValidator20, _PolicyValidator20,
+    ]
+] = (
+    # check_pool_moment_group_pre_01
+    (
         lambda meta, group: isinstance(meta, dict)
         and meta.keys() >= MOMENT_META
     ),
-    check_pool_moment_group_pre_02=(
+    # check_pool_moment_group_pre_02
+    (
         lambda meta, group: meta['project'] in (HOEFLIN, SEQUENTIAL)
     ),
-    check_pool_moment_group_pre_03=(
+    # check_pool_moment_group_pre_03
+    (
         lambda meta, group: isinstance(group, list)
         and bool(cast(Sequence[object], group))
     ),
-    check_pool_moment_group_pre_04=(
+    # check_pool_moment_group_pre_04
+    (
         lambda meta, group: exact_python_int(meta['n_samples'])
         and meta['n_samples'] >= 2
     ),
-    check_pool_moment_group_pre_05=(
+    # check_pool_moment_group_pre_05
+    (
         lambda meta, group: meta['n_samples']
         == sum(part['n'] for part in group)
     ),
     # Runtime return-class validation must be able to inspect an arbitrary
     # object.
-    check_pool_moment_group_post_01=(lambda result: isinstance(result, dict)),
-    check_pool_moment_group_post_02=(
+    # check_pool_moment_group_post_01
+    (lambda result: isinstance(result, dict)),
+    # check_pool_moment_group_post_02
+    (
         lambda result: all(
             (
                 isinstance(value, float) and value >= 0
@@ -1574,30 +1678,36 @@ _DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
             ),
         )
     ),
-    check_pool_moment_group_ensure_01=(
+    # check_pool_moment_group_ensure_01
+    (
         lambda meta, group, result: result['n_samples'] == meta['n_samples']
     ),
-    check_pool_moment_group_ensure_02=(
+    # check_pool_moment_group_ensure_02
+    (
         lambda meta, group, result: result['count2']
         == sum(part['counts'][0] for part in group)
     ),
-    check_pool_moment_group_ensure_03=(
+    # check_pool_moment_group_ensure_03
+    (
         lambda meta, group, result: result['count3']
         == sum(part['counts'][1] for part in group)
     ),
-    check_pool_moment_group_ensure_04=(
+    # check_pool_moment_group_ensure_04
+    (
         lambda meta, group, result: result['count_rare']
         == sum(part['counts'][2] for part in group)
     ),
     # Typed predicates for _pool_moment_group; input and result types mirror
     # its signature.
     # Preserve the complete original lambda and its runtime argument names.
-    r72_check_pool_moment_group_ensure_09=(
+    # r72_check_pool_moment_group_ensure_09
+    (
         lambda meta, group, result: result['mean']
         == math.fsum(part['n'] * part['mean'] for part in group)
         / sum(part['n'] for part in group)
     ),
-    r72_check_pool_moment_group_ensure_10=(
+    # r72_check_pool_moment_group_ensure_10
+    (
         lambda meta, group, result: isinstance(result['mean'], float)
         and result['variance']
         == (
@@ -1611,11 +1721,17 @@ _DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = DealPolicyPoolMomentGroup(
         )
         / (sum(part['n'] for part in group) - 1)
     ),
-    r72_check_pool_moment_group_ensure_11=(
+    # r72_check_pool_moment_group_ensure_11
+    (
         lambda meta, group, result: result['mse']
         == math.fsum(part['mse_sum'] for part in group)
         / sum(part['n'] for part in group)
     ),
+)
+
+
+_DEAL_POLICY_10: Final[DealPolicyPoolMomentGroup] = (
+    DealPolicyPoolMomentGroup(*_DEAL_ARGS_10)
 )
 
 
@@ -1672,14 +1788,13 @@ _PartitionPost = Callable[[_Partition], bool | str]
 _PartitionEnsure = Callable[[_PoolingRow, int, _Partition], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyReplicatePartition:
+class DealPolicyReplicatePartition(NamedTuple):
     """Check exact count types, conservation, and every partition cell."""
 
     row_type: Callable[[object, int], bool | str]
     size_type: Callable[[_PoolingRow, object], bool | str]
     size_domain: _PoolingRowPre
-    tuple_type: Callable[[object], bool | str]
+    tuple_type: _PolicyValidator2
     cell_count: _PartitionPost
     integer_cells: _PartitionPost
     nonnegative_cells: _PartitionPost
@@ -1692,29 +1807,54 @@ class DealPolicyReplicatePartition:
     input_counts: _PartitionEnsure
 
 
+_DEAL_ARGS_PARTITION: Final[
+    tuple[
+        Callable[[object, int], bool | str],
+        Callable[[_PoolingRow, object], bool | str], _PoolingRowPre,
+        _PolicyValidator2, _PartitionPost, _PartitionPost, _PartitionPost,
+        _PartitionEnsure, _PartitionEnsure, _PartitionEnsure, _PartitionEnsure,
+        _PartitionEnsure, _PartitionEnsure, _PartitionEnsure,
+    ]
+] = (
+    # row_type
+    lambda row, size: isinstance(row, Mapping),
+    # size_type
+    lambda row, size: exact_python_int(size),
+    # size_domain
+    lambda row, size: size >= 2,
+    # tuple_type
+    lambda result: isinstance(result, tuple),
+    # cell_count
+    lambda result: len(result) == 4,
+    # integer_cells
+    lambda result: (
+        all(exact_python_int(cell) for cell in result)
+    ),
+    # nonnegative_cells
+    lambda result: all(cell >= 0 for cell in result),
+    # total
+    lambda row, size, result: sum(result) == size,
+    # bounds
+    lambda row, size, result: all(cell <= size for cell in result),
+    # neither
+    lambda row, size, result: result[0] == row['neither'],
+    # a_only
+    lambda row, size, result: result[1] == row['a_only'],
+    # b_only
+    lambda row, size, result: result[2] == row['b_only'],
+    # both
+    lambda row, size, result: result[3] == row['both'],
+    # input_counts
+    lambda row, size, result: all(
+        isinstance(row[key], numbers.Integral)
+        and not isinstance(row[key], bool)
+        for key in ('neither', 'a_only', 'b_only', 'both')
+    ),
+)
+
+
 _DEAL_POLICY_PARTITION: Final[DealPolicyReplicatePartition] = (
-    DealPolicyReplicatePartition(
-        row_type=lambda row, size: isinstance(row, Mapping),
-        size_type=lambda row, size: exact_python_int(size),
-        size_domain=lambda row, size: size >= 2,
-        tuple_type=lambda result: isinstance(result, tuple),
-        cell_count=lambda result: len(result) == 4,
-        integer_cells=lambda result: (
-            all(exact_python_int(cell) for cell in result)
-        ),
-        nonnegative_cells=lambda result: all(cell >= 0 for cell in result),
-        total=lambda row, size, result: sum(result) == size,
-        bounds=lambda row, size, result: all(cell <= size for cell in result),
-        neither=lambda row, size, result: result[0] == row['neither'],
-        a_only=lambda row, size, result: result[1] == row['a_only'],
-        b_only=lambda row, size, result: result[2] == row['b_only'],
-        both=lambda row, size, result: result[3] == row['both'],
-        input_counts=lambda row, size, result: all(
-            isinstance(row[key], numbers.Integral)
-            and not isinstance(row[key], bool)
-            for key in ('neither', 'a_only', 'b_only', 'both')
-        ),
-    )
+    DealPolicyReplicatePartition(*_DEAL_ARGS_PARTITION)
 )
 
 
@@ -1766,8 +1906,7 @@ _MomentPartPost = Callable[[MomentSummary], bool | str]
 _MomentPartEnsure = Callable[[_PoolingRow, int, MomentSummary], bool | str]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyReplicateMoments:
+class DealPolicyReplicateMoments(NamedTuple):
     """Protect one replicate's exact centered sufficient statistics."""
 
     fields: _MomentPartPost
@@ -1784,42 +1923,64 @@ class DealPolicyReplicateMoments:
     rare_count: _MomentPartEnsure
 
 
+_DEAL_ARGS_REPLICATE_MOMENTS: Final[
+    tuple[
+        _MomentPartPost, _MomentPartEnsure, _MomentPartEnsure, _MomentPartPost,
+        _MomentPartEnsure, _MomentPartEnsure, _MomentPartPost, _MomentPartPost,
+        _MomentPartEnsure, _MomentPartEnsure, _MomentPartEnsure,
+        _MomentPartEnsure,
+    ]
+] = (
+    # fields
+    lambda result: set(result) == {
+        'n', 'mean', 'm2', 'mse_sum', 'counts',
+    },
+    # sample_count
+    lambda row, size, result: result['n'] == size,
+    # mean
+    lambda row, size, result: result['mean'] == row['mean'],
+    # mean_finite
+    lambda result: math.isfinite(result['mean']),
+    # centered_moment
+    lambda row, size, result: (
+        isinstance(variance := row['variance'], (int, float))
+        and result['m2'] == (size - 1) * variance
+    ),
+    # prediction_error
+    lambda row, size, result: (
+        isinstance(mse := row['mse'], (int, float))
+        and result['mse_sum'] == size * mse
+    ),
+    # count_types
+    lambda result: all(
+        exact_python_int(cell) for cell in result['counts']
+    ),
+    # tail_order
+    lambda result: (
+        result['counts'][0] >= result['counts'][1]
+        >= result['counts'][2] >= 0
+    ),
+    # tail_bounds
+    lambda row, size, result: all(
+        cell <= size for cell in result['counts']
+    ),
+    # count_two
+    lambda row, size, result: (
+        result['counts'][0] == row['count2']
+    ),
+    # count_three
+    lambda row, size, result: (
+        result['counts'][1] == row['count3']
+    ),
+    # rare_count
+    lambda row, size, result: (
+        result['counts'][2] == row['count_rare']
+    ),
+)
+
+
 _DEAL_POLICY_REPLICATE_MOMENTS: Final[DealPolicyReplicateMoments] = (
-    DealPolicyReplicateMoments(
-        fields=lambda result: set(result) == {
-            'n', 'mean', 'm2', 'mse_sum', 'counts',
-        },
-        sample_count=lambda row, size, result: result['n'] == size,
-        mean=lambda row, size, result: result['mean'] == row['mean'],
-        mean_finite=lambda result: math.isfinite(result['mean']),
-        centered_moment=lambda row, size, result: (
-            isinstance(variance := row['variance'], (int, float))
-            and result['m2'] == (size - 1) * variance
-        ),
-        prediction_error=lambda row, size, result: (
-            isinstance(mse := row['mse'], (int, float))
-            and result['mse_sum'] == size * mse
-        ),
-        count_types=lambda result: all(
-            exact_python_int(cell) for cell in result['counts']
-        ),
-        tail_order=lambda result: (
-            result['counts'][0] >= result['counts'][1]
-            >= result['counts'][2] >= 0
-        ),
-        tail_bounds=lambda row, size, result: all(
-            cell <= size for cell in result['counts']
-        ),
-        count_two=lambda row, size, result: (
-            result['counts'][0] == row['count2']
-        ),
-        count_three=lambda row, size, result: (
-            result['counts'][1] == row['count3']
-        ),
-        rare_count=lambda row, size, result: (
-            result['counts'][2] == row['count_rare']
-        ),
-    )
+    DealPolicyReplicateMoments(*_DEAL_ARGS_REPLICATE_MOMENTS)
 )
 
 
@@ -1904,8 +2065,7 @@ _PoolingGroupEnsure = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyPoolCase:
+class DealPolicyPoolCase(NamedTuple):
     """Check a complete case's identity, totals, and stream provenance."""
 
     project: _PoolingGroupPre
@@ -1922,27 +2082,45 @@ class DealPolicyPoolCase:
     count_fields: _PoolingGroupPost
 
 
-_DEAL_POLICY_POOL_CASE: Final[DealPolicyPoolCase] = DealPolicyPoolCase(
-    project=lambda project, group: project in PROJECTS,
-    group_type=lambda project, group: isinstance(group, list),
-    nonempty=lambda project, group: bool(group),
-    project_matches=lambda project, group: all(
+_DEAL_ARGS_POOL_CASE: Final[
+    tuple[
+        _PoolingGroupPre, Callable[[str, object], bool | str],
+        _PoolingGroupPre, _PoolingGroupPre, _PoolingGroupEnsure,
+        _PoolingGroupEnsure, _PoolingGroupPost, _PoolingGroupPost,
+        _PoolingGroupEnsure, _PoolingGroupEnsure, _PoolingGroupPost,
+        _PoolingGroupPost,
+    ]
+] = (
+    # project
+    lambda project, group: project in PROJECTS,
+    # group_type
+    lambda project, group: isinstance(group, list),
+    # nonempty
+    lambda project, group: bool(group),
+    # project_matches
+    lambda project, group: all(
         row.get('project') == project for row in group
     ),
-    project_preserved=lambda project, group, result: (
+    # project_preserved
+    lambda project, group, result: (
         result.get('project') == project
     ),
-    aggregate_samples=lambda project, group, result: (
+    # aggregate_samples
+    lambda project, group, result: (
         result.get('n_samples') == sum(
             sample_identifiers(row)[0] for row in group
         )
     ),
-    pooled_replicate=lambda result: result.get('replicate') == 0,
-    pooled_seed=lambda result: result.get('seed') == 0,
-    group_size=lambda project, group, result: (
+    # pooled_replicate
+    lambda result: result.get('replicate') == 0,
+    # pooled_seed
+    lambda result: result.get('seed') == 0,
+    # group_size
+    lambda project, group, result: (
         result.get('replicates') == len(group)
     ),
-    stream_order=lambda project, group, result: (
+    # stream_order
+    lambda project, group, result: (
         result.get('seeds') == [
             seed for _, _, seed in sorted(
                 (sample_identifiers(row) for row in group),
@@ -1950,10 +2128,17 @@ _DEAL_POLICY_POOL_CASE: Final[DealPolicyPoolCase] = DealPolicyPoolCase(
             )
         ]
     ),
-    metadata_type=lambda result: isinstance(result.get('_meta'), dict),
-    count_fields=lambda result: (
+    # metadata_type
+    lambda result: isinstance(result.get('_meta'), dict),
+    # count_fields
+    lambda result: (
         {'n_samples', 'replicate', 'seed'} <= result.keys()
     ),
+)
+
+
+_DEAL_POLICY_POOL_CASE: Final[DealPolicyPoolCase] = (
+    DealPolicyPoolCase(*_DEAL_ARGS_POOL_CASE)
 )
 
 
@@ -2049,72 +2234,88 @@ def _pool_case_group(project: str, group: _PoolingGroup) -> dict[str, object]:
     return pooled
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator21 = (
+    Callable[
+        [str, Sequence[Mapping[str, object]]], bool | str,
+    ]
+)
+type _PolicyValidator22 = Callable[[list[dict[str, object]]], bool | str]
+type _PolicyValidator23 = (
+    Callable[
+        [str, Sequence[Mapping[str, object]], list[dict[str, object]]],
+        bool | str,
+    ]
+)
+
+
 # Typed predicates for pool_rows: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyPoolRows:
+class DealPolicyPoolRows(NamedTuple):
     """Immutable named validators for pool rows."""
 
-    check_pool_rows_pre_01: Callable[
-        [str, Sequence[Mapping[str, object]]], bool | str,
-    ]
-    check_pool_rows_pre_02: Callable[
-        [str, Sequence[Mapping[str, object]]], bool | str,
-    ]
-    check_pool_rows_pre_03: Callable[
-        [str, Sequence[Mapping[str, object]]], bool | str,
-    ]
-    check_pool_rows_post_01: Callable[[object], bool | str]
-    check_pool_rows_post_02: Callable[[list[dict[str, object]]], bool | str]
-    check_pool_rows_ensure_01: Callable[
-        [str, Sequence[Mapping[str, object]], list[dict[str, object]]],
-        bool | str,
-    ]
-    check_pool_rows_ensure_02: Callable[
-        [str, Sequence[Mapping[str, object]], list[dict[str, object]]],
-        bool | str,
-    ]
-    check_pool_rows_post_03: Callable[[list[dict[str, object]]], bool | str]
-    check_pool_rows_post_04: Callable[[list[dict[str, object]]], bool | str]
-    check_pool_rows_post_05: Callable[[list[dict[str, object]]], bool | str]
-    check_pool_rows_post_06: Callable[[list[dict[str, object]]], bool | str]
-    check_pool_rows_post_07: Callable[[list[dict[str, object]]], bool | str]
-    r72_check_pool_rows_post_08: Callable[
-        [list[dict[str, object]]], bool | str,
-    ]
+    check_pool_rows_pre_01: _PolicyValidator21
+    check_pool_rows_pre_02: _PolicyValidator21
+    check_pool_rows_pre_03: _PolicyValidator21
+    check_pool_rows_post_01: _PolicyValidator2
+    check_pool_rows_post_02: _PolicyValidator22
+    check_pool_rows_ensure_01: _PolicyValidator23
+    check_pool_rows_ensure_02: _PolicyValidator23
+    check_pool_rows_post_03: _PolicyValidator22
+    check_pool_rows_post_04: _PolicyValidator22
+    check_pool_rows_post_05: _PolicyValidator22
+    check_pool_rows_post_06: _PolicyValidator22
+    check_pool_rows_post_07: _PolicyValidator22
+    r72_check_pool_rows_post_08: _PolicyValidator22
 
 
-_DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
-    check_pool_rows_pre_01=(lambda project, rows: project in PROJECTS),
-    check_pool_rows_pre_02=(
+_DEAL_ARGS_11: Final[
+    tuple[
+        _PolicyValidator21, _PolicyValidator21, _PolicyValidator21,
+        _PolicyValidator2, _PolicyValidator22, _PolicyValidator23,
+        _PolicyValidator23, _PolicyValidator22, _PolicyValidator22,
+        _PolicyValidator22, _PolicyValidator22, _PolicyValidator22,
+        _PolicyValidator22,
+    ]
+] = (
+    # check_pool_rows_pre_01
+    (lambda project, rows: project in PROJECTS),
+    # check_pool_rows_pre_02
+    (
         lambda project, rows: isinstance(rows, list)
         and bool(rows)
         and all(isinstance(row, dict) for row in rows)
     ),
-    check_pool_rows_pre_03=(
+    # check_pool_rows_pre_03
+    (
         lambda project, rows: all(
             (row.get('project') == project for row in rows),
         )
     ),
     # Runtime return-class validation must be able to inspect an arbitrary
     # object.
-    check_pool_rows_post_01=(lambda result: isinstance(result, list)),
-    check_pool_rows_post_02=(
+    # check_pool_rows_post_01
+    (lambda result: isinstance(result, list)),
+    # check_pool_rows_post_02
+    (
         lambda result: all(
             (row['replicate'] == 0 and row['seed'] == 0 for row in result),
         )
     ),
-    check_pool_rows_ensure_01=(
+    # check_pool_rows_ensure_01
+    (
         lambda project, rows, result: sum(
             (sample_identifiers(row)[0] for row in result),
         )
         == sum(sample_identifiers(row)[0] for row in rows)
     ),
-    check_pool_rows_ensure_02=(
+    # check_pool_rows_ensure_02
+    (
         lambda project, rows, result: bool(result) and len(result) <= len(rows)
     ),
-    check_pool_rows_post_03=(
+    # check_pool_rows_post_03
+    (
         lambda result: all(
             (
                 exact_python_int(row['n_samples']) and row['n_samples'] >= 2
@@ -2122,7 +2323,8 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
             ),
         )
     ),
-    check_pool_rows_post_04=(
+    # check_pool_rows_post_04
+    (
         lambda result: all(
             (
                 '_meta' in row and isinstance(row['_meta'], dict)
@@ -2130,10 +2332,12 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
             ),
         )
     ),
-    check_pool_rows_post_05=(
+    # check_pool_rows_post_05
+    (
         lambda result: all(row['project'] in PROJECTS for row in result)
     ),
-    check_pool_rows_post_06=(
+    # check_pool_rows_post_06
+    (
         lambda result: all(
             (
                 'seeds' in row and isinstance(row['seeds'], list)
@@ -2141,7 +2345,8 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
             ),
         )
     ),
-    check_pool_rows_post_07=(
+    # check_pool_rows_post_07
+    (
         lambda result: all(
             (
                 isinstance(row['seeds'], list)
@@ -2154,7 +2359,8 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
     # Typed predicates for pool_rows; input and result types mirror its
     # signature.
     # Preserve the complete original lambda and its runtime argument names.
-    r72_check_pool_rows_post_08=(
+    # r72_check_pool_rows_post_08
+    (
         lambda result: all(
             (
                 exact_python_int(row['replicates'])
@@ -2168,6 +2374,11 @@ _DEAL_POLICY_11: Final[DealPolicyPoolRows] = DealPolicyPoolRows(
             ),
         )
     ),
+)
+
+
+_DEAL_POLICY_11: Final[DealPolicyPoolRows] = (
+    DealPolicyPoolRows(*_DEAL_ARGS_11)
 )
 
 

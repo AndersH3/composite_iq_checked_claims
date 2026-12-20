@@ -7,6 +7,7 @@ function.
 import argparse
 import ast
 import json
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Collection
@@ -700,6 +701,204 @@ def policy_members(statement: ast.AnnAssign) -> dict[str, ast.Lambda]:
     }
 
 
+# The tuple boundary deliberately limits its input to three source statements:
+# the typed record, its contextual tuple, and the immutable policy binding.
+@dataclass(frozen=True, slots=True)
+class DealPolicyTupleAudit:
+    """Validate the syntax and original-node identity of tuple policies."""
+
+    pre_nodes: Callable[[object, object, object], bool | str]
+    pre_record: Callable[[ast.stmt, ast.stmt, ast.stmt], bool | str]
+    pre_arguments: Callable[[ast.stmt, ast.stmt, ast.stmt], bool | str]
+    pre_binding: Callable[[ast.stmt, ast.stmt, ast.stmt], bool | str]
+    post_mapping: Callable[[object], bool | str]
+    post_names: Callable[[dict[str, ast.Lambda]], bool | str]
+    post_unique: Callable[[dict[str, ast.Lambda]], bool | str]
+    post_nonempty: Callable[[dict[str, ast.Lambda]], bool | str]
+
+
+_DEAL_POLICY_TUPLE_AUDIT: Final[DealPolicyTupleAudit] = DealPolicyTupleAudit(
+    pre_nodes=lambda record, arguments, binding: all(
+        isinstance(node, ast.stmt) for node in (record, arguments, binding)
+    ),
+    pre_record=lambda record, arguments, binding: isinstance(
+        record, ast.ClassDef,
+    ),
+    pre_arguments=lambda record, arguments, binding: isinstance(
+        arguments, ast.AnnAssign,
+    ),
+    pre_binding=lambda record, arguments, binding: isinstance(
+        binding, ast.AnnAssign,
+    ),
+    post_mapping=lambda result: isinstance(result, dict),
+    post_names=lambda result: all(
+        name.isidentifier() and not name.startswith('_') for name in result
+    ),
+    post_unique=lambda result: len({id(node) for node in result.values()})
+    == len(result),
+    post_nonempty=lambda result: bool(result),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyTupleIdentity:
+    """Relate validated field order and lambdas to their defining tuple."""
+
+    post_values: Callable[[dict[str, ast.Lambda]], bool | str]
+    ensure_fields: Callable[
+        [ast.stmt, ast.stmt, ast.stmt, dict[str, ast.Lambda]], bool | str,
+    ]
+    ensure_length: Callable[
+        [ast.stmt, ast.stmt, ast.stmt, dict[str, ast.Lambda]], bool | str,
+    ]
+    ensure_identity: Callable[
+        [ast.stmt, ast.stmt, ast.stmt, dict[str, ast.Lambda]], bool | str,
+    ]
+    ensure_annotations: Callable[
+        [ast.stmt, ast.stmt, ast.stmt, dict[str, ast.Lambda]], bool | str,
+    ]
+
+
+_DEAL_POLICY_TUPLE_IDENTITY: Final[DealPolicyTupleIdentity] = (
+    DealPolicyTupleIdentity(
+        post_values=lambda result: all(
+            isinstance(cast(object, node), ast.Lambda)
+            for node in result.values()
+        ),
+        ensure_fields=lambda record, arguments, binding, result:
+        isinstance(record, ast.ClassDef)
+        and tuple(result) == tuple(
+            field.target.id for field in record.body
+            if isinstance(field, ast.AnnAssign)
+            and isinstance(field.target, ast.Name)
+        ),
+        ensure_length=lambda record, arguments, binding, result:
+        isinstance(arguments, ast.AnnAssign)
+        and isinstance(arguments.value, ast.Tuple)
+        and len(arguments.value.elts) == len(result),
+        ensure_identity=lambda record, arguments, binding, result:
+        isinstance(arguments, ast.AnnAssign)
+        and isinstance(arguments.value, ast.Tuple)
+        and all(
+            left is right for left, right in zip(
+                result.values(), arguments.value.elts, strict=True,
+            )
+        ),
+        ensure_annotations=lambda record, arguments, binding, result:
+        isinstance(record, ast.ClassDef)
+        and isinstance(arguments, ast.AnnAssign)
+        and isinstance(arguments.annotation, ast.Subscript)
+        and isinstance(arguments.annotation.slice, ast.Subscript)
+        and isinstance(arguments.annotation.slice.slice, ast.Tuple)
+        and tuple(
+            ast.dump(field.annotation) for field in record.body
+            if isinstance(field, ast.AnnAssign)
+        ) == tuple(
+            ast.dump(item) for item in arguments.annotation.slice.slice.elts
+        ),
+    )
+)
+
+
+@deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_nodes)
+@deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_record)
+@deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_arguments)
+@deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_binding)
+@deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_mapping)
+@deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_names)
+@deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_unique)
+@deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_nonempty)
+@deal.post(_DEAL_POLICY_TUPLE_IDENTITY.post_values)
+@deal.ensure(_DEAL_POLICY_TUPLE_IDENTITY.ensure_fields)
+@deal.ensure(_DEAL_POLICY_TUPLE_IDENTITY.ensure_length)
+@deal.ensure(_DEAL_POLICY_TUPLE_IDENTITY.ensure_identity)
+@deal.ensure(_DEAL_POLICY_TUPLE_IDENTITY.ensure_annotations)
+@deal.raises(ValueError, TypeError)
+@deal.has('import')
+def tuple_policy_members(
+    record: ast.stmt, arguments: ast.stmt, binding: ast.stmt,
+) -> dict[str, ast.Lambda]:
+    """Inspect an immutable named tuple with an explicitly typed input tuple.
+
+    Require the field schema, callable tuple annotations, argument order and
+    constructor to correspond exactly. Never execute a constructor or infer
+    a lambda's identity from its name. Unsupported syntax is rejected.
+    """
+    if not (
+        isinstance(record, ast.ClassDef)
+        and not record.decorator_list and not record.keywords
+        and len(record.bases) == 1
+        and isinstance(record.bases[0], ast.Name)
+        and record.bases[0].id == 'NamedTuple'
+        and isinstance(arguments, ast.AnnAssign)
+        and isinstance(arguments.target, ast.Name)
+        and arguments.target.id.startswith('_DEAL_ARGS_')
+        and isinstance(arguments.value, ast.Tuple)
+        and isinstance(binding, ast.AnnAssign)
+        and isinstance(binding.value, ast.Call)
+        and isinstance(binding.value.func, ast.Name)
+        and binding.value.func.id == record.name
+    ):
+        raise ValueError('Expected a typed tuple Deal policy')
+    # The annotation is checked structurally; no callable type is evaluated.
+    annotation = arguments.annotation
+    if not (
+        isinstance(annotation, ast.Subscript)
+        and isinstance(annotation.value, ast.Name)
+        and annotation.value.id == 'Final'
+        and isinstance(annotation.slice, ast.Subscript)
+        and isinstance(annotation.slice.value, ast.Name)
+        and annotation.slice.value.id == 'tuple'
+        and isinstance(annotation.slice.slice, ast.Tuple)
+    ):
+        raise ValueError('Expected a Final fixed tuple annotation')
+    fields = [
+        field for field in record.body if isinstance(field, ast.AnnAssign)
+    ]
+    if not (
+        len(fields) == len(record.body) - 1
+        and ast.get_docstring(record)
+        and all(
+            isinstance(field.target, ast.Name)
+            and field.value is None for field in fields
+        )
+        and len(fields) == len(arguments.value.elts)
+        and len(fields) == len(annotation.slice.slice.elts)
+    ):
+        raise ValueError('Expected one lambda per declared record field')
+    call = binding.value
+    if not (
+        len(call.args) == 1
+        and isinstance(call.args[0], ast.Starred)
+        and isinstance(call.args[0].value, ast.Name)
+        and call.args[0].value.id == arguments.target.id
+        and not call.keywords
+        and all(
+            ast.dump(field.annotation) == ast.dump(item)
+            for field, item in zip(
+                fields, annotation.slice.slice.elts, strict=True,
+            )
+        )
+    ):
+        raise ValueError('Tuple policy binding or annotation mismatch')
+    # Reuse the rigorously checked keyword policy syntax without cloning or
+    # evaluating any lambda. The synthetic call preserves original identities.
+    normalized = ast.AnnAssign(
+        target=binding.target, annotation=binding.annotation, simple=1,
+        value=ast.Call(
+            func=call.func, args=[],
+            keywords=[
+                ast.keyword(arg=field.target.id, value=validator)
+                for field, validator in zip(
+                    fields, arguments.value.elts, strict=True,
+                )
+                if isinstance(field.target, ast.Name)
+            ],
+        ),
+    )
+    return policy_members(normalized)
+
+
 # Typed predicates for audit_file; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
@@ -854,7 +1053,7 @@ def audit_file(path: Path) -> FileAudit:
     # bindings; arbitrary Python semantic equivalence is not decidable here.
     named_predicates: dict[str, ast.Lambda] = {}
     policies: dict[str, dict[str, ast.Lambda]] = {}
-    for statement in tree.body:
+    for index, statement in enumerate(tree.body):
         if (
             isinstance(statement, ast.AnnAssign)
             and isinstance(statement.target, ast.Name)
@@ -869,7 +1068,15 @@ def audit_file(path: Path) -> FileAudit:
             and isinstance(statement.target, ast.Name)
             and statement.target.id.startswith('_DEAL_POLICY_')
         ):
-            policies[statement.target.id] = policy_members(statement)
+            policies[statement.target.id] = (
+                tuple_policy_members(
+                    tree.body[index - 2] if index >= 2 else statement,
+                    tree.body[index - 1] if index >= 2 else statement,
+                    statement,
+                )
+                if isinstance(statement.value, ast.Call)
+                and statement.value.args else policy_members(statement)
+            )
         elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for decorator in statement.decorator_list:
                 if not (
@@ -1034,7 +1241,10 @@ _DEAL_POLICY_COV_11: Final[DealPolicyPythonFiles11] = (
 @deal.pre(_DEAL_POLICY_COV_10.pre_01)
 @deal.pre(_DEAL_POLICY_COV_10.pre_02)
 @deal.post(_DEAL_POLICY_COV_10.post_03)
-@deal.raises(OSError, ValueError, subprocess.SubprocessError)
+@deal.raises(
+    OSError, FileNotFoundError, TypeError, ValueError,
+    subprocess.SubprocessError,
+)
 @deal.has('read', 'syscall')
 # Enumerated code must be repository-relative, regular, non-symlink
 # Python source and deterministic. A malicious or stale Git index must
@@ -1055,10 +1265,13 @@ def python_files(root: Path) -> list[Path]:
     Use the Git index when present and a constrained local fallback otherwise.
     Reject empty inventories, path escapes, symlinks, and duplicate entries.
     """
+    git = shutil.which('git')
+    if git is None:
+        raise FileNotFoundError('Git executable not found on PATH')
     try:
         output = subprocess.check_output(
             [
-                'git',
+                str(Path(git).absolute()),
                 '-C',
                 str(root),
                 'ls-files',
@@ -1103,6 +1316,7 @@ def python_files(root: Path) -> list[Path]:
 @deal.raises(
     SystemExit,
     OSError,
+    FileNotFoundError,
     ValueError,
     SyntaxError,
     TypeError,

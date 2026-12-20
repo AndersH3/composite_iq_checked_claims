@@ -5015,6 +5015,101 @@ ShellCheck-first validation instructions, then investigate the
 typed-tuple policy representation with independent native lint,
 coverage, runtime, and strict typing controls.
 
+## R71 measured verification and R109 typed immutable tuple policies (2026-12-20)
+
+Computer10 supplied a clean full baseline run of R108,
+`6f3b38b8f2a027f3334cc1f0b1017e9eb3db6a77`. The R71
+`python-analysis-r71.tar.gz` archive has SHA-256
+`8961c5f5fbd2950dff5b080b1bd3140a12e4c51c510f7fbfd82318bfc7a777f7`.
+The elapsed time was 486.03 seconds, peak RSS 895976 KiB, no swaps,
+exit status 0. The 134 tests, all mandatory gates and native positive
+and negative controls passed. Both Flake8 counts are now zero;
+annotated BasedPyright has exactly the three deliberately retained
+negative-fixture findings; the unchanged upstream scan has 2588.
+The audited source inventory is 27 Python files, 175 named functions,
+2800 distinct contracts, minimum fifteen.
+
+R109 replaces 80 wide frozen dataclass policy records with immutable
+standard-library NamedTuple records. A preceding explicitly typed, fixed
+length Final tuple supplies contextual lambda argument and result types
+without casts or unknown-type exemptions. Shared lazy callable type
+aliases abbreviate repeated signatures while keeping per-field and
+per-slot annotations identical. The scratch AST differential compared
+all 1071 migrated lambda expressions and resolved field annotations
+against the exact R108 Git blobs: all are identical. Neither deliberate
+control fixture was changed. Policy bindings remain module-local and
+decorators continue to refer to named fields, not positional indexes.
+
+The coverage auditor checks the exact adjacent schema, fixed tuple
+annotation, field order, arity, distinct names and original AST lambda
+identity, reusing the validated keyword-policy parser. Native Deal
+source resolution uses the original astroid lambda in its defining
+statement scope. Independent committed tests verify duplicate detection,
+malformed annotation/arity/binding rejection, successful and failing
+postconditions selecting the second tuple field, imported negative
+preconditions, and unresolved members. Legacy keyword policies and the
+original inline/native fixture controls remain in place. No analyzer
+rules or source-inventory exclusions were changed.
+
+Resolve fixed external program names before subprocess creation, using
+standard-library PATH discovery and a typed absolute Path preserving the
+selected executable's basename and symlink spelling. Git enumeration
+also resolves its executable before spawning. Missing executables are
+explicit FileNotFoundError failures at the appropriate Deal boundaries.
+A disposable regression fixture tests discovery, alias identity and
+missing-program errors without launching the marker file. Replace all
+ten remaining type-sensitive test asserts with standard-library
+TestCase checks and only narrow a value after its explicit runtime
+class guard. The original independent numerical checks remain.
+Use Python 3.13's constrained generic type-parameter syntax for the
+block moment finalizer. Report builds were not executed locally.
+
+Local evidence on the exact 27-file inventory: 181 named functions,
+2901 distinct Deal decorators, minimum fifteen, no missing,
+duplicate or undocumented functions. Native Deal accepted 26 positive
+sources and found precisely DEL012 (row 147, value -1) in the unchanged
+negative fixture; the 137-test regression suite passed before the final
+two-exception propagation amendment to the lint entry point. The lint
+entry-point tests were rerun on that amendment. Plain and Deal-plugin
+Mypy accepted the 24-file core and each of the three standalone entries.
+The final annotated BasedPyright scan matches R71's exact three
+deliberate diagnostics, including spans and messages after source-root
+relocation. Flake8 was clean across all 27 files before the final
+exception-list amendment, which was independently rechecked. Local raw
+and coherent Prospector diagnostics have exact multiset equivalence
+after excluding exactly D203/D213 (426 messages). Native Pylint's
+too-many-instance-attributes findings decrease from 84 to 5;
+Prospector's corresponding count decreases from 70 to 1. Python source
+changes cover 22 files (+6585/-3922 lines); the extra typed declarations
+and verification code increase net source length, not scientific scope.
+
+| Metric | R71 actual | R109 local candidate | Reduction | R72 target |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | stays zero | 0 |
+| Complete Flake8 | 0 | 0 | stays zero | 0 |
+| Ruff | 31 | 12 | 61.29% | 15 |
+| Prospector (raw) | 625 | 578 | 7.52% | 312 |
+| Pylint | 352 | 302 | 14.20% | 176 |
+| Prospector (coherent, supplemental) | 211 | 152 | 27.96% | 105 |
+
+R109 meets the two zero-Flake8 objectives and the Ruff reduction target,
+but misses the raw Prospector, Pylint, and supplemental coherent
+Prospector targets. The contradictory raw docstring diagnostics alone
+exceed the raw target; they were not suppressed. Remaining Pylint
+findings include shared source signatures, exact runtime type checks,
+unnecessary-lambda suggestions, and complexity. Keep exact-type
+semantics and independently meaningful Deal checks; do not substitute
+subclass acceptance merely to quiet an analyzer.
+
+R109 is a partial candidate, not a new fully validated baseline. The
+complete computer10 checkout, ShellCheck (unavailable in the local
+snapshot), report ownership checks, full auxiliary analyzer/negative
+control suite and upstream raw BasedPyright measurement remain for R72.
+No repository shell script was executed without ShellCheck. No Rocq
+proof, LaTeX report, PDF, seed catalog or retained numerical artifact
+was changed. Run the existing ShellCheck-first validation script for
+R72 against the exact new branch head and retain its archive.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

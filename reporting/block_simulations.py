@@ -21,8 +21,7 @@ AI disclosure: OpenAI ChatGPT/Codex assisted algorithms, contracts, and tests.
 # Source-level numeric invariants and exception contracts remain in force.
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
-from typing import Final, TypedDict, TypeVar, cast
+from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
 import numpy as np
@@ -48,10 +47,6 @@ COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)
 # Ordered cells correspond to neither, A only, B only, and both.
 # Integers are exact sample counts, not estimated probabilities.
 EventCounts = tuple[int, int, int, int]
-
-# Hoeflin blocks use integer battery sizes; sequential blocks use a
-# (future-count, mode) pair. One finalizer preserves the key type.
-MomentKey = TypeVar('MomentKey', int, tuple[int, str])
 
 
 class ReferenceCase(TypedDict):
@@ -83,6 +78,16 @@ class ReferenceData(TypedDict):
     cases: list[ReferenceCase]
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[int, int, int, float], bool | str]
+type _PolicyValidator2 = (
+    Callable[
+        [int, int, int, float, dict[int, MomentSummary]], bool | str,
+    ]
+)
+type _PolicyValidator3 = Callable[[dict[int, MomentSummary]], bool | str]
+
+
 # Retain exact case-key checks as ensures: Deal's static postcondition
 # evaluator inferred the initially empty dictionaries at the loop exits
 # in R23 (DEL012), without accounting for their indexed assignments.
@@ -93,57 +98,67 @@ class ReferenceData(TypedDict):
 # Typed predicates for hoeflin_block: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyHoeflinBlock:
+class DealPolicyHoeflinBlock(NamedTuple):
     """Immutable named validators for hoeflin block."""
 
-    pre_01: Callable[[int, int, int, float], bool | str]
-    pre_02: Callable[[int, int, int, float], bool | str]
-    pre_03: Callable[[int, int, int, float], bool | str]
-    pre_04: Callable[[int, int, int, float], bool | str]
+    pre_01: _PolicyValidator1
+    pre_02: _PolicyValidator1
+    pre_03: _PolicyValidator1
+    pre_04: _PolicyValidator1
     ensure_01: Callable[[int, int, int, float, object], bool | str]
-    ensure_02: Callable[
-        [int, int, int, float, dict[int, MomentSummary]], bool | str,
-    ]
-    post_01: Callable[[dict[int, MomentSummary]], bool | str]
-    post_02: Callable[[dict[int, MomentSummary]], bool | str]
-    ensure_03: Callable[
-        [int, int, int, float, dict[int, MomentSummary]], bool | str,
-    ]
-    post_03: Callable[[dict[int, MomentSummary]], bool | str]
-    post_04: Callable[[dict[int, MomentSummary]], bool | str]
-    post_05: Callable[[dict[int, MomentSummary]], bool | str]
-    post_06: Callable[[dict[int, MomentSummary]], bool | str]
+    ensure_02: _PolicyValidator2
+    post_01: _PolicyValidator3
+    post_02: _PolicyValidator3
+    ensure_03: _PolicyValidator2
+    post_03: _PolicyValidator3
+    post_04: _PolicyValidator3
+    post_05: _PolicyValidator3
+    post_06: _PolicyValidator3
 
 
-_DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
-    pre_01=(
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1,
+        Callable[[int, int, int, float, object], bool | str],
+        _PolicyValidator2, _PolicyValidator3, _PolicyValidator3,
+        _PolicyValidator2, _PolicyValidator3, _PolicyValidator3,
+        _PolicyValidator3, _PolicyValidator3,
+    ]
+] = (
+    # pre_01
+    (
         lambda seed, block_index, size, rare_threshold: exact_python_int(seed)
         and 0 <= seed < 2**32
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda seed, block_index, size, rare_threshold: exact_python_int(
             block_index,
         )
         and block_index >= 0
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda seed, block_index, size, rare_threshold: exact_python_int(size)
         and 1 <= size <= 2000000
     ),
-    pre_04=(
+    # pre_04
+    (
         lambda seed, block_index, size, rare_threshold: type(rare_threshold)
         is float
         and math.isfinite(rare_threshold)
         and (rare_threshold > 3)
     ),
-    ensure_01=(
+    # ensure_01
+    (
         lambda seed, block_index, size, rare_threshold, result: isinstance(
             result, dict,
         )
         and set(cast(Mapping[object, object], result)) == set(COUNTS)
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda seed, block_index, size, rare_threshold, result: all(
             (
                 exact_python_int(row['n']) and row['n'] == size
@@ -151,7 +166,8 @@ _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
             ),
         )
     ),
-    post_01=(
+    # post_01
+    (
         lambda result: all(
             (
                 row['m2'] >= 0 and row['mse_sum'] >= 0
@@ -159,7 +175,8 @@ _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
             ),
         )
     ),
-    post_02=(
+    # post_02
+    (
         lambda result: all(
             (
                 row['counts'][0] >= row['counts'][1] >= row['counts'][2] >= 0
@@ -167,22 +184,26 @@ _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
             ),
         )
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda seed, block_index, size, rare_threshold, result: all(
             (row['counts'][0] <= size for row in result.values()),
         )
     ),
-    post_03=(
+    # post_03
+    (
         lambda result: all(
             (math.isfinite(row['mean']) for row in result.values()),
         )
     ),
-    post_04=(
+    # post_04
+    (
         lambda result: all(
             (math.isfinite(row['m2']) for row in result.values()),
         )
     ),
-    post_05=(
+    # post_05
+    (
         lambda result: all(
             (
                 len(row['counts']) == 3
@@ -191,11 +212,17 @@ _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = DealPolicyHoeflinBlock(
             ),
         )
     ),
-    post_06=(
+    # post_06
+    (
         lambda result: all(
             (math.isfinite(row['mse_sum']) for row in result.values()),
         )
     ),
+)
+
+
+_DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = (
+    DealPolicyHoeflinBlock(*_DEAL_ARGS_01)
 )
 
 
@@ -242,56 +269,76 @@ def hoeflin_block(
     return result
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator4 = Callable[[int, int, int, ReferenceData], bool | str]
+type _PolicyValidator5 = Callable[[dict[int, EventCounts]], bool | str]
+type _PolicyValidator6 = (
+    Callable[
+        [int, int, int, ReferenceData, dict[int, EventCounts]], bool | str,
+    ]
+)
+
+
 # Typed predicates for towers_block: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowersBlock:
+class DealPolicyTowersBlock(NamedTuple):
     """Immutable named validators for towers block."""
 
-    pre_01: Callable[[int, int, int, ReferenceData], bool | str]
-    pre_02: Callable[[int, int, int, ReferenceData], bool | str]
-    pre_03: Callable[[int, int, int, ReferenceData], bool | str]
+    pre_01: _PolicyValidator4
+    pre_02: _PolicyValidator4
+    pre_03: _PolicyValidator4
     pre_04: Callable[[int, int, int, object], bool | str]
-    pre_05: Callable[[int, int, int, ReferenceData], bool | str]
-    pre_06: Callable[[int, int, int, ReferenceData], bool | str]
+    pre_05: _PolicyValidator4
+    pre_06: _PolicyValidator4
     ensure_01: Callable[[int, int, int, ReferenceData, object], bool | str]
-    post_01: Callable[[dict[int, EventCounts]], bool | str]
-    ensure_02: Callable[
-        [int, int, int, ReferenceData, dict[int, EventCounts]], bool | str,
-    ]
-    post_02: Callable[[dict[int, EventCounts]], bool | str]
-    ensure_03: Callable[
-        [int, int, int, ReferenceData, dict[int, EventCounts]], bool | str,
-    ]
-    pre_07: Callable[[int, int, int, ReferenceData], bool | str]
-    pre_08: Callable[[int, int, int, ReferenceData], bool | str]
+    post_01: _PolicyValidator5
+    ensure_02: _PolicyValidator6
+    post_02: _PolicyValidator5
+    ensure_03: _PolicyValidator6
+    pre_07: _PolicyValidator4
+    pre_08: _PolicyValidator4
 
 
-_DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
-    pre_01=(
+_DEAL_ARGS_02: Final[
+    tuple[
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        Callable[[int, int, int, object], bool | str], _PolicyValidator4,
+        _PolicyValidator4,
+        Callable[[int, int, int, ReferenceData, object], bool | str],
+        _PolicyValidator5, _PolicyValidator6, _PolicyValidator5,
+        _PolicyValidator6, _PolicyValidator4, _PolicyValidator4,
+    ]
+] = (
+    # pre_01
+    (
         lambda seed, block_index, size, reference: exact_python_int(seed)
         and 0 <= seed < 2**32
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda seed, block_index, size, reference: exact_python_int(
             block_index,
         )
         and block_index >= 0
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda seed, block_index, size, reference: exact_python_int(size)
         and 1 <= size <= 2000000
     ),
-    pre_04=(
+    # pre_04
+    (
         lambda seed, block_index, size, reference: isinstance(reference, dict)
         and cast(Mapping[object, object], reference).get('project')
         == 'towers-multiple-test-admissions'
     ),
-    pre_05=(
+    # pre_05
+    (
         lambda seed, block_index, size, reference: len(reference['cases']) == 5
     ),
-    pre_06=(
+    # pre_06
+    (
         lambda seed, block_index, size, reference: all(
             (
                 0 < case['p_a'] < 1 and 0 < case['p_b'] < 1
@@ -299,21 +346,25 @@ _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
             ),
         )
     ),
-    ensure_01=(
+    # ensure_01
+    (
         lambda seed, block_index, size, reference, result: isinstance(
             result, dict,
         )
         and set(cast(Mapping[object, object], result)) == {1, 2, 3, 4, 5}
     ),
-    post_01=(
+    # post_01
+    (
         lambda result: all(len(counts) == 4 for counts in result.values())
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda seed, block_index, size, reference, result: all(
             (sum(counts) == size for counts in result.values()),
         )
     ),
-    post_02=(
+    # post_02
+    (
         lambda result: all(
             (
                 all(exact_python_int(count) and count >= 0 for count in counts)
@@ -321,11 +372,13 @@ _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
             ),
         )
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda seed, block_index, size, reference, result: len(result)
         == len(reference['cases'])
     ),
-    pre_07=(
+    # pre_07
+    (
         lambda seed, block_index, size, reference: all(
             (
                 math.isfinite(float(case['cutoff_a']))
@@ -333,7 +386,8 @@ _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
             ),
         )
     ),
-    pre_08=(
+    # pre_08
+    (
         lambda seed, block_index, size, reference: all(
             (
                 math.isfinite(float(case['cutoff_b']))
@@ -341,6 +395,11 @@ _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = DealPolicyTowersBlock(
             ),
         )
     ),
+)
+
+
+_DEAL_POLICY_02: Final[DealPolicyTowersBlock] = (
+    DealPolicyTowersBlock(*_DEAL_ARGS_02)
 )
 
 
@@ -386,56 +445,77 @@ def towers_block(
     return result
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator7 = Callable[[int, int, int, int], bool | str]
+type _PolicyValidator8 = (
+    Callable[
+        [int, int, int, int, dict[tuple[int, str], MomentSummary]], bool | str,
+    ]
+)
+type _PolicyValidator9 = (
+    Callable[[dict[tuple[int, str], MomentSummary]], bool | str]
+)
+
+
 # Exact key coverage includes both limit cases and fixes cardinality.
 # Check the integer types of the zero tail counts as a distinct invariant:
 # Python considers False and 0.0 equal to zero.
 # Typed predicates for sequential_block: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicySequentialBlock:
+class DealPolicySequentialBlock(NamedTuple):
     """Immutable named validators for sequential block."""
 
-    pre_01: Callable[[int, int, int, int], bool | str]
-    pre_02: Callable[[int, int, int, int], bool | str]
-    pre_03: Callable[[int, int, int, int], bool | str]
-    pre_04: Callable[[int, int, int, int], bool | str]
+    pre_01: _PolicyValidator7
+    pre_02: _PolicyValidator7
+    pre_03: _PolicyValidator7
+    pre_04: _PolicyValidator7
     post_01: Callable[[object], bool | str]
-    ensure_01: Callable[
-        [int, int, int, int, dict[tuple[int, str], MomentSummary]], bool | str,
-    ]
-    ensure_02: Callable[
-        [int, int, int, int, dict[tuple[int, str], MomentSummary]], bool | str,
-    ]
-    post_02: Callable[[dict[tuple[int, str], MomentSummary]], bool | str]
-    post_03: Callable[[dict[tuple[int, str], MomentSummary]], bool | str]
-    post_04: Callable[[dict[tuple[int, str], MomentSummary]], bool | str]
-    post_05: Callable[[dict[tuple[int, str], MomentSummary]], bool | str]
-    post_06: Callable[[dict[tuple[int, str], MomentSummary]], bool | str]
-    post_07: Callable[[dict[tuple[int, str], MomentSummary]], bool | str]
+    ensure_01: _PolicyValidator8
+    ensure_02: _PolicyValidator8
+    post_02: _PolicyValidator9
+    post_03: _PolicyValidator9
+    post_04: _PolicyValidator9
+    post_05: _PolicyValidator9
+    post_06: _PolicyValidator9
+    post_07: _PolicyValidator9
 
 
-_DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
-    pre_01=(
+_DEAL_ARGS_03: Final[
+    tuple[
+        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
+        _PolicyValidator7, Callable[[object], bool | str], _PolicyValidator8,
+        _PolicyValidator8, _PolicyValidator9, _PolicyValidator9,
+        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
+        _PolicyValidator9,
+    ]
+] = (
+    # pre_01
+    (
         lambda seed, block_index, size, r: exact_python_int(seed)
         and 0 <= seed < 2**32
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda seed, block_index, size, r: exact_python_int(block_index)
         and block_index >= 0
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda seed, block_index, size, r: exact_python_int(size)
         and 1 <= size <= 2000000
     ),
-    pre_04=(
+    # pre_04
+    (
         lambda seed, block_index, size, r: exact_python_int(r)
         and r in (1, 2, 3)
     ),
     # Runtime return-class validation must be able to inspect an arbitrary
     # object.
-    post_01=(lambda result: isinstance(result, dict)),
-    ensure_01=(
+    # post_01
+    (lambda result: isinstance(result, dict)),
+    # ensure_01
+    (
         lambda seed, block_index, size, r, result: set(result)
         == {
             (k, mode)
@@ -443,7 +523,8 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
             for mode in ('population', 'conditional')
         }
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda seed, block_index, size, r, result: all(
             (
                 exact_python_int(row['n']) and row['n'] == size
@@ -451,7 +532,8 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
             ),
         )
     ),
-    post_02=(
+    # post_02
+    (
         lambda result: all(
             (
                 row['m2'] >= 0 and row['mse_sum'] == 0
@@ -459,19 +541,22 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
             ),
         )
     ),
-    post_03=(
+    # post_03
+    (
         lambda result: all(
             (row['counts'] == (0, 0, 0) for row in result.values()),
         )
     ),
-    post_04=(
+    # post_04
+    (
         lambda result: all(
             (math.isfinite(row['mean']) for row in result.values()),
         )
     ),
     # Runtime class checks widen the inspected value to object; no schema
     # or narrower type is asserted, and Deal still evaluates isinstance.
-    post_05=(
+    # post_05
+    (
         lambda result: all(
             (
                 isinstance(cast(object, row['counts']), tuple)
@@ -480,7 +565,8 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
             ),
         )
     ),
-    post_06=(
+    # post_06
+    (
         lambda result: all(
             (
                 set(row) == {'n', 'mean', 'm2', 'mse_sum', 'counts'}
@@ -488,11 +574,17 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = DealPolicySequentialBlock(
             ),
         )
     ),
-    post_07=(
+    # post_07
+    (
         lambda result: all(
             (math.isfinite(row['m2']) for row in result.values()),
         )
     ),
+)
+
+
+_DEAL_POLICY_03: Final[DealPolicySequentialBlock] = (
+    DealPolicySequentialBlock(*_DEAL_ARGS_03)
 )
 
 
@@ -554,17 +646,27 @@ def sequential_block(
     return result
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator10 = (
+    Callable[
+        [Mapping[str, object], object, object], bool | str,
+    ]
+)
+type _PolicyValidator11 = (
+    Callable[
+        [object, object, object, dict[str, object]], bool | str,
+    ]
+)
+
+
 # These validators do not index a mapping by the generic MomentKey.
 # Unused arguments accept object; used mappings preserve their known types.
 # Key-dependent validators below inspect both concrete key schemas.
 # The protected generic function still couples its key and block types.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFinishMoment:
+class DealPolicyFinishMoment(NamedTuple):
     """Immutable named validators for finish moment."""
 
-    r78_finish_moment_pre_01: Callable[
-        [Mapping[str, object], object, object], bool | str,
-    ]
+    r78_finish_moment_pre_01: _PolicyValidator10
     r78_finish_moment_pre_02: Callable[
         [
             object,
@@ -587,29 +689,18 @@ class DealPolicyFinishMoment:
         ],
         bool | str,
     ]
-    r78_finish_moment_pre_04: Callable[
-        [Mapping[str, object], object, object], bool | str,
-    ]
-    r78_finish_moment_pre_05: Callable[
-        [Mapping[str, object], object, object], bool | str,
-    ]
+    r78_finish_moment_pre_04: _PolicyValidator10
+    r78_finish_moment_pre_05: _PolicyValidator10
     r78_finish_moment_ensure_06: Callable[
         [Mapping[str, object], object, object, object], bool | str,
     ]
-    r78_finish_moment_ensure_07: Callable[
-        [object, object, object, dict[str, object]], bool | str,
-    ]
-    r78_finish_moment_ensure_08: Callable[
-        [object, object, object, dict[str, object]], bool | str,
-    ]
-    r78_finish_moment_ensure_09: Callable[
-        [object, object, object, dict[str, object]], bool | str,
-    ]
-    r78_finish_moment_ensure_10: Callable[
-        [object, object, object, dict[str, object]], bool | str,
-    ]
+    r78_finish_moment_ensure_07: _PolicyValidator11
+    r78_finish_moment_ensure_08: _PolicyValidator11
+    r78_finish_moment_ensure_09: _PolicyValidator11
+    r78_finish_moment_ensure_10: _PolicyValidator11
     r78_finish_moment_ensure_11: Callable[
-        [Mapping[str, object], object, object, dict[str, object]], bool | str,
+        [Mapping[str, object], object, object, dict[str, object]],
+        bool | str,
     ]
     r86_finish_moment_pre_count: Callable[
         [
@@ -636,37 +727,101 @@ class DealPolicyFinishMoment:
     ]
 
 
-_DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
-    r78_finish_moment_pre_01=(
+_DEAL_ARGS_04: Final[
+    tuple[
+        _PolicyValidator10,
+        Callable[
+            [
+                object,
+                Sequence[
+                    Mapping[int, MomentSummary]
+                    | Mapping[tuple[int, str], MomentSummary]
+                ],
+                object,
+            ],
+            bool | str,
+        ],
+        Callable[
+            [
+                object,
+                Sequence[
+                    Mapping[int, MomentSummary]
+                    | Mapping[tuple[int, str], MomentSummary]
+                ],
+                int | tuple[int, str],
+            ],
+            bool | str,
+        ],
+        _PolicyValidator10, _PolicyValidator10,
+        Callable[[Mapping[str, object], object, object, object], bool | str],
+        _PolicyValidator11, _PolicyValidator11, _PolicyValidator11,
+        _PolicyValidator11,
+        Callable[
+            [Mapping[str, object], object, object, dict[str, object]],
+            bool | str,
+        ],
+        Callable[
+            [
+                Mapping[str, object],
+                Sequence[
+                    Mapping[int, MomentSummary]
+                    | Mapping[tuple[int, str], MomentSummary]
+                ],
+                int | tuple[int, str],
+            ],
+            bool,
+        ],
+        Callable[
+            [
+                Mapping[str, object],
+                Sequence[
+                    Mapping[int, MomentSummary]
+                    | Mapping[tuple[int, str], MomentSummary]
+                ],
+                int | tuple[int, str],
+                dict[str, object],
+            ],
+            bool,
+        ],
+    ]
+] = (
+    # r78_finish_moment_pre_01
+    (
         lambda meta, parts, key: isinstance(meta, dict)
         and {'n_samples', 'project', 'theory_mean', 'theory_variance'}
         <= meta.keys()
     ),
-    r78_finish_moment_pre_02=(
+    # r78_finish_moment_pre_02
+    (
         lambda meta, parts, key: isinstance(parts, list) and bool(parts)
     ),
-    r78_finish_moment_pre_03=(
+    # r78_finish_moment_pre_03
+    (
         lambda meta, parts, key: all(
             (isinstance(block, dict) and key in block for block in parts),
         )
     ),
-    r78_finish_moment_pre_04=(
+    # r78_finish_moment_pre_04
+    (
         lambda meta, parts, key: exact_python_int(meta['n_samples'])
         and meta['n_samples'] >= 2
     ),
-    r78_finish_moment_pre_05=(
+    # r78_finish_moment_pre_05
+    (
         lambda meta, parts, key: isinstance(
             meta['theory_variance'], (int, float),
         )
         and (not isinstance(meta['theory_variance'], bool))
         and (meta['theory_variance'] >= 0)
     ),
-    r78_finish_moment_ensure_06=(
+    # r78_finish_moment_ensure_06
+    (
         lambda meta, parts, key, result: isinstance(result, dict)
         and cast(Mapping[object, object], result)['n_samples']
         == meta['n_samples']
     ),
-    r78_finish_moment_ensure_07=(
+    # r78_finish_moment_ensure_07
+    (
         lambda meta, parts, key, result: all(
             (
                 isinstance(value, float) and value >= 0
@@ -674,13 +829,15 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
             ),
         )
     ),
-    r78_finish_moment_ensure_08=(
+    # r78_finish_moment_ensure_08
+    (
         lambda meta, parts, key, result: exact_python_int(result['count2'])
         and exact_python_int(result['count3'])
         and (exact_python_int(result['count_rare']))
         and (result['count2'] >= result['count3'] >= result['count_rare'] >= 0)
     ),
-    r78_finish_moment_ensure_09=(
+    # r78_finish_moment_ensure_09
+    (
         lambda meta, parts, key, result: all(
             (
                 isinstance(value, float) and value >= 0
@@ -688,7 +845,8 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
             ),
         )
     ),
-    r78_finish_moment_ensure_10=(
+    # r78_finish_moment_ensure_10
+    (
         lambda meta, parts, key, result: all(
             (
                 isinstance(value, float) and math.isfinite(value)
@@ -696,7 +854,8 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
             ),
         )
     ),
-    r78_finish_moment_ensure_11=(
+    # r78_finish_moment_ensure_11
+    (
         lambda meta, parts, key, result: all(
             (
                 result[field] == meta[field]
@@ -708,7 +867,8 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
     # the two concrete block schemas and compare their actual keys before
     # reading the selected summary. Missing keys fail independently; iterating
     # the tiny per-block case map preserves exactly one selected row per block.
-    r86_finish_moment_pre_count=(
+    # r86_finish_moment_pre_count
+    (
         lambda meta, parts, key: all(key in block for block in parts)
         and sum(
             (
@@ -720,7 +880,8 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
         )
         == meta['n_samples']
     ),
-    r86_finish_moment_ensure_rare=(
+    # r86_finish_moment_ensure_rare
+    (
         lambda meta, parts, key, result: all(key in block for block in parts)
         and result['count_rare']
         == sum(
@@ -732,6 +893,11 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
             ),
         )
     ),
+)
+
+
+_DEAL_POLICY_04: Final[DealPolicyFinishMoment] = (
+    DealPolicyFinishMoment(*_DEAL_ARGS_04)
 )
 
 
@@ -750,7 +916,7 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = DealPolicyFinishMoment(
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
 @deal.has('network')
 @deal.ensure(_DEAL_POLICY_04.r86_finish_moment_ensure_rare)
-def finish_moment(
+def finish_moment[MomentKey: (int, tuple[int, str])](
     meta: Mapping[str, object],
     parts: Sequence[Mapping[MomentKey, MomentSummary]],
     key: MomentKey,
@@ -779,49 +945,42 @@ def finish_moment(
     )
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator12 = (
+    Callable[
+        [
+            Mapping[str, object],
+            Sequence[Mapping[int, EventCounts]],
+            int,
+            ReferenceData,
+        ],
+        bool | str,
+    ]
+)
+type _PolicyValidator13 = (
+    Callable[
+        [
+            Mapping[str, object],
+            Sequence[Mapping[int, EventCounts]],
+            int,
+            ReferenceData,
+            dict[str, object],
+        ],
+        bool | str,
+    ]
+)
+
+
 # Typed predicates for finish_event: preserve the original checks and call
 # signature. The annotations mirror the protected function's parameter
 # and return types; each binding is evaluated only when Deal calls it.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFinishEvent:
+class DealPolicyFinishEvent(NamedTuple):
     """Immutable named validators for finish event."""
 
-    pre_01: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-        ],
-        bool | str,
-    ]
-    pre_02: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-        ],
-        bool | str,
-    ]
-    pre_03: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-        ],
-        bool | str,
-    ]
-    pre_04: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-        ],
-        bool | str,
-    ]
+    pre_01: _PolicyValidator12
+    pre_02: _PolicyValidator12
+    pre_03: _PolicyValidator12
+    pre_04: _PolicyValidator12
     pre_05: Callable[
         [
             Mapping[str, object],
@@ -831,24 +990,8 @@ class DealPolicyFinishEvent:
         ],
         bool | str,
     ]
-    pre_06: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-        ],
-        bool | str,
-    ]
-    pre_07: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-        ],
-        bool | str,
-    ]
+    pre_06: _PolicyValidator12
+    pre_07: _PolicyValidator12
     ensure_01: Callable[
         [
             Mapping[str, object],
@@ -859,99 +1002,91 @@ class DealPolicyFinishEvent:
         ],
         bool | str,
     ]
-    ensure_02: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-            dict[str, object],
-        ],
-        bool | str,
-    ]
-    ensure_03: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-            dict[str, object],
-        ],
-        bool | str,
-    ]
-    ensure_04: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-            dict[str, object],
-        ],
-        bool | str,
-    ]
-    ensure_05: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-            dict[str, object],
-        ],
-        bool | str,
-    ]
-    ensure_06: Callable[
-        [
-            Mapping[str, object],
-            Sequence[Mapping[int, EventCounts]],
-            int,
-            ReferenceData,
-            dict[str, object],
-        ],
-        bool | str,
-    ]
+    ensure_02: _PolicyValidator13
+    ensure_03: _PolicyValidator13
+    ensure_04: _PolicyValidator13
+    ensure_05: _PolicyValidator13
+    ensure_06: _PolicyValidator13
 
 
-_DEAL_POLICY_05: Final[DealPolicyFinishEvent] = DealPolicyFinishEvent(
-    pre_01=(
+_DEAL_ARGS_05: Final[
+    tuple[
+        _PolicyValidator12, _PolicyValidator12, _PolicyValidator12,
+        _PolicyValidator12,
+        Callable[
+            [
+                Mapping[str, object],
+                Sequence[Mapping[int, EventCounts]],
+                int,
+                object,
+            ],
+            bool | str,
+        ],
+        _PolicyValidator12, _PolicyValidator12,
+        Callable[
+            [
+                Mapping[str, object],
+                Sequence[Mapping[int, EventCounts]],
+                int,
+                ReferenceData,
+                object,
+            ],
+            bool | str,
+        ],
+        _PolicyValidator13, _PolicyValidator13, _PolicyValidator13,
+        _PolicyValidator13, _PolicyValidator13,
+    ]
+] = (
+    # pre_01
+    (
         lambda meta, parts, index, reference: isinstance(meta, dict)
         and {'n_samples', 'project', 'seed', 'replicate'} <= meta.keys()
     ),
-    pre_02=(
+    # pre_02
+    (
         lambda meta, parts, index, reference: meta['project']
         == 'towers-multiple-test-admissions'
     ),
-    pre_03=(
+    # pre_03
+    (
         lambda meta, parts, index, reference: isinstance(parts, list)
         and bool(parts)
     ),
-    pre_04=(
+    # pre_04
+    (
         lambda meta, parts, index, reference: exact_python_int(index)
         and 1 <= index <= 5
     ),
-    pre_05=(
+    # pre_05
+    (
         lambda meta, parts, index, reference: isinstance(reference, dict)
         and cast(Mapping[object, object], reference)['project']
         == meta['project']
     ),
-    pre_06=(
+    # pre_06
+    (
         lambda meta, parts, index, reference: len(reference['cases']) == 5
         and all(index in block for block in parts)
     ),
-    pre_07=(
+    # pre_07
+    (
         lambda meta, parts, index, reference: sum(
             (sum((int(count) for count in block[index])) for block in parts),
         )
         == meta['n_samples']
     ),
-    ensure_01=(
+    # ensure_01
+    (
         lambda meta, parts, index, reference, result: isinstance(result, dict)
         and cast(Mapping[object, object], result)['case_index'] == index
     ),
-    ensure_02=(
+    # ensure_02
+    (
         lambda meta, parts, index, reference, result: result['n_samples']
         == meta['n_samples']
     ),
-    ensure_03=(
+    # ensure_03
+    (
         lambda meta, parts, index, reference, result: all(
             (
                 result[field] == sum((block[index][j] for block in parts))
@@ -961,19 +1096,22 @@ _DEAL_POLICY_05: Final[DealPolicyFinishEvent] = DealPolicyFinishEvent(
             ),
         )
     ),
-    ensure_04=(
+    # ensure_04
+    (
         lambda meta, parts, index, reference, result: result['replicate']
         == meta['replicate']
         and result['seed'] == meta['seed']
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda meta, parts, index, reference, result: isinstance(
             result['joint'], float,
         )
         and isinstance(result['union'], float)
         and (0 <= result['joint'] <= result['union'] <= 1)
     ),
-    ensure_06=(
+    # ensure_06
+    (
         lambda meta, parts, index, reference, result: isinstance(
             result['joint_low'], float,
         )
@@ -987,6 +1125,11 @@ _DEAL_POLICY_05: Final[DealPolicyFinishEvent] = DealPolicyFinishEvent(
             <= 1
         )
     ),
+)
+
+
+_DEAL_POLICY_05: Final[DealPolicyFinishEvent] = (
+    DealPolicyFinishEvent(*_DEAL_ARGS_05)
 )
 
 

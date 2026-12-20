@@ -54,8 +54,7 @@ _DEAL_POLICY_INTEGER_ACCEPT: Final[DealPolicyExactIntegerAcceptance] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyExactIntegerRejection:
+class DealPolicyExactIntegerRejection(NamedTuple):
     """Reject scalar and container families without invoking coercion."""
 
     boolean: _ExactIntegerContract
@@ -68,33 +67,50 @@ class DealPolicyExactIntegerRejection:
     missing: _ExactIntegerContract
 
 
+_DEAL_ARGS_INTEGER_REJECT: Final[
+    tuple[
+        _ExactIntegerContract, _ExactIntegerContract, _ExactIntegerContract,
+        _ExactIntegerContract, _ExactIntegerContract, _ExactIntegerContract,
+        _ExactIntegerContract, _ExactIntegerContract,
+    ]
+] = (
+    # boolean
+    lambda value, result: (
+        type(value) is not bool or not result
+    ),
+    # int_subclass
+    lambda value, result: (
+        not issubclass(type(value), int)
+        or type(value) is int or type(value) is bool or not result
+    ),
+    # floating
+    lambda value, result: (
+        not issubclass(type(value), float) or not result
+    ),
+    # complex_scalar
+    lambda value, result: (
+        not issubclass(type(value), complex) or not result
+    ),
+    # text
+    lambda value, result: (
+        not issubclass(type(value), str) or not result
+    ),
+    # binary
+    lambda value, result: (
+        not issubclass(type(value), (bytes, bytearray)) or not result
+    ),
+    # container
+    lambda value, result: (
+        not issubclass(type(value), (tuple, list, dict, set, frozenset))
+        or not result
+    ),
+    # missing
+    lambda value, result: value is not None or not result,
+)
+
+
 _DEAL_POLICY_INTEGER_REJECT: Final[DealPolicyExactIntegerRejection] = (
-    DealPolicyExactIntegerRejection(
-        boolean=lambda value, result: (
-            type(value) is not bool or not result
-        ),
-        int_subclass=lambda value, result: (
-            not issubclass(type(value), int)
-            or type(value) is int or type(value) is bool or not result
-        ),
-        floating=lambda value, result: (
-            not issubclass(type(value), float) or not result
-        ),
-        complex_scalar=lambda value, result: (
-            not issubclass(type(value), complex) or not result
-        ),
-        text=lambda value, result: (
-            not issubclass(type(value), str) or not result
-        ),
-        binary=lambda value, result: (
-            not issubclass(type(value), (bytes, bytearray)) or not result
-        ),
-        container=lambda value, result: (
-            not issubclass(type(value), (tuple, list, dict, set, frozenset))
-            or not result
-        ),
-        missing=lambda value, result: value is not None or not result,
-    )
+    DealPolicyExactIntegerRejection(*_DEAL_ARGS_INTEGER_REJECT)
 )
 
 
@@ -126,64 +142,83 @@ def exact_python_int(value: object) -> TypeGuard[int]:
     return type(value) is int
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator1 = Callable[[object, bool], bool | str]
+
+
 # Typed predicates for finite_real; input and result types mirror its
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyFiniteReal:
+class DealPolicyFiniteReal(NamedTuple):
     """Immutable named validators for finite real."""
 
-    ensure_04: Callable[[object, bool], bool | str]
-    ensure_05: Callable[[object, bool], bool | str]
-    ensure_06: Callable[[object, bool], bool | str]
-    ensure_07: Callable[[object, bool], bool | str]
-    ensure_08: Callable[[object, bool], bool | str]
-    ensure_09: Callable[[object, bool], bool | str]
-    ensure_10: Callable[[object, bool], bool | str]
-    ensure_11: Callable[[object, bool], bool | str]
-    ensure_12: Callable[[object, bool], bool | str]
-    ensure_13: Callable[[object, bool], bool | str]
-    ensure_14: Callable[[object, bool], bool | str]
-    ensure_15: Callable[[object, bool], bool | str]
+    ensure_04: _PolicyValidator1
+    ensure_05: _PolicyValidator1
+    ensure_06: _PolicyValidator1
+    ensure_07: _PolicyValidator1
+    ensure_08: _PolicyValidator1
+    ensure_09: _PolicyValidator1
+    ensure_10: _PolicyValidator1
+    ensure_11: _PolicyValidator1
+    ensure_12: _PolicyValidator1
+    ensure_13: _PolicyValidator1
+    ensure_14: _PolicyValidator1
+    ensure_15: _PolicyValidator1
 
 
-_DEAL_POLICY_01: Final[DealPolicyFiniteReal] = DealPolicyFiniteReal(
-    ensure_04=(
+_DEAL_ARGS_01: Final[
+    tuple[
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
+    ]
+] = (
+    # ensure_04
+    (
         lambda value, result: not result
         or (isinstance(value, (int, float)) and (not isinstance(value, bool)))
     ),
-    ensure_05=(
+    # ensure_05
+    (
         lambda value, result: not result
         or (isinstance(value, (int, float)) and -math.inf < value < math.inf)
     ),
-    ensure_06=(
+    # ensure_06
+    (
         lambda value, result: not isinstance(value, bool) or result is False
     ),
-    ensure_07=(
+    # ensure_07
+    (
         lambda value, result: isinstance(value, (int, float))
         or result is False
     ),
-    ensure_08=(
+    # ensure_08
+    (
         lambda value, result: not isinstance(value, float)
         or not math.isnan(value)
         or result is False
     ),
-    ensure_09=(
+    # ensure_09
+    (
         lambda value, result: not isinstance(value, float)
         or value != math.inf
         or result is False
     ),
-    ensure_10=(
+    # ensure_10
+    (
         lambda value, result: not isinstance(value, float)
         or value != -math.inf
         or result is False
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda value, result: not isinstance(value, float)
         or result is math.isfinite(value)
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda value, result: not (
             isinstance(value, int)
             and (not isinstance(value, bool))
@@ -191,7 +226,8 @@ _DEAL_POLICY_01: Final[DealPolicyFiniteReal] = DealPolicyFiniteReal(
         )
         or result is True
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda value, result: not (
             isinstance(value, int)
             and (not isinstance(value, bool))
@@ -199,13 +235,20 @@ _DEAL_POLICY_01: Final[DealPolicyFiniteReal] = DealPolicyFiniteReal(
         )
         or result is False
     ),
-    ensure_14=(
+    # ensure_14
+    (
         lambda value, result: not isinstance(value, complex) or result is False
     ),
-    ensure_15=(
+    # ensure_15
+    (
         lambda value, result: not isinstance(value, (str, bytes, bytearray))
         or result is False
     ),
+)
+
+
+_DEAL_POLICY_01: Final[DealPolicyFiniteReal] = (
+    DealPolicyFiniteReal(*_DEAL_ARGS_01)
 )
 
 
@@ -304,24 +347,35 @@ class _R75BoundValidSeedValuesEnsure(TypedDict):
     result: bool
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyValidSeedValues:
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator2 = Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+
+
+class DealPolicyValidSeedValues(NamedTuple):
     """Immutable named validators for valid seed values."""
 
-    ensure_07: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_08: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_09: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_10: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_11: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_12: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_13: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_14: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
-    ensure_15: Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
+    ensure_07: _PolicyValidator2
+    ensure_08: _PolicyValidator2
+    ensure_09: _PolicyValidator2
+    ensure_10: _PolicyValidator2
+    ensure_11: _PolicyValidator2
+    ensure_12: _PolicyValidator2
+    ensure_13: _PolicyValidator2
+    ensure_14: _PolicyValidator2
+    ensure_15: _PolicyValidator2
 
 
-_DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
-    ensure_07=(lambda _: len(_['seeds']) != 0 or _['result'] is True),
-    ensure_08=(
+_DEAL_ARGS_03: Final[
+    tuple[
+        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
+        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
+        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
+    ]
+] = (
+    # ensure_07
+    (lambda _: len(_['seeds']) != 0 or _['result'] is True),
+    # ensure_08
+    (
         lambda _: len(_['seeds']) == 0
         or not all(
             (
@@ -331,15 +385,18 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
         )
         or _['result'] is True
     ),
-    ensure_09=(
+    # ensure_09
+    (
         lambda _: not any(type(seed) is bool for seed in _['seeds'])
         or _['result'] is False
     ),
-    ensure_10=(
+    # ensure_10
+    (
         lambda _: not any(isinstance(seed, float) for seed in _['seeds'])
         or _['result'] is False
     ),
-    ensure_11=(
+    # ensure_11
+    (
         lambda _: not any(
             (
                 isinstance(seed, int) and type(seed) not in (int, bool)
@@ -348,13 +405,15 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
         )
         or _['result'] is False
     ),
-    ensure_12=(
+    # ensure_12
+    (
         lambda _: not any(
             (isinstance(seed, (str, bytes, bytearray)) for seed in _['seeds']),
         )
         or _['result'] is False
     ),
-    ensure_13=(
+    # ensure_13
+    (
         lambda _: not any(
             (
                 not isinstance(seed, (int, float, str, bytes, bytearray))
@@ -363,13 +422,15 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
         )
         or _['result'] is False
     ),
-    ensure_14=(
+    # ensure_14
+    (
         lambda _: not any(
             (exact_python_int(seed) and seed < 0 for seed in _['seeds']),
         )
         or _['result'] is False
     ),
-    ensure_15=(
+    # ensure_15
+    (
         lambda _: not any(
             (
                 exact_python_int(seed) and seed >= 2**32 - _['offset']
@@ -378,6 +439,11 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = DealPolicyValidSeedValues(
         )
         or _['result'] is False
     ),
+)
+
+
+_DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = (
+    DealPolicyValidSeedValues(*_DEAL_ARGS_03)
 )
 
 
@@ -435,70 +501,99 @@ class RandomSeedCatalog(NamedTuple):
     sha256: str
 
 
+# Shared exact callable signatures for record fields and tuple slots.
+type _PolicyValidator3 = Callable[[object], bool]
+type _PolicyValidator4 = Callable[[RandomSeedCatalog], bool]
+type _PolicyValidator5 = Callable[[bytes, RandomSeedCatalog], bool]
+
+
 # Inspect the raw input and the concrete result independently. The header
 # identifies the supplied source; no claim about cryptographic randomness
 # or statistical independence follows from the file or its digest.
-@dataclass(frozen=True, slots=True)
-class DealPolicyParseRandomSeeds:
+class DealPolicyParseRandomSeeds(NamedTuple):
     """Immutable named validators for parse random seeds."""
 
-    input: Callable[[object], bool]
-    record: Callable[[object], bool]
-    seed_count: Callable[[RandomSeedCatalog], bool]
-    integer: Callable[[RandomSeedCatalog], bool]
-    unique: Callable[[RandomSeedCatalog], bool]
-    lower: Callable[[RandomSeedCatalog], bool]
-    upper: Callable[[RandomSeedCatalog], bool]
-    hash_width: Callable[[RandomSeedCatalog], bool]
-    hash_digits: Callable[[RandomSeedCatalog], bool]
-    ascii: Callable[[bytes, RandomSeedCatalog], bool]
-    header: Callable[[bytes, RandomSeedCatalog], bool]
-    order: Callable[[bytes, RandomSeedCatalog], bool]
-    content_hash: Callable[[bytes, RandomSeedCatalog], bool]
+    input: _PolicyValidator3
+    record: _PolicyValidator3
+    seed_count: _PolicyValidator4
+    integer: _PolicyValidator4
+    unique: _PolicyValidator4
+    lower: _PolicyValidator4
+    upper: _PolicyValidator4
+    hash_width: _PolicyValidator4
+    hash_digits: _PolicyValidator4
+    ascii: _PolicyValidator5
+    header: _PolicyValidator5
+    order: _PolicyValidator5
+    content_hash: _PolicyValidator5
+
+
+_DEAL_ARGS_04: Final[
+    tuple[
+        _PolicyValidator3, _PolicyValidator3, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator5, _PolicyValidator5, _PolicyValidator5,
+        _PolicyValidator5,
+    ]
+] = (
+    # input
+    (lambda raw: isinstance(raw, bytes)),
+    # record
+    (lambda result: isinstance(result, RandomSeedCatalog)),
+    # seed_count
+    (lambda result: len(result.seeds) == RANDOM_SEED_COUNT),
+    # integer
+    (
+        lambda result: all(exact_python_int(seed) for seed in result.seeds)
+    ),
+    # unique
+    (lambda result: len(set(result.seeds)) == len(result.seeds)),
+    # lower
+    (lambda result: all(seed >= 0 for seed in result.seeds)),
+    # upper
+    (
+        lambda result: all(
+            (seed < 2**32 - _MAX_SEED_OFFSET for seed in result.seeds),
+        )
+    ),
+    # hash_width
+    (lambda result: len(result.sha256) == 64),
+    # hash_digits
+    (
+        lambda result: all(
+            (digit in '0123456789abcdef' for digit in result.sha256),
+        )
+    ),
+    # ascii
+    (lambda raw, result: raw.isascii()),
+    # header
+    (
+        lambda raw, result: raw.decode('ascii').splitlines()[0]
+        == RANDOM_SEED_HEADER
+    ),
+    # order
+    (
+        lambda raw, result: result.seeds
+        == tuple(
+            (
+                int(token)
+                for token in ' '.join(
+                    raw.decode('ascii').splitlines()[1:],
+                ).split()
+            ),
+        )
+    ),
+    # content_hash
+    (
+        lambda raw, result: result.sha256
+        == hashlib.sha256(raw).hexdigest()
+    ),
+)
 
 
 _DEAL_POLICY_04: Final[DealPolicyParseRandomSeeds] = (
-    DealPolicyParseRandomSeeds(
-        input=(lambda raw: isinstance(raw, bytes)),
-        record=(lambda result: isinstance(result, RandomSeedCatalog)),
-        seed_count=(lambda result: len(result.seeds) == RANDOM_SEED_COUNT),
-        integer=(
-            lambda result: all(exact_python_int(seed) for seed in result.seeds)
-        ),
-        unique=(lambda result: len(set(result.seeds)) == len(result.seeds)),
-        lower=(lambda result: all(seed >= 0 for seed in result.seeds)),
-        upper=(
-            lambda result: all(
-                (seed < 2**32 - _MAX_SEED_OFFSET for seed in result.seeds),
-            )
-        ),
-        hash_width=(lambda result: len(result.sha256) == 64),
-        hash_digits=(
-            lambda result: all(
-                (digit in '0123456789abcdef' for digit in result.sha256),
-            )
-        ),
-        ascii=(lambda raw, result: raw.isascii()),
-        header=(
-            lambda raw, result: raw.decode('ascii').splitlines()[0]
-            == RANDOM_SEED_HEADER
-        ),
-        order=(
-            lambda raw, result: result.seeds
-            == tuple(
-                (
-                    int(token)
-                    for token in ' '.join(
-                        raw.decode('ascii').splitlines()[1:],
-                    ).split()
-                ),
-            )
-        ),
-        content_hash=(
-            lambda raw, result: result.sha256
-            == hashlib.sha256(raw).hexdigest()
-        ),
-    )
+    DealPolicyParseRandomSeeds(*_DEAL_ARGS_04)
 )
 
 
