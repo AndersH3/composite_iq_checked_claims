@@ -84,6 +84,16 @@ class DealPolicyVarianceFactor(NamedTuple):
     check_variance_factor_ensure_09: _PolicyValidator3
     check_variance_factor_ensure_10: _PolicyValidator3
     check_variance_factor_ensure_11: _PolicyValidator3
+    closed_finite_q_domain: Callable[[], bool]
+    closed_root_absolute: Callable[[], bool]
+    closed_root_directory: Callable[[], bool]
+    closed_first_count: Callable[[], bool]
+    closed_last_count: Callable[[], bool]
+    closed_eight_counts: Callable[[], bool]
+    closed_counts_ordered: Callable[[], bool]
+    closed_counts_distinct: Callable[[], bool]
+    closed_counts_positive_exact_integers: Callable[[], bool]
+    closed_rho_unit_domain: Callable[[], bool]
 
 
 _DEAL_ARGS_01: Final[
@@ -98,6 +108,10 @@ _DEAL_ARGS_01: Final[
         _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
         _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
         _PolicyValidator3, _PolicyValidator3,
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool],
     ]
 ] = (
     # guard_post_returns_none
@@ -207,6 +221,26 @@ _DEAL_ARGS_01: Final[
             result - rho, (1 - rho) / n, rel_tol=2e-12, abs_tol=2e-15,
         )
     ),
+    # closed_finite_q_domain
+    lambda: finite_real(Q) and 0 < Q <= 10,
+    # closed_root_absolute
+    lambda: ROOT.is_absolute(),
+    # closed_root_directory
+    lambda: ROOT.is_dir(),
+    # closed_first_count
+    lambda: COUNTS[0] == 1,
+    # closed_last_count
+    lambda: COUNTS[-1] == 1000,
+    # closed_eight_counts
+    lambda: len(COUNTS) == 8,
+    # closed_counts_ordered
+    lambda: tuple(sorted(COUNTS)) == COUNTS,
+    # closed_counts_distinct
+    lambda: len(set(COUNTS)) == len(COUNTS),
+    # closed_counts_positive_exact_integers
+    lambda: all(exact_python_int(n) and n >= 1 for n in COUNTS),
+    # closed_rho_unit_domain
+    lambda: finite_real(RHO) and 0 <= RHO <= 1,
 )
 
 
@@ -1225,18 +1259,18 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.raises(ValueError)
 @deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.examples_ensure)
-@deal.pre(lambda: finite_real(Q) and 0 < Q <= 10)
+@deal.pre(_DEAL_POLICY_01.closed_finite_q_domain)
 @deal.pre(lambda: finite_real(RHO) and 0 < RHO < 1)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: COUNTS[0] == 1)
-@deal.pre(lambda: COUNTS[-1] == 1000)
-@deal.pre(lambda: len(COUNTS) == 8)
-@deal.pre(lambda: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda: all(exact_python_int(n) and n >= 1 for n in COUNTS))
-@deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_first_count)
+@deal.pre(_DEAL_POLICY_01.closed_last_count)
+@deal.pre(_DEAL_POLICY_01.closed_eight_counts)
+@deal.pre(_DEAL_POLICY_01.closed_counts_ordered)
+@deal.pre(_DEAL_POLICY_01.closed_counts_distinct)
+@deal.pre(_DEAL_POLICY_01.closed_counts_positive_exact_integers)
+@deal.pre(_DEAL_POLICY_01.closed_rho_unit_domain)
 @deal.pre(lambda: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
 def verify_examples() -> None:
     """Verify Gaussian quantile and finite-composite regression examples.
@@ -1294,16 +1328,16 @@ def verify_examples() -> None:
     ),
 )
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: COUNTS[0] == 1)
-@deal.pre(lambda: COUNTS[-1] == 1000)
-@deal.pre(lambda: len(COUNTS) == 8)
-@deal.pre(lambda: tuple(sorted(COUNTS)) == COUNTS)
-@deal.pre(lambda: len(set(COUNTS)) == len(COUNTS))
-@deal.pre(lambda: all(exact_python_int(n) and n >= 1 for n in COUNTS))
-@deal.pre(lambda: finite_real(RHO) and 0 <= RHO <= 1)
-@deal.pre(lambda: finite_real(Q) and 0 < Q <= 10)
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_first_count)
+@deal.pre(_DEAL_POLICY_01.closed_last_count)
+@deal.pre(_DEAL_POLICY_01.closed_eight_counts)
+@deal.pre(_DEAL_POLICY_01.closed_counts_ordered)
+@deal.pre(_DEAL_POLICY_01.closed_counts_distinct)
+@deal.pre(_DEAL_POLICY_01.closed_counts_positive_exact_integers)
+@deal.pre(_DEAL_POLICY_01.closed_rho_unit_domain)
+@deal.pre(_DEAL_POLICY_01.closed_finite_q_domain)
 def main() -> None:
     """Run the reference verifier and optional deterministic CSV updates.
 

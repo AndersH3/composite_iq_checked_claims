@@ -5219,6 +5219,123 @@ rules as a separately transparent configuration issue, and continue
 structural reduction of Pylint and coherent Prospector findings
 without deleting meaningful predicates or weakening soundness.
 
+## R73 measured verification and R111 shared command and policy boundaries (2026-12-21)
+
+Computer10 supplied a full successful validation of R110,
+`facd9f299a5354f41ed0ac9d8f9f5414624a375f`. The R73 archive
+`python-analysis-r73.tar.gz` has SHA-256
+`8bafabf29b797789a2898549162f535b813db81501475c4748310a2f5634754c`.
+The clean branch checkout passed all mandatory gates, including all
+140 tests. Elapsed time 490.81 seconds, peak RSS 903676 KiB, no swaps,
+exit status zero. The 27 Python files contain 187 named functions and
+3006 distinct contracts with minimum 15. All six static-analysis
+counts match R110's candidate. Annotated BasedPyright retained the
+exact three deliberate fixture findings; upstream BasedPyright 2776.
+
+R111 centralizes the remaining five external execution sites into two
+explicitly contracted, shell-free argument-vector adapters. The text
+adapter is shared by the Git source inventory, native Deal subprocess
+and Poppler text observations. It preserves universal newline decoding,
+checked status, original argument order, captured stdout and stderr,
+working directory and individual timeout. The binary adapter retains
+the compiler's combined-log redirection and renderer's byte capture
+without decoding diagnostic bytes. Existing report modes, cleanup
+policy and timeouts, source enumeration fallback and native lint
+negative control remain intact. Both adapters validate an absolute,
+nonempty argument vector, reject NUL arguments, check working-directory
+and positive timeout conditions, and preserve native exception
+evidence. They do not constitute a general sandbox or claim that an
+arbitrary caller's command is trustworthy.
+
+Fifty structurally identical closed zero-argument predicate groups
+(150 occurrences) are consolidated into existing module-local typed
+immutable records in six modules. This removes 100 repeated lambda
+declarations, not contracts. The original closure expressions are
+evaluated at contract-call time. Place the closed history predicate
+after its decorated function to avoid circular type inference.
+Separately combine 30 adjacent single-callable keyword-policy
+records into 13 typed immutable NamedTuple records in four modules,
+using the already independently tested fixed tuple constructor
+pattern. Preserve the exact 183 original lambda ASTs and corresponding
+resolved callable annotations, source field identities and decorator
+order. A scratch inverse expansion checks the original function ASTs
+(including signatures and bodies) against the new source. Incidental
+formatter trailing commas, parentheses and quote layout were
+corrected with exact AST comparisons. The two deliberate control
+fixtures and every analyzer configuration and source-inventory rule
+remain unchanged.
+
+Add a committed live-process test checking native text normalization,
+argument evidence, nonzero binary error output and code, and rejection
+of empty/relative argument vectors through unittest's exception
+assertion API. Retain prior mocked report process tests. A disposable
+real two-page PDF smoke test confirmed the title text, author and
+two rendered pages under active Deal contracts. No actual repository
+XeLaTeX reports were built. A separate seeded IQ-gap differential,
+two roots and 1000 rows per replicate, 500-row blocks, two workers,
+produces all ten numerical result rows exactly equal to R110 and both
+generated LaTeX tables byte-identical. Only elapsed time and the
+source/provenance hashes change. The 100-entry seed catalog, default
+eight and maximum 100 replicates, report sources, proofs, historical
+assets and shell scripts are unchanged.
+
+The exact R110 baseline for every Python file was checked against
+its Git blob SHA. Eleven Python files changed (+1919/-1460 lines),
+with the same 27-source inventory. The final coverage audit finds
+190 documented functions, 3057 distinct contracts, minimum fifteen,
+zero coverage violations. The two new adapters have 16 distinct
+contracts each, the new regression test 19.
+
+| Metric | R73 actual | R111 local candidate | Reduction | R74 target |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | stays zero | 0 |
+| Complete Flake8 | 0 | 0 | stays zero | 0 |
+| Ruff | 6 | 3 | 50.00% | 3 |
+| Prospector (raw) | 570 | 559 | 1.93% | 285 |
+| Pylint | 269 | 246 | 8.55% | 134 |
+| Prospector (coherent, supplemental) | 132 | 131 | 0.76% | 66 |
+
+Pylint W0108 unnecessary-lambda findings fell from 45 to 21.
+The raw Prospector/coherent multiset equivalence check removes
+exactly D203/D213 (226 and 202 messages respectively) from raw
+diagnostics and matches all 131 native coherent diagnostics. The
+remaining 428 contradictory docstring findings alone exceed the
+raw target. Do not treat their removal from the supplementary
+profile as a raw reduction. Ruff's two remaining S603 command sites
+and B009 private Deal hook are not suppressed; keep them explicit.
+Upstream unannotated BasedPyright reports 2822 diagnostics, an
+increase of 46 (1.66%) versus R73; annotated BasedPyright matches
+the same exact deliberate control (including spans and messages
+after root relocation). No change to the typing interfaces or
+suppression policy.
+
+On the final source all 141 local tests passed (108.31 seconds).
+Both plain and native Deal-plugin Mypy accepted the 24-file core
+and each standalone analysis entry point. Full inventory Flake8 and
+Pyflakes, Pylint errors-only and Ruff correctness scans are clean.
+The native positive inventory accepts all 26 files; the unchanged
+negative control returns exactly DEL012 at row 147, value -1.
+The parallel local analyzer run timed out during its independent
+native Deal lint subprocess; a standalone rerun with the original
+120-second timeout completed successfully in 36.76 seconds. All
+reported final lint counts use the corrected sources; the runtime
+and static control suites were not weakened. The serial rerun,
+not the timed-out attempt, establishes the local native lint result.
+The complete source-inventory audit and raw/coherent equivalence
+also pass.
+
+R111 meets the two zero-Flake8 objectives and Ruff's 50% reduction,
+but misses raw Prospector, Pylint and supplemental coherent targets.
+This is a partial local candidate, not a new fully validated
+baseline. The complete computer10 checkout, full auxiliary checks
+and ShellCheck are not locally available. In particular Bandit's
+pinned package was absent locally, so its high-severity gate has
+not been remeasured. No unchecked repository shell script was
+executed. Run the ShellCheck-first R74 validation against the new
+branch head and retain the archive. Continue structural remediation
+and do not change the raw denominator or weaken the proof, contract,
+or negative-control requirements.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

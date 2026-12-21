@@ -62,6 +62,10 @@ class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams:
     post_returns_none: Callable[[object], bool]
     post_protected_history: Callable[[object], bool]
     post_reference_inputs: Callable[[object], bool]
+    closed_protected_history_intact: Callable[[], bool]
+    closed_reference_inputs_intact: Callable[[], bool]
+    closed_eight_block_counts: Callable[[], bool]
+    closed_three_projects: Callable[[], bool]
 
 
 _DEAL_POLICY_01: Final[
@@ -70,11 +74,15 @@ _DEAL_POLICY_01: Final[
     post_returns_none=(lambda result: result is None),
     post_protected_history=(lambda result: protected_history_intact()),
     post_reference_inputs=(lambda result: reference_inputs_intact()),
+    closed_protected_history_intact=lambda: protected_history_intact(),
+    closed_reference_inputs_intact=lambda: reference_inputs_intact(),
+    closed_eight_block_counts=lambda: len(block_simulations.COUNTS) == 8,
+    closed_three_projects=lambda: len(simulate.PROJECTS) == 3,
 )
 
 
-@deal.pre(lambda: protected_history_intact())
-@deal.pre(lambda: reference_inputs_intact())
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -87,7 +95,7 @@ _DEAL_POLICY_01: Final[
     KeyError,
     ZeroDivisionError,
 )
-@deal.pre(lambda: len(block_simulations.COUNTS) == 8)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 @deal.pre(lambda: simulate.DEFAULT_TRIALS >= 5_000_000)
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(
@@ -250,8 +258,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
         block_simulations.finish_moment(exact_meta, exact_parts, selected)
 
 
-@deal.pre(lambda: protected_history_intact())
-@deal.pre(lambda: reference_inputs_intact())
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -274,8 +282,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
 @deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
 @deal.pre(lambda: len(simulate.SEEDS) == 100)
 @deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
-@deal.pre(lambda: len(simulate.PROJECTS) == 3)
-@deal.pre(lambda: len(block_simulations.COUNTS) == 8)
+@deal.pre(_DEAL_POLICY_01.closed_three_projects)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     None
 ):
@@ -479,8 +487,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     )
 
 
-@deal.pre(lambda: protected_history_intact())
-@deal.pre(lambda: reference_inputs_intact())
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
 @deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
@@ -497,7 +505,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     NotImplementedError,
     ImportError,
 )
-@deal.pre(lambda: len(simulate.PROJECTS) == 3)
+@deal.pre(_DEAL_POLICY_01.closed_three_projects)
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(lambda: len(simulate.SEEDS) >= 1)
 @deal.pre(lambda: type(simulate.SEEDS[0]) is int)
@@ -510,7 +518,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         'sequential-conditional-means',
     ),
 )
-@deal.pre(lambda: len(block_simulations.COUNTS) == 8)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
 def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     """Small out-of-core graphs retain the models and deterministic seeds."""

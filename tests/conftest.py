@@ -153,6 +153,15 @@ class DealPolicyProtectedHistoryIntact(NamedTuple):
     guard_post_returns_none: _PolicyValidator1
     r72_check_protected_history_intact_post_02: Callable[[object], bool | str]
     r72_check_protected_history_intact_ensure_03: Callable[[bool], bool | str]
+    closed_root_absolute: Callable[[], bool]
+    closed_root_directory: Callable[[], bool]
+    closed_reference_inventory_present: Callable[[], bool]
+    closed_reporting_run_json: Callable[[], bool]
+    closed_thresholds_csv: Callable[[], bool]
+    closed_admission_probabilities_csv: Callable[[], bool]
+    closed_check_contract_coverage_py: Callable[[], bool]
+    closed_verification_check_static_lint_py: Callable[[], bool]
+    closed_protected_inventory_present: Callable[[], bool]
 
 
 _DEAL_ARGS_01: Final[
@@ -162,6 +171,9 @@ _DEAL_ARGS_01: Final[
         _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
         _PolicyValidator1, Callable[[object], bool | str],
         Callable[[bool], bool | str],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
     ]
 ] = (
     # guard_pre_root_absolute
@@ -229,6 +241,33 @@ _DEAL_ARGS_01: Final[
             ),
         )
     ),
+    # closed_root_absolute
+    lambda: ROOT.is_absolute(),
+    # closed_root_directory
+    lambda: ROOT.is_dir(),
+    # closed_reference_inventory_present
+    lambda: bool(_REFERENCE_HASHES),
+    # closed_reporting_run_json
+    lambda: ROOT.joinpath('reporting', 'run.json').is_file(),
+    # closed_thresholds_csv
+    lambda: ROOT.joinpath(
+        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
+    ).is_file(),
+    # closed_admission_probabilities_csv
+    lambda: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'data',
+        'admission_probabilities.csv',
+    ).is_file(),
+    # closed_check_contract_coverage_py
+    lambda: ROOT.joinpath(
+        'verification', 'check_contract_coverage.py',
+    ).is_file(),
+    # closed_verification_check_static_lint_py
+    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+    # closed_protected_inventory_present
+    lambda: bool(_PROTECTED_HASHES),
 )
 
 
@@ -257,9 +296,9 @@ _DEAL_POLICY_01: Final[DealPolicyProtectedHistoryIntact] = (
 # The compound precondition already checks this snapshot's nonemptiness,
 # containment and digest length; do not count those propositions twice.
 # Retain the independent cross-snapshot and infrastructure checks.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: bool(_REFERENCE_HASHES))
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
@@ -274,27 +313,18 @@ _DEAL_POLICY_01: Final[DealPolicyProtectedHistoryIntact] = (
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
-@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(_DEAL_POLICY_01.closed_reporting_run_json)
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_thresholds_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses',
-        'towers-multiple-test-admissions',
-        'data',
-        'admission_probabilities.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_admission_probabilities_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_check_contract_coverage_py,
 )
 @deal.pre(
-    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+    _DEAL_POLICY_01.closed_verification_check_static_lint_py,
 )
 def protected_history_intact() -> bool:
     """Observe the immutable-input frame at test entry and return."""
@@ -317,6 +347,7 @@ class DealPolicyReferenceInputsIntact:
     """Immutable named validators for reference inputs intact."""
 
     ensure_03: Callable[[bool], bool | str]
+    closed_protected_history_intact: Callable[[], bool]
 
 
 _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
@@ -331,6 +362,7 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
                 ),
             )
         ),
+        closed_protected_history_intact=lambda: protected_history_intact(),
     )
 )
 
@@ -353,9 +385,9 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
 # The compound precondition already checks this snapshot's nonemptiness,
 # containment and digest length; do not count those propositions twice.
 # Retain the independent cross-snapshot and infrastructure checks.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: bool(_PROTECTED_HASHES))
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
@@ -370,27 +402,18 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
         len(digest) == 64 for _, digest in _PROTECTED_HASHES
     ),
 )
-@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(_DEAL_POLICY_01.closed_reporting_run_json)
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_thresholds_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses',
-        'towers-multiple-test-admissions',
-        'data',
-        'admission_probabilities.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_admission_probabilities_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_check_contract_coverage_py,
 )
 @deal.pre(
-    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+    _DEAL_POLICY_01.closed_verification_check_static_lint_py,
 )
 def reference_inputs_intact() -> bool:
     """Observe the separate frame protecting published tables and reports."""
@@ -516,17 +539,17 @@ _DEAL_POLICY_04: Final[DealPolicyContractsEnabled] = (
 
 
 @pytest.fixture(autouse=True)
-@deal.pre(lambda: protected_history_intact())
+@deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
 @deal.ensure(_DEAL_POLICY_04.ensure_03)
 @deal.ensure(_DEAL_POLICY_04.ensure_04)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.has('global', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: bool(_PROTECTED_HASHES))
-@deal.pre(lambda: bool(_REFERENCE_HASHES))
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
@@ -551,27 +574,18 @@ _DEAL_POLICY_04: Final[DealPolicyContractsEnabled] = (
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
-@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(_DEAL_POLICY_01.closed_reporting_run_json)
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_thresholds_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses',
-        'towers-multiple-test-admissions',
-        'data',
-        'admission_probabilities.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_admission_probabilities_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_check_contract_coverage_py,
 )
 @deal.pre(
-    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+    _DEAL_POLICY_01.closed_verification_check_static_lint_py,
 )
 def contracts_enabled() -> None:
     """Activate real Deal runtime contract checks for the pytest session.
@@ -608,17 +622,17 @@ _DEAL_POLICY_05: Final[DealPolicyHoeflin] = DealPolicyHoeflin(
 
 
 @pytest.fixture(scope='session')
-@deal.pre(lambda: protected_history_intact())
+@deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
 @deal.ensure(_DEAL_POLICY_05.ensure_03)
 @deal.ensure(_DEAL_POLICY_05.ensure_04)
 @deal.ensure(_DEAL_POLICY_05.ensure_05)
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: bool(_PROTECTED_HASHES))
-@deal.pre(lambda: bool(_REFERENCE_HASHES))
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
@@ -643,27 +657,18 @@ _DEAL_POLICY_05: Final[DealPolicyHoeflin] = DealPolicyHoeflin(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
-@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(_DEAL_POLICY_01.closed_reporting_run_json)
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_thresholds_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses',
-        'towers-multiple-test-admissions',
-        'data',
-        'admission_probabilities.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_admission_probabilities_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_check_contract_coverage_py,
 )
 @deal.pre(
-    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+    _DEAL_POLICY_01.closed_verification_check_static_lint_py,
 )
 def hoeflin() -> HoeflinNumbers:
     """Provide the isolated Hoeflin calculation module for tests.
@@ -728,17 +733,17 @@ _DEAL_POLICY_06: Final[DealPolicyTowers] = DealPolicyTowers(
 
 
 @pytest.fixture(scope='session')
-@deal.pre(lambda: protected_history_intact())
+@deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
 @deal.ensure(_DEAL_POLICY_06.ensure_03)
 @deal.ensure(_DEAL_POLICY_06.ensure_04)
 @deal.ensure(_DEAL_POLICY_06.ensure_05)
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: bool(_PROTECTED_HASHES))
-@deal.pre(lambda: bool(_REFERENCE_HASHES))
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
@@ -763,27 +768,18 @@ _DEAL_POLICY_06: Final[DealPolicyTowers] = DealPolicyTowers(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
-@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(_DEAL_POLICY_01.closed_reporting_run_json)
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_thresholds_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses',
-        'towers-multiple-test-admissions',
-        'data',
-        'admission_probabilities.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_admission_probabilities_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_check_contract_coverage_py,
 )
 @deal.pre(
-    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+    _DEAL_POLICY_01.closed_verification_check_static_lint_py,
 )
 def towers() -> TowersNumbers:
     """Provide the isolated Towers admission reference implementation to tests.
@@ -852,17 +848,17 @@ _DEAL_POLICY_07: Final[DealPolicyCoverageChecker] = DealPolicyCoverageChecker(
 
 
 @pytest.fixture(scope='session')
-@deal.pre(lambda: protected_history_intact())
+@deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
 @deal.ensure(_DEAL_POLICY_07.ensure_03)
 @deal.ensure(_DEAL_POLICY_07.ensure_04)
 @deal.ensure(_DEAL_POLICY_07.ensure_05)
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
-@deal.pre(lambda: bool(_PROTECTED_HASHES))
-@deal.pre(lambda: bool(_REFERENCE_HASHES))
+@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
+@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
@@ -887,27 +883,18 @@ _DEAL_POLICY_07: Final[DealPolicyCoverageChecker] = DealPolicyCoverageChecker(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
-@deal.pre(lambda: ROOT.joinpath('reporting', 'run.json').is_file())
+@deal.pre(_DEAL_POLICY_01.closed_reporting_run_json)
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_thresholds_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'analyses',
-        'towers-multiple-test-admissions',
-        'data',
-        'admission_probabilities.csv',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_admission_probabilities_csv,
 )
 @deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    _DEAL_POLICY_01.closed_check_contract_coverage_py,
 )
 @deal.pre(
-    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
+    _DEAL_POLICY_01.closed_verification_check_static_lint_py,
 )
 def coverage_checker() -> CoverageChecker:
     """Provide the exact repository-wide Deal contract auditor to pytest.

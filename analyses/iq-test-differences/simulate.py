@@ -13,7 +13,6 @@ No participant data enter this module. The CLI records run-specific provenance.
 import argparse
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, cast
@@ -593,126 +592,106 @@ _IQResultsPost = Callable[[_IQResults], bool]
 _IQResultsEnsure = Callable[[object, int, int, _IQResults], bool]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraph1:
+type _IqBlockTasksCombinedCheck1 = _IQGraphPre
+type _IqBlockTasksCombinedCheck2 = Callable[[list[Delayed]], bool]
+
+
+class DealPolicyIqBlockTasksCombined(NamedTuple):
     """Typed validators for the graph boundary."""
 
-    bounded_block: _IQGraphPre
-    rows_cover_block: _IQGraphPre
-    whole_blocks: _IQGraphPre
-    block_count: _IQGraphPre
-    replicate_count: _IQGraphPre
-    minimum_replicates: _IQGraphPre
-
-
-_DEAL_POLICY_IQ_GRAPH_1: Final[DealPolicyGraph1] = (
-    DealPolicyGraph1(
-        bounded_block=(
-            lambda args, seeds, blocks, scenario: 2 <= args.block <= 1_000_000
-        ),
-        rows_cover_block=(
-            lambda args, seeds, blocks, scenario: (
-                args.rows_per_replicate >= args.block
-            )
-        ),
-        whole_blocks=(
-            lambda args, seeds, blocks, scenario: (
-                args.block > 0
-                and args.rows_per_replicate % args.block == 0
-            )
-        ),
-        block_count=(
-            lambda args, seeds, blocks, scenario: (
-                args.block > 0
-                and blocks == args.rows_per_replicate // args.block
-            )
-        ),
-        replicate_count=(
-            lambda args, seeds, blocks, scenario: len(seeds) == args.replicates
-        ),
-        minimum_replicates=(
-            lambda args, seeds, blocks, scenario: len(seeds) >= 2
-        ),
-    )
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraph2:
-    """Typed validators for the graph boundary."""
-
-    unique_roots: _IQGraphPre
-    exact_roots: _IQGraphPre
-    root_domain: _IQGraphPre
-    scenario_index: _IQGraphPre
-    test_count: _IQGraphPre
-    correlation: _IQGraphPre
-
-
-_DEAL_POLICY_IQ_GRAPH_2: Final[DealPolicyGraph2] = (
-    DealPolicyGraph2(
-        unique_roots=(
-            lambda args, seeds, blocks, scenario: len(set(seeds)) == len(seeds)
-        ),
-        exact_roots=(
-            lambda args, seeds, blocks, scenario: (
-                all(exact_python_int(seed) for seed in seeds)
-            )
-        ),
-        root_domain=(
-            lambda args, seeds, blocks, scenario: (
-                all(0 <= seed < 2**32 for seed in seeds)
-            )
-        ),
-        scenario_index=(
-            lambda args, seeds, blocks, scenario: scenario[0] >= 0
-        ),
-        test_count=(
-            lambda args, seeds, blocks, scenario: scenario[1] >= 2
-        ),
-        correlation=(
-            lambda args, seeds, blocks, scenario: (
-                scenario[1] >= 2
-                and -1 / (scenario[1] - 1) <= scenario[2] <= 1
-            )
-        ),
-    )
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyGraph3:
-    """Typed validators for the graph boundary."""
-
-    model: _IQGraphPre
+    bounded_block: _IqBlockTasksCombinedCheck1
+    rows_cover_block: _IqBlockTasksCombinedCheck1
+    whole_blocks: _IqBlockTasksCombinedCheck1
+    block_count: _IqBlockTasksCombinedCheck1
+    replicate_count: _IqBlockTasksCombinedCheck1
+    minimum_replicates: _IqBlockTasksCombinedCheck1
+    unique_roots: _IqBlockTasksCombinedCheck1
+    exact_roots: _IqBlockTasksCombinedCheck1
+    root_domain: _IqBlockTasksCombinedCheck1
+    scenario_index: _IqBlockTasksCombinedCheck1
+    test_count: _IqBlockTasksCombinedCheck1
+    correlation: _IqBlockTasksCombinedCheck1
+    model: _IqBlockTasksCombinedCheck1
     graph_size: _IQGraphEnsure
-    task_class: Callable[[list[Delayed]], bool]
-    task_identity: Callable[[list[Delayed]], bool]
+    task_class: _IqBlockTasksCombinedCheck2
+    task_identity: _IqBlockTasksCombinedCheck2
 
 
-_DEAL_POLICY_IQ_GRAPH_3: Final[DealPolicyGraph3] = (
-    DealPolicyGraph3(
-        model=(
-            lambda args, seeds, blocks, scenario: scenario[3] in MODES
-        ),
-        graph_size=(
-            lambda args, seeds, blocks, scenario, result: (
-                len(result) == len(seeds) * blocks
-            )
-        ),
-        task_class=(
-            lambda result: all(
-                isinstance(task, Delayed)
-                for task in cast(Sequence[object], result)
-            )
-        ),
-        task_identity=(
-            lambda result: (
-                len({cast(object, task.key) for task in result})
-                == len(result)
-            )
-        ),
-    )
+_DEAL_ARGS_IQ_GRAPH_1_COMBINED: Final[
+    tuple[
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IqBlockTasksCombinedCheck1,
+        _IQGraphEnsure,
+        _IqBlockTasksCombinedCheck2,
+        _IqBlockTasksCombinedCheck2,
+    ]
+] = (
+    # bounded_block
+    lambda args, seeds, blocks, scenario: 2 <= args.block <= 1000000,
+    # rows_cover_block
+    lambda args, seeds, blocks, scenario: (
+        args.rows_per_replicate >= args.block
+    ),
+    # whole_blocks
+    lambda args, seeds, blocks, scenario: (
+        args.block > 0 and args.rows_per_replicate % args.block == 0
+    ),
+    # block_count
+    lambda args, seeds, blocks, scenario: (
+        args.block > 0 and blocks == args.rows_per_replicate // args.block
+    ),
+    # replicate_count
+    lambda args, seeds, blocks, scenario: len(seeds) == args.replicates,
+    # minimum_replicates
+    lambda args, seeds, blocks, scenario: len(seeds) >= 2,
+    # unique_roots
+    lambda args, seeds, blocks, scenario: len(set(seeds)) == len(seeds),
+    # exact_roots
+    lambda args, seeds, blocks, scenario: all(
+        exact_python_int(seed) for seed in seeds
+    ),
+    # root_domain
+    lambda args, seeds, blocks, scenario: all(
+        0 <= seed < 2**32 for seed in seeds
+    ),
+    # scenario_index
+    lambda args, seeds, blocks, scenario: scenario[0] >= 0,
+    # test_count
+    lambda args, seeds, blocks, scenario: scenario[1] >= 2,
+    # correlation
+    lambda args, seeds, blocks, scenario: (
+        scenario[1] >= 2 and -1 / (scenario[1] - 1) <= scenario[2] <= 1
+    ),
+    # model
+    lambda args, seeds, blocks, scenario: scenario[3] in MODES,
+    # graph_size
+    lambda args, seeds, blocks, scenario, result: (
+        len(result) == len(seeds) * blocks
+    ),
+    # task_class
+    lambda result: all(
+        isinstance(task, Delayed) for task in cast(Sequence[object], result)
+    ),
+    # task_identity
+    lambda result: (
+        len({cast(object, task.key) for task in result}) == len(result)
+    ),
+)
+
+
+_DEAL_POLICY_IQ_GRAPH_1: Final[DealPolicyIqBlockTasksCombined] = (
+    DealPolicyIqBlockTasksCombined(*_DEAL_ARGS_IQ_GRAPH_1_COMBINED)
 )
 
 
@@ -722,16 +701,16 @@ _DEAL_POLICY_IQ_GRAPH_3: Final[DealPolicyGraph3] = (
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.block_count)
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.replicate_count)
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.minimum_replicates)
-@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.unique_roots)
-@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.exact_roots)
-@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.root_domain)
-@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.scenario_index)
-@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.test_count)
-@deal.pre(_DEAL_POLICY_IQ_GRAPH_2.correlation)
-@deal.pre(_DEAL_POLICY_IQ_GRAPH_3.model)
-@deal.ensure(_DEAL_POLICY_IQ_GRAPH_3.graph_size)
-@deal.post(_DEAL_POLICY_IQ_GRAPH_3.task_class)
-@deal.post(_DEAL_POLICY_IQ_GRAPH_3.task_identity)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.unique_roots)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.exact_roots)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.root_domain)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.scenario_index)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.test_count)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.correlation)
+@deal.pre(_DEAL_POLICY_IQ_GRAPH_1.model)
+@deal.ensure(_DEAL_POLICY_IQ_GRAPH_1.graph_size)
+@deal.post(_DEAL_POLICY_IQ_GRAPH_1.task_class)
+@deal.post(_DEAL_POLICY_IQ_GRAPH_1.task_identity)
 @deal.raises(TypeError, ValueError, OverflowError)
 def _iq_block_tasks(
     args: _IQArguments,
@@ -787,132 +766,118 @@ def _iq_block_tasks(
     return tasks
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyResults1:
+type _CheckedIqResultsCombinedCheck1 = _IQResultsPre
+type _CheckedIqResultsCombinedCheck2 = _IQResultsEnsure
+type _CheckedIqResultsCombinedCheck3 = _IQResultsPost
+
+
+class DealPolicyCheckedIqResultsCombined(NamedTuple):
     """Typed validators for the results boundary."""
 
-    expected_integer: _IQResultsPre
-    expected_positive: _IQResultsPre
-    block_integer: _IQResultsPre
-    block_domain: _IQResultsPre
-    same_result: _IQResultsEnsure
-    expected_size: _IQResultsEnsure
+    expected_integer: _CheckedIqResultsCombinedCheck1
+    expected_positive: _CheckedIqResultsCombinedCheck1
+    block_integer: _CheckedIqResultsCombinedCheck1
+    block_domain: _CheckedIqResultsCombinedCheck1
+    same_result: _CheckedIqResultsCombinedCheck2
+    expected_size: _CheckedIqResultsCombinedCheck2
+    triple: _CheckedIqResultsCombinedCheck3
+    complete_schema: _CheckedIqResultsCombinedCheck3
+    count_integer: _CheckedIqResultsCombinedCheck3
+    sample_count: _CheckedIqResultsCombinedCheck2
+    mean_scalar: _CheckedIqResultsCombinedCheck3
+    m2_scalar: _CheckedIqResultsCombinedCheck3
+    mse_scalar: _CheckedIqResultsCombinedCheck3
+    counts_shape: _CheckedIqResultsCombinedCheck3
+    counts_integer: _CheckedIqResultsCombinedCheck3
 
 
-_DEAL_POLICY_IQ_RESULTS_1: Final[DealPolicyResults1] = (
-    DealPolicyResults1(
-        expected_integer=(
-            lambda raw_resolved, expected_count, block_size: (
-                exact_python_int(expected_count)
-            )
-        ),
-        expected_positive=(
-            lambda raw_resolved, expected_count, block_size: expected_count > 0
-        ),
-        block_integer=(
-            lambda raw_resolved, expected_count, block_size: (
-                exact_python_int(block_size)
-            )
-        ),
-        block_domain=(
-            lambda raw_resolved, expected_count, block_size: (
-                2 <= block_size <= 1_000_000
-            )
-        ),
-        same_result=(
-            lambda raw_resolved, expected_count, block_size, result: (
-                result is raw_resolved
-            )
-        ),
-        expected_size=(
-            lambda raw_resolved, expected_count, block_size, result: (
-                len(result) == expected_count
-            )
-        ),
-    )
+_DEAL_ARGS_IQ_RESULTS_1_COMBINED: Final[
+    tuple[
+        _CheckedIqResultsCombinedCheck1,
+        _CheckedIqResultsCombinedCheck1,
+        _CheckedIqResultsCombinedCheck1,
+        _CheckedIqResultsCombinedCheck1,
+        _CheckedIqResultsCombinedCheck2,
+        _CheckedIqResultsCombinedCheck2,
+        _CheckedIqResultsCombinedCheck3,
+        _CheckedIqResultsCombinedCheck3,
+        _CheckedIqResultsCombinedCheck3,
+        _CheckedIqResultsCombinedCheck2,
+        _CheckedIqResultsCombinedCheck3,
+        _CheckedIqResultsCombinedCheck3,
+        _CheckedIqResultsCombinedCheck3,
+        _CheckedIqResultsCombinedCheck3,
+        _CheckedIqResultsCombinedCheck3,
+    ]
+] = (
+    # expected_integer
+    lambda raw_resolved, expected_count, block_size: exact_python_int(
+        expected_count,
+    ),
+    # expected_positive
+    lambda raw_resolved, expected_count, block_size: expected_count > 0,
+    # block_integer
+    lambda raw_resolved, expected_count, block_size: exact_python_int(
+        block_size,
+    ),
+    # block_domain
+    lambda raw_resolved, expected_count, block_size: (
+        2 <= block_size <= 1000000
+    ),
+    # same_result
+    lambda raw_resolved, expected_count, block_size, result: (
+        result is raw_resolved
+    ),
+    # expected_size
+    lambda raw_resolved, expected_count, block_size, result: (
+        len(result) == expected_count
+    ),
+    # triple
+    lambda result: all(len(block) == 3 for block in result),
+    # complete_schema
+    lambda result: all(
+        set(row) == {'n', 'mean', 'm2', 'mse_sum', 'counts'}
+        for block in result
+        for row in block
+    ),
+    # count_integer
+    lambda result: all(
+        exact_python_int(row['n']) for block in result for row in block
+    ),
+    # sample_count
+    lambda raw_resolved, expected_count, block_size, result: all(
+        row['n'] == block_size for block in result for row in block
+    ),
+    # mean_scalar
+    lambda result: all(
+        type(row['mean']) in (int, float) for block in result for row in block
+    ),
+    # m2_scalar
+    lambda result: all(
+        type(row['m2']) in (int, float) for block in result for row in block
+    ),
+    # mse_scalar
+    lambda result: all(
+        type(row['mse_sum']) in (int, float)
+        for block in result
+        for row in block
+    ),
+    # counts_shape
+    lambda result: all(
+        len(row['counts']) == 3 for block in result for row in block
+    ),
+    # counts_integer
+    lambda result: all(
+        exact_python_int(count)
+        for block in result
+        for row in block
+        for count in row['counts']
+    ),
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyResults2:
-    """Typed validators for the results boundary."""
-
-    triple: _IQResultsPost
-    complete_schema: _IQResultsPost
-    count_integer: _IQResultsPost
-    sample_count: _IQResultsEnsure
-    mean_scalar: _IQResultsPost
-    m2_scalar: _IQResultsPost
-
-
-_DEAL_POLICY_IQ_RESULTS_2: Final[DealPolicyResults2] = (
-    DealPolicyResults2(
-        triple=(
-            lambda result: all(len(block) == 3 for block in result)
-        ),
-        complete_schema=(
-            lambda result: all(
-                set(row) == {'n', 'mean', 'm2', 'mse_sum', 'counts'}
-                for block in result for row in block
-            )
-        ),
-        count_integer=(
-            lambda result: all(
-                exact_python_int(row['n'])
-                for block in result for row in block
-            )
-        ),
-        sample_count=(
-            lambda raw_resolved, expected_count, block_size, result: all(
-                row['n'] == block_size for block in result for row in block
-            )
-        ),
-        mean_scalar=(
-            lambda result: all(
-                type(row['mean']) in (int, float)
-                for block in result for row in block
-            )
-        ),
-        m2_scalar=(
-            lambda result: all(
-                type(row['m2']) in (int, float)
-                for block in result for row in block
-            )
-        ),
-    )
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyResults3:
-    """Typed validators for the results boundary."""
-
-    mse_scalar: _IQResultsPost
-    counts_shape: _IQResultsPost
-    counts_integer: _IQResultsPost
-
-
-_DEAL_POLICY_IQ_RESULTS_3: Final[DealPolicyResults3] = (
-    DealPolicyResults3(
-        mse_scalar=(
-            lambda result: all(
-                type(row['mse_sum']) in (int, float)
-                for block in result for row in block
-            )
-        ),
-        counts_shape=(
-            lambda result: all(
-                len(row['counts']) == 3
-                for block in result for row in block
-            )
-        ),
-        counts_integer=(
-            lambda result: all(
-                exact_python_int(count)
-                for block in result for row in block for count in row['counts']
-            )
-        ),
-    )
+_DEAL_POLICY_IQ_RESULTS_1: Final[DealPolicyCheckedIqResultsCombined] = (
+    DealPolicyCheckedIqResultsCombined(*_DEAL_ARGS_IQ_RESULTS_1_COMBINED)
 )
 
 
@@ -922,15 +887,15 @@ _DEAL_POLICY_IQ_RESULTS_3: Final[DealPolicyResults3] = (
 @deal.pre(_DEAL_POLICY_IQ_RESULTS_1.block_domain)
 @deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.same_result)
 @deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.expected_size)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_2.triple)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_2.complete_schema)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_2.count_integer)
-@deal.ensure(_DEAL_POLICY_IQ_RESULTS_2.sample_count)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_2.mean_scalar)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_2.m2_scalar)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_3.mse_scalar)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_3.counts_shape)
-@deal.post(_DEAL_POLICY_IQ_RESULTS_3.counts_integer)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.triple)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.complete_schema)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.count_integer)
+@deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.sample_count)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.mean_scalar)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.m2_scalar)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.mse_scalar)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.counts_shape)
+@deal.post(_DEAL_POLICY_IQ_RESULTS_1.counts_integer)
 @deal.raises(ValueError)
 def _checked_iq_results(
     raw_resolved: object,

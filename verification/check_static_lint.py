@@ -9,11 +9,10 @@ import json
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from json import JSONDecodeError
 from pathlib import Path
 from subprocess import CalledProcessError, TimeoutExpired
-from typing import Final, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
 
@@ -26,6 +25,7 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
+from reporting.provenance import run_captured_text
 from verification.check_contract_coverage import (
     ROOT,
     AuditArguments,
@@ -80,57 +80,82 @@ raise SystemExit(main(sys.argv[1:]))
 # Typed predicates for lint_paths; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyLintPaths1:
+type _LintPathsCombinedCheck1 = Callable[
+    [Path, list[Path], LintReport], bool | str,
+]
+type _LintPathsCombinedCheck2 = Callable[[Path, list[Path]], bool | str]
+
+
+class DealPolicyLintPathsCombined(NamedTuple):
     """Typed immutable validators for lint paths."""
 
     pre_01: Callable[[object, list[Path]], bool | str]
     pre_02: Callable[[Path, object], bool | str]
     post_03: Callable[[object], bool | str]
-    ensure_06: Callable[[Path, list[Path], LintReport], bool | str]
-    ensure_07: Callable[[Path, list[Path], LintReport], bool | str]
-    ensure_08: Callable[[Path, list[Path], LintReport], bool | str]
-    pre_09: Callable[[Path, list[Path]], bool | str]
+    ensure_06: _LintPathsCombinedCheck1
+    ensure_07: _LintPathsCombinedCheck1
+    ensure_08: _LintPathsCombinedCheck1
+    pre_09: _LintPathsCombinedCheck2
+    pre_10: _LintPathsCombinedCheck2
+    pre_11: _LintPathsCombinedCheck2
+    ensure_12: _LintPathsCombinedCheck1
+    ensure_13: _LintPathsCombinedCheck1
+    ensure_14: _LintPathsCombinedCheck1
+    ensure_15: _LintPathsCombinedCheck1
 
 
-_DEAL_POLICY_LINT_01: Final[DealPolicyLintPaths1] = DealPolicyLintPaths1(
-    pre_01=(lambda root, paths: isinstance(root, Path)),
-    pre_02=(
-        lambda root, paths: root.is_dir()
+_DEAL_ARGS_LINT_01_COMBINED: Final[
+    tuple[
+        Callable[[object, list[Path]], bool | str],
+        Callable[[Path, object], bool | str],
+        Callable[[object], bool | str],
+        _LintPathsCombinedCheck1,
+        _LintPathsCombinedCheck1,
+        _LintPathsCombinedCheck1,
+        _LintPathsCombinedCheck2,
+        _LintPathsCombinedCheck2,
+        _LintPathsCombinedCheck2,
+        _LintPathsCombinedCheck1,
+        _LintPathsCombinedCheck1,
+        _LintPathsCombinedCheck1,
+        _LintPathsCombinedCheck1,
+    ]
+] = (
+    # pre_01
+    lambda root, paths: isinstance(root, Path),
+    # pre_02
+    lambda root, paths: (
+        root.is_dir()
         and isinstance(paths, list)
         and bool(cast(Sequence[object], paths))
         and all(
-            (
-                isinstance(path, Path)
-                and path.is_file()
-                and path.is_relative_to(root)
-                and (path.suffix == '.py')
-                for path in cast(Sequence[object], paths)
-            ),
+            isinstance(path, Path)
+            and path.is_file()
+            and path.is_relative_to(root)
+            and (path.suffix == '.py')
+            for path in cast(Sequence[object], paths)
         )
     ),
-    post_03=(
-        lambda result: isinstance(result, dict)
+    # post_03
+    lambda result: (
+        isinstance(result, dict)
         and isinstance(
             cast(Mapping[object, object], result)['returncode'], int,
         )
-        and isinstance(
-            cast(Mapping[object, object], result)['stdout'], str,
-        )
-        and isinstance(
-            cast(Mapping[object, object], result)['stderr'], str,
-        )
+        and isinstance(cast(Mapping[object, object], result)['stdout'], str)
+        and isinstance(cast(Mapping[object, object], result)['stderr'], str)
         and isinstance(
             cast(Mapping[object, object], result)['diagnostics'], list,
         )
         and bool(cast(Mapping[object, object], result)['paths'])
     ),
-    ensure_06=(
-        lambda root, paths, result: result['paths']
-        == [str(path.relative_to(root)) for path in paths]
+    # ensure_06
+    lambda root, paths, result: (
+        result['paths'] == [str(path.relative_to(root)) for path in paths]
     ),
-    ensure_07=(
-        lambda root, paths, result: result['argv']
+    # ensure_07
+    lambda root, paths, result: (
+        result['argv']
         == [
             sys.executable,
             '-c',
@@ -140,43 +165,31 @@ _DEAL_POLICY_LINT_01: Final[DealPolicyLintPaths1] = DealPolicyLintPaths1(
             *result['paths'],
         ]
     ),
-    ensure_08=(
-        lambda root, paths, result: all(
-            (isinstance(item, dict) for item in result['diagnostics']),
-        )
+    # ensure_08
+    lambda root, paths, result: all(
+        isinstance(item, dict) for item in result['diagnostics']
     ),
-    pre_09=(lambda root, paths: root.is_absolute()),
+    # pre_09
+    lambda root, paths: root.is_absolute(),
+    # pre_10
+    lambda root, paths: all(path.is_absolute() for path in paths),
+    # pre_11
+    lambda root, paths: len(paths) == len(set(paths)),
+    # ensure_12
+    lambda root, paths, result: result['returncode'] >= 0,
+    # ensure_13
+    lambda root, paths, result: result['argv'][0] == sys.executable,
+    # ensure_14
+    lambda root, paths, result: (
+        result['argv'][1:5] == ['-c', LINT_BOOTSTRAP, 'lint', '--json']
+    ),
+    # ensure_15
+    lambda root, paths, result: len(result['argv']) == 5 + len(paths),
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyLintPaths2:
-    """Typed immutable validators for lint paths."""
-
-    pre_10: Callable[[Path, list[Path]], bool | str]
-    pre_11: Callable[[Path, list[Path]], bool | str]
-    ensure_12: Callable[[Path, list[Path], LintReport], bool | str]
-    ensure_13: Callable[[Path, list[Path], LintReport], bool | str]
-    ensure_14: Callable[[Path, list[Path], LintReport], bool | str]
-    ensure_15: Callable[[Path, list[Path], LintReport], bool | str]
-
-
-_DEAL_POLICY_LINT_02: Final[DealPolicyLintPaths2] = DealPolicyLintPaths2(
-    pre_10=(
-        lambda root, paths: all(path.is_absolute() for path in paths)
-    ),
-    pre_11=(lambda root, paths: len(paths) == len(set(paths))),
-    ensure_12=(lambda root, paths, result: result['returncode'] >= 0),
-    ensure_13=(
-        lambda root, paths, result: result['argv'][0] == sys.executable
-    ),
-    ensure_14=(
-        lambda root, paths, result: result['argv'][1:5]
-        == ['-c', LINT_BOOTSTRAP, 'lint', '--json']
-    ),
-    ensure_15=(
-        lambda root, paths, result: len(result['argv']) == 5 + len(paths)
-    ),
+_DEAL_POLICY_LINT_01: Final[DealPolicyLintPathsCombined] = (
+    DealPolicyLintPathsCombined(*_DEAL_ARGS_LINT_01_COMBINED)
 )
 
 
@@ -189,12 +202,12 @@ _DEAL_POLICY_LINT_02: Final[DealPolicyLintPaths2] = DealPolicyLintPaths2(
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_07)
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_08)
 @deal.pre(_DEAL_POLICY_LINT_01.pre_09)
-@deal.pre(_DEAL_POLICY_LINT_02.pre_10)
-@deal.pre(_DEAL_POLICY_LINT_02.pre_11)
-@deal.ensure(_DEAL_POLICY_LINT_02.ensure_12)
-@deal.ensure(_DEAL_POLICY_LINT_02.ensure_13)
-@deal.ensure(_DEAL_POLICY_LINT_02.ensure_14)
-@deal.ensure(_DEAL_POLICY_LINT_02.ensure_15)
+@deal.pre(_DEAL_POLICY_LINT_01.pre_10)
+@deal.pre(_DEAL_POLICY_LINT_01.pre_11)
+@deal.ensure(_DEAL_POLICY_LINT_01.ensure_12)
+@deal.ensure(_DEAL_POLICY_LINT_01.ensure_13)
+@deal.ensure(_DEAL_POLICY_LINT_01.ensure_14)
+@deal.ensure(_DEAL_POLICY_LINT_01.ensure_15)
 def lint_paths(root: Path, paths: list[Path]) -> LintReport:
     """Run the full Deal linter with exact policy and AST location resolution.
 
@@ -215,13 +228,8 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
         *relative,
     ]
     try:
-        process = subprocess.run(
-            command,
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=120,
+        process = run_captured_text(
+            [*command], cwd=root, timeout=120,
         )
         code, stdout, stderr = (
             process.returncode,
@@ -262,174 +270,187 @@ def lint_paths(root: Path, paths: list[Path]) -> LintReport:
 # Typed predicates for accepted; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAccepted3:
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
+# Runtime return-class validation must be able to inspect an arbitrary
+# object.
+# The exact dict and content-class guards precede the read-only mapping
+# projections, so no decoded field is assumed to have a particular type.
+type _AcceptedCombinedCheck1 = Callable[
+    [LintReport, LintReport, bool], bool | str,
+]
+
+
+class DealPolicyAcceptedCombined(NamedTuple):
     """Typed immutable validators for accepted."""
 
     pre_01: Callable[[object, LintReport], bool | str]
-    # Runtime class checks widen the inspected value to object; no schema
-    # or narrower type is asserted, and Deal still evaluates isinstance.
     pre_02: Callable[[LintReport, LintReport], bool | str]
-    # Runtime return-class validation must be able to inspect an arbitrary
-    # object.
     post_03: Callable[[object], bool | str]
-    ensure_06: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_07: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_08: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_09: Callable[[LintReport, LintReport, bool], bool | str]
+    ensure_06: _AcceptedCombinedCheck1
+    ensure_07: _AcceptedCombinedCheck1
+    ensure_08: _AcceptedCombinedCheck1
+    ensure_09: _AcceptedCombinedCheck1
+    ensure_10: _AcceptedCombinedCheck1
+    ensure_11: _AcceptedCombinedCheck1
+    ensure_12: _AcceptedCombinedCheck1
+    ensure_13: _AcceptedCombinedCheck1
+    ensure_14: _AcceptedCombinedCheck1
+    ensure_15: _AcceptedCombinedCheck1
 
 
-_DEAL_POLICY_LINT_03: Final[DealPolicyAccepted3] = DealPolicyAccepted3(
-    pre_01=(lambda positive, negative: isinstance(positive, dict)),
-    pre_02=(
-        lambda positive, negative: isinstance(
-            cast(object, negative), dict,
-        )
+_DEAL_ARGS_LINT_03_COMBINED: Final[
+    tuple[
+        Callable[[object, LintReport], bool | str],
+        Callable[[LintReport, LintReport], bool | str],
+        Callable[[object], bool | str],
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+        _AcceptedCombinedCheck1,
+    ]
+] = (
+    # pre_01
+    lambda positive, negative: isinstance(positive, dict),
+    # pre_02
+    lambda positive, negative: (
+        isinstance(cast(object, negative), dict)
         and all(
-            (
-                key in record
-                for record in (positive, negative)
-                for key in (
-                    'returncode',
-                    'stdout',
-                    'stderr',
-                    'diagnostics',
-                )
-            ),
+            key in record
+            for record in (positive, negative)
+            for key in ('returncode', 'stdout', 'stderr', 'diagnostics')
         )
     ),
-    post_03=(lambda result: isinstance(result, bool)),
-    ensure_06=(
-        lambda positive, negative, result: not result
-        or positive['returncode'] == 0
+    # post_03
+    lambda result: isinstance(result, bool),
+    # ensure_06
+    lambda positive, negative, result: (
+        not result or positive['returncode'] == 0
     ),
-    ensure_07=(
-        lambda positive, negative, result: not result
+    # ensure_07
+    lambda positive, negative, result: (
+        not result
         or (
             positive['stdout'] == ''
             and positive['stderr'] == ''
             and (positive['diagnostics'] == [])
         )
     ),
-    ensure_08=(
-        lambda positive, negative, result: not result
-        or negative['returncode'] == 1
+    # ensure_08
+    lambda positive, negative, result: (
+        not result or negative['returncode'] == 1
     ),
-    ensure_09=(
-        lambda positive, negative, result: not result
-        or (
-            negative['stderr'] == '' and len(negative['diagnostics']) == 1
-        )
+    # ensure_09
+    lambda positive, negative, result: (
+        not result
+        or (negative['stderr'] == '' and len(negative['diagnostics']) == 1)
     ),
-)
-
-
-# The exact dict and content-class guards precede the read-only mapping
-# projections, so no decoded field is assumed to have a particular type.
-@dataclass(frozen=True, slots=True)
-class DealPolicyAccepted4:
-    """Typed immutable validators for accepted."""
-
-    ensure_10: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_11: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_12: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_13: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_14: Callable[[LintReport, LintReport, bool], bool | str]
-    ensure_15: Callable[[LintReport, LintReport, bool], bool | str]
-
-
-_DEAL_POLICY_LINT_04: Final[DealPolicyAccepted4] = DealPolicyAccepted4(
-    ensure_10=(
-        lambda positive, negative, result: not result
+    # ensure_10
+    lambda positive, negative, result: (
+        not result
         or (
             len(negative['diagnostics']) == 1
             and isinstance(negative['diagnostics'][0], dict)
             and (
-                cast(
-                    Mapping[object, object], negative['diagnostics'][0],
-                ).get('path')
+                cast(Mapping[object, object], negative['diagnostics'][0]).get(
+                    'path',
+                )
                 == NEGATIVE_CONTROL
             )
             and (
-                cast(
-                    Mapping[object, object], negative['diagnostics'][0],
-                ).get('code')
+                cast(Mapping[object, object], negative['diagnostics'][0]).get(
+                    'code',
+                )
                 == 'DEL012'
             )
             and (
-                cast(
-                    Mapping[object, object], negative['diagnostics'][0],
-                ).get('value')
+                cast(Mapping[object, object], negative['diagnostics'][0]).get(
+                    'value',
+                )
                 == '-1'
             )
         )
     ),
-    ensure_11=(
-        lambda positive, negative, result: not result
+    # ensure_11
+    lambda positive, negative, result: (
+        not result
         or (
             len(negative['diagnostics']) == 1
             and isinstance(negative['diagnostics'][0], dict)
             and (
-                cast(
-                    Mapping[object, object], negative['diagnostics'][0],
-                ).get('text')
+                cast(Mapping[object, object], negative['diagnostics'][0]).get(
+                    'text',
+                )
                 == 'post contract error'
             )
         )
     ),
-    ensure_12=(
-        lambda positive, negative, result: not result
+    # ensure_12
+    lambda positive, negative, result: (
+        not result
         or (
             len(negative['diagnostics']) == 1
             and isinstance(negative['diagnostics'][0], dict)
             and isinstance(
-                cast(
-                    Mapping[object, object], negative['diagnostics'][0],
-                ).get('content'),
+                cast(Mapping[object, object], negative['diagnostics'][0]).get(
+                    'content',
+                ),
                 str,
             )
             and (
                 cast(
                     str,
-                    cast(
-                        Mapping[object, object],
-                        negative['diagnostics'][0],
-                    )['content'],
+                    cast(Mapping[object, object], negative['diagnostics'][0])[
+                        'content'
+                    ],
                 ).strip()
                 == 'return -1'
             )
         )
     ),
-    ensure_13=(
-        lambda positive, negative, result: not result
-        or negative['stdout'].strip() != ''
+    # ensure_13
+    lambda positive, negative, result: (
+        not result or negative['stdout'].strip() != ''
     ),
-    ensure_14=(
-        lambda positive, negative, result: not result
+    # ensure_14
+    lambda positive, negative, result: (
+        not result
         or (
             len(negative['diagnostics']) == 1
             and isinstance(negative['diagnostics'][0], dict)
             and isinstance(
-                cast(
-                    Mapping[object, object], negative['diagnostics'][0],
-                ).get('content'),
+                cast(Mapping[object, object], negative['diagnostics'][0]).get(
+                    'content',
+                ),
                 str,
             )
         )
     ),
-    ensure_15=(
-        lambda positive, negative, result: not result
+    # ensure_15
+    lambda positive, negative, result: (
+        not result
         or (
             len(negative['diagnostics']) == 1
             and isinstance(negative['diagnostics'][0], dict)
             and (
-                cast(
-                    Mapping[object, object], negative['diagnostics'][0],
-                ).get('code')
+                cast(Mapping[object, object], negative['diagnostics'][0]).get(
+                    'code',
+                )
                 == 'DEL012'
             )
         )
     ),
+)
+
+
+_DEAL_POLICY_LINT_03: Final[DealPolicyAcceptedCombined] = (
+    DealPolicyAcceptedCombined(*_DEAL_ARGS_LINT_03_COMBINED)
 )
 
 
@@ -444,12 +465,12 @@ _DEAL_POLICY_LINT_04: Final[DealPolicyAccepted4] = DealPolicyAccepted4(
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_09)
 # Each diagnostic assertion checks the untrusted JSON element locally;
 # no assertion relies on type narrowing performed by another decorator.
-@deal.ensure(_DEAL_POLICY_LINT_04.ensure_10)
-@deal.ensure(_DEAL_POLICY_LINT_04.ensure_11)
-@deal.ensure(_DEAL_POLICY_LINT_04.ensure_12)
-@deal.ensure(_DEAL_POLICY_LINT_04.ensure_13)
-@deal.ensure(_DEAL_POLICY_LINT_04.ensure_14)
-@deal.ensure(_DEAL_POLICY_LINT_04.ensure_15)
+@deal.ensure(_DEAL_POLICY_LINT_03.ensure_10)
+@deal.ensure(_DEAL_POLICY_LINT_03.ensure_11)
+@deal.ensure(_DEAL_POLICY_LINT_03.ensure_12)
+@deal.ensure(_DEAL_POLICY_LINT_03.ensure_13)
+@deal.ensure(_DEAL_POLICY_LINT_03.ensure_14)
+@deal.ensure(_DEAL_POLICY_LINT_03.ensure_15)
 def accepted(positive: LintReport, negative: LintReport) -> bool:
     """Fail closed unless every source passed and the exact control failed.
 

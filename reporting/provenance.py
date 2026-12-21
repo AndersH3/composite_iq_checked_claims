@@ -19,7 +19,7 @@ import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from subprocess import CalledProcessError, TimeoutExpired
-from typing import Final, NamedTuple, TypedDict, cast
+from typing import Final, NamedTuple, TextIO, TypedDict, cast
 
 import deal
 
@@ -461,7 +461,7 @@ def typeset_report(
     # Preserve the previous ordering, including the forced rebuild flag.
     flags = ['-g'] if force else []
     with log_path.open('w', encoding='utf-8') as stream:
-        subprocess.run(
+        run_binary_report_command(
             [
                 executable_path('latexmk'),
                 *flags,
@@ -477,11 +477,214 @@ def typeset_report(
                 'BIBINPUTS': str(bibliography)
                 + os.pathsep + str(directory) + os.pathsep,
             },
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-            check=True,
+            log=stream,
             timeout=240 if force else 180,
         )
+
+
+# Keep native text and binary capture contracts separate. All callers own
+# their fixed command selection; this boundary never interprets shell text.
+type _Command = list[str | Path]
+type _TextCommandCheck = Callable[[_Command, Path | None, int], bool | str]
+type _TextCommandResult = Callable[
+    [subprocess.CompletedProcess[str]], bool | str,
+]
+
+
+class DealPolicyTextCommand(NamedTuple):
+    """Guard an absolute argument-vector command and native text capture."""
+
+    pre_argv: _TextCommandCheck
+    pre_absolute: _TextCommandCheck
+    pre_no_nul: _TextCommandCheck
+    pre_cwd: _TextCommandCheck
+    pre_cwd_absolute: _TextCommandCheck
+    pre_timeout_type: _TextCommandCheck
+    pre_timeout_positive: _TextCommandCheck
+    post_type: Callable[[object], bool | str]
+    post_status: _TextCommandResult
+    post_stdout: _TextCommandResult
+    post_stderr: _TextCommandResult
+    post_stdout_newlines: _TextCommandResult
+    post_stderr_newlines: _TextCommandResult
+    ensure_argv: Callable[
+        [_Command, Path | None, int, subprocess.CompletedProcess[str]],
+        bool | str,
+    ]
+
+
+_DEAL_ARGS_TEXT_COMMAND: Final[
+    tuple[
+        _TextCommandCheck, _TextCommandCheck, _TextCommandCheck,
+        _TextCommandCheck, _TextCommandCheck, _TextCommandCheck,
+        _TextCommandCheck, Callable[[object], bool | str],
+        _TextCommandResult, _TextCommandResult, _TextCommandResult,
+        _TextCommandResult, _TextCommandResult,
+        Callable[
+            [_Command, Path | None, int, subprocess.CompletedProcess[str]],
+            bool | str,
+        ],
+    ]
+] = (
+    lambda argv, cwd, timeout: bool(argv),
+    lambda argv, cwd, timeout: not argv or Path(argv[0]).is_absolute(),
+    lambda argv, cwd, timeout: all('\x00' not in str(arg) for arg in argv),
+    lambda argv, cwd, timeout: cwd is None or cwd.is_dir(),
+    lambda argv, cwd, timeout: cwd is None or cwd.is_absolute(),
+    lambda argv, cwd, timeout: not isinstance(cast(object, timeout), bool),
+    lambda argv, cwd, timeout: timeout > 0,
+    lambda result: isinstance(result, subprocess.CompletedProcess),
+    lambda result: result.returncode == 0,
+    lambda result: isinstance(cast(object, result.stdout), str),
+    lambda result: isinstance(cast(object, result.stderr), str),
+    lambda result: '\r' not in result.stdout,
+    lambda result: '\r' not in result.stderr,
+    lambda argv, cwd, timeout, result: cast(object, result.args) == argv,
+)
+
+
+_DEAL_POLICY_TEXT_COMMAND: Final[DealPolicyTextCommand] = (
+    DealPolicyTextCommand(*_DEAL_ARGS_TEXT_COMMAND)
+)
+
+
+@deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_argv)
+@deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_absolute)
+@deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_no_nul)
+@deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_cwd)
+@deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_cwd_absolute)
+@deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_timeout_type)
+@deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_timeout_positive)
+@deal.post(_DEAL_POLICY_TEXT_COMMAND.post_type)
+@deal.post(_DEAL_POLICY_TEXT_COMMAND.post_status)
+@deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stdout)
+@deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stderr)
+@deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stdout_newlines)
+@deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stderr_newlines)
+@deal.ensure(_DEAL_POLICY_TEXT_COMMAND.ensure_argv)
+@deal.raises(
+    OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
+    UnicodeDecodeError, subprocess.SubprocessError, CalledProcessError,
+    TimeoutExpired,
+)
+@deal.has('read', 'syscall', 'network')
+def run_captured_text(
+    argv: _Command, *, cwd: Path | None, timeout: int,
+) -> subprocess.CompletedProcess[str]:
+    """Execute a caller-owned absolute argv and capture exact native text.
+
+    Git inventory, the Deal lint subprocess and Poppler observations use
+    the same no-shell, checked-status, universal-newlines invocation.
+    Each caller supplies its own fixed program, arguments and timeout;
+    a nonzero exit retains the native CalledProcessError diagnostics.
+    """
+    return subprocess.run(
+        argv, cwd=cwd, capture_output=True, text=True, check=True,
+        timeout=timeout,
+    )
+
+
+# A binary command is either captured or redirects combined output to the
+# compiler log. No text decoding is imposed on the renderer's diagnostics.
+type _BinaryCommandCheck = Callable[
+    [_Command, Path | None, Mapping[str, str] | None, TextIO | None, int],
+    bool | str,
+]
+
+
+class DealPolicyBinaryCommand(NamedTuple):
+    """Protect compiler-log redirection versus captured renderer evidence."""
+
+    pre_argv: _BinaryCommandCheck
+    pre_absolute: _BinaryCommandCheck
+    pre_no_nul: _BinaryCommandCheck
+    pre_cwd: _BinaryCommandCheck
+    pre_cwd_absolute: _BinaryCommandCheck
+    pre_env_keys: _BinaryCommandCheck
+    pre_env_values: _BinaryCommandCheck
+    pre_log_open: _BinaryCommandCheck
+    pre_log_writable: _BinaryCommandCheck
+    pre_log_cwd: _BinaryCommandCheck
+    pre_log_env: _BinaryCommandCheck
+    pre_timeout_type: _BinaryCommandCheck
+    pre_timeout_positive: _BinaryCommandCheck
+    post_none: Callable[[object], bool | str]
+
+
+_DEAL_ARGS_BINARY_COMMAND: Final[
+    tuple[
+        _BinaryCommandCheck, _BinaryCommandCheck, _BinaryCommandCheck,
+        _BinaryCommandCheck, _BinaryCommandCheck, _BinaryCommandCheck,
+        _BinaryCommandCheck, _BinaryCommandCheck, _BinaryCommandCheck,
+        _BinaryCommandCheck, _BinaryCommandCheck, _BinaryCommandCheck,
+        _BinaryCommandCheck, Callable[[object], bool | str],
+    ]
+] = (
+    lambda argv, cwd, env, log, timeout: bool(argv),
+    lambda argv, cwd, env, log, timeout:
+    not argv or Path(argv[0]).is_absolute(),
+    lambda argv, cwd, env, log, timeout:
+    all('\x00' not in str(arg) for arg in argv),
+    lambda argv, cwd, env, log, timeout: cwd is None or cwd.is_dir(),
+    lambda argv, cwd, env, log, timeout: cwd is None or cwd.is_absolute(),
+    lambda argv, cwd, env, log, timeout: env is None or all(
+        bool(key) and '=' not in key and '\x00' not in key for key in env
+    ),
+    lambda argv, cwd, env, log, timeout: env is None or all(
+        '\x00' not in value for value in env.values()
+    ),
+    lambda argv, cwd, env, log, timeout: log is None or not log.closed,
+    lambda argv, cwd, env, log, timeout: log is None or log.writable(),
+    lambda argv, cwd, env, log, timeout: log is None or cwd is not None,
+    lambda argv, cwd, env, log, timeout: log is None or env is not None,
+    lambda argv, cwd, env, log, timeout:
+    not isinstance(cast(object, timeout), bool),
+    lambda argv, cwd, env, log, timeout: timeout > 0,
+    lambda result: result is None,
+)
+
+
+_DEAL_POLICY_BINARY_COMMAND: Final[DealPolicyBinaryCommand] = (
+    DealPolicyBinaryCommand(*_DEAL_ARGS_BINARY_COMMAND)
+)
+
+
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_argv)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_absolute)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_no_nul)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_cwd)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_cwd_absolute)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_env_keys)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_env_values)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_open)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_writable)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_cwd)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_env)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_timeout_type)
+@deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_timeout_positive)
+@deal.post(_DEAL_POLICY_BINARY_COMMAND.post_none)
+@deal.raises(
+    OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
+    UnicodeDecodeError, subprocess.SubprocessError, CalledProcessError,
+    TimeoutExpired,
+)
+@deal.has('read', 'write', 'syscall', 'network')
+def run_binary_report_command(
+    argv: _Command, *, cwd: Path | None, env: Mapping[str, str] | None,
+    log: TextIO | None, timeout: int,
+) -> None:
+    """Execute a checked binary report command, optionally redirecting output.
+
+    The compiler sends both streams to its existing text-file descriptor;
+    the renderer instead captures bytes. Forward its native nonzero exit
+    evidence without decoding, changing the environment, or using a shell.
+    """
+    subprocess.run(
+        argv, cwd=cwd, env=env,
+        stdout=subprocess.PIPE if log is None else log,
+        stderr=subprocess.PIPE if log is None else subprocess.STDOUT,
+        check=True, timeout=timeout,
+    )
 
 
 # Poppler runs text-mode commands only for document metadata and title
@@ -596,9 +799,7 @@ def report_pdf_text(
         ]
     else:
         argv = [executable_path('pdfinfo'), str(pdf)]
-    completed = subprocess.run(
-        argv, capture_output=True, text=True, check=True, timeout=30,
-    )
+    completed = run_captured_text(argv, cwd=None, timeout=30)
     # Retain the typed native result object; callers consume its exact
     # stdout without stripping or changing any metadata.
     return completed
@@ -702,12 +903,11 @@ def render_report_pages(
     if clean_stale:
         for stale in render.glob('page-*.png'):
             stale.unlink()
-    subprocess.run(
+    run_binary_report_command(
         [
             executable_path('pdftoppm'), '-scale-to', '1200', '-png',
             str(pdf), str(render.joinpath('page')),
         ],
-        capture_output=True,
-        check=True,
+        cwd=None, env=None, log=None,
         timeout=180 if clean_stale else 120,
     )

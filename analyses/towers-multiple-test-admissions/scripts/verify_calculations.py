@@ -118,6 +118,7 @@ class DealPolicyProbabilityUnion(NamedTuple):
     check_probability_union_ensure_09: _PolicyValidator4
     check_probability_union_ensure_10: _PolicyValidator4
     check_probability_union_ensure_11: _PolicyValidator4
+    closed_rho_grid_domain: Callable[[], bool]
 
 
 _DEAL_ARGS_01: Final[
@@ -130,6 +131,7 @@ _DEAL_ARGS_01: Final[
         _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
         _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
         _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
+        Callable[[], bool],
     ]
 ] = (
     # guard_post_returns_none
@@ -244,6 +246,8 @@ _DEAL_ARGS_01: Final[
     (
         lambda p_a, p_b, joint, result: result >= 0
     ),
+    # closed_rho_grid_domain
+    lambda: finite_real(RHO) and -0.95 <= RHO <= 0.95,
 )
 
 
@@ -1613,7 +1617,7 @@ _DEAL_POLICY_08: Final[DealPolicyAdmissionRows] = (
 @deal.post(valid_admissions)
 @deal.has('network', 'stderr')
 @deal.raises(ValueError)
-@deal.pre(lambda: finite_real(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(_DEAL_POLICY_01.closed_rho_grid_domain)
 @deal.pre(
     lambda: bool(CASES)
     and len({row[0] for row in CASES}) == len(CASES)
@@ -1801,7 +1805,7 @@ _DEAL_POLICY_09: Final[DealPolicyBasicGrid] = (
 @deal.post(valid_grid)
 @deal.has('network', 'stderr')
 @deal.raises(ValueError)
-@deal.pre(lambda: finite_real(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(_DEAL_POLICY_01.closed_rho_grid_domain)
 @deal.pre(
     lambda: len(GRID_FIELDS) == 11
     and len(set(GRID_FIELDS)) == len(GRID_FIELDS)
@@ -2281,7 +2285,7 @@ def verify_known_results(
 )
 @deal.pre(lambda: all(0 < row[1] < 1 for row in CASES))
 @deal.pre(lambda: all(0 < row[2] < 1 for row in CASES))
-@deal.pre(lambda: finite_real(RHO) and -0.95 <= RHO <= 0.95)
+@deal.pre(_DEAL_POLICY_01.closed_rho_grid_domain)
 @deal.pre(
     lambda: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11,
 )

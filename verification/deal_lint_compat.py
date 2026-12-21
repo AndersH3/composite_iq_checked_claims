@@ -9,10 +9,9 @@ Requesting researcher: Anders Hellström. AI-assisted implementation.
 
 import ast
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from importlib import import_module
 from types import CodeType, MappingProxyType
-from typing import Final, Protocol, cast, runtime_checkable
+from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
 
 import deal
 from deal.linter._contract import Category, Contract
@@ -43,111 +42,107 @@ class _ColumnEndpoint(Protocol):
 # mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
 # The runtime class check accepts an arbitrary object before any domain check.
-@dataclass(frozen=True, slots=True)
-class DealPolicyCompileFixedLocations1:
+# Runtime class checks widen the inspected value to object; no schema
+# or narrower type is asserted, and Deal still evaluates isinstance.
+# Runtime return-class validation must be able to inspect an arbitrary
+# object.
+type _CompileFixedLocationsCombinedCheck1 = Callable[[object], bool | str]
+type _CompileFixedLocationsCombinedCheck2 = Callable[[Contract], bool | str]
+type _CompileFixedLocationsCombinedCheck3 = Callable[[CodeType], bool | str]
+
+
+class DealPolicyCompileFixedLocationsCombined(NamedTuple):
     """Typed immutable validators for compile fixed locations."""
 
-    pre_01: Callable[[object], bool | str]
-    # Runtime class checks widen the inspected value to object; no schema
-    # or narrower type is asserted, and Deal still evaluates isinstance.
-    pre_02: Callable[[Contract], bool | str]
-    pre_03: Callable[[Contract], bool | str]
-    pre_04: Callable[[Contract], bool | str]
-    pre_05: Callable[[Contract], bool | str]
-    pre_06: Callable[[Contract], bool | str]
-    pre_07: Callable[[Contract], bool | str]
+    pre_01: _CompileFixedLocationsCombinedCheck1
+    pre_02: _CompileFixedLocationsCombinedCheck2
+    pre_03: _CompileFixedLocationsCombinedCheck2
+    pre_04: _CompileFixedLocationsCombinedCheck2
+    pre_05: _CompileFixedLocationsCombinedCheck2
+    pre_06: _CompileFixedLocationsCombinedCheck2
+    pre_07: _CompileFixedLocationsCombinedCheck2
+    pre_08: _CompileFixedLocationsCombinedCheck2
+    pre_09: _CompileFixedLocationsCombinedCheck2
+    pre_10: _CompileFixedLocationsCombinedCheck2
+    pre_11: _CompileFixedLocationsCombinedCheck2
+    post_12: _CompileFixedLocationsCombinedCheck1
+    post_13: _CompileFixedLocationsCombinedCheck3
+    post_14: _CompileFixedLocationsCombinedCheck3
+    post_15: _CompileFixedLocationsCombinedCheck3
+    post_16: _CompileFixedLocationsCombinedCheck3
+    post_17: _CompileFixedLocationsCombinedCheck3
+    post_18: _CompileFixedLocationsCombinedCheck3
+    post_19: _CompileFixedLocationsCombinedCheck3
 
 
-_DEAL_POLICY_COMPAT_01: Final[DealPolicyCompileFixedLocations1] = (
-    DealPolicyCompileFixedLocations1(
-        pre_01=(lambda contract: isinstance(contract, Contract)),
-        pre_02=(
-            lambda contract: isinstance(
-                cast(object, contract.category), Category,
-            )
-        ),
-        pre_03=(
-            lambda contract: isinstance(
-                cast(object, contract.args), tuple,
-            )
-        ),
-        pre_04=(
-            lambda contract: isinstance(
-                cast(object, contract.kwargs), tuple,
-            )
-        ),
-        pre_05=(
-            lambda contract: isinstance(
-                cast(object, contract.context), dict,
-            )
-        ),
-        pre_06=(
-            lambda contract: isinstance(
-                cast(object, contract.func_args), ast.arguments,
-            )
-        ),
-        pre_07=(
-            lambda contract: isinstance(cast(object, contract.line), int)
-        ),
-    )
+_DEAL_ARGS_COMPAT_01_COMBINED: Final[
+    tuple[
+        _CompileFixedLocationsCombinedCheck1,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck2,
+        _CompileFixedLocationsCombinedCheck1,
+        _CompileFixedLocationsCombinedCheck3,
+        _CompileFixedLocationsCombinedCheck3,
+        _CompileFixedLocationsCombinedCheck3,
+        _CompileFixedLocationsCombinedCheck3,
+        _CompileFixedLocationsCombinedCheck3,
+        _CompileFixedLocationsCombinedCheck3,
+        _CompileFixedLocationsCombinedCheck3,
+    ]
+] = (
+    # pre_01
+    lambda contract: isinstance(contract, Contract),
+    # pre_02
+    lambda contract: isinstance(cast(object, contract.category), Category),
+    # pre_03
+    lambda contract: isinstance(cast(object, contract.args), tuple),
+    # pre_04
+    lambda contract: isinstance(cast(object, contract.kwargs), tuple),
+    # pre_05
+    lambda contract: isinstance(cast(object, contract.context), dict),
+    # pre_06
+    lambda contract: isinstance(
+        cast(object, contract.func_args), ast.arguments,
+    ),
+    # pre_07
+    lambda contract: isinstance(cast(object, contract.line), int),
+    # pre_08
+    lambda contract: contract.line >= 0,
+    # pre_09
+    lambda contract: isinstance(cast(object, contract.module), ast.Module),
+    # pre_10
+    lambda contract: isinstance(cast(object, contract.module.body), list),
+    # pre_11
+    lambda contract: bool(contract.module.body),
+    # post_12
+    lambda result: isinstance(result, CodeType),
+    # post_13
+    lambda result: result.co_filename == '<ast>',
+    # post_14
+    lambda result: result.co_name == '<module>',
+    # post_15
+    lambda result: result.co_argcount == 0,
+    # post_16
+    lambda result: result.co_posonlyargcount == 0,
+    # post_17
+    lambda result: result.co_kwonlyargcount == 0,
+    # post_18
+    lambda result: result.co_nlocals == 0,
+    # post_19
+    lambda result: bool(result.co_code),
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyCompileFixedLocations2:
-    """Typed immutable validators for compile fixed locations."""
-
-    pre_08: Callable[[Contract], bool | str]
-    pre_09: Callable[[Contract], bool | str]
-    pre_10: Callable[[Contract], bool | str]
-    pre_11: Callable[[Contract], bool | str]
-    # Runtime return-class validation must be able to inspect an arbitrary
-    # object.
-    post_12: Callable[[object], bool | str]
-    post_13: Callable[[CodeType], bool | str]
-    post_14: Callable[[CodeType], bool | str]
-
-
-_DEAL_POLICY_COMPAT_02: Final[DealPolicyCompileFixedLocations2] = (
-    DealPolicyCompileFixedLocations2(
-        pre_08=(lambda contract: contract.line >= 0),
-        pre_09=(
-            lambda contract: isinstance(
-                cast(object, contract.module), ast.Module,
-            )
-        ),
-        pre_10=(
-            lambda contract: isinstance(
-                cast(object, contract.module.body), list,
-            )
-        ),
-        pre_11=(lambda contract: bool(contract.module.body)),
-        post_12=(lambda result: isinstance(result, CodeType)),
-        post_13=(lambda result: result.co_filename == '<ast>'),
-        post_14=(lambda result: result.co_name == '<module>'),
-    )
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyCompileFixedLocations3:
-    """Typed immutable validators for compile fixed locations."""
-
-    post_15: Callable[[CodeType], bool | str]
-    post_16: Callable[[CodeType], bool | str]
-    post_17: Callable[[CodeType], bool | str]
-    post_18: Callable[[CodeType], bool | str]
-    post_19: Callable[[CodeType], bool | str]
-
-
-_DEAL_POLICY_COMPAT_03: Final[DealPolicyCompileFixedLocations3] = (
-    DealPolicyCompileFixedLocations3(
-        post_15=(lambda result: result.co_argcount == 0),
-        post_16=(lambda result: result.co_posonlyargcount == 0),
-        post_17=(lambda result: result.co_kwonlyargcount == 0),
-        post_18=(lambda result: result.co_nlocals == 0),
-        post_19=(lambda result: bool(result.co_code)),
-    )
+_DEAL_POLICY_COMPAT_01: Final[DealPolicyCompileFixedLocationsCombined] = (
+    DealPolicyCompileFixedLocationsCombined(*_DEAL_ARGS_COMPAT_01_COMBINED)
 )
 
 
@@ -158,18 +153,18 @@ _DEAL_POLICY_COMPAT_03: Final[DealPolicyCompileFixedLocations3] = (
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_05)
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_06)
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_07)
-@deal.pre(_DEAL_POLICY_COMPAT_02.pre_08)
-@deal.pre(_DEAL_POLICY_COMPAT_02.pre_09)
-@deal.pre(_DEAL_POLICY_COMPAT_02.pre_10)
-@deal.pre(_DEAL_POLICY_COMPAT_02.pre_11)
-@deal.post(_DEAL_POLICY_COMPAT_02.post_12)
-@deal.post(_DEAL_POLICY_COMPAT_02.post_13)
-@deal.post(_DEAL_POLICY_COMPAT_02.post_14)
-@deal.post(_DEAL_POLICY_COMPAT_03.post_15)
-@deal.post(_DEAL_POLICY_COMPAT_03.post_16)
-@deal.post(_DEAL_POLICY_COMPAT_03.post_17)
-@deal.post(_DEAL_POLICY_COMPAT_03.post_18)
-@deal.post(_DEAL_POLICY_COMPAT_03.post_19)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_08)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_09)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_10)
+@deal.pre(_DEAL_POLICY_COMPAT_01.pre_11)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_12)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_13)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_14)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_15)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_16)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_17)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_18)
+@deal.post(_DEAL_POLICY_COMPAT_01.post_19)
 @deal.raises(SyntaxError, ValueError, TypeError)
 @deal.has('import')
 def compile_fixed_locations(contract: Contract) -> CodeType:
@@ -321,69 +316,105 @@ _UPSTREAM_RESOLVER: Final[Callable[[SourceNode], object]] = cast(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyTupleResolution:
-    """Guard the typed boundary between astroid and the source audit."""
+type _ResolveTupleMemberCombinedCheck1 = Callable[
+    [SourceNode, str, ast.AnnAssign], bool | str,
+]
+type _ResolveTupleMemberCombinedCheck2 = Callable[[SourceNode], bool | str]
+
+
+class DealPolicyResolveTupleMemberCombined(NamedTuple):
+    """Guard the typed boundary between astroid and the source audit.
+
+    Preserve the defining tuple, source positions and original member.
+    """
 
     pre_assignment: Callable[[object, str, ast.AnnAssign], bool | str]
-    pre_name: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
-    pre_parent: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
-    pre_location: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
-    pre_parsed_target: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
-    pre_parsed_call: Callable[[SourceNode, str, ast.AnnAssign], bool | str]
+    pre_name: _ResolveTupleMemberCombinedCheck1
+    pre_parent: _ResolveTupleMemberCombinedCheck1
+    pre_location: _ResolveTupleMemberCombinedCheck1
+    pre_parsed_target: _ResolveTupleMemberCombinedCheck1
+    pre_parsed_call: _ResolveTupleMemberCombinedCheck1
     post_node: Callable[[object], bool | str]
-
-
-_DEAL_POLICY_TUPLE_RESOLUTION: Final[DealPolicyTupleResolution] = (
-    DealPolicyTupleResolution(
-        pre_assignment=lambda assignment, name, parsed:
-        isinstance(assignment, SourceNode)
-        and _NODE_KINDS.get(id(type(assignment))) == 'AnnAssign',
-        pre_name=lambda assignment, name, parsed: name.isidentifier()
-        and not name.startswith('_'),
-        pre_parent=lambda assignment, name, parsed:
-        isinstance(assignment.parent, _BodyNode),
-        pre_location=lambda assignment, name, parsed:
-        assignment.lineno is not None and assignment.lineno > 0,
-        pre_parsed_target=lambda assignment, name, parsed:
-        isinstance(parsed.target, ast.Name)
-        and parsed.target.id.startswith('_DEAL_POLICY_'),
-        pre_parsed_call=lambda assignment, name, parsed:
-        isinstance(parsed.value, ast.Call) and len(parsed.value.args) == 1,
-        post_node=lambda result: isinstance(result, SourceNode)
-        and _NODE_KINDS.get(id(type(result))) == 'Lambda',
-    )
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyTupleResolutionResult:
-    """Preserve the defining tuple, source positions and original member."""
-
-    post_parent: Callable[[SourceNode], bool | str]
-    post_identity: Callable[[SourceNode], bool | str]
-    post_line: Callable[[SourceNode], bool | str]
-    post_column: Callable[[SourceNode], bool | str]
-    post_text: Callable[[SourceNode], bool | str]
+    post_parent: _ResolveTupleMemberCombinedCheck2
+    post_identity: _ResolveTupleMemberCombinedCheck2
+    post_line: _ResolveTupleMemberCombinedCheck2
+    post_column: _ResolveTupleMemberCombinedCheck2
+    post_text: _ResolveTupleMemberCombinedCheck2
     ensure_preceding: Callable[
         [SourceNode, str, ast.AnnAssign, SourceNode], bool | str,
     ]
 
 
-_DEAL_POLICY_TUPLE_RESOLUTION_RESULT: Final[
-    DealPolicyTupleResolutionResult
-] = DealPolicyTupleResolutionResult(
-    post_parent=lambda result:
-    _NODE_KINDS.get(id(type(result.parent))) == 'Tuple',
-    post_identity=lambda result: isinstance(result.parent, _TupleNode)
-    and any(item is result for item in result.parent.elts),
-    post_line=lambda result: result.lineno is not None and result.lineno > 0,
-    post_column=lambda result: result.col_offset is not None
-    and result.col_offset >= 0,
-    post_text=lambda result: result.as_string().startswith('lambda '),
-    ensure_preceding=lambda assignment, name, parsed, result:
-    result.lineno is not None and assignment.lineno is not None
-    and result.lineno < assignment.lineno,
+_DEAL_ARGS_TUPLE_RESOLUTION_COMBINED: Final[
+    tuple[
+        Callable[[object, str, ast.AnnAssign], bool | str],
+        _ResolveTupleMemberCombinedCheck1,
+        _ResolveTupleMemberCombinedCheck1,
+        _ResolveTupleMemberCombinedCheck1,
+        _ResolveTupleMemberCombinedCheck1,
+        _ResolveTupleMemberCombinedCheck1,
+        Callable[[object], bool | str],
+        _ResolveTupleMemberCombinedCheck2,
+        _ResolveTupleMemberCombinedCheck2,
+        _ResolveTupleMemberCombinedCheck2,
+        _ResolveTupleMemberCombinedCheck2,
+        _ResolveTupleMemberCombinedCheck2,
+        Callable[[SourceNode, str, ast.AnnAssign, SourceNode], bool | str],
+    ]
+] = (
+    # pre_assignment
+    lambda assignment, name, parsed: (
+        isinstance(assignment, SourceNode)
+        and _NODE_KINDS.get(id(type(assignment))) == 'AnnAssign'
+    ),
+    # pre_name
+    lambda assignment, name, parsed: (
+        name.isidentifier() and (not name.startswith('_'))
+    ),
+    # pre_parent
+    lambda assignment, name, parsed: isinstance(assignment.parent, _BodyNode),
+    # pre_location
+    lambda assignment, name, parsed: (
+        assignment.lineno is not None and assignment.lineno > 0
+    ),
+    # pre_parsed_target
+    lambda assignment, name, parsed: (
+        isinstance(parsed.target, ast.Name)
+        and parsed.target.id.startswith('_DEAL_POLICY_')
+    ),
+    # pre_parsed_call
+    lambda assignment, name, parsed: (
+        isinstance(parsed.value, ast.Call) and len(parsed.value.args) == 1
+    ),
+    # post_node
+    lambda result: (
+        isinstance(result, SourceNode)
+        and _NODE_KINDS.get(id(type(result))) == 'Lambda'
+    ),
+    # post_parent
+    lambda result: _NODE_KINDS.get(id(type(result.parent))) == 'Tuple',
+    # post_identity
+    lambda result: (
+        isinstance(result.parent, _TupleNode)
+        and any(item is result for item in result.parent.elts)
+    ),
+    # post_line
+    lambda result: result.lineno is not None and result.lineno > 0,
+    # post_column
+    lambda result: result.col_offset is not None and result.col_offset >= 0,
+    # post_text
+    lambda result: result.as_string().startswith('lambda '),
+    # ensure_preceding
+    lambda assignment, name, parsed, result: (
+        result.lineno is not None
+        and assignment.lineno is not None
+        and (result.lineno < assignment.lineno)
+    ),
+)
+
+
+_DEAL_POLICY_TUPLE_RESOLUTION: Final[DealPolicyResolveTupleMemberCombined] = (
+    DealPolicyResolveTupleMemberCombined(*_DEAL_ARGS_TUPLE_RESOLUTION_COMBINED)
 )
 
 
@@ -394,12 +425,12 @@ _DEAL_POLICY_TUPLE_RESOLUTION_RESULT: Final[
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parsed_target)
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parsed_call)
 @deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_node)
-@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_parent)
-@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_identity)
-@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_line)
-@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_column)
-@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.post_text)
-@deal.ensure(_DEAL_POLICY_TUPLE_RESOLUTION_RESULT.ensure_preceding)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_parent)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_identity)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_line)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_column)
+@deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_text)
+@deal.ensure(_DEAL_POLICY_TUPLE_RESOLUTION.ensure_preceding)
 @deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
 @deal.has('read', 'import', 'global')
 def resolve_tuple_member(
@@ -447,93 +478,105 @@ def resolve_tuple_member(
     raise ValueError('Missing original Deal tuple policy lambda')
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyResolve4:
+type _ResolvePolicyMemberCombinedCheck1 = Callable[[object], bool | str]
+type _ResolvePolicyMemberCombinedCheck2 = Callable[[SourceNode], bool | str]
+type _ResolvePolicyMemberCombinedCheck3 = Callable[
+    [SourceNode, SourceNode], bool | str,
+]
+
+
+class DealPolicyResolvePolicyMemberCombined(NamedTuple):
     """Typed immutable validators for resolve."""
 
-    pre_node: Callable[[object], bool | str]
-    pre_parent: Callable[[SourceNode], bool | str]
-    pre_line: Callable[[SourceNode], bool | str]
-    pre_column: Callable[[SourceNode], bool | str]
-    pre_end_line: Callable[[SourceNode], bool | str]
-    pre_end_column: Callable[[SourceNode], bool | str]
-    pre_attribute: Callable[[SourceNode], bool | str]
+    pre_node: _ResolvePolicyMemberCombinedCheck1
+    pre_parent: _ResolvePolicyMemberCombinedCheck2
+    pre_line: _ResolvePolicyMemberCombinedCheck2
+    pre_column: _ResolvePolicyMemberCombinedCheck2
+    pre_end_line: _ResolvePolicyMemberCombinedCheck2
+    pre_end_column: _ResolvePolicyMemberCombinedCheck2
+    pre_attribute: _ResolvePolicyMemberCombinedCheck2
+    pre_attr_base: _ResolvePolicyMemberCombinedCheck2
+    pre_name: _ResolvePolicyMemberCombinedCheck2
+    post_node: _ResolvePolicyMemberCombinedCheck1
+    ensure_unchanged: _ResolvePolicyMemberCombinedCheck3
+    ensure_policy_lambda: _ResolvePolicyMemberCombinedCheck3
+    ensure_policy_field: _ResolvePolicyMemberCombinedCheck3
+    ensure_other_attribute: _ResolvePolicyMemberCombinedCheck3
 
 
-_DEAL_POLICY_COMPAT_04: Final[DealPolicyResolve4] = DealPolicyResolve4(
-    pre_node=(
-        lambda node: isinstance(node, SourceNode)
+_DEAL_ARGS_COMPAT_04_COMBINED: Final[
+    tuple[
+        _ResolvePolicyMemberCombinedCheck1,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck2,
+        _ResolvePolicyMemberCombinedCheck1,
+        _ResolvePolicyMemberCombinedCheck3,
+        _ResolvePolicyMemberCombinedCheck3,
+        _ResolvePolicyMemberCombinedCheck3,
+        _ResolvePolicyMemberCombinedCheck3,
+    ]
+] = (
+    # pre_node
+    lambda node: (
+        isinstance(node, SourceNode)
         and type(node).__module__.startswith('astroid.')
     ),
-    pre_parent=(
-        lambda node: node.parent is None
-        or isinstance(node.parent, SourceNode)
+    # pre_parent
+    lambda node: node.parent is None or isinstance(node.parent, SourceNode),
+    # pre_line
+    lambda node: node.lineno is None or node.lineno >= 0,
+    # pre_column
+    lambda node: node.col_offset is None or node.col_offset >= 0,
+    # pre_end_line
+    lambda node: node.end_lineno is None or node.end_lineno >= 0,
+    # pre_end_column
+    lambda node: node.end_col_offset is None or node.end_col_offset >= 0,
+    # pre_attribute
+    lambda node: (
+        _NODE_KINDS.get(id(type(node))) != 'Attribute'
+        or (isinstance(node, _AttributeNode) and node.attrname.isidentifier())
     ),
-    pre_line=(lambda node: node.lineno is None or node.lineno >= 0),
-    pre_column=(
-        lambda node: node.col_offset is None or node.col_offset >= 0
-    ),
-    pre_end_line=(
-        lambda node: node.end_lineno is None or node.end_lineno >= 0
-    ),
-    pre_end_column=(
-        lambda node: node.end_col_offset is None
-        or node.end_col_offset >= 0
-    ),
-    pre_attribute=(
-        lambda node: _NODE_KINDS.get(id(type(node))) != 'Attribute'
-        or (
-            isinstance(node, _AttributeNode)
-            and node.attrname.isidentifier()
-        )
-    ),
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyResolve5:
-    """Typed immutable validators for resolve."""
-
-    pre_attr_base: Callable[[SourceNode], bool | str]
-    pre_name: Callable[[SourceNode], bool | str]
-    post_node: Callable[[object], bool | str]
-    ensure_unchanged: Callable[[SourceNode, SourceNode], bool | str]
-    ensure_policy_lambda: Callable[[SourceNode, SourceNode], bool | str]
-    ensure_policy_field: Callable[[SourceNode, SourceNode], bool | str]
-    ensure_other_attribute: Callable[[SourceNode, SourceNode], bool | str]
-
-
-_DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
-    pre_attr_base=(
-        lambda node: _NODE_KINDS.get(id(type(node))) != 'Attribute'
+    # pre_attr_base
+    lambda node: (
+        _NODE_KINDS.get(id(type(node))) != 'Attribute'
         or (
             isinstance(node, _AttributeNode)
             and isinstance(node.expr, SourceNode)
         )
     ),
-    pre_name=(
-        lambda node: _NODE_KINDS.get(id(type(node))) != 'Name'
+    # pre_name
+    lambda node: (
+        _NODE_KINDS.get(id(type(node))) != 'Name'
         or (isinstance(node, _NameNode) and node.name.isidentifier())
     ),
-    post_node=(
-        lambda result: isinstance(result, SourceNode)
+    # post_node
+    lambda result: (
+        isinstance(result, SourceNode)
         and type(result).__module__.startswith('astroid.')
     ),
-    ensure_unchanged=(
-        lambda node, result:
+    # ensure_unchanged
+    lambda node, result: (
         _NODE_KINDS.get(id(type(node))) in ('Name', 'Attribute')
         or result is node
     ),
-    ensure_policy_lambda=(
-        lambda node, result: not (
+    # ensure_policy_lambda
+    lambda node, result: (
+        not (
             isinstance(node, _AttributeNode)
             and isinstance(node.expr, _NameNode)
             and node.expr.name.startswith('_DEAL_POLICY_')
         )
         or _NODE_KINDS.get(id(type(result))) == 'Lambda'
     ),
-    ensure_policy_field=(
-        lambda node, result: not (
+    # ensure_policy_field
+    lambda node, result: (
+        not (
             isinstance(node, _AttributeNode)
             and isinstance(node.expr, _NameNode)
             and node.expr.name.startswith('_DEAL_POLICY_')
@@ -550,8 +593,9 @@ _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
             and any(item is result for item in result.parent.elts)
         )
     ),
-    ensure_other_attribute=(
-        lambda node, result: _NODE_KINDS.get(id(type(node))) != 'Attribute'
+    # ensure_other_attribute
+    lambda node, result: (
+        _NODE_KINDS.get(id(type(node))) != 'Attribute'
         or (
             isinstance(node, _AttributeNode)
             and isinstance(node.expr, _NameNode)
@@ -562,6 +606,11 @@ _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
 )
 
 
+_DEAL_POLICY_COMPAT_04: Final[DealPolicyResolvePolicyMemberCombined] = (
+    DealPolicyResolvePolicyMemberCombined(*_DEAL_ARGS_COMPAT_04_COMBINED)
+)
+
+
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_node)
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_parent)
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_line)
@@ -569,13 +618,13 @@ _DEAL_POLICY_COMPAT_05: Final[DealPolicyResolve5] = DealPolicyResolve5(
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_end_line)
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_end_column)
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_attribute)
-@deal.pre(_DEAL_POLICY_COMPAT_05.pre_attr_base)
-@deal.pre(_DEAL_POLICY_COMPAT_05.pre_name)
-@deal.post(_DEAL_POLICY_COMPAT_05.post_node)
-@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_unchanged)
-@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_policy_lambda)
-@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_policy_field)
-@deal.ensure(_DEAL_POLICY_COMPAT_05.ensure_other_attribute)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_attr_base)
+@deal.pre(_DEAL_POLICY_COMPAT_04.pre_name)
+@deal.post(_DEAL_POLICY_COMPAT_04.post_node)
+@deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_unchanged)
+@deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_policy_lambda)
+@deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_policy_field)
+@deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_other_attribute)
 @deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
 @deal.has('read', 'import', 'global')
 def resolve_policy_member(node: SourceNode) -> SourceNode:
