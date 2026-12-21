@@ -1,0 +1,54 @@
+{
+  "schema": "repository-lint-corrective-revision-v1",
+  "revision": "R119",
+  "date": "2026-12-21",
+  "researcher": "Anders Hellström",
+  "parent_commit": "c3751adc7fdfbfbddcc81652af19eb45c558876e",
+  "native_r79": {
+    "archive_sha256": "6ff1a85e268537f8efb82e0091b405b750491d23098481a676c6600a630ccb39",
+    "archive_bytes": 4955,
+    "transcript_sha256": "73181dce7fe97c873a6739128f7d0b718bdd1bb5ed54c445069a3c102e18ce82",
+    "exit_status": 2,
+    "regression_tests_passed": 141,
+    "deal_lint_passed": true,
+    "failure": "make check: library-layout gate rejected the Hoeflin module-style import; the subsequent template, Python analyzer and LaTeX gates were not reached.",
+    "analyzer_results_available": false
+  },
+  "correction": "Restore literal absolute ImportFrom dependencies on library.python.numeric.finite_real under an explicit private alias; preserve public finite_real identity in both analysis scripts. Do not change the ownership gate.",
+  "source_deltas": [
+    {
+      "path": "analyses/hoeflin-ferguson/scripts/verify_calculations.py",
+      "before_sha256": "316f8d11c3f4655526b17b9acd23636a98f25b06853ac96e8344abdccc6b9bbf",
+      "after_sha256": "7bd8b27282656713bf4f29dbfcaad33041b9dd4c84d58db85225a772c8ede4aa"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+      "before_sha256": "4437f083b81b56ed7b3c568c4f181afab9e6aeb1fdf16a816af1f60a1f43f0b1",
+      "after_sha256": "1f29e060c05dca73a8716bb29c359ec695e32b7adc295f2015c8e07679d4c435"
+    }
+  ],
+  "local_checks": {
+    "scope": "All 27 tracked Python files; all 15 tracked shell scripts; checked native library and template gates on an audited partial checkout with exact canonical Rocq sources present. Not a complete native computer10 run.",
+    "library_layout": "passed",
+    "book_template": "all eight passed",
+    "shellcheck": "all 15 passed",
+    "canonical_predicate_identity": "both scripts passed",
+    "deal": "26 maintained files clean, exact negative DEL012",
+    "pytest_passed": 141,
+    "contract_count": 3078,
+    "named_functions": 191,
+    "minimum_distinct_contracts": 15,
+    "strict_mypy_changed_modules": "both passed",
+    "basedpyright_annotated": "exact three deliberate negative-control findings",
+    "counts": {
+      "pylint": 189,
+      "raw_prospector": 518,
+      "coherent_prospector": 87,
+      "ruff": 1,
+      "flake8": 0
+    }
+  },
+  "simulation_data_and_reports": "No seed catalog, executed-source manifest, generated numerical input or PDF modification. No new random draws.",
+  "next_native_validation": "R80; run complete existing make check on computer10. No new reduction claimed in this corrective cycle.",
+  "ai_disclosure": "OpenAI ChatGPT/Codex assisted diagnosis, corrective import refactoring and local verification at Anders Hellström’s request."
+}

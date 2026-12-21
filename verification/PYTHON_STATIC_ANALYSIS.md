@@ -5626,6 +5626,40 @@ highlighted line-numbered listings and distinguish the executed R117
 source from current lint-only changes. The [document-only rebuild record](../reporting/benchmarks/r118-lint-document-rebuild.json) preserves
 both PDF hashes and source deltas without rewriting the R117 campaign record.
 
+## R119: native R79 structural-gate correction
+
+The user-supplied python-analysis-r79.tar.gz verifies R118 commit
+c3751adc7fdfbfbddcc81652af19eb45c558876e. Deal lint passed and
+all 141 regression tests passed on computer10, but make check stopped
+with exit status 2 at the unchanged check_library_layout.sh gate:
+Hoeflin's module-style import no longer matched the required absolute
+ImportFrom of the canonical finite_real predicate. The archive
+contains no subsequent native Python or LaTeX analyzer results.
+Its SHA-256 is
+6ff1a85e268537f8efb82e0091b405b750491d23098481a676c6600a630ccb39.
+
+R119 corrects both affected deterministic analysis consumers (Hoeflin
+and Towers) to import finite_real directly from library.python.numeric
+under a distinct private name and assign their public compatibility
+alias to that exact object. No predicate, mathematical calculation,
+contract, structural check, lint rule or negative control is changed.
+Runtime identity checks confirmed both public aliases are the shared
+predicate. The unchanged library-layout and all eight book-template
+gates now pass locally; all 15 tracked shell scripts pass ShellCheck.
+The complete 27-file Python inventory passes contract coverage (191
+functions, 3,078 distinct decorators, minimum 15), the maintained Deal
+gate and exact negative control, and all 141 regression tests.
+Strict Mypy is clean for both changed scripts; annotated BasedPyright
+retains only the three deliberate findings.
+
+Native R79 did not reach the analyzers. Local repetition confirms the
+R118 counts are unchanged: both Flake8 inventories zero, Ruff 1,
+raw Prospector 518, coherent Prospector 87 and Pylint 189. No additional
+lint reduction is claimed for this gate correction. The seed catalog,
+simulation data, original manifests and all published PDFs are unchanged.
+See the [R119 corrective audit](lint-r119.json). Run the next complete
+computer10 validation as native R80, preserving the failed R79 archive.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

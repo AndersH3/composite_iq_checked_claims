@@ -22,11 +22,11 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
-from library.python import numeric
 from library.python.numeric import exact_python_int
+from library.python.numeric import finite_real as _canonical_finite_real
 
-# Public compatibility alias to the canonical real-domain predicate.
-finite_real = numeric.finite_real
+# Public compatibility alias retains the exact imported predicate identity.
+finite_real = _canonical_finite_real
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]
