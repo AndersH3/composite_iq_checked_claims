@@ -5,10 +5,9 @@
   pdfsubject={Arbitrary n equal initial observations and k later predictions: conditional Gaussian means and variances}}
 \renewcommand{\ProjectReportRunningTitle}{Sequential conditional means}
 \renewcommand{\ProjectReportRunningSubtitle}{Derivation and assumptions}
-\title{Sequential Conditional Means of Equicorrelated Scores}
-\subtitle{The general case of \(n\) initial results equal to \(a\), followed by \(k\) predictions}
-\author{\ProjectAuthor}
-\date{16 November 2026}
+\ProjectReportMetadata{Sequential Conditional Means of Equicorrelated Scores}%
+  {The general case of \(n\) initial results equal to \(a\), followed by \(k\) predictions}%
+  {16 November 2026}
 
 % Edition-specific findings displayed on the shared reference-style title page.
 \renewcommand{\ProjectReportHighlights}{With \(n\) equal initial observations \(a\), each subsequent
@@ -180,7 +179,7 @@ singular at \(c=-1/k\).
 
 Fix \(1\leq n\leq k\), initially with \(c<1\), and put
 \[
-  Y_n=(X_0,\ldots,X_{n-1})^{\T},\qquad
+  Y_n={(X_0,\ldots,X_{n-1})}^{\T},\qquad
   R_n=\Cov(Y_n)=(1-c)I_n+c\one_n\one_n^{\T}.
 \]
 The eigenvalue of \(R_n\) in the direction \(\one_n\) is
@@ -199,7 +198,7 @@ An explicit inverse is
   \label{eq:inverse}
 \end{equation}
 To prove the inverse identity, let \(J_n=\one_n\one_n^{\T}\). Then
-\(J_n^2=nJ_n\) and \(R_nJ_n=d_nJ_n\), whence
+\(J_n^2=nJ_n\) and \(R_{n}J_n=d_{n}J_n\), whence
 \[
  R_n\frac{I_n-(c/d_n)J_n}{1-c}
  =\frac{R_n-cJ_n}{1-c}=I_n.
@@ -357,7 +356,7 @@ The numbers \(a,e_1,\ldots,e_k\) and their average \(B_k\) are fixed once
 \(a,c,k\) are specified. The constant-variable case of
 Theorem~\ref{thm:moments}, or the variance definition itself, proves
 \begin{equation}
-  \Var(B_k)=\E[(B_k-\E[B_k])^2]=0,
+  \Var(B_k)=\E[{(B_k-\E[B_k])}^2]=0,
   \qquad \boxed{\operatorname{SD}(B_k)=0.}
   \label{eq:fixed-sd}
 \end{equation}
@@ -383,10 +382,10 @@ Consequently, by Theorem~\ref{thm:moments}
 \citep[summary Section 4.2]{bertsekas2008},
 \begin{align}
   \Var(C_k)
-  &=\frac1{(k+1)^2}
+  &=\frac1{{(k+1)}^2}
     \left(\sum_{j=0}^{k}\Var(X_j)
            +2\sum_{0\leq i<j\leq k}\Cov(X_i,X_j)\right)\notag\\
-  &=\frac{(k+1)+k(k+1)c}{(k+1)^2}
+  &=\frac{(k+1)+k(k+1)c}{{(k+1)}^2}
    =\frac{1+kc}{k+1}=\lambda_k.
    \label{eq:population-variance}
 \end{align}
@@ -435,8 +434,8 @@ Thus each future score has conditional mean \(ca\), conditional variance
 The starting score contributes no variance after it is fixed, so
 \begin{align}
   \Var(C_k\given X_0=a)
-  &=\frac{k(1-c^2)+k(k-1)(c-c^2)}{(k+1)^2}\notag\\
-  &=\frac{k(1-c)(1+kc)}{(k+1)^2}
+  &=\frac{k(1-c^2)+k(k-1)(c-c^2)}{{(k+1)}^2}\notag\\
+  &=\frac{k(1-c)(1+kc)}{{(k+1)}^2}
    =\lambda_k(1-\lambda_k).
   \label{eq:actual-variance}
 \end{align}
@@ -632,7 +631,7 @@ Proposition~\ref{prop:population-sd} give
 This population formula does not require Gaussianity. The following
 conditional calculation does use the joint Gaussian model.
 
-Let \(Z=(X_0,\ldots,X_{r-1})^{\T}\). Since
+Let \(Z={(X_0,\ldots,X_{r-1})}^{\T}\). Since
 \(\Cov(Z)=(1-c)I_r+c\one_r\one_r^{\T}\), the projection of each future
 score onto the starting block is \((c/d_r)\sum_{i=0}^{r-1}X_i\), by
 Theorem~\ref{thm:regression} and the inverse identity%
@@ -710,7 +709,7 @@ the inclusive fixed average, and the law of the actual inclusive mean are
    &&\text{unconditionally},\label{eq:general-n-population}\\
  C_{n,k}\given(X_0,\ldots,X_{n-1})=a\one_n
    &\sim N\left(B_{n,k},
-       \frac{k(1-c)D_{n+k}}{(n+k)^2D_n}\right).
+       \frac{k(1-c)D_{n+k}}{{(n+k)}^2D_n}\right).
    &&\label{eq:general-n-conditional}
 \end{align}
 The conditioning notation denotes the continuous Gaussian conditional
@@ -767,8 +766,8 @@ Since \(D_n\geq1\), its absolute error is bounded by
 \(c+(1-c)/(n+k)\), hence tends to \(c\). For the conditional variance,
 \(D_{n+k}=D_n+kc\) and \(D_n\geq1\), so
 \[
- 0\leq\frac{k(1-c)D_{n+k}}{(n+k)^2D_n}
- \leq\frac{k(1+k)}{(n+k)^2}\longrightarrow0.
+ 0\leq\frac{k(1-c)D_{n+k}}{{(n+k)}^2D_n}
+ \leq\frac{k(1+k)}{{(n+k)}^2}\longrightarrow0.
 \]
 Continuity of the square root yields both SD limits. Finally,
 \(b_n=nca/D_n\) tends to \(a\) for fixed \(c>0\), whereas for \(c=0\)
@@ -887,15 +886,15 @@ For \(a=2\), \(c=0.6\), and \(k=3\) subsequent predictions, the two
 special cases give the following values, rounded to six decimal places:
 \begin{center}
 \begin{tabular}{lcc}
-\hline
+\toprule
 Quantity & Two initial scores & Three initial scores \\
-\hline
+\midrule
 Each subsequent prediction & \(1.500000\) & \(1.636364\) \\
 Mean including all starting scores & \(1.700000\) & \(1.818182\) \\
 Population SD of the actual mean & \(0.824621\) & \(0.816497\) \\
 Conditional SD of the actual mean & \(0.319374\) & \(0.246183\) \\
 SD of the fixed recursive mean & \(0\) & \(0\) \\
-\hline
+\bottomrule
 \end{tabular}
 \end{center}
 \begin{proof}[Proof of the numerical table]
@@ -1001,26 +1000,26 @@ starting score and every subsequent prediction. The mean is
 
 \begin{center}
 \begin{tabular}{rrr r r r}
-\hline
+\toprule
 \shortstack{Initial\\scores \(r\)} &
 \shortstack{Subsequent\\predictions \(k\)} &
 \shortstack{Total\\\(N\)} &
 \shortstack{Mean\\IQ} &
 \shortstack{Population\\SD} &
 \shortstack{Conditional\\SD} \\
-\hline
+\midrule
 1 & 1  & 2  & 140.00 & 13.42 & 6.00 \\
 1 & 2  & 3  & 136.67 & 12.85 & 6.63 \\
 1 & 10 & 11 & 131.82 & 11.97 & 7.22 \\
-\hline
+\midrule
 2 & 1  & 3  & 145.83 & 12.85 & 3.71 \\
 2 & 2  & 4  & 143.75 & 12.55 & 4.44 \\
 2 & 10 & 12 & 139.58 & 11.94 & 5.45 \\
-\hline
+\midrule
 3 & 1  & 4  & 147.73 & 12.55 & 2.68 \\
 3 & 2  & 5  & 146.36 & 12.37 & 3.34 \\
 3 & 10 & 13 & 143.01 & 11.91 & 4.46 \\
-\hline
+\bottomrule
 \end{tabular}
 \end{center}
 
@@ -1111,7 +1110,7 @@ Symmetry and direct calculation give
 Consequently
 \begin{align*}
   \E[X_1]&=\E[X_0^2]-1=0,\\
-  \Var(X_1)&=\E[(X_0^2-1)^2]=2-2+1=1,\\
+  \Var(X_1)&=\E[{(X_0^2-1)}^2]=2-2+1=1,\\
   \Cov(X_0,X_1)&=\E[X_0^3-X_0]=0.
 \end{align*}
 Both scores are standardized and \(c=0\), yet at the fixed starting value
@@ -1152,94 +1151,94 @@ in the location listed below. Model assumptions and definitions are inputs
 to those deductions, rather than empirical conclusions of a theorem.
 
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}}
-\hline
+\toprule
 Claim group & Proof in this report & Reference foundation \\
-\hline
+\midrule
 \endfirsthead%
-\hline
+\toprule
 Claim group & Proof in this report & Reference foundation \\
-\hline
+\midrule
 \endhead%
-\hline
+\bottomrule
 \endfoot%
 Means, variances, covariance sums, affine SDs and constant variables &
 Theorem~\ref{thm:moments}; variance counts in
 Proposition~\ref{prop:population-sd} &
 Expectation linearity, covariance definition, and Chebyshev's inequality
 \citep{durrett2019,bertsekas2008} \\
-\hline
+\addlinespace[.2em]
 Admissible correlations and existence of the Gaussian model &
 Proposition~\ref{prop:domain}; its square-root construction &
 Real spectral theorem and positive square root
 \citep[Theorems 7.29 and 7.38]{axler2024}; Gaussian affine closure
 \citep{gallager2013} \\
-\hline
+\addlinespace[.2em]
 Gaussian independence, conditional means and conditional covariance &
 Theorems~\ref{thm:gaussian},~\ref{thm:regression} and%
 ~\ref{thm:equicorrelated-conditioning} &
 Gaussian characteristic function and multivariate inversion
 \citep{gallager2013,durrett2019}; the proof allows singular full vectors \\
-\hline
+\addlinespace[.2em]
 Exact-history conditioning and matrix inverse &
 Lemma~\ref{lem:continuous-version}; explicit inverse multiplication in
 Theorem~\ref{thm:equicorrelated-conditioning} &
 Conditional-expectation uniqueness and positive Gaussian density
 \citep{durrett2019,gallager2013}; elementary matrix multiplication \\
-\hline
+\addlinespace[.2em]
 One, two and three starting scores, subsequent predictions and inclusive means &
 Theorems~\ref{thm:single-start} and~\ref{thm:multiple-mean};
 Corollaries~\ref{cor:two-starts} and~\ref{cor:three-starts} &
 Gaussian regression and mathematical induction
 \citep{gallager2013,hammack2018} \\
-\hline
+\addlinespace[.2em]
 Population SD, conditional SD and SD zero for fixed means &
 Propositions~\ref{prop:population-sd} and~\ref{prop:conditional-sd};
 Theorem~\ref{thm:multiple-sd}; \eqref{eq:fixed-sd} &
 Covariance bilinearity, Gaussian conditioning and the SD definition
 \citep{bertsekas2008,gallager2013} \\
-\hline
+\addlinespace[.2em]
 Random predictors, random starts and total variance &
 Theorem~\ref{thm:conditional} and its orthogonal-decomposition proof;
 \eqref{eq:random-start} &
 Tower and pull-out theorems
 \citep[Theorems 4.1.13--4.1.14]{durrett2019}; law of total variance
 \citep[summary Section 4.3]{bertsekas2008} \\
-\hline
+\addlinespace[.2em]
 Singular endpoints and compatible histories &
 Proposition~\ref{prop:multiple-boundaries} and its one-start specialization &
 Zero variance implies an almost-sure constant
 \citep[Theorem 1.6.4]{durrett2019}; Gaussian support and residual proof \\
-\hline
+\addlinespace[.2em]
 IQ conversion, numerical means and SDs, and every printed rounding &
 Corollary~\ref{cor:iq-reporting}; \Cref{sec:certificates}, including
 Lemma~\ref{lem:rounding} and exact integer certificates &
 Affine expectation/variance identities \citep{durrett2019}; proved
 mean/SD formulas and exact rational arithmetic \\
-\hline
+\addlinespace[.2em]
 Failure of identification from moments or marginal laws &
 Proposition~\ref{prop:counterexample}, by two explicit probability laws &
 Conditional expectation on a positive-probability atom and independence
 \citep[Section 4.1]{durrett2019} \\
-\hline
+\addlinespace[.2em]
 Infinite-count predictions, inclusive means and SDs &
 Proposition~\ref{prop:limit-domain}, Theorem~\ref{thm:prediction-limits}
 and Corollary~\ref{cor:iq150-limits} &
 Proved finite formulas, explicit convergence bounds, the square-root inequality
 in Lemma~\ref{lem:square-root-limit-bound}, and affine moment identities \\
-\hline
+\addlinespace[.2em]
 Convergence of the aggregate Gaussian laws, including degenerate limits &
 Proposition~\ref{prop:gaussian-limit-coupling}; its exact mean-square
 error calculation &
 Gaussian affine closure and uniqueness in Theorem~\ref{thm:gaussian};
 moment identities and the proved mean/variance limits \\
-\hline
+\addlinespace[.2em]
 Population versus conditional SD and its change with count &
 \Cref{sec:sd-interpretation}, including
 Propositions~\ref{prop:variance-components-general} and%
 ~\ref{prop:conditional-sd-growth-examples} &
 Gaussian regression, total variance and the proved finite formulas
 \citep{gallager2013,bertsekas2008} \\
-\hline
+\addlinespace[.2em]
 Normal-sample diagnostics and computational evidence &
 Proposition~\ref{prop:simulation-reference-laws} and
 Corollary~\ref{cor:simulation-diagnostic-coverage}; evidence classification in
@@ -1247,7 +1246,6 @@ Corollary~\ref{cor:simulation-diagnostic-coverage}; evidence classification in
 Orthogonal Gaussian transformation, sample-square decomposition and
 probability bounds; observed numerical/prover results are finite source-pinned
 records, rather than universal mathematical assertions \\
-\hline
 \end{longtable}
 
 \noindent\textbf{Scope and provenance.} This AI-prepared report derives

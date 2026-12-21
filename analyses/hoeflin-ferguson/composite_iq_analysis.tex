@@ -9,10 +9,9 @@
 \renewcommand{\ProjectReportRunningTitle}{Combining IQ scores}
 \renewcommand{\ProjectReportRunningSubtitle}{Analysis and corrected article}
 
-\title{Combining IQ Scores}
-\subtitle{Analysis and a corrected statistical treatment}
-\author{\ProjectAuthor}
-\date{15 November 2026}
+\ProjectReportMetadata{Combining IQ Scores}%
+  {Analysis and a corrected statistical treatment}%
+  {15 November 2026}
 
 % Edition-specific findings displayed on the shared reference-style title page.
 \renewcommand{\ProjectReportHighlights}{\textbf{The covariance identities are correct}, but population calibration,
@@ -356,7 +355,7 @@ those assumptions.
 In this particular model, the equal-weight composite's squared correlation
 with \(G\) is
 \begin{equation}
-  \mathcal R=\Corr(G,Z_C)^2=\frac{n\rho}{1+(n-1)\rho}.
+  \mathcal R={\Corr(G,Z_C)}^2=\frac{n\rho}{1+(n-1)\rho}.
   \label{eq:factor-reliability}
 \end{equation}
 The conditional distribution of the latent factor has

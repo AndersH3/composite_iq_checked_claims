@@ -33,7 +33,7 @@ their nonnegative square roots to the square root of the limiting variance.
 \end{lemma}
 \begin{proof}
 Put \(u=\sqrt{x}\) and \(v=\sqrt{y}\). If \(u\geq v\geq0\), then
-\((u-v)^2\leq(u-v)(u+v)=x-y\); otherwise interchange \(x\) and \(y\).
+\({(u-v)}^2\leq(u-v)(u+v)=x-y\); otherwise interchange \(x\) and \(y\).
 Taking nonnegative square roots proves the inequality. If
 \(\lvert x_k-y\rvert<\varepsilon^2\), it gives
 \(\lvert\sqrt{x_k}-\sqrt y\rvert<\varepsilon\), proving the stated
@@ -119,9 +119,9 @@ Use a single standard normal \(G\), and put
 Theorem~\ref{thm:gaussian} gives the required Gaussian marginal laws.
 The moment identities and \(\E[G]=0\), \(\E[G^2]=1\) give
 \[
- \E[(Y_k-Y_\infty)^2]
- =(m_k-m_\infty)^2+
-   (\sqrt{v_k}-\sqrt{v_\infty})^2\longrightarrow0,
+ \E[{(Y_k-Y_\infty)}^2]
+ ={(m_k-m_\infty)}^2+
+   {(\sqrt{v_k}-\sqrt{v_\infty})}^2\longrightarrow0,
 \]
 because Theorem~\ref{thm:prediction-limits} proves both parameter
 limits, using Lemma~\ref{lem:square-root-limit-bound} for the SDs.
@@ -165,13 +165,13 @@ finite counts can be compared with the finite formulas and the convergence
 bounds proved above.
 \begin{center}
 \begin{tabular}{r r r r}
-\hline
+\toprule
 Initial scores \(r\) & Limiting mean IQ & Population SD & Conditional SD \\
-\hline
+\midrule
 1 & \(130.000000\) & \(11.618950\) & \(7.348469\) \\
 2 & \(137.500000\) & \(11.618950\) & \(5.809475\) \\
 3 & \(140.909091\) & \(11.618950\) & \(4.954337\) \\
-\hline
+\bottomrule
 \end{tabular}
 \end{center}
 
@@ -182,14 +182,14 @@ have the following exact positive-integer certificates in the notation of
 Lemma~\ref{lem:rounding}, with \(T=10^6\):
 \begin{center}
 \begin{tabular}{l r r r}
-\hline
+\toprule
 Quantity & Exact variance & \(L_T\) & \(U_T\) \\
-\hline
+\midrule
 Population limit & \(135\) & 50065799 & 42885801 \\
 Conditional limit, \(r=1\) & \(54\) & 42818031 & 15969721 \\
 Conditional limit, \(r=2\) & \(135/4\) & 96541596 & 89361604 \\
 Conditional limit, \(r=3\) & \(270/11\) & 193169781 & 242811875 \\
-\hline
+\bottomrule
 \end{tabular}
 \end{center}
 Each integer is positive, so the lemma proves each displayed SD rounding.

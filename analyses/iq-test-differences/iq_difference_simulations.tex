@@ -17,10 +17,9 @@
   \end{tabular}
   \end{center}%
 }
-\title{Simulation of IQ Score Differences and Ranges}
-\subtitle{Dask block reductions, Deal contracts and Monte Carlo diagnostics}
-\author{\ProjectAuthor}
-\date{26 November 2026}
+\ProjectReportMetadata{Simulation of IQ Score Differences and Ranges}%
+  {Dask block reductions, Deal contracts and Monte Carlo diagnostics}%
+  {26 November 2026}
 \renewcommand{\ProjectReportHighlights}{%
 \textbf{What is being checked?} The analytical benchmarks are 16.93 points
 for two independently sampled people, 10.70 for two correlated tests
@@ -67,11 +66,11 @@ The block scenario measures a cross-group absolute gap (not the mean of all
 ten pair gaps).
 \chapter{Uncertainty and acceptance}
 For iid rows with finite second moment, the unbiased sample variance is
-$S^2=\sum_i(y_i-\bar y)^2/(n-1)$ by expanding squares and linearity
+$S^2=\sum_i{(y_i-\bar y)}^2/(n-1)$ by expanding squares and linearity
 of expectation. The shared block reducer computes centered deviations and
 merges them using the parallel-variance identity. For two blocks of sizes
 $n_a,n_b$ and means $m_a,m_b$, the merged centered sum of squares is
-\[M_2=M_{2,a}+M_{2,b}+\frac{n_a n_b}{n_a+n_b}(m_b-m_a)^2.\]
+\[M_2=M_{2,a}+M_{2,b}+\frac{n_a n_b}{n_a+n_b}{(m_b-m_a)}^2.\]
 This follows by expanding each deviation around its block mean; the
 linear terms sum to zero. Independence makes $\Var(\bar Y)=\Var(Y)/n$;
 the estimated Monte Carlo standard error is $S/\sqrt n$.

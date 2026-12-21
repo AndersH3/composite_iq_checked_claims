@@ -53,22 +53,22 @@ square roots of the two variance columns.
 
 \begin{center}
 \begin{tabular}{rrr r r r}
-\hline
+\toprule
 \(r\) & \(k\) & \(N\) & Exact IQ mean & \(V_{\mathrm{pop}}\) &
 \(V_{\mathrm{cond}}\) \\
-\hline
+\midrule
 1 & 1  & 2  & \(140\) & \(180\) & \(36\) \\
 1 & 2  & 3  & \(410/3\) & \(165\) & \(44\) \\
 1 & 10 & 11 & \(1450/11\) & \(1575/11\) & \(6300/121\) \\
-\hline
+\midrule
 2 & 1  & 3  & \(875/6\) & \(165\) & \(55/4\) \\
 2 & 2  & 4  & \(575/4\) & \(315/2\) & \(315/16\) \\
 2 & 10 & 12 & \(1675/12\) & \(285/2\) & \(475/16\) \\
-\hline
+\midrule
 3 & 1  & 4  & \(1625/11\) & \(315/2\) & \(315/44\) \\
 3 & 2  & 5  & \(1610/11\) & \(153\) & \(612/55\) \\
 3 & 10 & 13 & \(20450/143\) & \(1845/13\) & \(36900/1859\) \\
-\hline
+\bottomrule
 \end{tabular}
 \end{center}
 
@@ -100,8 +100,8 @@ If \(D_T>0\), the unique nearest grid point to \(x\) is \(t/T\).
 \item For a variance \(v=P/Q\geq0\), with integers \(P,Q\) and \(Q>0\),
 and an integer \(t\geq1\), define
 \begin{align}
- L_T&=4T^2P-(2t-1)^2Q,\notag\\
- U_T&=(2t+1)^2Q-4T^2P.
+ L_T&=4T^2P-{(2t-1)}^2Q,\notag\\
+ U_T&={(2t+1)}^2Q-4T^2P.
  \label{eq:rounding-sd-certificates}
 \end{align}
 If \(L_T>0\) and \(U_T>0\), the unique nearest grid point to
@@ -122,9 +122,9 @@ than \(1/(2T)\). Thus \(t/T\) is the unique nearest grid point.
 For the second part, divide the two positive integer differences by
 \(4T^2Q\). They give
 \[
- \left(\frac{2t-1}{2T}\right)^2
+ {\left(\frac{2t-1}{2T}\right)}^2
      <v<
- \left(\frac{2t+1}{2T}\right)^2.
+ {\left(\frac{2t+1}{2T}\right)}^2.
 \]
 Both bounding numbers before squaring are positive. Squaring is strictly
 increasing on the nonnegative real numbers, so these inequalities imply
@@ -152,11 +152,11 @@ The following table gives the integer differences from%
 \small
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{rr r rr rr}
-\hline
+\toprule
 \(r\) & \(k\) & Mean \(D_{100}\) &
 \(L_{\mathrm{pop}}\) & \(U_{\mathrm{pop}}\) &
 \(L_{\mathrm{cond}}\) & \(U_{\mathrm{cond}}\) \\
-\hline
+\midrule
 1 & 1  & 1  & 1511   & 9225  & 2399   & 2401 \\
 1 & 2  & 1  & 239    & 10041 & 4375   & 929 \\
 1 & 10 & 7  & 9061   & 96275 & 47871  & 651025 \\
@@ -166,7 +166,7 @@ The following table gives the integer differences from%
 3 & 1  & 5  & 9838   & 10242 & 6100   & 88236 \\
 3 & 2  & 3  & 4271   & 5625  & 11105  & 135855 \\
 3 & 10 & 57 & 100907 & 22957 & 175221 & 6457691 \\
-\hline
+\bottomrule
 \end{tabular}
 \endgroup
 \end{center}
@@ -195,14 +195,14 @@ and \(k=3\) into%
 are
 \begin{center}
 \begin{tabular}{r r r r r}
-\hline
+\toprule
 \(r\) & Each prediction \(b_r\) & Inclusive mean \(B_{r,3}\) &
 Population variance & Conditional variance \\
-\hline
+\midrule
 1 & \(6/5\) & \(7/5\) & \(7/10\) & \(21/100\) \\
 2 & \(3/2\) & \(17/10\) & \(17/25\) & \(51/500\) \\
 3 & \(18/11\) & \(20/11\) & \(2/3\) & \(2/33\) \\
-\hline
+\bottomrule
 \end{tabular}
 \end{center}
 In particular, the terminating values \(1.2\), \(1.4\), \(1.5\), and
@@ -216,15 +216,15 @@ certificates. Here \(P/Q\) denotes the exact value itself, and each positive
 
 \begin{center}
 \begin{tabular}{l r r r r}
-\hline
+\toprule
 Quantity & \(P/Q\) & \(T\) & Displayed value & \(D_T\) \\
-\hline
+\midrule
 \(b_3\), standardized example & \(18/11\) & \(10^6\) & \(1.636364\) & 3 \\
 \(B_{3,3}\), standardized example & \(20/11\) & \(10^6\) & \(1.818182\) & 7 \\
 \(q_3\), IQ-150 prediction & \(1550/11\) & \(10^6\) & \(140.909091\) & 9 \\
 \(q_3\), IQ-150 prediction & \(1550/11\) & \(100\) & \(140.91\) & 9 \\
 Worked IQ mean, \(r=2,k=10\) & \(1675/12\) & \(10^6\) & \(139.583333\) & 4 \\
-\hline
+\bottomrule
 \end{tabular}
 \end{center}
 The other IQ predictions, \(q_1=130\) and \(q_2=275/2=137.5\), are exact
@@ -240,9 +240,9 @@ variance, and \(L_T,U_T\) are given by%
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{l r r r r}
-\hline
+\toprule
 SD quantity & Variance \(P/Q\) & Displayed SD & \(L_T\) & \(U_T\) \\
-\hline
+\midrule
 \(r=1\), population & \(7/10\) & \(0.836660\) & 35242390 & 31690410 \\
 \(r=1\), conditional & \(21/100\) & \(0.458258\) & 25477500 & 341128900 \\
 \(r=2\), population & \(17/25\) & \(0.824621\) & 103097975 & 61826225 \\
@@ -251,7 +251,7 @@ SD quantity & Variance \(P/Q\) & Displayed SD & \(L_T\) & \(U_T\) \\
 \(r=3\), conditional & \(2/33\) & \(0.246183\) & 31323575 & 33668737 \\
 Worked IQ, population & \(285/2\) & \(11.937336\) & 169283518 & 21713858 \\
 Worked IQ, conditional & \(475/16\) & \(5.448624\) & 125135856 & 572288016 \\
-\hline
+\bottomrule
 \end{tabular}
 \endgroup
 \end{center}

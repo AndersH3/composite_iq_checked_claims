@@ -15,7 +15,7 @@ coordinate by coordinate.
 For integrable random variables, expectation is linear. If \(X_1,\ldots,X_n\)
 have finite second moments, covariance is bilinear and
 \[
-  \Var\!\left(\sum_{j=1}^{n}a_jX_j\right)
+  \Var\!\left(\sum_{j=1}^{n}a_{j}X_j\right)
   =\sum_{i=1}^{n}\sum_{j=1}^{n}a_i a_j\Cov(X_i,X_j).
 \]
 For a random vector \(X\), a constant matrix \(A\), and a constant vector
@@ -76,7 +76,7 @@ For square-integrable \(X\),
 \]
 where
 \(\Var(X\given\mathcal G)
- =\E[(X-\E[X\given\mathcal G])^2\given\mathcal G]\).
+ =\E[{(X-\E[X\given\mathcal G])}^2\given\mathcal G]\).
 \end{theorem}
 
 \begin{proof}
@@ -120,7 +120,7 @@ semidefinite.
 The real spectral theorem gives \(S=U\Lambda U^{\T}\) with \(U\)
 orthogonal and \(\Lambda\) real diagonal%
 ~\cite[Theorem~7.29]{axler2024}. Hence
-\(t^{\T}St=\sum_j\lambda_j(U^{\T}t)_j^2\), proving both eigenvalue
+\(t^{\T}St=\sum_j\lambda_j{(U^{\T}t)}_j^2\), proving both eigenvalue
 criteria. For nonnegative eigenvalues let
 \(S^{1/2}=U\operatorname{diag}(\sqrt{\lambda_j})U^{\T}\), the positive
 square root~\cite[Theorem~7.38]{axler2024}. If \(G\) has independent
@@ -438,8 +438,8 @@ The nonsingular Gaussian density theorem%
 ~\cite[Theorem~3.4.6 and equation~(3.22), author-hosted draft]{gallager2013}
 gives, in dimension \(q\),
 \[
-  f_V(v)=\frac{\exp[-\tfrac12(v-\mu_V)^{\T}B^{-1}(v-\mu_V)]}
-                 {(2\pi)^{q/2}\sqrt{\det B}}>0
+  f_V(v)=\frac{\exp[-\tfrac12{(v-\mu_V)}^{\T}B^{-1}(v-\mu_V)]}
+                 {{(2\pi)}^{q/2}\sqrt{\det B}}>0
   \qquad\text{for every }v\in\mathbb R^q.
 \]
 Theorem~\ref{thm:conditional} makes any two conditional-mean versions equal

@@ -38,7 +38,7 @@ expansion of the squares gives
 \(\operatorname{Cov}(X,Y)=\rho\). Gaussian affine closure is proved in
 Proposition~\ref{pf:gaussian}. Alternatively the invertible transformation has
 inverse \(g=x\), \(e=(y-\rho x)/\sqrt{1-\rho^2}\) and Jacobian determinant
-\((1-\rho^2)^{-1/2}\). Multiplying \(\varphi(g)\varphi(e)\) by that
+\({(1-\rho^2)}^{-1/2}\). Multiplying \(\varphi(g)\varphi(e)\) by that
 determinant and expanding the exponent proves~\eqref{eq:tw-density}.
 Dividing it by the positive marginal density \(\varphi(x)\) gives the
 conditional density of \(Y\) at fixed \(X=x\): it is normal with mean
@@ -70,7 +70,7 @@ Here all denominators are positive for finite Gaussian cutoffs.
 The Pearson correlation of the indicators is
 \begin{equation}
  \operatorname{Corr}(1_A,1_B)=
- \frac{J-p_Ap_B}{\sqrt{p_A(1-p_A)p_B(1-p_B)}}.
+ \frac{J-p_{A}p_B}{\sqrt{p_A(1-p_A)p_B(1-p_B)}}.
  \label{eq:tw-phi-proof}
 \end{equation}
 At equal margins \(p\), exactly one pass has probability \(2(p-J)\),
@@ -87,7 +87,7 @@ intersect the numerator event with the conditioning event and divide by
 the probability of that conditioning event, as in Proposition~\ref{pf:events}.
 Since \(1_A^2=1_A\), its mean and variance are \(p_A\) and
 \(p_A(1-p_A)\); likewise for \(B\). Also \(1_A1_B=1_{A\cap B}\), so
-the covariance is \(J-p_Ap_B\). The correlation definition now proves%
+the covariance is \(J-p_{A}p_B\). The correlation definition now proves%
 ~\eqref{eq:tw-phi-proof}. Substitution of equal margins proves the last
 three assertions. These calculations do not identify binary correlation
 with \(\rho\); each is a correlation of different random variables.
@@ -170,7 +170,7 @@ therefore gives
  =\frac{25}{32}+\frac{7765}{1959552}>\frac{25}{32}.
 \]
 Together with
-\(e^{8/3}>\sum_{n=0}^4(8/3)^n/n!=3035/243>11\), this implies
+\(e^{8/3}>\sum_{n=0}^4{(8/3)}^n/n!=3035/243>11\), this implies
 \[
  T(7/3)<\frac{\varphi(7/3)}{7/3}
  <\frac{(2/5)}{11(7/3)}=\frac6{385}<\frac1{50}.
@@ -265,17 +265,17 @@ identification by margins and correlation alone.
 \begin{proposition}[Repeated routes and selection]\label{tw:attempts}
 For any finite pass events \(A_1,\ldots,A_m\),
 \[
- \max_iP(A_i)\leq P(\cup_iA_i)\leq\min(1,\sum_iP(A_i)).
+ \max_{i}P(A_i)\leq P(\cup_{i}A_i)\leq\min(1,\sum_{i}P(A_i)).
 \]
 If they are independent with common probability \(p\), the union is
-\(1-(1-p)^m\). A population correlation does not, by itself, determine a
+\(1-{(1-p)}^m\). A population correlation does not, by itself, determine a
 correlation in a selected subpopulation.
 \end{proposition}
 \begin{proof}
 Each individual event is contained in the union, proving the lower bound.
-Pointwise \(1_{\cup_iA_i}\leq\sum_i1_{A_i}\); expectations and the
+Pointwise \(1_{\cup_{i}A_i}\leq\sum_i1_{A_i}\); expectations and the
 universal bound one prove the upper bound. Independence of the complements
-gives \(P(\cap_iA_i^c)=(1-p)^m\), and taking the complement proves the
+gives \(P(\cap_{i}A_i^c)={(1-p)}^m\), and taking the complement proves the
 formula. For a concrete selection counterexample take independent standard
 normals \(X,Y\), and condition on \(XY>0\). This event has probability
 one half; symmetry gives zero conditional means. Conditional squares retain
@@ -288,7 +288,7 @@ not a model of any named society's selection.
 \end{proof}
 
 \begin{proposition}[What the BASIC grid normalizes]\label{tw:grid}
-Let \(h=1/2\), let \(F=\{1,1+h,\ldots,199\}^2\), and give node
+Let \(h=1/2\), let \(F={\{1,1+h,\ldots,199\}}^2\), and give node
 \((x,y)\) weight \(g(x,y)>0\) proportional to its Gaussian IQ-scale
 density. The ratio of the sum over passing nodes to the sum over \(F\)
 is exactly a probability for a finite weighted distribution on \(F\).
@@ -299,7 +299,7 @@ cells starting at \(Q-h/2=Q-0.25\), not at \(Q\).
 \end{proposition}
 \begin{proof}
 The normalized node masses are
-\(w_{xy}=g(x,y)/\sum_Fg\); they are positive and sum to one. Summing
+\(w_{xy}=g(x,y)/\sum_{F}g\); they are positive and sum to one. Summing
 them over the passing subset proves the discrete-probability assertion and
 also supplies its own consistent marginal denominator. The node count in
 each coordinate is \((199-1)/(1/2)+1=397\). Multiplying every weight by

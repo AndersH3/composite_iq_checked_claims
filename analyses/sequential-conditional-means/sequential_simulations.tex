@@ -5,10 +5,9 @@
 \input{../../library/latex/simulation_style}
 \hypersetup{pdftitle={Sequential Conditional Means: Simulation Methods and Results},
   pdfsubject={Python/Dask experiments with population and conditional actual-score means}}
-\title{Sequential Conditional Means:\\Simulation Methods and Results}
-\subtitle{Arbitrary initial count in theory; one, two and three IQ-150 scores sampled}
-\author{\ProjectAuthor}
-\date{16 November 2026}
+\ProjectReportMetadata{Sequential Conditional Means:\\Simulation Methods and Results}%
+  {Arbitrary initial count in theory; one, two and three IQ-150 scores sampled}%
+  {16 November 2026}
 
 % Edition-specific findings displayed on the shared reference-style title page.
 \renewcommand{\ProjectReportHighlights}{The recorded Python/Dask experiment samples \(1\), \(2\) or \(3\)
@@ -163,7 +162,7 @@ regression coefficient and an induction on subsequent predictions, gives
  \operatorname{Var}(C_{n,k})
    &=\frac{D_{n+k}}{n+k},&
  \operatorname{Var}(C_{n,k}\given a\mathbf1_n)
-   &=\frac{k(1-c)D_{n+k}}{(n+k)^2D_n}.
+   &=\frac{k(1-c)D_{n+k}}{{(n+k)}^2D_n}.
  \label{eq:seq-sim-arbitrary-n}
 \end{align}
 The finite correlation domain is
@@ -195,7 +194,7 @@ rather than sampling only a scalar mean with the already calculated
 variance. It combines their sum with the common factor, using the
 algebraically equivalent construction below without retaining a second
 array of complete scores.
-Let \(Z=(X_0,\ldots,X_{r-1})^{\mathsf T}\). The Gaussian conditioning
+Let \(Z={(X_0,\ldots,X_{r-1})}^{\mathsf T}\). The Gaussian conditioning
 formula gives
 \begin{equation}
  G\mid Z=a\mathbf1_r\ \sim\ N(\mu_r,\tau_r^2),
@@ -426,12 +425,12 @@ the rowwise interval and multiple-row coverage statements.
 The population variance can be written
 \(c+(1-c)/(r+k)\), so it strictly decreases in \(k\) at \(c=0.6\).
 The conditional variance increases for the selected correlation. To see
-this directly, put \(f(k)=k(d_r+ck)/(r+k)^2\), so that
+this directly, put \(f(k)=k(d_r+ck)/{(r+k)}^2\), so that
 \(v_{\mathrm{cond}}=(1-c)f(k)/d_r\). Expanding the finite difference gives
 \[
  f(k+1)-f(k)=
  \frac{(2cr-d_r)k^2+(2cr^2+2cr-d_r)k+r^2(c+d_r)}
- {(r+k)^2(r+k+1)^2}.
+ {{(r+k)}^2{(r+k+1)}^2}.
 \]
 At \(c=3/5\), the numerator coefficients are respectively
 \((3r-2)/5\), \((6r^2+3r-2)/5\) and
@@ -473,10 +472,10 @@ respectively. The first follows by letting \(N\) increase in
 and take the limit. Taking nonnegative square roots preserves these
 limits, since \(\lvert\sqrt{x}-\sqrt y\rvert\leq\sqrt{|x-y|}\)
 for nonnegative \(x,y\); that inequality follows by squaring and using
-\((u-v)^2\leq(u-v)(u+v)\) when \(u\geq v\geq0\).
+\({(u-v)}^2\leq(u-v)(u+v)\) when \(u\geq v\geq0\).
 
 The Dask limit experiments sample \(\sqrt c\,H\) for the population and
-\(\sqrt c(\mu_r+\tau_rH)\) after conditioning. These distributions have
+\(\sqrt c(\mu_r+\tau_{r}H)\) after conditioning. These distributions have
 exactly the limiting means and variances just derived. They do not use
 an arbitrarily large finite \(k\) as a surrogate for infinity. They
 also do not by themselves prove convergence: the displayed algebra
@@ -485,8 +484,8 @@ standard normal \(H\) to couple Gaussian laws with means \(m_k\) and
 variances \(v_k\) gives squared mean error
 \[
  \operatorname{E}\left[
- (m_k+\sqrt{v_k}H-m_\infty-\sqrt{v_\infty}H)^2\right]
- =(m_k-m_\infty)^2+(\sqrt{v_k}-\sqrt{v_\infty})^2\longrightarrow0.
+ {(m_k+\sqrt{v_k}H-m_\infty-\sqrt{v_\infty}H)}^2\right]
+ ={(m_k-m_\infty)}^2+{(\sqrt{v_k}-\sqrt{v_\infty})}^2\longrightarrow0.
 \]
 This proves convergence in mean square for that coupling of aggregate
 laws, without asserting a particular pathwise construction for all tests.
@@ -507,7 +506,7 @@ uncertainty through \(\tau_r^2=(1-c)/d_r\). Equal observed values do
 not mean that a single observation was simply duplicated: the model
 assumes distinct tests with distinct residual terms.
 Explicitly,
-\(\tau_{r+1}^2-\tau_r^2=-c(1-c)/(d_rd_{r+1})<0\) for \(0<c<1\),
+\(\tau_{r+1}^2-\tau_r^2=-c(1-c)/(d_{r}d_{r+1})<0\) for \(0<c<1\),
 since \(d_{r+1}=d_r+c\). This proves the decrease in remaining factor
 uncertainty at the selected correlation.
 

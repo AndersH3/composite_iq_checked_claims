@@ -39,7 +39,7 @@ proves the displayed decimal rounding.
 
 \section{The variance decomposition}
 \begin{proposition}[The contribution of the observed starting block]\label{prop:variance-components-general}
-For \(0\leq c<1\), let \(Z=(X_0,\ldots,X_{r-1})^{\T}\) be a random
+For \(0\leq c<1\), let \(Z={(X_0,\ldots,X_{r-1})}^{\T}\) be a random
 starting block, without constraining its entries to be equal. Then
 \begin{align}
  \E[C_{r,k}\given Z]
@@ -111,14 +111,14 @@ one changes it by
 \(- (1-c)/[(r+k)(r+k+1)]<0\).
 For the conditional variance put
 \[
- f(k)=\frac{k(d_r+ck)}{(r+k)^2},\qquad
+ f(k)=\frac{k(d_r+ck)}{{(r+k)}^2},\qquad
  \Var(C_{r,k}\given Z)=\frac{1-c}{d_r}f(k).
 \]
 Direct multiplication gives
 \[
  f(k+1)-f(k)
  =\frac{(2cr-d_r)k^2+(2cr^2+2cr-d_r)k+r^2(c+d_r)}
-        {(r+k)^2(r+k+1)^2}.
+        {{(r+k)}^2{(r+k+1)}^2}.
 \]
 At \(c=3/5\), the three numerator coefficients are
 \[

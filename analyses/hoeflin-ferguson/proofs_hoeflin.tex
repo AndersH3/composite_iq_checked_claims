@@ -12,7 +12,7 @@ are stated in the shared mathematical foundations preceding this appendix.
 In particular, Propositions~\ref{pf:moments},~\ref{pf:spectral},%
 ~\ref{pf:gaussian},~\ref{pf:conditioning} and~\ref{pf:expectation}
 state the moment, spectral, Gaussian and conditional-expectation tools.
-Write \(\phi(x)=(2\pi)^{-1/2}\exp(-x^2/2)\),
+Write \(\phi(x)={(2\pi)}^{-1/2}\exp(-x^2/2)\),
 \(\Phi(x)=\int_{-\infty}^x\phi(t)\,dt\), and
 \(\overline\Phi=1-\Phi\).
 
@@ -37,9 +37,9 @@ the first two conclusions and, on expanding a product, gives
 For any finite collection, integrability of each product follows from
 Cauchy--Schwarz. Hence finite sums can be taken through expectation:
 \[
- \Var\!\left(\sum_iw_iZ_i\right)
- =\E\!\left[\sum_{i,j}w_iw_jZ_iZ_j\right]
- =\sum_{i,j}w_iw_jr_{ij}=w^{\mathsf T}Rw.
+ \Var\!\left(\sum_{i}w_{i}Z_i\right)
+ =\E\!\left[\sum_{i,j}w_{i}w_{j}Z_{i}Z_j\right]
+ =\sum_{i,j}w_{i}w_{j}r_{ij}=w^{\mathsf T}Rw.
 \]
 For two unstandardized scores the same centered expansion gives
 \(\Var(X+Y)=\Var(X)+\Var(Y)+2\Cov(X,Y)\).
@@ -88,9 +88,9 @@ To prove the unequal-weight qualification, compare \(R_0=I_3\) with
 Both average off-diagonal correlations are zero. The latter matrix has
 eigenvalues \(1,1+\sqrt2t,1-\sqrt2t\), all positive, as is checked
 by its characteristic polynomial
-\((1-\lambda)[(1-\lambda)^2-2t^2]\).
-For \(w=(1,1,0)^{\mathsf T}\), however,
-\(w^{\mathsf T}R_tw=2+2t\ne2=w^{\mathsf T}R_0w\).
+\((1-\lambda)[{(1-\lambda)}^2-2t^2]\).
+For \(w={(1,1,0)}^{\mathsf T}\), however,
+\(w^{\mathsf T}R_{t}w=2+2t\ne2=w^{\mathsf T}R_0w\).
 Finally, if \(I_i=100+sZ_i\), then
 \(\bar Z=(\bar I-100)/s\). Substitution into
 \(100+s\bar Z/\sqrt{v_n}\) proves the IQ-style formula.
@@ -153,7 +153,7 @@ at least \(\phi(4)\), and
 \]
 Here \(e=\sum_{j=0}^{\infty}1/j!<3\), by comparison of terms
 \(j!\geq2^{j-1}\) for \(j\geq1\) with strict inequality for
-\(j\geq3\), and \(\pi=4\int_0^1(1+x^2)^{-1}\,dx<4\), so
+\(j\geq3\), and \(\pi=4\int_0^1{(1+x^2)}^{-1}\,dx<4\), so
 \(\sqrt{2\pi}<3\). Strict decrease of the normal upper tail proves
 \(q>3\).
 
@@ -168,7 +168,7 @@ differentiation gives
 The signs prove the claims, with equality in the evident singleton or
 perfect-correlation cases. For a fixed \(b>0\),
 \(\partial[b/\sqrt{v(x,c)}]/\partial c
-=-b(1-1/x)/(2v(x,c)^{3/2})\leq0\).
+=-b(1-1/x)/(2{v(x,c)}^{3/2})\leq0\).
 For \(c<1\), the raw-SD derivative has magnitude
 \((1-c)/(2\sqrt{x^3(cx+1-c)})\). The positive denominator increases
 with \(x\geq1\) for \(0\leq c<1\), proving the slowing decline;
@@ -195,7 +195,7 @@ the composite reporting-scale cutoff for every \(n\), whereas
 Assume \(0<c<1\) and
 \(X_i=\sqrt c\,G+\sqrt{1-c}\,\varepsilon_i\), where all displayed
 basic variables are independent standard normals. For
-\(M_n=n^{-1}\sum_iX_i\), put \(v_n=c+(1-c)/n\) and
+\(M_n=n^{-1}\sum_{i}X_i\), put \(v_n=c+(1-c)/n\) and
 \(R_n=c/v_n=nc/[1+(n-1)c]\). Then
 \[
  (G,M_n)\ \stackrel d=\
@@ -206,9 +206,9 @@ score vector, \(G\) is normal with mean
 \(\widehat G_n=(\sqrt c/v_n)M_n=\sqrt{R_n}\,Z_{C,n}\) and variance
 \(1-R_n=(1-c)/[1+(n-1)c]\). Moreover
 \[
- \operatorname{Corr}(G,Z_{C,n})^2=R_n,\quad
+ {\operatorname{Corr}(G,Z_{C,n})}^2=R_n,\quad
  \Var(\widehat G_n)=R_n,\quad
- \E[(G-\widehat G_n)^2]=1-R_n.
+ \E[{(G-\widehat G_n)}^2]=1-R_n.
 \]
 The conditional mean minimizes mean-square prediction error among all
 square-integrable functions of the scores.
@@ -252,7 +252,7 @@ conditional expectation and pull-out give
 \(\E[W(\widehat G_n-h)]=0\), since \(\E[W\mid X]=0\).
 Expanding \(G-h=W+(\widehat G_n-h)\) proves
 \[
- \E[(G-h)^2]=1-R_n+\E[(\widehat G_n-h)^2]\geq1-R_n.
+ \E[{(G-h)}^2]=1-R_n+\E[{(\widehat G_n-h)}^2]\geq1-R_n.
 \]
 Finally \(1-R_n=(1-c)/(nc+1-c)\to0\) for fixed \(c>0\), although
 \(\SD(M_n)=\sqrt{v_n}\to\sqrt c>0\). Population spread of scores
@@ -309,8 +309,8 @@ methods are attributed to \citet{sackett2000}.
 
 For independent standard-normal attempts \(U_1,\ldots,U_m\),
 independence gives
-\(P(\max_jU_j\leq t)=\Phi(t)^m\), so the chance of any qualification
-above a fixed cutoff is \(1-\Phi(t)^m\), exceeding the one-attempt chance
+\(P(\max_{j}U_j\leq t)={\Phi(t)}^m\), so the chance of any qualification
+above a fixed cutoff is \(1-{\Phi(t)}^m\), exceeding the one-attempt chance
 for finite \(t\) and \(m>1\). The probability of no success after \(m\)
 attempts tends to zero, proving eventual qualification with probability
 one if attempts can continue independently without limit. In contrast,
@@ -322,7 +322,7 @@ an empirical finding attributed to \citet{hausknecht2007}.
 
 Finally a finite number \(m\) of observations cannot logically determine
 an unknown rare-event probability: the event of no exceedances has
-probability \((1-p)^m>0\) for every \(0<p<1\) in an independent
+probability \({(1-p)}^m>0\) for every \(0<p<1\) in an independent
 Bernoulli model. At \(m=27\) and \(p=10^{-6}\), the union bound gives
 \(P(\hbox{no event})\geq1-27\cdot10^{-6}=0.999973\).
 Selection further changes the sampling experiment. A small selected
@@ -337,7 +337,7 @@ Nested exceedance indicators imply nested counts. Under independent
 ideal draws with event probability \(p>0\), relative Monte Carlo standard
 error is \(\sqrt{(1-p)/(Tp)}\). For \(0<p<1\),
 \[
- e^{-Tp-Tp^2/[2(1-p)]}\leq(1-p)^T\leq e^{-Tp}.
+ e^{-Tp-Tp^2/[2(1-p)]}\leq{(1-p)}^T\leq e^{-Tp}.
 \]
 \end{proposition}
 \begin{proof}
@@ -363,7 +363,7 @@ SE at most \(\delta\) requires exactly
 \(T\geq99{,}999{,}900\). This is a standard-error calculation, not a
 95\% confidence-width guarantee.
 
-Independence gives \(P(K=0)=(1-p)^T\). The fundamental theorem of
+Independence gives \(P(K=0)={(1-p)}^T\). The fundamental theorem of
 calculus yields
 \[
  -\log(1-p)-p=\int_0^p\frac{t}{1-t}\,dt,
@@ -409,18 +409,18 @@ and its affine SD-16 transform; its infinite row is \(q\sqrt{3/5}\).
 Substitute \(\bar z=15/4\), \(c=3/5\), \(n=3\) into
 Propositions~\ref{hfpr:equal-weights} and~\ref{hfpr:factor}. Squaring
 the positive worked composite gives
-\((15/4)^2/(11/15)=3375/176\); squaring its SD-16 excess gives
+\({(15/4)}^2/(11/15)=3375/176\); squaring its SD-16 excess gives
 \(16^2\cdot3375/176=54000/11\). Exact rational comparisons give
 \[
- (4.37905)^2<3375/176<(4.37915)^2,\qquad
- (70.055)^2<54000/11<(70.065)^2.
+ {(4.37905)}^2<3375/176<{(4.37915)}^2,\qquad
+ {(70.055)}^2<54000/11<{(70.065)}^2.
 \]
 Monotonicity of the positive square root proves rounding to \(4.3791\)
 and \(170.06\). For the posterior,
 \(R_3=(9/5)/(11/5)=9/11\) and \(1-R_3=2/11\), proving the formulas.
 The rational inequalities
-\((0.425)^2<2/11<(0.435)^2\) and
-\((6.815)^2<512/11<(6.825)^2\) prove the displayed conditional-SD
+\({(0.425)}^2<2/11<{(0.435)}^2\) and
+\({(6.815)}^2<512/11<{(6.825)}^2\) prove the displayed conditional-SD
 roundings \(0.43\) and \(6.82\).
 The scale conversion is \(100+16(3/\sqrt{11})q\) for its mean and
 \(16\sqrt{2/11}\) for its SD\@. The SD-15 singleton threshold is

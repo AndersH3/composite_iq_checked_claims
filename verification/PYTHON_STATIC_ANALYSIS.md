@@ -5440,6 +5440,43 @@ validation must confirm the new revision. Do not count projected
 LaTeX findings as measured reductions, or document builds as newly
 executed simulations.
 
+## R76 measured validation and R114 report formatting
+
+Computer10's R76 archive `python-analysis-r76.tar.gz`, SHA-256
+`6453600208b728f4b51107025643c43541db03007f8d02a54bc0cb80c68c9d23`,
+records clean commit `5ec3381d48f8b2cdedb8303e7746954186d4525b`.
+Full check passed (491.17 seconds, peak RSS 916660 KiB, no swaps,
+exit status zero); 141 regression tests passed in 45.91 seconds.
+The same 27 sources and 190 named functions retain 3057 distinct
+Deal contracts, minimum fifteen, all purpose/function documentation
+checks, zero coverage violations, 26 positive lint files and the
+exact intentional negative control. The annotated BasedPyright
+gate retained exactly its three intentional findings.
+
+| Metric | R75 actual | R76 actual | Next 50% maximum |
+| --- | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | 0 |
+| Complete Flake8 | 0 | 0 | 0 |
+| Ruff | 3 | 3 | 1 |
+| Prospector (raw) | 559 | 559 | 279 |
+| Pylint | 246 | 246 | 123 |
+| Prospector (coherent, supplemental) | 131 | 131 | 65 |
+
+Raw Prospector still has 226 D203 and 202 D213 observations; these
+contradictory rules alone exceed the entire next raw target. No
+suppression or denominator change is used. R76 confirms the native
+LaTeX improvements from R113: ChkTeX 692 to 311 and LaCheck 158
+to 43, both with their original rules/inventory and zero execution
+errors. R114 explicitly groups TeX math bases and adjacent scripts,
+uses booktabs in the older tables, removes direct accesses to KOMA
+title internals, strengthens the report structure check, and
+rebuilds the eight reports. See [the LaTeX ledger](LATEX_STATIC_ANALYSIS.md)
+for measured and projected results.
+
+There is no Python source change in R114 and therefore no claimed
+Python diagnostic reduction. The unmet Python targets carry
+forward; the R77 full check is still required.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

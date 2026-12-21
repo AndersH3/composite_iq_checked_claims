@@ -1,9 +1,8 @@
 % !TeX program = xelatex
 \input{../../library/latex/simulation_style}
-\title{Simulating Multiple-Test Admissions}
-\subtitle{Python/Dask methods, results and verification limits}
-\author{\ProjectAuthor}
-\date{16 November 2026}
+\ProjectReportMetadata{Simulating Multiple-Test Admissions}%
+  {Python/Dask methods, results and verification limits}%
+  {16 November 2026}
 
 % Edition-specific findings displayed on the shared reference-style title page.
 \renewcommand{\ProjectReportHighlights}{Seeded Python/Dask experiments estimate union, intersection and
@@ -313,7 +312,7 @@ standard error of the frequency is
 It is controlled mainly by the expected number of successes \(Tj\) when
 \(j\) is small. A large total denominator can coexist with weak relative
 precision for a rare numerator. The ideal probability of seeing zero joint
-successes is \((1-j)^T\), obtained by multiplying the no-success probability
+successes is \({(1-j)}^T\), obtained by multiplying the no-success probability
 across independent pairs. A zero count therefore does not show that the
 underlying joint probability is zero.
 Proposition~\ref{sm:binomial} and Corollary~\ref{sm:rare} derive these moment, relative
@@ -403,12 +402,12 @@ remain separate outputs even when the union is calibrated to 2\%.
 
 Passing indicators have phi correlation
 \begin{equation}
- \phi_{A,B}=\frac{j-p_Ap_B}
+ \phi_{A,B}=\frac{j-p_{A}p_B}
  {\sqrt{p_A(1-p_A)p_B(1-p_B)}}.
  \label{eq:towers-phi}
 \end{equation}
 For indicators, \(E[1_A]=p_A\), \(\operatorname{Var}(1_A)=p_A(1-p_A)\)
-and \(\operatorname{Cov}(1_A,1_B)=j-p_Ap_B\). Substituting those identities
+and \(\operatorname{Cov}(1_A,1_B)=j-p_{A}p_B\). Substituting those identities
 into the Pearson-correlation definition proves the formula. It generally
 differs from the continuous-score correlation \(\rho\); the E2 reference,
 for example, is approximately 0.29981 although \(\rho=0.7\). The discrepancy

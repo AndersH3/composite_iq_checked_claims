@@ -41,14 +41,14 @@ H\"older's inequality ensures integrability of all products
 \((X_i-\mu_i)(X_j-\mu_j)\). Finite linearity of the integral then gives
 the expectation formula and
 \[
- \E\!\left[\Big(\sum_iw_i(X_i-\mu_i)\Big)^2\right]
- =\sum_{i,j}w_iw_j\E[(X_i-\mu_i)(X_j-\mu_j)]
+ \E\!\left[{\Big(\sum_{i}w_i(X_i-\mu_i)\Big)}^2\right]
+ =\sum_{i,j}w_{i}w_j\E[(X_i-\mu_i)(X_j-\mu_j)]
  =w^{\mathsf T}\Sigma w.
 \]
 Replacing \(Y\) by \(b+sY\) multiplies its centered value by \(s\), so
 its variance is \(s^2\Var(Y)\); taking the nonnegative square root proves
-the SD formula. If \(\E[(Y-\E Y)^2]=0\), Markov's inequality applied to
-\((Y-\E Y)^2\) makes \(P(|Y-\E Y|>\epsilon)=0\) for every
+the SD formula. If \(\E[{(Y-\E Y)}^2]=0\), Markov's inequality applied to
+\({(Y-\E Y)}^2\) makes \(P(|Y-\E Y|>\epsilon)=0\) for every
 \(\epsilon>0\). The countable union over \(\epsilon=1/n\) proves the
 almost-sure assertion. The reverse implication follows by integration.
 These are applications of linearity, H\"older and the variance identities
@@ -64,7 +64,7 @@ both inequalities to be strict.
 \end{proposition}
 \begin{proof}
 Proposition~\ref{pf:moments} gives
-\(w^{\mathsf T}\Sigma w=\E[(w^{\mathsf T}(X-\mu))^2]\geq0\).
+\(w^{\mathsf T}\Sigma w=\E[{(w^{\mathsf T}(X-\mu))}^2]\geq0\).
 Conversely, the real spectral theorem diagonalizes a symmetric positive
 semidefinite matrix as \(QDQ^{\mathsf T}\), with orthogonal \(Q\) and
 nonnegative diagonal entries \(D\). For independent standard normal
@@ -167,7 +167,7 @@ For events \(A,B\) with probabilities \(p_A,p_B\) and intersection
 probability is positive, \(P(B\mid A)=J/p_A\). The correlation of the
 nonconstant indicators is
 \[
- \frac{J-p_Ap_B}{\sqrt{p_A(1-p_A)p_B(1-p_B)}}.
+ \frac{J-p_{A}p_B}{\sqrt{p_A(1-p_A)p_B(1-p_B)}}.
 \]
 \end{proposition}
 \begin{proof}

@@ -48,7 +48,7 @@ ideal mathematical sampling laws, not a Rocq certification of Python.
 For an integer \(n\geq2\), if \(Y_1,\ldots,Y_n\) are independent \(N(m,v)\) variables, \(v>0\),
 then \(\sqrt{n}(\overline Y-m)/\sqrt v\) is standard normal, and
 \((n-1)S^2/v\) has the chi-square distribution with \(n-1\) degrees
-of freedom, where \(S^2=\sum_i(Y_i-\overline Y)^2/(n-1)\).
+of freedom, where \(S^2=\sum_i{(Y_i-\overline Y)}^2/(n-1)\).
 \end{proposition}
 \begin{proof}
 Let \(Z_i=(Y_i-m)/\sqrt v\). Extend the unit vector
@@ -60,7 +60,7 @@ is Gaussian with covariance \(QQ^{\T}=I\); its components are therefore
 independent standard normals. Its first component is
 \(T_1=\sqrt n(\overline Y-m)/\sqrt v\). Preservation of squared norm gives
 \[
- \frac{1}{v}\sum_i(Y_i-\overline Y)^2
+ \frac{1}{v}\sum_i{(Y_i-\overline Y)}^2
  =\sum_i Z_i^2-T_1^2=\sum_{j=2}^{n}T_j^2.
 \]
 The chi-square distribution with \(n-1\) degrees of freedom is, by
@@ -92,8 +92,8 @@ Solving for \(S^2\) gives the reference band; solving for positive \(v\)
 and taking the increasing square root gives the SD interval. This is the
 standard pivotal inversion argument, derived from the proved sampling law.
 For false-alarm events \(F_j\), the pointwise inequality
-\(1_{\cup_jF_j}\leq\sum_j1_{F_j}\), integrated by linearity, gives
-\(P(\cup_jF_j)\leq\sum_jP(F_j)\leq\sum_j\alpha_j\). This is
+\(1_{\cup_{j}F_j}\leq\sum_j1_{F_j}\), integrated by linearity, gives
+\(P(\cup_{j}F_j)\leq\sum_{j}P(F_j)\leq\sum_j\alpha_j\). This is
 subadditivity of probability \citep[Section 1.1]{durrett2019}. Counting
 two tails separately is equivalent to adding their two probabilities.
 The bound justifies conservative choices for a prespecified finite grid;

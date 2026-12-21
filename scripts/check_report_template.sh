@@ -38,6 +38,7 @@ while read -r project stem style extra; do
   book="analyses/$project/$stem.tex"
   test -s "$book"
   require_count "$book" "\input{../../library/latex/$style}" 1
+  require_count "$book" '\ProjectReportMetadata{' 1
   require_count "$book" '\ProjectReportTitlePage' 1
   require_count "$book" '\ProjectReportAIAppendix' 1
   require_count "$book" '\renewcommand{\ProjectReportHighlights}' 1
@@ -51,6 +52,10 @@ while read -r project stem style extra; do
 
   # Disallow old/new layout coexistence or an extra initial AI notice.
   for forbidden in \
+    '\title{' \
+    '\subtitle{' \
+    '\author{' \
+    '\date{' \
     '\noindent\textbf{AI disclosure.}' \
     '\chapter{AI disclosure' \
     '\input{../../reporting/ai_disclosure}' \
@@ -70,6 +75,7 @@ done < "$manifest"
   exit 1
 }
 
+require_count library/latex/report_style.tex '\newcommand*{\ProjectReportMetadata}' 1
 require_count library/latex/report_style.tex '\newcommand*{\ProjectReportTitlePage}' 1
 require_count library/latex/report_style.tex '\newcommand{\ProjectReportAIAppendix}' 1
 require_count library/latex/report_style.tex '\begin{disclosurebox}' 1

@@ -14,7 +14,7 @@ The old `reporting/book_style.tex`, `reporting/simulation_style.tex` and `report
 
 ## Book structure
 
-Each report sets `\title`, `\subtitle`, `\author`, `\date` and its unique `\ProjectReportHighlights`. Mathematical reports set `\ProjectReportRunningTitle` and `\ProjectReportRunningSubtitle` rather than assigning page headers directly. Simulation books inherit shared running heads. Each book follows this order:
+Each report calls the canonical three-argument `\ProjectReportMetadata{title}{subtitle}{date}` exactly once before `\begin{document}` and sets its unique `\ProjectReportHighlights`. The metadata setter forwards the title, subtitle, project author and date to the public KOMA-Script/LaTeX metadata commands while storing the same values for the shared title page. Do not access the class's internal `@` macros or repeat metadata assignments in individual books. Mathematical reports set `\ProjectReportRunningTitle` and `\ProjectReportRunningSubtitle` rather than assigning page headers directly. Simulation books inherit shared running heads. Each book follows this order:
 
 1. `\frontmatter` and exactly one `\ProjectReportTitlePage` (the prominent short AI disclosure appears here).
 2. Exactly one `abstract` overview, then the existing proof/evidence convention and table of contents. No second AI disclosure follows the abstract.

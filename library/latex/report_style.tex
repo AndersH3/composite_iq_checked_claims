@@ -99,16 +99,30 @@
 \newcommand{\ProjectReportType}{MATHEMATICAL AND COMPUTATIONAL REPORT}
 \newcommand{\ProjectReportHighlights}{\textbf{Scope:} mathematical deductions,
   numerical approximations and empirical claims are distinguished.}
-\makeatletter
+% Store each report's title-page values once and forward the same values
+% to the public KOMA-Script/LaTeX metadata commands. The shared title page
+% uses project-owned accessors, not internal KOMA title storage.
+\newcommand*{\ProjectReportTitle}{}
+\newcommand*{\ProjectReportSubtitle}{}
+\newcommand*{\ProjectReportDate}{}
+\newcommand*{\ProjectReportMetadata}[3]{%
+  \renewcommand*{\ProjectReportTitle}{#1}%
+  \renewcommand*{\ProjectReportSubtitle}{#2}%
+  \renewcommand*{\ProjectReportDate}{#3}%
+  \title{#1}%
+  \subtitle{#2}%
+  \author{\ProjectAuthor}%
+  \date{#3}%
+}
 \newcommand*{\ProjectReportTitlePage}{%
   \begin{titlepage}
     \thispagestyle{empty}
     \vspace*{6mm}
     {\sffamily\color{teal}\large \ProjectReportType\par}
     \vspace{10mm}
-    {\sffamily\bfseries\color{ink}\fontsize{27}{32}\selectfont\@title\par}
+    {\sffamily\bfseries\color{ink}\fontsize{27}{32}\selectfont\ProjectReportTitle\par}
     \vspace{6mm}
-    {\Large\@subtitle\par}
+    {\Large\ProjectReportSubtitle\par}
     \vspace{8mm}
     \begin{disclosurebox}[title={\sffamily\bfseries AI-GENERATED REPORT: READ THIS FIRST}]
       This document and substantial supporting mathematical exposition, programs,
@@ -133,11 +147,10 @@
     \vfill
     Prepared at the request of\\
     \textbf{\ProjectAuthor}\\
-    Report date: \textbf{\@date}\\
+    Report date: \textbf{\ProjectReportDate}\\
     Format: XeLaTeX, KOMA-Script \texttt{scrbook}; A4, 16 mm margins
   \end{titlepage}%
 }
-\makeatother
 
 % Canonical complete appendix. Keep after \appendix and all other chapters.
 % The first-page notice is intentionally short; no second initial notice.

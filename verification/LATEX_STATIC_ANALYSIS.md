@@ -186,6 +186,106 @@ This workflow change was locally parsed and its new evidence guard
 passed ShellCheck and execution on retained data; hosted Actions
 execution has not yet been verified.
 
+## R76 measured validation and R114 structured typesetting
+
+Computer10 validated clean source commit `5ec3381d48f8b2cdedb8303e7746954186d4525b`.
+Archive `python-analysis-r76.tar.gz` SHA-256:
+`6453600208b728f4b51107025643c43541db03007f8d02a54bc0cb80c68c9d23`.
+The full mandatory check passed in 491.17 seconds, peak RSS 916660 KiB,
+no swaps, exit status zero. The native packages, 58 source/8 book
+inventory, original rules, clean controls (0/0) and negative controls
+(4/2) were unchanged.
+
+| Analyzer | R75 measured | R76 measured | Net reduction | Next 50% maximum |
+| --- | ---: | ---: | ---: | ---: |
+| ChkTeX 1.7.9-1 | 692 | 311 | 55.06% | 155 |
+| LaCheck 1.26-17.1 | 158 | 43 | 72.78% | 21 |
+
+Both native tools reported zero execution errors. Both 50% reduction
+targets are met. The earlier diagnostic-driven projections of 311
+and 43 match these actual native results. R76 ChkTeX's remaining
+codes are 3:109, 44:57, 1:57, 25:39, 2:19, 8:14, 9:4, 13:4,
+12:2, 17:2, 36:2, 38:1 and 31:1. LaCheck has 24 title-template
+internal-macro observations, 13 reference-space observations,
+five possible unwanted-space observations and one sentence-spacing
+observation.
+
+R114 applies the following substantive source-format changes without
+analyzer exclusions or generated-evidence edits:
+
+| R76 ChkTeX code | Observations | Targeted |
+| --- | ---: | ---: |
+| 3: scripting a delimited base | 109 | 109 |
+| 25: unbraced adjacent script | 39 | 39 |
+| 44: legacy horizontal table rules | 57 | 50 |
+| Other codes | 106 | 0 |
+| Total | 311 | 198 |
+
+The math source explicitly groups complete exponent/index bases
+(including matched sized delimiters and reviewed function values) and
+braces single-token scripts adjacent to another symbol. Inverse
+insertion checks reconstructed the original sources exactly before
+table and metadata edits. Legacy numerical tables use existing
+booktabs top/middle/bottom rules and grouped row boundaries. The
+multi-page claim map uses repeated booktabs headers/footers and
+small explicit inter-row spacing rather than repetitive horizontal
+rules; its entire header, cell and row token sequence is preserved.
+All exact certificate numbers are unchanged. Nested mathematical
+brackets that are not optional arguments, recognized analyzer
+limitations, and generated evidence are left for separate review.
+
+The shared title page now uses project-owned title, subtitle and
+date accessors populated by a single three-argument
+`\ProjectReportMetadata` command for each book. The setter
+forwards exactly those same values and the existing project author
+to the public KOMA-Script/LaTeX commands. This removes the three
+direct accesses to private class title internals, repeated across
+eight LaCheck book contexts. The structural audit now requires the
+single shared metadata call and rejects obsolete independent
+metadata assignments. All eight actual title-page rasters are
+unchanged.
+
+The potential ChkTeX reduction is 198/311 (63.67%), projected residual
+113. The potential LaCheck reduction from removing the shared title
+internals alone is 24/43 (55.81%), projected residual 19. Native
+executables were still unavailable in the local execution environment,
+so these are targeted locations and projections, not measured R114
+findings. R77 must rerun both original analyzers and controls.
+
+### Local build and preservation
+
+All 58 input TeX/style/class sources were verified against the R113
+Git tree. All eight revised XeLaTeX/latexmk books compiled and
+maintained their page counts (218 total). There were zero undefined
+citations/references, overfull boxes or out-of-page text blocks.
+The normalized extracted PDF text matches all eight original books.
+All public label names, numbers, page references and hyperlink
+targets are preserved. The only auxiliary label-record difference is
+the internal cleveref page-prefix metadata for
+`eq:conditional-variance@cref` (8 to 9; printed page remains 9).
+All 218 page rasters were compared; the 75 changed pages were
+visually reviewed in contact sheets, with the revised numerical
+tables and two-page claim map additionally inspected at higher
+resolution. The revised template audit passed and its script passed
+native ShellCheck and Bash syntax checks before execution.
+
+| Book stem | Pages | Changed page rasters | Rebuilt PDF SHA-256 |
+| --- | ---: | ---: | --- |
+| `composite_iq_analysis` | 27 | 10 | `f8cb15a11e592beff55c5839545f545c0daa3d871a1d302d58d868d5d2956387` |
+| `hoeflin_simulations` | 28 | 11 | `2d38f24337bc666e076e841eefa229e5f49ad5a4c6256d659d7a10b534f72c14` |
+| `iq_difference_simulations` | 27 | 1 | `b1e6dd3b04f35b1914228e4a3ccd529e69f8f4144ad495f41d5d9ac2e6200711` |
+| `iq_test_differences` | 12 | 3 | `40396c347af0b07da4fd308544eb9ce042137bb3073a3124b5776d4c4a61b6fa` |
+| `sequential_conditional_means` | 41 | 23 | `c94d850118934885c75e8a76bb569adfb694411146b8e80d157403bcaaea58b3` |
+| `sequential_simulations` | 28 | 10 | `57c23aa1741238a24e9af333240ca8de13a2c35b9e48a84291fadad07d99112f` |
+| `towers_admissions_analysis` | 27 | 8 | `d597f3edad3430fc45032fc2870620065cd59289ff4548212e0ea17fb1a962df` |
+| `towers_simulations` | 28 | 9 | `2baa25efdfaac4c9c32add8829ef6b0a8398286619f734d75e50bbf62302ae9c` |
+
+Publish the eight local PDFs alongside the revised sources. No
+simulation was rerun; no recorded numerical artifact, Python
+source, Rocq statement/proof, or analyzer configuration was changed.
+These checks demonstrate source and document preservation, not
+independent proof of every mathematical or empirical claim.
+
 ## Complete AI disclosure
 
 Anders Hellström requested that both LaTeX analyzers be used alongside
