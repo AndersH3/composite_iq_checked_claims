@@ -4,7 +4,7 @@ The probability model, its numerical parameters and the reporting scale are
 assumptions or definitions. The conclusions below are mathematical consequences
 of those choices. We use the cited standard foundational theorems; the proofs
 here establish their particular forms needed by this report. In particular,
-the cited Radon--Nikodym, spectral and characteristic-function uniqueness
+the cited Radon–Nikodym, spectral and characteristic-function uniqueness
 theorems are not claims of new results. All random variables in a variance or
 covariance calculation have finite second moments. Conditional-expectation
 equalities hold almost surely unless a specified continuous version is being
@@ -34,20 +34,21 @@ Linearity follows from linearity of integration%
 of centered square-integrable variables integrable%
 ~\cite[Theorem~1.6.3]{durrett2019}. Their covariance is
 \[
-  \Cov(X,Y)=\E[(X-\E[X])(Y-\E[Y])].
+  \Cov(X,Y)=\E\lbrack(X-\E\lbrack X\rbrack)(Y-\E\lbrack Y\rbrack)\rbrack.
 \]
 Expanding this expression for finite linear combinations and distributing
 the sums proves covariance bilinearity and the stated scalar and matrix
 identities. The variance identity gives
 \(\Var(u+vX)=v^2\Var(X)\). Taking its nonnegative square root proves
 the SD identity; see also~\cite[Section~4.2]{bertsekas2008}.
-If the variance is zero, Chebyshev's inequality gives
+If the variance is zero, Chebyshev's inequality%
+~\cite[Theorem~1.6.4]{durrett2019} gives
 \[
   P\{|X-\E[X]|\geq\varepsilon\}
   \leq\frac{\Var(X)}{\varepsilon^2}=0
-  \qquad(\varepsilon>0)
+  \qquad(\varepsilon>0).
 \]
-\cite[Theorem~1.6.4]{durrett2019}. Taking the union of these zero-probability
+Taking the union of these zero-probability
 events for \(\varepsilon=1,1/2,1/3,\ldots\) proves the assertion. Its
 converse follows directly from the variance definition.
 \end{proof}
@@ -64,7 +65,7 @@ Conditional expectation is linear, fixes integrable \(\mathcal G\)-measurable
 variables, and equals \(\E[X]\) when \(X\) is independent of
 \(\mathcal G\). If \(\mathcal G\subseteq\mathcal H\), its tower property is
 \[
-  \E[\E[X\given\mathcal H]\given\mathcal G]
+  \E\lbrack\E\lbrack X\given\mathcal H\rbrack\given\mathcal G\rbrack
   =\E[X\given\mathcal G].
 \]
 If \(H\) is \(\mathcal G\)-measurable and \(X,HX\) are integrable, the
@@ -80,7 +81,7 @@ where
 \end{theorem}
 
 \begin{proof}
-Existence follows by applying the Radon--Nikodym theorem separately to the
+Existence follows by applying the Radon–Nikodym theorem separately to the
 finite positive measures \(A\mapsto\E[\one_A X^+]\) and
 \(A\mapsto\E[\one_A X^-]\) on \(\mathcal G\). Both are absolutely
 continuous with respect to the probability measure restricted to
@@ -103,7 +104,7 @@ The conditional-expectation projection theorem gives \(Z\in L^2\) and
 ~\cite[Theorem~4.1.15]{durrett2019}. Apply it to \(H=Z-\E[X]\) and expand
 the square in \(X-\E[X]=R+(Z-\E[X])\). The cross term vanishes, while
 the tower property gives
-\(\E[R^2]=\E[\E[R^2\given\mathcal G]]\). This proves total variance,
+\(\E[R^2]=\E\lbrack\E\lbrack R^2\given\mathcal G\rbrack\rbrack\). This proves total variance,
 also stated in~\cite[Section~4.3]{bertsekas2008} and posed in%
 ~\cite[Exercise~4.1.7]{durrett2019}.
 \end{proof}
@@ -208,7 +209,7 @@ and \(X\in\mathbb R^q\). Write
  B=\Cov(X),\quad C=\Cov(Y,X),
  \qquad m(x)=\mu_Y+CB^+(x-\mu_X),
 \]
-where \(B^+\) is the Moore--Penrose pseudoinverse of the nonnegative
+where \(B^+\) is the Moore–Penrose pseudoinverse of the nonnegative
 symmetric matrix \(B\). Without any nonsingularity assumption on the
 joint covariance \emph{or on \(B\)}, \(m(X)\) is integrable and
 \(\sigma(X)\)-measurable, and for every \(A\in\sigma(X)\),
@@ -323,7 +324,7 @@ identify the sole coefficient as \(\beta=b/a\).
 These verified claims are covariance algebra, not independence or
 measure-theoretic conditional-expectation statements.
 
-The Moore--Penrose pseudoinverse is a canonical choice for the
+The Moore–Penrose pseudoinverse is a canonical choice for the
 displayed affine version, not an implementation requirement for the
 covariance step. It suffices to construct a row vector
 \(\beta\) satisfying \(\beta B=C\) once the positive-semidefinite
@@ -331,7 +332,7 @@ null-direction argument establishes that \(C\) belongs to the row
 space of \(B\). MathComp's maintained partial-matrix inverse
 \nolinkurl{pinvmx} and row-space lemma \nolinkurl{mulmxKpV} provide
 appropriate algebraic tools. The partial inverse is
-\emph{not} itself the Moore--Penrose pseudoinverse: a proof using
+\emph{not} itself the Moore–Penrose pseudoinverse: a proof using
 it must establish the linear equation and almost-sure equivalence
 of the resulting predictor, rather than silently replacing
 \(B^+\) by an unrelated generalized inverse.

@@ -1,6 +1,6 @@
 % !TeX program = xelatex
 \input{../../library/latex/report_style}
-\hypersetup{
+\hypersetup{%
   pdftitle={Sequential Conditional Means of Equicorrelated Scores},
   pdfsubject={Arbitrary n equal initial observations and k later predictions: conditional Gaussian means and variances}}
 \renewcommand{\ProjectReportRunningTitle}{Sequential conditional means}
@@ -236,7 +236,7 @@ residual. Since \(\E[W_n]=0\), independence gives
 \(\E[W_n\given Y_n]=0\). Taking the conditional expectation in%
 ~\eqref{eq:residual}, using Theorem~\ref{thm:conditional}, therefore yields
 \begin{equation}
-  \boxed{
+  \boxed{%
     g_n(y_0,\ldots,y_{n-1})
     =\frac{c}{1+(n-1)c}\sum_{j=0}^{n-1}y_j.}
   \label{eq:conditional-mean}
@@ -1193,13 +1193,13 @@ Gaussian regression and mathematical induction
 \addlinespace[.2em]
 Population SD, conditional SD and SD zero for fixed means &
 Propositions~\ref{prop:population-sd} and~\ref{prop:conditional-sd};
-Theorem~\ref{thm:multiple-sd}; \eqref{eq:fixed-sd} &
+Theorem~\ref{thm:multiple-sd}; \cref{eq:fixed-sd} &
 Covariance bilinearity, Gaussian conditioning and the SD definition
 \citep{bertsekas2008,gallager2013} \\
 \addlinespace[.2em]
 Random predictors, random starts and total variance &
 Theorem~\ref{thm:conditional} and its orthogonal-decomposition proof;
-\eqref{eq:random-start} &
+\cref{eq:random-start} &
 Tower and pull-out theorems
 \citep[Theorems 4.1.13--4.1.14]{durrett2019}; law of total variance
 \citep[summary Section 4.3]{bertsekas2008} \\

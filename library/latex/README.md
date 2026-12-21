@@ -33,6 +33,21 @@ actual type without altering the public numbers. Prefer public `\cref` and
 when the text supplies the type. The shared geometry reserves a 16 mm body
 margin and sets an 8 mm `footskip` so page numbers remain within the paper.
 
+## Mathematical notation in the XeLaTeX sources
+
+Use an explicit Unicode en dash for paired names (for example,
+Cauchy–Schwarz and Radon–Nikodym); it is not a hyphen or a minus sign.
+For nested square brackets and half-open mathematical intervals, use
+native `\lbrack`, `\rbrack`, and `\rparen` delimiter commands where
+needed to distinguish math delimiters from optional macro arguments.
+The original mathematical relation, interval endpoints, and inclusion
+conventions must remain unchanged. Prefer `\cref`/`\crefrange` when
+an equation reference stands alone in a claim table. A reference to a
+named inequality can carry its citation before the display. Explicit
+endline comments at multiline argument starts avoid unintended leading
+space. Do not change US-English punctuation, code samples, or correct
+mathematical syntax solely to silence a heuristic warning.
+
 ## Verification
 
 Run `make report-template` (which first runs ShellCheck) for structural checks. The eight-book workflow runs the structural audit and then builds all eight PDFs, checking unresolved citations and references. The four local analysis Makefiles reuse `book_targets.mk` for XeLaTeX targets while retaining specialized data commands. The workflow watches changes to `library/latex/**` and the audit script.

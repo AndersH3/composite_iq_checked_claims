@@ -387,6 +387,104 @@ Publish these eight locally rebuilt PDFs together with the source
 changes and formatting-derivation record, without rerunning any
 experiment or altering historical execution manifests.
 
+## Computer10 R78 measured validation and R116 explicit notation
+
+Computer10 R78 validated clean source commit
+`fe70c3a983dffe256d23140f2aad324f47c28b71`. Archive
+`python-analysis-r78.tar.gz` SHA-256:
+`9bd91dc61d0a936abd3862f25238779bba0328e363b6dd073dc301a538c8ad82`.
+Full `make check` passed (492.02 seconds, peak RSS 915396 KiB, no
+swaps, exit status zero). The original tools, rules, source inventory,
+and deliberate controls were unchanged. Clean controls again returned
+0/0 findings and deliberate negative controls 4/2. Both native tools
+had zero execution errors.
+
+| Native analyzer | R77 measured | R78 measured | Net reduction | Next 50% maximum |
+| --- | ---: | ---: | ---: | ---: |
+| ChkTeX 1.7.9-1 | 111 | 40 | 63.96% | 20 |
+| LaCheck 1.26-17.1 | 19 | 6 | 68.42% | 3 |
+
+Both R78 LaTeX reduction targets were met. The observed 40/6 counts
+are slightly better than the earlier 41/6 projection. Since the first
+native measurement R75 (692/158), the actual reductions are 94.22%
+and 96.20%, respectively. There are no remaining diagnostics at any
+of the 57 approved R115 generated-table control-word positions.
+
+R116 addresses the actual remaining observations without altering the
+analyzer rules or generated evidence:
+
+| R78 diagnostic roots | ChkTeX observations targeted | LaCheck observations targeted |
+| --- | ---: | ---: |
+| Explicit Unicode en dashes in paired mathematical names/terms (code 8) | 14 | 0 |
+| Public typed equation reference/range wording and moved inequality citation (code 2) | 6 | 0 |
+| Native mathematical square-bracket delimiters in nested expectations (44) | 3 | 0 |
+| Native mathematical delimiters for four half-open intervals (9/44) | 6 | 0 |
+| Explicit endline termination inside five multiline arguments | 0 | 5 |
+| Total targeted | 29 | 5 |
+| Conservative projected residual | 11 | 1 |
+
+The conservative projected reductions are 72.50% and 83.33%.
+Two aggregate bracket-count observations (17) might also resolve;
+they are not included in the projection. ChkTeX/LaCheck are unavailable
+in the local environment, so these are source-targeted projections,
+not a new native measurement. A current native run might introduce
+new diagnostics. No meaningful requirement is satisfied by making the
+linter blind to a real issue. Correct US-English punctuation before a
+closing quotation mark, literal code-call syntax, intentional interplot
+spacing and abbreviations are not changed merely to remove a heuristic
+observation. The single generated prose sentence-spacing finding
+remains outside the previously approved 19-fragment formatting scope;
+its original bytes and campaign hash are retained. No shell script was
+run without the required ShellCheck verification.
+
+Native `\lbrack`, `\rbrack` and `\rparen` explicitly distinguish
+mathematical delimiter tokens from optional macro arguments. Inverse
+substitution reconstructs the original nested expectation expressions
+and every affected half-open interval exactly. The paired names use
+literal U+2013 in XeLaTeX, retaining the rendered en dash. A reference
+in a claim register now names the equation or inclusive range rather
+than starting with a bare number. The Chebyshev inequality citation
+is attached directly to the named inequality before its display,
+retaining exactly the cited theorem and the following conclusion.
+The five argument-opening endline comments remove unwanted leading
+space without changing metadata, table settings or the boxed formula.
+The full campaign manifest, all numerical assets, Python and Rocq
+sources, as well as the R115 derivation hashes, remain byte-identical.
+
+### Local rebuild and preservation audit
+
+All original build input blobs were checked against the exact R115
+Git tree. All eight books were rebuilt with XeLaTeX/latexmk; there
+are 218 pages in both revisions, all 391 public label keys retain
+their number and page, and all 1,345 internal named link destinations
+resolve to valid pages. All page rasters were compared. Three pages
+changed, wholly due to the reviewed citation placement, display
+sentence punctuation and typed equation-reference wording. The
+remaining 215 pages are pixel-identical, including the pages with
+explicit math delimiters and en dashes. Extracted text differences
+are limited to the expected citation position and equation-reference
+wording. The three changed pages were visually reviewed, and no
+out-of-page text blocks, overfull boxes, undefined references or
+citations, or duplicate destination warnings were found. All fonts
+are embedded and the metadata author is Anders Hellström. All eight
+short AI notices and final disclosures remain present. This document
+inspection does not establish mathematical or empirical correctness.
+
+| Book stem | Pages | Changed page rasters | PDF SHA-256 |
+| --- | ---: | ---: | --- |
+| `composite_iq_analysis` | 27 | 0 | `78570a311cf02e1593f8d59c3c67eea92b7ea5dc24fe9842072ad9cbe5db958c` |
+| `hoeflin_simulations` | 28 | 0 | `d9b7c104aa106e9e1b213fc64c58b36dce2beaf7a6de70e804311d2b8f138525` |
+| `towers_admissions_analysis` | 27 | 1 | `0d2e553f451ec50068c0b992e2f59afc46f009cce428828a8e2fd11dd81e653c` |
+| `towers_simulations` | 28 | 0 | `e7ed74c2c6c67fdd305ea22cadd07410be26929eb7e8de7d7ca00926af515d52` |
+| `sequential_conditional_means` | 41 | 2 | `a47d498ea91de429a50ebea9949ec35ffe4807ffbfb1f00fa86d6703cf19c687` |
+| `sequential_simulations` | 28 | 0 | `410537d6b3ae31f8be240b3cd72d5153c0a07a99f3eb711ca7fdc3fb48dac1da` |
+| `iq_test_differences` | 12 | 0 | `9a0aa1c0c26eabc0af8ecac11604c89a8651eda1cc205d0b24b2a4164a00c695` |
+| `iq_difference_simulations` | 27 | 0 | `062e0ac4dd5630af94bb376f28146e2872a325efc6f4ef847d407deb8920c62d` |
+
+Publish the eight rebuilt PDFs with their source changes. Computer10
+R79 must run the full mandatory native suite with its unmodified
+controls to establish the next actual counts. No experiment was rerun.
+
 ## Complete AI disclosure
 
 Anders Hellström requested that both LaTeX analyzers be used alongside

@@ -5520,6 +5520,49 @@ Deal/Dask/analyzer installation were unavailable locally, so R78 on
 computer10 must validate the new revision and its revised test. No new
 Python analyzer reduction is claimed.
 
+## Computer10 R78 measured validation and R116 report-only remediation
+
+Computer10 R78 validated clean source commit
+`fe70c3a983dffe256d23140f2aad324f47c28b71`. The archive
+`python-analysis-r78.tar.gz` has SHA-256
+`9bd91dc61d0a936abd3862f25238779bba0328e363b6dd073dc301a538c8ad82`.
+Full `make check` passed in 492.02 seconds, peak RSS 915396 KiB,
+zero swaps; all 141 regression tests passed in 46.09 seconds. Coverage
+retained 27 sources, 190 functions, 3057 distinct contracts, minimum
+fifteen and zero violations. All 26 positive Deal lint files, the
+original negative control and the typed positive/negative gates passed.
+
+| Metric | R77 measured | R78 measured | Next 50% maximum |
+| --- | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | 0 |
+| Complete Flake8 | 0 | 0 | 0 |
+| Ruff | 3 | 3 | 1 |
+| Prospector (raw) | 559 | 559 | 279 |
+| Pylint | 246 | 246 | 123 |
+| Prospector (coherent, supplemental) | 131 | 131 | 65 |
+
+Upstream BasedPyright records 2822 findings; the annotated scan retains
+the exact three deliberate findings. The raw/coherent Prospector
+equivalence gate passed (428 contradictory formatting observations).
+The nonzero Python reduction targets are still missed. The two Ruff
+S603 observations exercise distinct audited subprocess dispatch modes;
+the third, B009, identifies a pinned Deal private-resolver compatibility
+access. These require a typed, regression-tested redesign rather than
+suppressions or replacement spellings. Pylint includes 45 exact-type
+comparisons (some are deliberately required to reject bool and integer
+subclasses), 33 excessive-local-count observations and 22 too-few-public-
+methods observations. Do not weaken the domain checks or add fake public
+methods to records merely to make these counts smaller. A raw Prospector
+50% reduction cannot be obtained simply by fixing all 131 noncontradictory
+findings while retaining the 428 contradictory observations. Continue to
+report the original and supplemental series separately.
+
+R116 contains no Python, Rocq, shell, analyzer policy, test, simulation
+asset or campaign-manifest changes. It addresses independently measured
+LaTeX diagnostics with explicit XeLaTeX mathematical notation, typography
+and reference wording. See [the LaTeX ledger](LATEX_STATIC_ANALYSIS.md).
+No further Python diagnostic reduction or full native R79 pass is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
