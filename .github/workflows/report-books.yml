@@ -16,6 +16,12 @@ on:
       - 'scripts/check_report_template.sh'
       - '.github/workflows/report-books.yml'
   workflow_dispatch:
+    inputs:
+      regenerate_iq_data:
+        description: 'Explicitly rerun the IQ discrepancy Dask campaign (review artifacts before publication)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -53,20 +59,27 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      # The new simulation book is built from a freshly executed campaign.
-      # The other books continue to use their previously retained inputs.
+      # Document-only builds use retained experiment evidence. An explicitly
+      # requested manual campaign stages new data for review, not publication.
       - uses: actions/setup-python@v5
-        if: matrix.stem == 'iq_difference_simulations'
+        if: matrix.stem == 'iq_difference_simulations' && github.event_name == 'workflow_dispatch' && inputs.regenerate_iq_data
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - name: Install shared simulation dependencies
-        if: matrix.stem == 'iq_difference_simulations'
+        if: matrix.stem == 'iq_difference_simulations' && github.event_name == 'workflow_dispatch' && inputs.regenerate_iq_data
         run: python -m pip install -r requirements-dev.txt
       - name: Execute full IQ discrepancy Dask campaign
-        if: matrix.stem == 'iq_difference_simulations'
+        if: matrix.stem == 'iq_difference_simulations' && github.event_name == 'workflow_dispatch' && inputs.regenerate_iq_data
         run: make -C analyses/iq-test-differences data
+      - name: Require IQ discrepancy evidence before compilation
+        if: matrix.stem == 'iq_difference_simulations'
+        shell: bash
+        run: |
+          for path in analyses/iq-test-differences/simulation-data/{summary.json,results.tex,run.tex}; do
+            test -s "$path" || { echo "Missing or empty experiment evidence: $path" >&2; exit 1; }
+          done
       - name: Build with XeLaTeX, KOMA-Script and latexmk
         uses: xu-cheng/latex-action@v3
         with:
@@ -92,7 +105,7 @@ jobs:
           mkdir -p "assembled/analyses/${{ matrix.project }}/output/pdf"
           cp "analyses/${{ matrix.project }}/output/pdf/${{ matrix.stem }}.pdf" "assembled/analyses/${{ matrix.project }}/output/pdf/"
       - name: Stage generated IQ discrepancy results and provenance with the PDF
-        if: matrix.stem == 'iq_difference_simulations'
+        if: matrix.stem == 'iq_difference_simulations' && github.event_name == 'workflow_dispatch' && inputs.regenerate_iq_data
         run: |
           mkdir -p assembled/analyses/iq-test-differences/simulation-data
           cp analyses/iq-test-differences/simulation-data/{summary.json,results.tex,run.tex} assembled/analyses/iq-test-differences/simulation-data/
@@ -123,7 +136,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           # Publish only against the exact source revision that was built.
-          # Never reparent older PDF/data bytes onto a newer source commit.
+          # Never reparent older PDF bytes onto a newer source commit.
           git fetch origin "refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
           if [[ "$(git rev-parse "refs/remotes/origin/${GITHUB_REF_NAME}")" != "$GITHUB_SHA" ]]; then
             echo 'Source branch advanced; refusing stale PDF publication' >&2
@@ -131,11 +144,10 @@ jobs:
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git add analyses/*/output/pdf/*.pdf
-          git add analyses/iq-test-differences/simulation-data/{summary.json,results.tex,run.tex}
           if git diff --cached --quiet; then
             echo 'Compiled PDFs already match tracked bytes'
             exit 0
           fi
-          git commit -m 'Rebuild all eight books from Python/Dask/Deal XeLaTeX source'
+          git commit -m 'Rebuild eight XeLaTeX books from retained simulation evidence'
           # A non-force push fails if another writer advances the ref.
           git push origin "HEAD:${GITHUB_REF_NAME}"

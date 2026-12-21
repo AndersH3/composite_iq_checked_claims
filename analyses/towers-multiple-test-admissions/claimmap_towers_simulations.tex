@@ -1,5 +1,4 @@
-\chapter{Claim-to-proof and simulation-evidence register}
-\label{sec:towers-simulation-claim-map}
+\chapter{Claim-to-proof and simulation-evidence register}\label{sec:towers-simulation-claim-map}
 Every numerical display is a rounded evaluation or a retained execution
 record. The probability results concern independent draws from the ideal
 model; the pseudorandom implementation is evaluated separately. This register
@@ -11,33 +10,33 @@ empirical evidence.
 \begin{longtable}{>{\raggedright\arraybackslash}p{.29\linewidth}>{\raggedright\arraybackslash}p{.64\linewidth}}
 \toprule
 Claim or output & Proof or evidence status\\
-\midrule\endhead
+\midrule\endhead%
 Experiment, model input and five rules
 & Zero means, unit SDs, \(\rho=0.7\), stable margins and independent ideal
 pairs are model inputs. Proposition~\ref{tw:gaussian} derives the generator
 law, quantile thresholds and equality of strict/non-strict probabilities.
 Seeds, chunking, version pins and trial counts are execution specifications,
 not a proof that deterministic streams are independent random variables.\\
-Union \eqref{eq:towers-union} and conditional ratios
-\eqref{eq:towers-conditionals}
+Union~\eqref{eq:towers-union} and conditional ratios%
+~\eqref{eq:towers-conditionals}
 & Proposition~\ref{tw:events} derives every numerator and denominator by
 the four-cell partition and the definition of conditional probability.\\
-Generator \eqref{eq:towers-generator}; mean, variance, covariance
-& Proposition~\ref{tw:gaussian} and Propositions~\ref{pf:moments},
-\ref{pf:gaussian} prove the affine Gaussian law and moments. These are
+Generator~\eqref{eq:towers-generator}; mean, variance, covariance
+& Proposition~\ref{tw:gaussian} and Propositions~\ref{pf:moments},%
+~\ref{pf:gaussian} prove the affine Gaussian law and moments. These are
 population quantities, not assertions that each finite sample has those
 exact moments.\\
 Four cell counts and event masks
 & Proposition~\ref{tw:simulation} proves the integer identities observation
 by observation. The numerical occurrence of each retained count is an
 execution record; count consistency does not prove the model.\\
-Reference integral \eqref{eq:towers-reference-integral} and correlation integral
-& Propositions~\ref{tw:gaussian}, \ref{tw:plackett} prove both exact
+Reference integral~\eqref{eq:towers-reference-integral} and correlation integral
+& Propositions~\ref{tw:gaussian},~\ref{tw:plackett} prove both exact
 integral identities, including differentiation justification. SciPy computes
 approximations of these targets. Their cross-check is numerical validation.\\
 Pooled event table and Figure~\ref{fig:towers-events}
 & Events have ideal binomial counts by Proposition~\ref{sm:binomial}.
-Propositions~\ref{sm:pooling}, \ref{sm:wilson}, \ref{sm:clopper-pearson}
+Propositions~\ref{sm:pooling},~\ref{sm:wilson},~\ref{sm:clopper-pearson}
 prove pooled estimation and interval construction. Frequencies and plot
 coordinates come from the recorded integer counts, not an analytic theorem.
 The exact E2/E0.1/Rare/Mixed targets are the preceding integrals at the
@@ -47,7 +46,7 @@ Enlarged eligibility and mixed non-nesting
 specified-only outcome, hence strictly enlarged unions. Proposition~\ref{tw:events}
 proves the mixed conditional factor twenty and complement rates.\\
 Conditional table; fluctuating denominators and equal-cutoff symmetry
-& Propositions~\ref{tw:events}, \ref{tw:plackett}, \ref{tw:simulation}
+& Propositions~\ref{tw:events},~\ref{tw:plackett},~\ref{tw:simulation}
 and Proposition~\ref{sm:conditional-count} prove symmetry of the targets and
 the binomial law conditional on the actual selected denominator. A zero
 denominator leaves the estimate undefined.\\
@@ -63,7 +62,7 @@ Proposition~\ref{tw:simulation} proves possible nonzero covariance between
 same-pair estimates. No independent-row standard error is inferred. Wilson
 coverage is approximate; Proposition~\ref{sm:clopper-pearson} proves conservative
 binomial coverage, not protection against model misspecification.\\
-OR2 \eqref{eq:towers-calibration}; threshold, scale and achieved rate
+OR2~\eqref{eq:towers-calibration}; threshold, scale and achieved rate
 & Proposition~\ref{tw:calibration} proves continuous strict monotonicity,
 endpoint limits and the unique root. The generated calibration table is
 the fixed-root simulation record. A 95\% interval can miss its target;
@@ -78,8 +77,8 @@ exact independent Gaussian sampling.\\
 Simulation counts, denominators and comparison with analytic targets
 & The retained \path{simulation-data/events.csv} and
 \path{simulation-data/conditionals.tex} record the Dask experiment.
-Propositions~\ref{tw:simulation}, \ref{sm:binomial},
-\ref{sm:conditional-count}, and \ref{sm:rare} establish
+Propositions~\ref{tw:simulation},~\ref{sm:binomial},%
+~\ref{sm:conditional-count}, and~\ref{sm:rare} establish
 the ideal finite-model sampling formulas under their premises;
 the actual recorded counts are numerical observations.\\
 Python/Deal contracts, reproducibility and AI disclosure
@@ -88,14 +87,14 @@ model source and generated tables are documented separately
 from mathematical proofs. Deal contracts, runtime/property tests
 and automated checks are not a guarantee of library accuracy,
 file persistence, actual test validity or independent human review.\\
-Binary correlation \eqref{eq:towers-phi} and phi table
+Binary correlation~\eqref{eq:towers-phi} and phi table
 & Proposition~\ref{tw:events} proves the population indicator formula from
 its moments. Replacing probabilities by empirical frequencies gives the
 sample indicator correlation when both sample variances are positive.
 The table's empirical values are recorded arithmetic evaluations.\\
 Historical claims, interpretations, latent ability and real membership
 & \citet{towersOriginal,towersFollowup} supply source attributions.
-Propositions~\ref{tw:original-bound}, \ref{tw:rarity}, \ref{tw:attempts}
+Propositions~\ref{tw:original-bound},~\ref{tw:rarity},~\ref{tw:attempts}
 give mathematical contradictions or explicit nonidentifiability
 counterexamples. The model supplies no empirical membership or validity
 study; recommendations remain recommendations.\\

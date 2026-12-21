@@ -1,5 +1,4 @@
-\chapter{Referenced foundations and full working proofs}
-\label{sec:proof-foundations}
+\chapter{Referenced foundations and full working proofs}\label{sec:proof-foundations}
 
 The results below supply the mathematical foundations used in this report.
 The explicitly assumed inputs are finite second moments and, where stated,
@@ -26,8 +25,7 @@ through prior Git revisions and supply no current-code proof.
 These finite software results do not alter the hypotheses or
 validity of the mathematical proofs in this chapter.
 
-\begin{proposition}[Finite moments and affine changes of scale]
-\label{pf:moments}
+\begin{proposition}[Finite moments and affine changes of scale]\label{pf:moments}
 Let a real random vector \(X\) have finite second moments, mean \(\mu\)
 and covariance \(\Sigma\). Let \(Y\) be square-integrable, \(w\) a
 deterministic vector of matching dimension, and \(b,s\) real constants. Then
@@ -57,8 +55,7 @@ These are applications of linearity, H\"older and the variance identities
 in \citet[Section 1.6, especially Theorems 1.6.1, 1.6.3--1.6.4]{durrett2019}.
 \end{proof}
 
-\begin{proposition}[Covariance feasibility and Gaussian construction]
-\label{pf:spectral}
+\begin{proposition}[Covariance feasibility and Gaussian construction]\label{pf:spectral}
 A real symmetric matrix is a covariance matrix if and only if it is
 positive semidefinite. For the equicorrelation matrix
 \(R_n=(1-c)I_n+c\mathbf1_n\mathbf1_n^{\mathsf T}\), \(n\geq2\), this
@@ -85,8 +82,7 @@ both eigenvalues gives precisely the stated inequalities. If one fixed
 \(c\geq0\); the finite-dimensional bounds alone permit negative \(c\).
 \end{proof}
 
-\begin{proposition}[Gaussian closure and block independence]
-\label{pf:gaussian}
+\begin{proposition}[Gaussian closure and block independence]\label{pf:gaussian}
 An affine image of a jointly Gaussian vector is jointly Gaussian. Its law
 is determined by its mean and covariance. Two blocks of a jointly Gaussian
 vector are independent whenever their cross-covariance is zero, including
@@ -109,8 +105,7 @@ mean and covariance. The Gaussian formula and closure are
 uniqueness is \citet[Theorem 3.10.4]{durrett2019}.
 \end{proof}
 
-\begin{proposition}[Gaussian conditional distribution, including exact histories]
-\label{pf:conditioning}
+\begin{proposition}[Gaussian conditional distribution, including exact histories]\label{pf:conditioning}
 Suppose \((U,V)\) is jointly Gaussian with mean \((\mu_U,\mu_V)\),
 covariance blocks \(A,B\) and \(C=\Cov(U,V)\), and \(B\) positive
 definite. A version of the conditional law, for every \(v\), is Gaussian
@@ -145,8 +140,7 @@ more general form allowing singular \((U,V)\); conditional versions are
 defined in \citet[Section 4.1]{durrett2019}.
 \end{proof}
 
-\begin{proposition}[Normal marginal distributions do not imply joint normality]
-\label{pf:normal-marginals}
+\begin{proposition}[Normal marginal distributions do not imply joint normality]\label{pf:normal-marginals}
 Normal marginals and a specified Pearson correlation do not in general
 determine Gaussian composite or joint-tail laws.
 \end{proposition}
@@ -167,8 +161,7 @@ independence and the product-integration rule
 not an alternative assumption secretly used for the report's Gaussian tables.
 \end{proof}
 
-\begin{proposition}[Event arithmetic and conditional denominators]
-\label{pf:events}
+\begin{proposition}[Event arithmetic and conditional denominators]\label{pf:events}
 For events \(A,B\) with probabilities \(p_A,p_B\) and intersection
 \(J\), their union has probability \(p_A+p_B-J\). If its conditioning
 probability is positive, \(P(B\mid A)=J/p_A\). The correlation of the
@@ -191,8 +184,7 @@ These are consequences of finite additivity and conditional probability
 \citep[Sections 1.1 and 4.1]{durrett2019}.
 \end{proof}
 
-\begin{proposition}[Tower property and population--conditional variance]
-\label{pf:expectation}
+\begin{proposition}[Tower property and population--conditional variance]\label{pf:expectation}
 For square-integrable \(Y\) and a sub-\(\sigma\)-algebra \(\mathcal G\),
 \[
  \E\E[Y\mid\mathcal G]=\E Y,\qquad
@@ -215,5 +207,5 @@ Cauchy--Schwarz. These conditional-expectation properties follow from
 \citet[Section 4.1, especially Theorems 4.1.13--4.1.14]{durrett2019}.
 In particular, fixing an observed starting score and varying it across
 the population are different probability experiments, even when both
-use the same marginal test SD.
+use the same marginal test SD\@.
 \end{proof}

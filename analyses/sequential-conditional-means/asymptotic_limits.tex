@@ -1,15 +1,13 @@
-\chapter{Limits as the number of subsequent predictions increases}
-\label{sec:asymptotic-limits}
+\chapter{Limits as the number of subsequent predictions increases}\label{sec:asymptotic-limits}
 
 In this chapter the number \(r\geq1\) of fixed initial scores, their common
 standardized value \(a\), and the correlation \(c\) stay fixed. The number
 \(k\) of subsequent predictions increases, and \(N=r+k\) is the total
 number of values in the inclusive mean. The limits concern the proved
 prediction, mean and SD formulas, with the same counting convention as in
-Theorems~\ref{thm:multiple-mean} and \ref{thm:multiple-sd}.
+Theorems~\ref{thm:multiple-mean} and~\ref{thm:multiple-sd}.
 
-\begin{proposition}[Correlation domain for an unbounded sequence of counts]
-\label{prop:limit-domain}
+\begin{proposition}[Correlation domain for an unbounded sequence of counts]\label{prop:limit-domain}
 For fixed \(r\), the covariance structure is admissible for arbitrarily
 large finite \(k\) exactly when \(0\leq c\leq1\).
 \end{proposition}
@@ -25,8 +23,7 @@ admissibility at all finite sizes and does not require an additional
 infinite-process assertion.
 \end{proof}
 
-\begin{lemma}[A square-root limit bound]
-\label{lem:square-root-limit-bound}
+\begin{lemma}[A square-root limit bound]\label{lem:square-root-limit-bound}
 For nonnegative real \(x,y\),
 \[
  \lvert\sqrt{x}-\sqrt{y}\rvert\leq\sqrt{\lvert x-y\rvert}.
@@ -43,8 +40,7 @@ Taking nonnegative square roots proves the inequality. If
 limit implication directly from the definition of convergence.
 \end{proof}
 
-\begin{theorem}[Limits of predictions, inclusive means and actual-mean SDs]
-\label{thm:prediction-limits}
+\begin{theorem}[Limits of predictions, inclusive means and actual-mean SDs]\label{thm:prediction-limits}
 Suppose \(0\leq c\leq1\), \(r\geq1\), and put
 \(d_r=1+(r-1)c\). Every subsequent prediction is already the constant
 \[
@@ -89,7 +85,7 @@ zero. This proves the mean limit.
 Theorem~\ref{thm:multiple-sd} gives population variance
 \(c+(1-c)/N\). Its difference from \(c\) is
 \((1-c)/N\), which tends to zero. For the conditional variance, substitute
-\(k=N-r\) in \eqref{eq:multiple-conditional-variance} to obtain
+\(k=N-r\) in~\eqref{eq:multiple-conditional-variance} to obtain
 \begin{equation}
  \Var(C_{r,k}\given Z=a\one_r)
  =\frac{1-c}{d_r}
@@ -110,8 +106,7 @@ support argument in Proposition~\ref{prop:multiple-boundaries} supplies
 the same constant predictions and conditional SD zero directly.
 \end{proof}
 
-\begin{proposition}[A coupling of the Gaussian aggregate laws]
-\label{prop:gaussian-limit-coupling}
+\begin{proposition}[A coupling of the Gaussian aggregate laws]\label{prop:gaussian-limit-coupling}
 The population or conditional aggregate laws with means \(m_k\) and
 variances \(v_k\) considered above admit coupled realizations converging
 in mean square to a Gaussian law with the calculated limiting mean
@@ -135,8 +130,7 @@ representations of the aggregate laws; it does not assert that the
 original expanding test battery uses this single-normal construction.
 \end{proof}
 
-\begin{corollary}[Limits for the IQ-150 examples]
-\label{cor:iq150-limits}
+\begin{corollary}[Limits for the IQ-150 examples]\label{cor:iq150-limits}
 On the reporting scale \(Q=100+15X\), with initial IQ scores \(150\),
 \(a=10/3\), and selected correlation \(c=3/5\), the limiting inclusive
 mean is also the IQ prediction for every subsequent test:
@@ -201,16 +195,14 @@ Conditional limit, \(r=3\) & \(270/11\) & 193169781 & 242811875 \\
 Each integer is positive, so the lemma proves each displayed SD rounding.
 
 
-\section{Two distinct large-count limits: initially observed versus future tests}
-\label{sec:two-count-limits}
+\section{Two distinct large-count limits: initially observed versus future tests}\label{sec:two-count-limits}
 The preceding limits hold the number of initial observations \(r\) fixed
 and let the subsequent count \(k\) grow. The arbitrary-initial-count
 result in Corollary~\ref{cor:many-equal-starts} instead holds \(k\)
 fixed and lets the number \(n=r\) of initially observed scores equal to
 \(a\) grow. Interchanging these operations requires separate analysis.
 
-\begin{theorem}[Order of the two sequential-count limits]
-\label{thm:two-count-limits}
+\begin{theorem}[Order of the two sequential-count limits]\label{thm:two-count-limits}
 For fixed \(a\in\mathbb R\) and \(0\leq c\leq1\), let
 \[
  B_{n,k}=\frac{n[1+(n+k-1)c]a}

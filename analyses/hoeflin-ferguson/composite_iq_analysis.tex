@@ -22,7 +22,7 @@ approximately \(3.69\) standard deviations, rather than \(3.71\).}
 
 \begin{document}
 \frontmatter
-\ProjectReportTitlePage
+\ProjectReportTitlePage%
 
 \begin{abstract}
 The covariance identities reproduced in Ronald K. Hoeflin's article are
@@ -44,7 +44,7 @@ approximations; no certified final-digit enclosure for the normal quantile
 is claimed.
 
 \tableofcontents
-\mainmatter
+\mainmatter%
 
 \chapter{Analysis of the original article}\label{sec:analysis}
 
@@ -87,8 +87,7 @@ The replacement below preserves the valid calculation while making its
 assumptions explicit. The article is newly written; it is not a transcription
 or a reproduction of the original scans.
 
-\chapter{Corrected article: a statistical method and its limits}
-\label{sec:replacement}
+\chapter{Corrected article: a statistical method and its limits}\label{sec:replacement}
 
 Several cognitive test scores can be combined into a single score. The
 calculation must account for the tests' correlations: correlated scores
@@ -176,7 +175,7 @@ equal-weight composite. The full matrix remains relevant to other weighting
 schemes and to understanding the battery.
 \Cref{hfpr:equal-weights} proves these formulas, the necessary PSD
 admissibility bounds and the unequal-weight qualification. A positive
-variance is required; an arbitrary proposed correlation matrix must be PSD.
+variance is required; an arbitrary proposed correlation matrix must be PSD\@.
 
 An IQ-style reporting scale with mean 100 and standard deviation \(s\) can
 be defined by
@@ -239,8 +238,7 @@ For \(\bar r=0.60\), the thresholds are shown in \cref{tab:thresholds}.
 \begin{table}[htbp]
 \centering
 \caption{Model-based 99.9999th-percentile thresholds, assuming a normal
-composite and average pairwise correlation 0.60.}
-\label{tab:thresholds}
+composite and average pairwise correlation 0.60.}\label{tab:thresholds}
 \begin{tblr}{
   colspec={X[1,l] X[1.15,r] X[1.4,r]},
   row{1}={font=\bfseries},
@@ -341,8 +339,7 @@ and justification for score interpretations in Standards~1.1--1.4
 \citep{standards2014}.
 
 \appendix
-\chapter{Composite scores and latent ability: a mathematical illustration}
-\label{sec:latent}
+\chapter{Composite scores and latent ability: a mathematical illustration}\label{sec:latent}
 
 To see why these quantities differ, suppose, expressly as a hypothetical
 model, that
@@ -405,8 +402,7 @@ real-arithmetic enclosure for \(q\) or independently prove the accuracy
 of SciPy. \Cref{hfpr:numerics} separates exact formulas and rounding
 certificates from these backend-dependent approximations.
 
-\chapter{Python, Dask, and Deal verification scope}
-\label{sec:verification}
+\chapter{Python, Dask, and Deal verification scope}\label{sec:verification}
 The maintained computational path uses Python for reference calculations,
 NumPy and SciPy for established numerical procedures, and Dask to construct,
 execute, and reduce reproducible Monte Carlo tasks. The implementation
@@ -439,5 +435,5 @@ revision. No new experimental draws are claimed by this editorial migration.
 \bibliographystyle{plainnat}
 \bibliography{simulation_references,references}
 
-\ProjectReportAIAppendix
+\ProjectReportAIAppendix%
 \end{document}

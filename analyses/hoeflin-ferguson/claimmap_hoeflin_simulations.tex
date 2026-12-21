@@ -1,5 +1,4 @@
-\chapter{Claim-to-proof and evidence map}
-\label{hfmap:simulation}
+\chapter{Claim-to-proof and evidence map}\label{hfmap:simulation}
 
 The report separates exact deductions under ideal sampling, computed
 approximations, observations in recorded files, software provenance and
@@ -14,18 +13,18 @@ covers every model, diagnostic and interpretation used in the report.
 \toprule
 Claim/location & Proof or evidence and precise scope\\
 \midrule
-\endfirsthead
+\endfirsthead%
 \toprule Claim/location & Proof or evidence and precise scope\\\midrule
-\endhead
-\bottomrule\endfoot
+\endhead%
+\bottomrule\endfoot%
 Experimental units, \(c=0.6\), battery sizes and independent ideal base
 normals &
 Explicit simulation design/model hypotheses. They are not inferred from
 the historical selected scorers or justified by passing software tests.\\
 Individual score means, SDs and correlations;
 equations~\ref{eq:hf-factor-model}--\ref{eq:hf-average-variance} &
-Propositions~\ref{hfpr:standardization}, \ref{hfpr:equal-weights} and
-\ref{hfpr:factor} prove every covariance and the finite-size variance.\\
+Propositions~\ref{hfpr:standardization},~\ref{hfpr:equal-weights} and%
+~\ref{hfpr:factor} prove every covariance and the finite-size variance.\\
 Aggregate shortcut, joint law with the latent factor and its limits as a
 representation; equation~\ref{eq:hf-aggregate} &
 Proposition~\ref{hfpr:factor} proves the joint law by summing independent
@@ -33,12 +32,12 @@ normal residuals. Proposition~\ref{hfpr:simulation} proves the distinction
 between shared-residual coupling and genuinely nested battery averages.\\
 Standardization, normality and tail targets;
 equations~\ref{eq:hf-composite}--\ref{eq:hf-tail-targets} &
-Propositions~\ref{hfpr:standardization}, \ref{hfpr:normality} and
-\ref{hfpr:thresholds}. The strict normal CDF defines the exact quantile;
+Propositions~\ref{hfpr:standardization},~\ref{hfpr:normality} and%
+~\ref{hfpr:thresholds}. The strict normal CDF defines the exact quantile;
 SciPy computes approximate reference probabilities/quantiles.\\
 Raw cutoffs, reporting scales, decreasing SD and cutoff, positive SD
 floor and unit composite SD &
-Propositions~\ref{hfpr:thresholds} and \ref{hfpr:standardization}, by
+Propositions~\ref{hfpr:thresholds} and~\ref{hfpr:standardization}, by
 event equivalence, affine variance and the fixed-\(c\) limit. Unbounded
 support proves that a threshold floor does not cap possible scores.\\
 Predictor, reliability-like coefficient, posterior SD and MSE;
@@ -59,7 +58,7 @@ Recorded software design and source/output hashes in
 \citet{daskdocs,daskArray,daskDelayed}. Reproducibility is conditional on
 the recorded implementation choices, not a proof of exact normal RNGs.\\
 Pooled sample variance and mean/SD diagnostics &
-Propositions~\ref{sm:pooling} and \ref{sm:normal-sample}, and
+Propositions~\ref{sm:pooling} and~\ref{sm:normal-sample}, and
 Corollary~\ref{sm:sd-interval}, prove the reductions and reference laws.
 Proposition~\ref{hfpr:simulation} gives the MSE sum-of-squares law.\\
 Observed tables, chart points and discussion of largest discrepancies,
@@ -75,13 +74,13 @@ Proposition~\ref{hfpr:simulation}; the Gaussian tail equality is
 Proposition~\ref{hfpr:thresholds}. Ordering requires no independence.\\
 Expected counts, count SDs, rate SEs, relative precision and required trial
 count; zero-event probabilities and exponential approximations &
-Propositions~\ref{sm:binomial} and \ref{hfpr:simulation}, and
+Propositions~\ref{sm:binomial} and~\ref{hfpr:simulation}, and
 Corollary~\ref{sm:rare}; the simulation proof derives an explicit exponential error
 bound and the exact \(99{,}999{,}900\) trial lower bound for 10\% relative
 SE at \(p=10^{-6}\).\\
 Wilson intervals for moderate events; exact binomial intervals for rare
 events &
-Propositions~\ref{sm:wilson} and \ref{sm:clopper-pearson} prove score
+Propositions~\ref{sm:wilson} and~\ref{sm:clopper-pearson} prove score
 inversion and conservative exact-test coverage. The Wilson coverage is
 approximate; the exact interval's coverage theorem does not certify
 rounding of its computed endpoints.\\
@@ -98,9 +97,9 @@ and exceedance frequencies. Proposition~\ref{hfpr:simulation}
 explains why shared draws across sizes are not independent.
 The generator is not assumed to establish a human population model.\\
 Model-based sampling precision and rare-event uncertainty &
-Propositions~\ref{sm:normal-sample}, \ref{sm:binomial},
-\ref{sm:wilson}, \ref{sm:clopper-pearson} and
-\ref{sm:multiple} establish the ideal Gaussian/binomial
+Propositions~\ref{sm:normal-sample},~\ref{sm:binomial},%
+~\ref{sm:wilson},~\ref{sm:clopper-pearson} and%
+~\ref{sm:multiple} establish the ideal Gaussian/binomial
 precision and diagnostic-coverage statements. Computed finite
 intervals may miss their nominal target; many coupled diagnostic
 intervals are not a simultaneous 95\% confidence statement.\\
@@ -112,7 +111,7 @@ theorems. No archived compiler run, third-party implementation proof
 or direct psychometric data validation is claimed.\\
 Lack of real-model validation, latent-factor identification and
 population-tail evidence &
-Propositions~\ref{hfpr:normality} and \ref{hfpr:nonidentification}
+Propositions~\ref{hfpr:normality} and~\ref{hfpr:nonidentification}
 give counterexamples to identification from moments or score laws;
 \ref{hfpr:selection} proves selection/procedure counterexamples.
 The need for empirical validity evidence is attributed to

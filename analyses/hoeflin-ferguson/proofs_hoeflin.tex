@@ -1,5 +1,4 @@
-\chapter{Proofs of the composite and prediction claims}
-\label{hfpr:appendix}
+\chapter{Proofs of the composite and prediction claims}\label{hfpr:appendix}
 
 This appendix proves the mathematical implications used in this report.
 The hypotheses are part of each result: a proof under a Gaussian model
@@ -10,15 +9,14 @@ Gaussian affine closure and regression \citep[Theorems 3.3.1--3.3.2 and
 3.5.1--3.5.2]{gallager2013}, and the spectral theorem for real symmetric
 matrices \citep[Theorem 7.29]{axler2024}. Their relevant forms and proofs
 are stated in the shared mathematical foundations preceding this appendix.
-In particular, Propositions~\ref{pf:moments}, \ref{pf:spectral},
-\ref{pf:gaussian}, \ref{pf:conditioning} and \ref{pf:expectation}
+In particular, Propositions~\ref{pf:moments},~\ref{pf:spectral},%
+~\ref{pf:gaussian},~\ref{pf:conditioning} and~\ref{pf:expectation}
 state the moment, spectral, Gaussian and conditional-expectation tools.
 Write \(\phi(x)=(2\pi)^{-1/2}\exp(-x^2/2)\),
 \(\Phi(x)=\int_{-\infty}^x\phi(t)\,dt\), and
 \(\overline\Phi=1-\Phi\).
 
-\begin{proposition}[Covariance, scales and weighted composites]
-\label{hfpr:standardization}
+\begin{proposition}[Covariance, scales and weighted composites]\label{hfpr:standardization}
 For square-integrable scores \(X_i\) with means \(\mu_i\) and positive
 SDs \(\sigma_i\), put \(Z_i=(X_i-\mu_i)/\sigma_i\). Then
 \(\E Z_i=0\), \(\Var(Z_i)=1\), and their covariance matrix is their
@@ -50,8 +48,7 @@ same affine-variance identity. No distributional assumption was used.
 For example, \((160-100)/15=4\) and \((160-100)/16=15/4=3.75\).
 \end{proof}
 
-\begin{proposition}[Equal weights, admissibility and information in the matrix]
-\label{hfpr:equal-weights}
+\begin{proposition}[Equal weights, admissibility and information in the matrix]\label{hfpr:equal-weights}
 For \(n\geq2\), let \(\bar r=2\sum_{i<j}r_{ij}/[n(n-1)]\). Then
 \[
  v_n:=\Var(\bar Z)=\frac{1+(n-1)\bar r}{n}
@@ -62,7 +59,7 @@ When \(v_n>0\), the composite is \(\bar Z/\sqrt{v_n}\).
 The entire correlation matrix must be positive semidefinite (PSD);
 the displayed bound on its average is necessary, rather than a sufficient
 test for an arbitrary proposed matrix. For an equicorrelation matrix the
-same bound is necessary and sufficient for PSD. The average correlation
+same bound is necessary and sufficient for PSD\@. The average correlation
 alone need not determine the variance with unequal weights.
 \end{proposition}
 \begin{proof}
@@ -99,8 +96,7 @@ Finally, if \(I_i=100+sZ_i\), then
 \(100+s\bar Z/\sqrt{v_n}\) proves the IQ-style formula.
 \end{proof}
 
-\begin{proposition}[Gaussian percentiles require a joint model]
-\label{hfpr:normality}
+\begin{proposition}[Gaussian percentiles require a joint model]\label{hfpr:normality}
 If \(Z\) is jointly Gaussian and \(w^{\mathsf T}Rw>0\), its
 standardized fixed weighted composite is standard normal and its
 model-based percentile is \(100\Phi(z_C)\). Neither two moments nor
@@ -129,8 +125,7 @@ The same counterexample, having the required moments, proves that moments
 alone do not determine the tail.
 \end{proof}
 
-\begin{proposition}[Thresholds, monotonicity and fixed-correlation limits]
-\label{hfpr:thresholds}
+\begin{proposition}[Thresholds, monotonicity and fixed-correlation limits]\label{hfpr:thresholds}
 Let \(q=\Phi^{-1}(1-10^{-6})\) be defined by the continuous standard
 normal law. For a Gaussian composite with mean-variance factor \(v_n>0\),
 the one-in-a-million threshold on the component mean is
@@ -196,8 +191,7 @@ the composite reporting-scale cutoff for every \(n\), whereas
 \(100+s t_n(c)\) is the component-average cutoff, by the affine identity.
 \end{proof}
 
-\begin{proposition}[Common-factor aggregate, posterior and residual contrasts]
-\label{hfpr:factor}
+\begin{proposition}[Common-factor aggregate, posterior and residual contrasts]\label{hfpr:factor}
 Assume \(0<c<1\) and
 \(X_i=\sqrt c\,G+\sqrt{1-c}\,\varepsilon_i\), where all displayed
 basic variables are independent standard normals. For
@@ -265,8 +259,7 @@ Finally \(1-R_n=(1-c)/(nc+1-c)\to0\) for fixed \(c>0\), although
 and conditional prediction error are thus different mathematical objects.
 \end{proof}
 
-\begin{proposition}[Observed score laws do not identify a latent interpretation]
-\label{hfpr:nonidentification}
+\begin{proposition}[Observed score laws do not identify a latent interpretation]\label{hfpr:nonidentification}
 Even an exactly known observable correlation matrix, or the entire joint
 score law, need not identify a proposed latent ability, its posterior, or
 an individual measurement-error interval.
@@ -285,8 +278,7 @@ or external validity evidence are logically required. The example does not
 claim that either target is the correct psychometric construct.
 \end{proof}
 
-\begin{proposition}[Selection and repeated-score procedures can alter calibration]
-\label{hfpr:selection}
+\begin{proposition}[Selection and repeated-score procedures can alter calibration]\label{hfpr:selection}
 Population correlations need not equal selected-sample correlations.
 Likewise the maximum or a stopping rule based on repeated attempts need
 not have the distribution of one prespecified score. The direction and
@@ -338,8 +330,7 @@ sample is therefore not a deductive establishment of a one-in-a-million
 population frequency.
 \end{proof}
 
-\begin{proposition}[Coupling, rare-event precision and an exponential bound]
-\label{hfpr:simulation}
+\begin{proposition}[Coupling, rare-event precision and an exponential bound]\label{hfpr:simulation}
 The aggregate simulation preserves each fixed-size \((G,M_n)\) law but
 reusing a residual across sizes does not simulate a nested battery.
 Nested exceedance indicators imply nested counts. Under independent
@@ -386,9 +377,9 @@ the exponent correction is at most \(5.000006\cdot10^{-7}\) or
 \(e^{-1}\) and \(e^{-4}\) approximations have explicitly controlled
 relative error. Binomial count moments, Gaussian moment diagnostics,
 pooled variance and coverage of the reported intervals are proved in the
-shared statistical-reference appendix (Propositions~\ref{sm:normal-sample},
-\ref{sm:binomial} and \ref{sm:pooling}, and the interval results
-\ref{sm:sd-interval}, \ref{sm:wilson}, \ref{sm:clopper-pearson}); those laws assume ideal independent
+shared statistical-reference appendix (Propositions~\ref{sm:normal-sample},%
+~\ref{sm:binomial} and~\ref{sm:pooling}, and the interval results%
+~\ref{sm:sd-interval},~\ref{sm:wilson},~\ref{sm:clopper-pearson}); those laws assume ideal independent
 draws, not merely a seeded finite-state generator.
 For the empirical factor MSE specifically, the independent residuals across
 draws obey \(W_j/\sqrt{1-R_n}\sim N(0,1)\), by
@@ -398,8 +389,7 @@ freedom by its defining sum-of-squares law. This also identifies its
 expectation \(T\) and thus the empirical MSE target \(1-R_n\).
 \end{proof}
 
-\begin{proposition}[Exact arithmetic behind the illustrative numbers]
-\label{hfpr:numerics}
+\begin{proposition}[Exact arithmetic behind the illustrative numbers]\label{hfpr:numerics}
 For three SD-16 scores averaging 160 and \(c=3/5\),
 \[
  v_3=\frac{11}{15},\qquad
@@ -417,7 +407,7 @@ and its affine SD-16 transform; its infinite row is \(q\sqrt{3/5}\).
 \end{proposition}
 \begin{proof}
 Substitute \(\bar z=15/4\), \(c=3/5\), \(n=3\) into
-Propositions~\ref{hfpr:equal-weights} and \ref{hfpr:factor}. Squaring
+Propositions~\ref{hfpr:equal-weights} and~\ref{hfpr:factor}. Squaring
 the positive worked composite gives
 \((15/4)^2/(11/15)=3375/176\); squaring its SD-16 excess gives
 \(16^2\cdot3375/176=54000/11\). Exact rational comparisons give
@@ -433,7 +423,7 @@ The rational inequalities
 \((6.815)^2<512/11<(6.825)^2\) prove the displayed conditional-SD
 roundings \(0.43\) and \(6.82\).
 The scale conversion is \(100+16(3/\sqrt{11})q\) for its mean and
-\(16\sqrt{2/11}\) for its SD. The SD-15 singleton threshold is
+\(16\sqrt{2/11}\) for its SD\@. The SD-15 singleton threshold is
 \(100+15q\); the three-test threshold at \(c=9/10\) is
 \(100+16q\sqrt{14/15}\). These exact expressions account for every
 worked decimal and threshold-table entry.

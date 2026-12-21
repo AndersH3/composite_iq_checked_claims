@@ -12,7 +12,7 @@
   \toprule
   Case & Gap MC & Gap exact & Gap SE & Range MC & Range exact & Range SE & Check \\
   \midrule
-  \IQResultRows
+  \IQResultRows%
   \bottomrule
   \end{tabular}
   \end{center}%
@@ -44,14 +44,14 @@ A matching simulation
 cannot establish that actual IQ tests satisfy the stipulated model.}
 \begin{document}
 \frontmatter
-\ProjectReportTitlePage
+\ProjectReportTitlePage%
 \begin{abstract}
 The experiments extend the original NumPy simulations and R report
 \citep{iqsource,simsource}. No participant observations are used.
 A run is reported only when generated numerical artifacts are available.
 \end{abstract}
 \tableofcontents
-\mainmatter
+\mainmatter%
 \chapter{Experimental design}
 Each row represents one synthetic battery or one independent pair of people.
 The default campaign comprises eight replicates of five million rows per
@@ -134,6 +134,6 @@ respectively. The shared centered-moment helpers retain their own contracts.
 \appendix
 \chapter{Implementation}
 \lstinputlisting[language=Python]{simulate.py}
-\ProjectReportAIAppendix
+\ProjectReportAIAppendix%
 \paragraph{This analysis specifically.} ChatGPT (GPT-6.2) prepared this draft, source integration, mathematical exposition and experimental design at Anders Hellström's request. Dask execution, Rocq kernel verification and PDF inspection are separate claims that require revision-specific evidence. The general project disclosure above must not be read as evidence that those operations were performed for this book.
 \end{document}

@@ -1,5 +1,4 @@
-\chapter{Interpreting population SD and conditional SD in the examples}
-\label{sec:sd-interpretation}
+\chapter{Interpreting population SD and conditional SD in the examples}\label{sec:sd-interpretation}
 
 \section{Which experiment does each SD describe?}
 The \emph{population SD} of the actual mean describes repeated draws of a
@@ -39,8 +38,7 @@ are fixed at \(150\), the actual twelve-score mean has conditional SD
 proves the displayed decimal rounding.
 
 \section{The variance decomposition}
-\begin{proposition}[The contribution of the observed starting block]
-\label{prop:variance-components-general}
+\begin{proposition}[The contribution of the observed starting block]\label{prop:variance-components-general}
 For \(0\leq c<1\), let \(Z=(X_0,\ldots,X_{r-1})^{\T}\) be a random
 starting block, without constraining its entries to be equal. Then
 \begin{align}
@@ -68,11 +66,11 @@ known, therefore gives
 \]
 Theorem~\ref{thm:moments} gives
 \(\Var(\sum_{i<r}X_i)=r d_r\); multiplying by the square of the
-displayed coefficient proves
-\eqref{eq:starting-block-centre-variance}. The conditional variance from
+displayed coefficient proves%
+~\eqref{eq:starting-block-centre-variance}. The conditional variance from
 Theorem~\ref{thm:multiple-sd} is independent of the particular block
 values. The law of total variance in Theorem~\ref{thm:conditional}
-therefore gives the sum in \eqref{eq:general-total-variance}.
+therefore gives the sum in~\eqref{eq:general-total-variance}.
 Finally,
 \(r d_N+k(1-c)=N d_r\), by expanding with \(N=r+k\), which simplifies
 the sum to \(d_N/N\).
@@ -102,8 +100,7 @@ decreases. Correlation leaves a common uncertain component in the future
 mean, which accounts for a positive limiting conditional SD when
 \(0<c<1\).
 
-\begin{proposition}[The directions of change in the selected examples]
-\label{prop:conditional-sd-growth-examples}
+\begin{proposition}[The directions of change in the selected examples]\label{prop:conditional-sd-growth-examples}
 For every fixed \(r\geq1\) at \(c=3/5\), the population variance of
 \(C_{r,k}\) strictly decreases with integer \(k\geq1\), while its
 conditional variance given the initial block strictly increases.
@@ -169,7 +166,7 @@ Proposition~\ref{prop:multiple-boundaries}.
 A population simulation lets the starting tests vary together with the
 other tests, while a conditional simulation samples the conditional law
 after the starting scores are fixed. The latter can be generated directly
-from \eqref{eq:conditional-aggregate-sampler}; exact equality to 150 is a
+from~\eqref{eq:conditional-aggregate-sampler}; exact equality to 150 is a
 probability-zero event in the unconditioned continuous model, so accepting
 unconditioned draws only when the starting scores equal 150 is not a
 conditional sampler. Empirical means and SDs from finite simulation runs

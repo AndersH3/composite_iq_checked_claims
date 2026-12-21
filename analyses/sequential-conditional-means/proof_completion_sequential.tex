@@ -1,5 +1,4 @@
-\chapter{Complete proofs for the sequential simulation targets}
-\label{sec:seq-proof-completion}
+\chapter{Complete proofs for the sequential simulation targets}\label{sec:seq-proof-completion}
 
 This chapter completes the deductions used in the experimental chapters.
 The foundational results and their proofs appear in
@@ -8,13 +7,12 @@ in \Cref{sec:shared-statistical-methods}. A model assumption is an
 input to these deductions. A recorded numerical observation is an output
 of a specified finite computation, rather than a universal theorem.
 
-\begin{proposition}[Finite and unbounded correlation domains]
-\label{seqp:domain}
+\begin{proposition}[Finite and unbounded correlation domains]\label{seqp:domain}
 For a battery of size \(N\geq2\), the equicorrelation matrix
 \(R_N=(1-c)I_N+c\mathbf1_N\mathbf1_N^{\mathsf T}\) is a covariance
 matrix exactly when \(-1/(N-1)\leq c\leq1\). A fixed correlation is
 admissible at arbitrarily large finite sizes exactly when \(0\leq c\leq1\).
-The common-factor construction in \eqref{eq:seq-sim-factor} realizes every
+The common-factor construction in~\eqref{eq:seq-sim-factor} realizes every
 finite size in this latter range.
 \end{proposition}
 \begin{proof}
@@ -27,21 +25,20 @@ Proposition~\ref{pf:spectral} therefore gives exactly the two inequalities
 square-root construction supplies a Gaussian vector even at a zero
 eigenvalue. A fixed \(c<0\) violates \(d_N\geq0\) once
 \(N>1-1/c\); each \(0\leq c\leq1\) satisfies both inequalities for
-every finite \(N\). Independent standard normals in
-\eqref{eq:seq-sim-factor} give covariance \(c\) between distinct scores
+every finite \(N\). Independent standard normals in%
+~\eqref{eq:seq-sim-factor} give covariance \(c\) between distinct scores
 and variance one, by Proposition~\ref{pf:moments}. Thus this construction
 also proves existence in the range actually simulated. It makes no claim
 to sample negative correlations, even though some finite negative
 correlations are admissible.
 \end{proof}
 
-\begin{proposition}[The full conditional future law and point histories]
-\label{seqp:conditioning}
+\begin{proposition}[The full conditional future law and point histories]\label{seqp:conditioning}
 For \(0\leq c<1\), the Gaussian residual construction gives a conditional
 distribution at every specified initial vector \(z\). At
-\(z=a\mathbf1_r\), it is given by the posterior factor formula
-\eqref{eq:seq-sim-posterior-factor} and the entire future-vector
-construction \eqref{eq:seq-sim-future-vector}. That future vector is jointly
+\(z=a\mathbf1_r\), it is given by the posterior factor formula%
+~\eqref{eq:seq-sim-posterior-factor} and the entire future-vector
+construction~\eqref{eq:seq-sim-future-vector}. That future vector is jointly
 Gaussian with mean
 \(b_r\mathbf1_k\) and covariance
 \begin{equation}
@@ -106,13 +103,12 @@ history gives future scores identically \(a\) directly on that support;
 no singular covariance inverse is used.
 \end{proof}
 
-\begin{proposition}[Recursive predictions and the two aggregate laws]
-\label{seqp:recursion}
+\begin{proposition}[Recursive predictions and the two aggregate laws]\label{seqp:recursion}
 For fixed equal initial values, all subsequent recursively filled
-predictions are \(b_r=rca/d_r\). The fixed inclusive average is
-\eqref{eq:seq-sim-centre} and has SD zero. The actual population and
-conditional averages are Gaussian with the means and variances in
-\eqref{eq:seq-sim-population}--\eqref{eq:seq-sim-conditional}.
+predictions are \(b_r=rca/d_r\). The fixed inclusive average is%
+~\eqref{eq:seq-sim-centre} and has SD zero. The actual population and
+conditional averages are Gaussian with the means and variances in%
+~\eqref{eq:seq-sim-population}--\eqref{eq:seq-sim-conditional}.
 \end{proposition}
 \begin{proof}
 For any prefix length \(s\), the inverse just proved and cross-covariance
@@ -135,8 +131,8 @@ For the actual population sum, covariance bilinearity gives
 \(N\) variance-one terms and \(N(N-1)\) ordered distinct-pair terms,
 so its variance is \(N+N(N-1)c=Nd_N\). Its mean is zero. Division
 by \(N^2\) proves the population formula. For the conditional sum, the
-initial block is fixed. Summing every entry of the matrix in
-\eqref{eq:seq-complete-conditional-covariance} gives
+initial block is fixed. Summing every entry of the matrix in%
+~\eqref{eq:seq-complete-conditional-covariance} gives
 \[
  k(1-c)+k^2\frac{c(1-c)}{d_r}
  =\frac{k(1-c)(d_r+kc)}{d_r}
@@ -151,8 +147,7 @@ law. Finally, Proposition~\ref{pf:moments} gives
 \(\Var(100+15C)=225\Var(C)\), proving every reporting-scale conversion.
 \end{proof}
 
-\begin{proposition}[Population spread, conditional spread and random histories]
-\label{seqp:variance-decomposition}
+\begin{proposition}[Population spread, conditional spread and random histories]\label{seqp:variance-decomposition}
 For \(0\leq c<1\), an unconstrained random initial block gives
 \begin{align*}
  \E[C_{r,k}\mid Z]&=\frac{d_N}{Nd_r}\sum_{i<r}X_i,\\
@@ -183,8 +178,7 @@ exact IQ-scale decomposition
 the decomposition adds variances, not SDs.
 \end{proof}
 
-\section{Exact certificates for the numerical target columns}
-\label{seqp:exact-grid}
+\section{Exact certificates for the numerical target columns}\label{seqp:exact-grid}
 At \(c=3/5\), \(a=10/3\), and \(N=r+k\), the preceding proposition
 gives the following rational IQ-scale targets:
 \[
@@ -282,8 +276,7 @@ standardized discrepancies calculated from them, and confidence-interval
 endpoints calculated from observed variances remain finite numerical
 records; their reference-law interpretation is proved separately.
 
-\section{What a proof of a recorded calculation means}
-\label{seqp:record-scope}
+\section{What a proof of a recorded calculation means}\label{seqp:record-scope}
 The target columns and their count/limit comparisons are mathematical
 deductions above. The observed columns, extrema, replicate comparisons,
 CSV coordinates, graph sizes, seeds, software versions and historical

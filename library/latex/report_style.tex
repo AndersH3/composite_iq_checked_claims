@@ -5,7 +5,7 @@
 \documentclass[11pt,a4paper,oneside,open=any,parskip=half,headings=normal,
   numbers=noenddot,listof=totoc,bibliography=totoc]{scrbook}
 \usepackage{iftex}
-\RequireXeTeX
+\RequireXeTeX%
 \usepackage[verbose,margin=16mm,headheight=16pt,headsep=7mm]{geometry}
 \usepackage{fontspec}
 \setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,
@@ -40,7 +40,7 @@
 \newcommand{\ProjectAuthor}{Anders Hellström}
 \hypersetup{unicode=true,colorlinks=true,linkcolor=ink,citecolor=teal,
   urlcolor=teal,pdfauthor={Anders Hellström}}
-\clearpairofpagestyles
+\clearpairofpagestyles%
 \automark[chapter]{chapter}
 \renewcommand*{\chaptermarkformat}{}
 % Running heads are configured as report metadata, not independently restyled.
@@ -120,7 +120,7 @@
     \end{disclosurebox}
     \vspace{5mm}
     \begin{resultbox}[title={\sffamily\bfseries Key findings and interpretation}]
-      \ProjectReportHighlights
+      \ProjectReportHighlights%
     \end{resultbox}
     \vspace{3mm}
     \begin{resultbox}[title={\sffamily\bfseries Project repository and reproducibility}]

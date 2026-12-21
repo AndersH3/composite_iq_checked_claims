@@ -13,7 +13,7 @@ do not establish actual membership frequencies.}
 
 \begin{document}
 \frontmatter
-\ProjectReportTitlePage
+\ProjectReportTitlePage%
 \input{simulation-data/macros.tex}
 
 \begin{abstract}
@@ -29,14 +29,14 @@ simulation does not prove independence of pseudorandom observations
 or establish membership frequencies in a real population.
 \end{abstract}
 
-\noindent\textbf{Proof coverage.} Appendices~\ref{sec:proof-foundations},
-\ref{sec:shared-statistical-methods} and \ref{sec:towers-proofs} provide full
+\noindent\textbf{Proof coverage.} Appendices~\ref{sec:proof-foundations},%
+~\ref{sec:shared-statistical-methods} and~\ref{sec:towers-proofs} provide full
 derivations from referenced theorems. The complete claim register in
 Appendix~\ref{sec:towers-simulation-claim-map} distinguishes mathematical
 deductions, rounded numerical evaluations and retained execution records.
 
 \tableofcontents
-\mainmatter
+\mainmatter%
 \chapter{The experiment and the questions it answers}
 
 The accompanying main analysis jointly assesses Towers's original letter and
@@ -163,7 +163,7 @@ The reference joint tail is the one-dimensional integral
  \frac{b-\rho x}{\sqrt{1-\rho^2}}\right)\,dx.
  \label{eq:towers-reference-integral}
 \end{equation}
-Indeed, \eqref{eq:towers-generator} makes \(Y\mid X=x\) normal with mean
+Indeed,~\eqref{eq:towers-generator} makes \(Y\mid X=x\) normal with mean
 \(\rho x\) and variance \(1-\rho^2\). Integrating its exceedance probability
 against the standard normal density of \(X\) proves the formula by the law of
 total probability. The repository's existing numerical function also compares
@@ -172,17 +172,16 @@ parameter. The Dask graph schedules that maintained SciPy calculation as a
 separate task. This is an independent algorithmic comparison with event
 counting; it is not a second simulation of the same random pairs.
 
-Inclusion-exclusion proves \eqref{eq:towers-union} by counting the intersection
+Inclusion-exclusion proves~\eqref{eq:towers-union} by counting the intersection
 once rather than twice. The conditional-probability definition on events of
-positive probability proves \eqref{eq:towers-conditionals}. Thus the target
+positive probability proves~\eqref{eq:towers-conditionals}. Thus the target
 relationships do not depend on a Monte Carlo result or on a graphical reading
 of overlapping normal curves.
-Propositions~\ref{tw:gaussian} and \ref{tw:plackett} prove both integration
+Propositions~\ref{tw:gaussian} and~\ref{tw:plackett} prove both integration
 identities, including the correlation-derivative identity and the required
 justification for differentiating under the integral.
 
-\chapter{The pooled results}
-\label{sec:towers-pooled}
+\chapter{The pooled results}\label{sec:towers-pooled}
 
 \section{Joint events and eligibility through either test}
 
@@ -246,11 +245,10 @@ test subsumes another or that their errors behave in this way empirically.
 \caption{Empirical probabilities and separately computed Gaussian targets.
 The joint-probability axis is logarithmic because the cases span several
 orders of magnitude. Confidence intervals and actual event counts are in the
-tables; close plotting positions alone do not establish precision.}
-\label{fig:towers-events}
+tables; close plotting positions alone do not establish precision.}\label{fig:towers-events}
 \end{figure}
 
-\FloatBarrier
+\FloatBarrier%
 \section{Repeat qualification and its denominator}
 
 For a positive simulated count \(n_A\), the empirical repeat-qualification
@@ -289,8 +287,7 @@ rate is undefined; it must not be reported as zero.
 Proposition~\ref{sm:conditional-count} gives a full conditional-binomial proof;
 Proposition~\ref{tw:simulation} applies it to this four-cell sample.
 
-\chapter{Rare events: what the counts can resolve}
-\label{sec:towers-rare}
+\chapter{Rare events: what the counts can resolve}\label{sec:towers-rare}
 
 At the equal top-1-in-33,000 cutoffs, the model gives
 \[
@@ -355,8 +352,8 @@ rows as if their errors were independent would give the wrong uncertainty
 for a difference. The recorded broad computational acceptance checks are
 separate from the displayed 95\% descriptive intervals; no seeds are selected
 or replaced because an interval is inconvenient.
-Propositions~\ref{sm:wilson}, \ref{sm:clopper-pearson}, \ref{sm:pooling} and
-\ref{sm:multiple} prove the interval constructions, conservative exact
+Propositions~\ref{sm:wilson},~\ref{sm:clopper-pearson},~\ref{sm:pooling} and%
+~\ref{sm:multiple} prove the interval constructions, conservative exact
 coverage, pooling and the limits of simultaneous interpretation.
 
 \chapter{Calibrating a 2\% multiple-test rule}
@@ -376,7 +373,7 @@ Gaussian example, not revised norms for actual instruments.
 \input{simulation-data/calibration.tex}
 % Promote the retained article heading while preserving the recorded data.
 \begingroup
-\let\subsection\section
+\let\subsection\section%
 \input{simulation-data/results-discussion.tex}
 \endgroup
 
@@ -466,5 +463,5 @@ model predicts without eliminating those distinctions.
 
 \bibliographystyle{plainnat}
 \bibliography{references,simulation_references}
-\ProjectReportAIAppendix
+\ProjectReportAIAppendix%
 \end{document}

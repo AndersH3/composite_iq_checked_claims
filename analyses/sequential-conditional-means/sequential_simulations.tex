@@ -19,7 +19,7 @@ initial counts. Results are synthetic and conditional on the model.}
 \begin{document}
 \frontmatter
 \input{simulation-data/macros.tex}
-\ProjectReportTitlePage
+\ProjectReportTitlePage%
 
 \begin{abstract}
 The companion mathematical model allows any positive integer \(n\) of
@@ -45,10 +45,9 @@ software-check counts are finite reproduction records, with their scope
 specified in \Cref{seqp:record-scope}.
 
 \tableofcontents
-\mainmatter
+\mainmatter%
 
-\chapter{The questions answered by the experiments}
-\label{sec:seq-sim-questions}
+\chapter{The questions answered by the experiments}\label{sec:seq-sim-questions}
 
 The companion analysis studies an inclusive average: every observed
 starting score contributes to the numerator and denominator. In the
@@ -91,8 +90,7 @@ Corollary~\ref{sm:sd-interval}.
 
 \input{../../reporting/proof_foundations}
 
-\chapter{The Gaussian model and its exact target values}
-\label{sec:seq-sim-model}
+\chapter{The Gaussian model and its exact target values}\label{sec:seq-sim-model}
 
 \section{A model with a common factor}
 The experiments assume the jointly Gaussian construction
@@ -102,8 +100,8 @@ The experiments assume the jointly Gaussian construction
 \end{equation}
 where \(G,E_0,E_1,\ldots\) are independent standard normals. By linearity
 and independence, each \(X_i\) has mean zero and variance
-\(c+(1-c)=1\), and two distinct tests have covariance \(c\). Thus
-\eqref{eq:seq-sim-factor} realizes the stipulated equicorrelation model.
+\(c+(1-c)=1\), and two distinct tests have covariance \(c\). Thus%
+~\eqref{eq:seq-sim-factor} realizes the stipulated equicorrelation model.
 Gaussian affine closure and independence of Gaussian blocks with zero
 cross-covariance are established reference results
 \citep[Chapter 3, especially Theorems 3.3.1--3.3.2]{gallager2013}.
@@ -132,7 +130,7 @@ has coefficient \(c/[1+(s-1)c]\) on the sum of that prefix. If the first
 \(j-1\) predictions already equal \(b_r\), their prefix sum is
 \(ra+(j-1)b_r=ra[d_r+(j-1)c]/d_r\). Substituting it in the regression
 formula gives \(b_r\) again. Mathematical induction therefore proves the
-constant-prediction assertion and \eqref{eq:seq-sim-centre}.
+constant-prediction assertion and~\eqref{eq:seq-sim-centre}.
 Proposition~\ref{seqp:recursion} supplies the regression coefficient's
 matrix proof as well as the induction and Gaussian aggregate-law proof.
 
@@ -147,15 +145,14 @@ For an actual inclusive mean \(C_{r,k}\), the target variances are
 \end{align}
 An IQ mean is obtained by applying \(x\mapsto100+15x\) to the
 corresponding standardized mean; an IQ standard deviation is 15 times
-the standardized SD. Variances
+the standardized SD\@. Variances
 therefore multiply by \(15^2\), rather than by 15. The phrase
 ``conditional SD'' in the tables always refers to actual outcomes.
 These transformations follow from the affine moment proof in
-Propositions~\ref{pf:moments} and \ref{seqp:recursion}.
+Propositions~\ref{pf:moments} and~\ref{seqp:recursion}.
 
 
-\section{The analytic case of any \(n\) initial results equal to \(a\)}
-\label{sec:seq-sim-arbitrary-n}
+\section{The analytic case of any \(n\) initial results equal to \(a\)}\label{sec:seq-sim-arbitrary-n}
 For arbitrary integers \(n,k\geq1\), let the observed history be
 \(X_0=\cdots=X_{n-1}=a\), and set \(D_n=1+(n-1)c\) and
 \(D_{n+k}=1+(n+k-1)c\). The companion proof, using the equicorrelation
@@ -235,15 +232,14 @@ future random components has variance
  =\frac{k(1-c)(d_r+kc)}{d_r}
  =\frac{k(1-c)d_N}{d_r}.
 \]
-Dividing by \(N^2\) proves \eqref{eq:seq-sim-conditional}. Similarly,
+Dividing by \(N^2\) proves~\eqref{eq:seq-sim-conditional}. Similarly,
 counting the \(N\) individual variance terms and \(N(N-1)\)
-covariance terms in the population sum proves
-\eqref{eq:seq-sim-population}. These are consequences of covariance
+covariance terms in the population sum proves%
+~\eqref{eq:seq-sim-population}. These are consequences of covariance
 bilinearity, rather than results inferred from a successful simulation
 \citep[Theorem 1.6.1 and Section 2.2]{durrett2019}.
 
-\chapter{Dask implementation and the experimental design}
-\label{sec:seq-sim-design}
+\chapter{Dask implementation and the experimental design}\label{sec:seq-sim-design}
 
 
 \noindent\textbf{Two maintained numerical engines.}
@@ -271,7 +267,7 @@ Each case uses \SimReplicates{} recorded seed configurations, with
 \SimTrials{} observations per replicate. Results are pooled to
 \SimPooledTrials{} observations per case. Pooling combines sample counts,
 sums and squared sums before forming the overall variance; simply
-averaging replicate SDs would not generally produce the pooled SD.
+averaging replicate SDs would not generally produce the pooled SD\@.
 The exact within/between-sample identity establishing this fact is proved
 in Proposition~\ref{sm:pooling}.
 The raw replicate results remain available so the pooled estimate does
@@ -295,11 +291,10 @@ The total number of scalar-mean observations across that grid is
 not of distinct people or independent comparisons between cases, and not
 a count of all underlying normal variates.
 
-\chapter{Finite-count means: the starting scores remain in the average}
-\label{sec:seq-sim-means}
+\chapter{Finite-count means: the starting scores remain in the average}\label{sec:seq-sim-means}
 
-The following table compares observed IQ centres with
-\eqref{eq:seq-sim-centre} and the population centre of 100. Its Monte Carlo
+The following table compares observed IQ centres with%
+~\eqref{eq:seq-sim-centre} and the population centre of 100. Its Monte Carlo
 standard error quantifies uncertainty of the simulated mean estimate.
 For a theoretical actual-outcome variance \(v\) on the standardized
 scale, that standard error in IQ units is \(15\sqrt{v/M}\), as proved
@@ -332,8 +327,7 @@ conditioning on the high initial scores. Reported numerical agreement
 also does not make extra displayed decimals meaningful measures of
 psychometric precision.
 
-\chapter{Finite-count standard deviations and what they measure}
-\label{sec:seq-sim-sds}
+\chapter{Finite-count standard deviations and what they measure}\label{sec:seq-sim-sds}
 
 \input{simulation-data/sds.tex}
 
@@ -373,7 +367,7 @@ distinction, including the variance that varying the initial block adds.
 \addlegendentry{\(r=3\)}
 \end{axis}
 \end{tikzpicture}
-\caption{Whole-battery population SD. Lines connect analytic targets;
+\caption{Whole-battery population SD\@. Lines connect analytic targets;
 markers are Dask estimates. The horizontal axis uses logarithmic spacing
 but labels the actual future counts. All initial scores are random in
 this experiment.}
@@ -428,8 +422,7 @@ does not imply 95\% simultaneous coverage of every row.
 Corollary~\ref{sm:sd-interval} and Proposition~\ref{sm:multiple} prove precisely
 the rowwise interval and multiple-row coverage statements.
 
-\section{Why one SD decreases while the other increases}
-\label{sec:seq-sim-monotonicity}
+\section{Why one SD decreases while the other increases}\label{sec:seq-sim-monotonicity}
 The population variance can be written
 \(c+(1-c)/(r+k)\), so it strictly decreases in \(k\) at \(c=0.6\).
 The conditional variance increases for the selected correlation. To see
@@ -454,8 +447,7 @@ additional future outcomes can increase the conditional spread of this
 particular inclusive average even while averaging a random whole battery
 reduces its population spread.
 
-\chapter{The infinite-count cases}
-\label{sec:seq-sim-limits}
+\chapter{The infinite-count cases}\label{sec:seq-sim-limits}
 
 Keeping \(c\) fixed while \(k\) grows requires \(0\leq c\leq1\),
 as proved in Proposition~\ref{seqp:domain}. The chosen \(c=3/5\)
@@ -502,7 +494,7 @@ laws, without asserting a particular pathwise construction for all tests.
 \input{simulation-data/limits.tex}
 % Promote the retained generated article heading without changing its data.
 \begingroup
-\let\subsection\section
+\let\subsection\section%
 \input{simulation-data/results-discussion.tex}
 \endgroup
 
@@ -521,8 +513,7 @@ uncertainty at the selected correlation.
 
 
 
-\chapter{Dask replication, stability and numerical limitations}
-\label{sec:seq-sim-replication}
+\chapter{Dask replication, stability and numerical limitations}\label{sec:seq-sim-replication}
 
 \input{simulation-data/replicates.tex}
 
@@ -543,8 +534,7 @@ Deal contract declarations prove exact random-generator independence,
 normality or universal accuracy.
 
 
-\chapter{What the results establish and what remains assumed}
-\label{sec:seq-sim-interpretation}
+\chapter{What the results establish and what remains assumed}\label{sec:seq-sim-interpretation}
 
 The recorded calculations make the meaning of the three averages
 concrete. Whole batteries centre at the population mean. Conditioning on
@@ -577,5 +567,5 @@ cannot establish the model's validity for real test data.
 \bibliography{simulation_references}
 
 \appendix
-\ProjectReportAIAppendix
+\ProjectReportAIAppendix%
 \end{document}

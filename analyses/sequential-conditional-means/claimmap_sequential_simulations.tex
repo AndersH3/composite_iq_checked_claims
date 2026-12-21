@@ -1,5 +1,4 @@
-\chapter{Map from experimental claims to proofs and evidence}
-\label{sec:seq-sim-proof-map}
+\chapter{Map from experimental claims to proofs and evidence}\label{sec:seq-sim-proof-map}
 
 Every mathematical claim in the experimental exposition belongs to a row
 below. The numbered proofs are part of this standalone report; consulting
@@ -14,24 +13,24 @@ choices and finite observed records have their own evidential status.
                  >{\raggedright\arraybackslash}p{.28\textwidth}}
 \toprule
 Exposition/claim & Proof or exact record classification & Established foundation\\
-\midrule\endfirsthead
+\midrule\endfirsthead%
 \toprule
 Exposition/claim & Proof or exact record classification & Established foundation\\
-\midrule\endhead
-\bottomrule\endfoot
+\midrule\endhead%
+\bottomrule\endfoot%
 Abstract and \Cref{sec:seq-sim-questions}: standardization, fixed
 starting values, three means and IQ units &
 Assumptions/definitions are stated there. Their consequences are proved in
-Propositions~\ref{seqp:recursion} and \ref{seqp:variance-decomposition};
+Propositions~\ref{seqp:recursion} and~\ref{seqp:variance-decomposition};
 the exact grid is in \Cref{seqp:exact-grid}. &
-Moment identities and Gaussian transformations,
-\ref{pf:moments}, \ref{pf:gaussian}
+Moment identities and Gaussian transformations,%
+~\ref{pf:moments},~\ref{pf:gaussian}
 \citep{durrett2019,gallager2013}.\\\midrule
 \Cref{sec:seq-sim-model}: factor construction, admissible finite
 correlations and the fixed-correlation infinite domain &
 Proposition~\ref{seqp:domain} proves the two eigenspaces, the PSD
 inequalities and the nonnegative factor realization. &
-Spectral theorem/positive square root, \ref{pf:spectral}
+Spectral theorem/positive square root,~\ref{pf:spectral}
 \citep{axler2024}; covariance expansion.\\\midrule
 \Cref{sec:seq-sim-model}: posterior factor, whole future block,
 independence and the probability-zero initial history &
@@ -39,7 +38,7 @@ Proposition~\ref{seqp:conditioning} proves the inverse, residual
 independence, full conditional kernel, covariance matrix and continuous
 mean-version uniqueness; it treats \(c=1\) directly on its support. &
 Gaussian characteristic functions, regression residual and conditional
-integral identity, \ref{pf:gaussian}, \ref{pf:conditioning}
+integral identity,~\ref{pf:gaussian},~\ref{pf:conditioning}
 \citep{gallager2013,durrett2019}.\\\midrule
 \Cref{sec:seq-sim-model,sec:seq-sim-means}: every prediction,
 inclusive centre, population centre, normality and SD zero &
@@ -47,15 +46,15 @@ Proposition~\ref{seqp:recursion} proves regression plus induction, the
 inclusive numerator and denominator, Gaussian closure and constant-list
 variance. The positive difference from the next prediction is computed
 explicitly in \Cref{sec:seq-sim-means}. &
-Conditional regression and moment identities,
-\ref{pf:conditioning}, \ref{pf:moments}; elementary induction.\\\midrule
+Conditional regression and moment identities,%
+~\ref{pf:conditioning},~\ref{pf:moments}; elementary induction.\\\midrule
 \Cref{sec:seq-sim-model,sec:seq-sim-sds}: actual population
 and conditional mean SDs; dependence on total count &
 Proposition~\ref{seqp:recursion} counts all diagonal and ordered
 off-diagonal covariances; Proposition~\ref{seqp:variance-decomposition}
 separates between-history and remaining variance. &
-Covariance bilinearity, conditional expectation and total variance,
-\ref{pf:moments}, \ref{pf:expectation}
+Covariance bilinearity, conditional expectation and total variance,%
+~\ref{pf:moments},~\ref{pf:expectation}
 \citep{durrett2019}.\\\midrule
 \Cref{sec:seq-sim-monotonicity}: decreasing population and
 increasing conditional SD at \(c=3/5\) &
@@ -70,8 +69,8 @@ That chapter proves the exact \(1/N\) error, conditional variance
 expansion, square-root inequality and the common-normal mean-square
 coupling. Proposition~\ref{seqp:domain} establishes the permissible
 fixed-correlation range. &
-The proved finite targets, Gaussian affine closure and moment identities,
-\ref{pf:gaussian}, \ref{pf:moments}.\\\midrule
+The proved finite targets, Gaussian affine closure and moment identities,%
+~\ref{pf:gaussian},~\ref{pf:moments}.\\\midrule
 \Crefrange{sec:seq-sim-means}{sec:seq-sim-limits}: all rational
 targets and displayed analytic decimal approximations &
 \Cref{seqp:exact-grid} proves substitutions and supplies exact
@@ -97,8 +96,8 @@ ideal assumptions, rather than consequences of seed values.\\\midrule
 sampling, recorded batch sizes, seeded replicates and model scope &
 The common-factor Dask construction samples the reported
 nonnegative-correlation finite score vectors and separately
-evaluated limiting laws. Propositions~\ref{pf:gaussian},
-\ref{pf:conditioning} and \ref{sm:normal-sample}
+evaluated limiting laws. Propositions~\ref{pf:gaussian},%
+~\ref{pf:conditioning} and~\ref{sm:normal-sample}
 justify the ideal sampling targets under their explicit Gaussian
 hypotheses; no finite PRNG proof or negative-correlation
 simulation coverage is inferred. &
@@ -113,7 +112,7 @@ a guarantee of general code correctness or psychometric adequacy. &
 from universal claims and source-pinned Rocq proofs.\\\midrule
 \Cref{sec:seq-sim-interpretation}: what the experiment establishes,
 model adequacy and distinction between predictions and outcomes &
-Propositions~\ref{seqp:recursion} and \ref{seqp:variance-decomposition}
+Propositions~\ref{seqp:recursion} and~\ref{seqp:variance-decomposition}
 prove the model conclusions. \Cref{seqp:record-scope} separates
 finite observations from universal claims and empirical validation. &
 The stated Gaussian model and proved conditional laws. No theorem here
@@ -121,8 +120,8 @@ asserts that real IQ data satisfy the assumptions.\\
 \end{longtable}
 \endgroup
 
-The shared probability-count results \ref{sm:binomial}, \ref{sm:wilson},
-\ref{sm:clopper-pearson}, \ref{sm:conditional-count} and \ref{sm:rare}
+The shared probability-count results~\ref{sm:binomial},~\ref{sm:wilson},%
+~\ref{sm:clopper-pearson},~\ref{sm:conditional-count} and~\ref{sm:rare}
 are proved for completeness and use in the other two simulation reports.
 This sequential report uses means and SDs of all generated outcomes,
 rather than accepted-event proportions or random conditional-count

@@ -22,7 +22,7 @@ test. These are model probabilities, not observed society admissions.}
 
 \begin{document}
 \frontmatter
-\ProjectReportTitlePage
+\ProjectReportTitlePage%
 \begin{abstract}
 Grady Towers's first letter gives incorrect overlap probabilities for
 correlated IQ tests; his follow-up explicitly retracts that calculation and
@@ -39,8 +39,8 @@ combined article and reproducible calculations are provided.
 \end{abstract}
 
 \noindent\textbf{Proof coverage.} Every mathematical identity, inequality and
-model implication is derived in Appendices~\ref{sec:proof-foundations},
-\ref{sec:shared-statistical-methods} and \ref{sec:towers-proofs}, using
+model implication is derived in Appendices~\ref{sec:proof-foundations},%
+~\ref{sec:shared-statistical-methods} and~\ref{sec:towers-proofs}, using
 referenced standard theorems. Appendix~\ref{sec:towers-claim-map} maps all
 claims to those proofs or to their documentary evidence. Decimal values are
 numerical approximations; historical and empirical claims are not presented
@@ -48,7 +48,7 @@ as theorems of the Gaussian model.
 
 
 \tableofcontents
-\mainmatter
+\mainmatter%
 \chapter{Joint assessment of the two sources}\label{sec:audit}
 
 \section{Read the second letter as a retraction}
@@ -85,8 +85,7 @@ assume population score correlation \(\rho=0.7\).
 \begin{table}[htbp]
 \centering
 \caption{Selected claims in the original letter and corrected model results.
-All displayed probabilities are percentages, with the denominator specified.}
-\label{tab:original-audit}
+All displayed probabilities are percentages, with the denominator specified.}\label{tab:original-audit}
 \begin{tblr}{colspec={X[2.6,l] X[0.8,r] X[1,r]},row{1}={font=\bfseries},rowsep=4pt}
 \toprule
 Quantity & Original & Corrected \\
@@ -146,8 +145,7 @@ two such tests at \(\rho=0.7\) have joint probability 1.95993\%, rather than
 was not independently inspected, so no error is attributed to Cattell
 himself.
 
-\chapter{Corrected combined article: admissions through correlated tests}
-\label{sec:corrected}
+\chapter{Corrected combined article: admissions through correlated tests}\label{sec:corrected}
 
 An admission rule and a test percentile answer different questions. A test
 cutoff may be exceeded by 2\% of a reference population. A rule accepting
@@ -173,7 +171,7 @@ not the reliability of either test and is not generally the correlation of
 the binary pass/fail indicators. Normal marginal distributions and a
 correlation alone do not establish \cref{eq:model}; the joint distribution
 is an additional assumption, especially consequential in the tails.
-Propositions~\ref{pf:normal-marginals} and \ref{tw:gaussian} give,
+Propositions~\ref{pf:normal-marginals} and~\ref{tw:gaussian} give,
 respectively, an explicit counterexample and the Gaussian derivation.
 
 For desired marginal pass probabilities \(p_A,p_B\), use
@@ -195,7 +193,7 @@ P(A\cup B)&=p_A+p_B-J,\label{eq:union}\\
 P(B\mid A)&=J/p_A, & P(A\mid B)&=J/p_B.\label{eq:conditionals}
 \end{align}
 The denominators determine the question being answered.
-Propositions~\ref{tw:gaussian} and \ref{tw:events} prove these formulas,
+Propositions~\ref{tw:gaussian} and~\ref{tw:events} prove these formulas,
 including the conditional density and the positive denominators.
 
 For binary indicators \(1_A,1_B\), the phi coefficient is
@@ -250,8 +248,7 @@ standard deviation 16; they are scale conversions.
 \begin{table}[htbp]
 \centering
 \caption{Equal nominal cutoffs at \(\rho=0.7\): population overlap and
-repeat qualification among passers of one specified test.}
-\label{tab:equal-cutoffs}
+repeat qualification among passers of one specified test.}\label{tab:equal-cutoffs}
 \begin{tblr}{colspec={X[1.1,l] X[0.8,r] X[1,r] X[1.1,r] X[1.1,r]},
 row{1}={font=\bfseries},rowsep=4pt}
 \toprule
@@ -395,8 +392,7 @@ factor in the follow-up's double-integral ratio.
 \centering
 \caption{Reproduction of the follow-up's grid estimates. Entries are
 probabilities, not percentages. The last column integrates from the actual
-continuous cutoff \(Q\), on both tests.}
-\label{tab:grid}
+continuous cutoff \(Q\), on both tests.}\label{tab:grid}
 \begin{tblr}{colspec={X[0.45,l] X[1.4,r] X[1.4,r] X[1.4,r]},
 row{1}={font=\bfseries},rowsep=4pt}
 \toprule
@@ -428,8 +424,7 @@ gives a consistent conditional probability.
 \begin{table}[htbp]
 \centering
 \caption{Consistent continuous calculations at the follow-up's integer
-SD-16 cutoffs, with \(\rho=0.7\). All probability columns are percentages.}
-\label{tab:integer-cutoffs}
+SD-16 cutoffs, with \(\rho=0.7\). All probability columns are percentages.}\label{tab:integer-cutoffs}
 \begin{tblr}{colspec={X[0.6,l] X[1.3,r] X[1.3,r] X[1.3,r]},
 row{1}={font=\bfseries},rowsep=4pt}
 \toprule
@@ -478,8 +473,7 @@ rounded display tables. Run \texttt{make check} from this analysis folder;
 does not establish the empirical truth of the Gaussian assumptions or
 the chosen correlation.
 
-\chapter{Python, Dask, and Deal verification scope}
-\label{sec:verification}
+\chapter{Python, Dask, and Deal verification scope}\label{sec:verification}
 The maintained computational path uses Python for reference calculations,
 NumPy and SciPy for established numerical procedures, and Dask to construct,
 execute, and reduce reproducible Monte Carlo tasks. The implementation
@@ -513,5 +507,5 @@ revision. No new experimental draws are claimed by this editorial migration.
 \bibliographystyle{plainnat}
 \bibliography{references,simulation_references}
 
-\ProjectReportAIAppendix
+\ProjectReportAIAppendix%
 \end{document}

@@ -5397,6 +5397,49 @@ for R75. Do not count mock diagnostic totals as measured LaTeX
 findings, and do not mix LaTeX observations into the original Python
 metrics. The previous numerical reduction targets carry forward.
 
+## R75 measured validation and R113 report-only remediation
+
+Computer10 R75 validated clean source commit
+`94472be2468e16217c45243349024865ac4dfec5` with exit status zero.
+The archive `python-analysis-r75.tar.gz` has SHA-256
+`d57020176aa5a44f5a15381effcfaf3fb59ef8305e7842fba6d44bb93e1dd938`.
+Full make check elapsed 491.90 seconds, peak RSS 902928 KiB, no
+swaps. All 141 regression tests passed. Coverage retained 27 sources,
+190 functions, 3057 distinct contracts, minimum fifteen and zero
+coverage violations; the 26 positive Deal files and the original
+negative control remained effective.
+
+| Metric | R74 actual | R75 actual | Next 50% maximum |
+| --- | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | 0 |
+| Complete Flake8 | 0 | 0 | 0 |
+| Ruff | 3 | 3 | 1 |
+| Prospector (raw) | 559 | 559 | 279 |
+| Pylint | 246 | 246 | 123 |
+| Prospector (coherent, supplemental) | 131 | 131 | 65 |
+
+Upstream BasedPyright remains 2822; the annotated scan retains
+three deliberate findings. Raw Prospector D203/D213 remain 226/202.
+These mutually incompatible style rules account for 428 raw
+observations, exceeding the entire raw target of 279; the coherent
+profile must not be substituted for the raw series.
+
+R75 also confirms the first native LaTeX baseline: ChkTeX 692
+findings across 58 sources and LaCheck 158 raw observations across
+the eight books. Both tools had zero execution errors and passed
+their controls. R113 addresses 381 ChkTeX locations and overlapping
+LaCheck reference-space locations, rebuilding all eight PDFs while
+retaining the recorded numerical evidence. See the
+[LaTeX analysis policy](LATEX_STATIC_ANALYSIS.md) for precise
+measurement, projected reductions and build evidence.
+
+R113 does not modify Python code or claim any reduction in Python
+diagnostics; Ruff, raw Prospector, Pylint and supplemental coherent
+targets remain unmet and carry forward. Full R76 native and Python
+validation must confirm the new revision. Do not count projected
+LaTeX findings as measured reductions, or document builds as newly
+executed simulations.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

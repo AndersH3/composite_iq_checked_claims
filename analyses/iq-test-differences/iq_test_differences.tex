@@ -25,7 +25,7 @@ different ranges. These are proved consequences of explicit probability
 models, not empirical discrepancy norms or measures of an individual's true IQ.}
 \begin{document}
 \frontmatter
-\ProjectReportTitlePage
+\ProjectReportTitlePage%
 \begin{abstract}
 We distinguish interindividual comparisons from intraindividual test
 discrepancies, derive the Gaussian answers using standard probability
@@ -33,7 +33,7 @@ results, and expose their dependence on the joint distribution.
 A separate simulation book documents numerical checks and their status.
 \end{abstract}
 \tableofcontents
-\mainmatter
+\mainmatter%
 \chapter{Model, estimands and assumptions}
 The upstream analyses are \citep{iqsource,simsource}. Let $X_j$ denote test
 $j$ for one person, or let $X_1,X_2$ denote scores of independently sampled
@@ -339,16 +339,16 @@ measure-theoretic formalization.
 \toprule
 Propositions & Foundations \\
 \midrule
-\ref{prop:moments}, \ref{prop:bound} & Covariance, Cauchy--Schwarz \\
-\ref{prop:domain}, \ref{prop:average} & Orthogonal projections, Gaussian independence \\
-\ref{prop:gap}, \ref{prop:conditional} & Gaussian density, regression \\
-\ref{prop:range}, \ref{prop:five} & Order statistics, quadrant identity \\
-\ref{prop:mixtures}, \ref{prop:block} & Total covariance, Jensen, counting \\
+\ref{prop:moments},~\ref{prop:bound} & Covariance, Cauchy--Schwarz \\
+\ref{prop:domain},~\ref{prop:average} & Orthogonal projections, Gaussian independence \\
+\ref{prop:gap},~\ref{prop:conditional} & Gaussian density, regression \\
+\ref{prop:range},~\ref{prop:five} & Order statistics, quadrant identity \\
+\ref{prop:mixtures},~\ref{prop:block} & Total covariance, Jensen, counting \\
 \ref{prop:sensitivity} & Pointwise monotonicity, scaling \\
-\ref{prop:heterogeneous}, \ref{prop:quantile} & Gaussian density, inverse CDF \\
-\ref{prop:selection}, \ref{prop:second} & Truncation, joint extremes \\
+\ref{prop:heterogeneous},~\ref{prop:quantile} & Gaussian density, inverse CDF \\
+\ref{prop:selection},~\ref{prop:second} & Truncation, joint extremes \\
 \bottomrule
 \end{tabular}
-\ProjectReportAIAppendix
+\ProjectReportAIAppendix%
 \paragraph{This analysis specifically.} ChatGPT (GPT-6.2) prepared this draft, source integration, mathematical exposition and experimental design at Anders Hellström's request. Dask execution, Rocq kernel verification and PDF inspection are separate claims that require revision-specific evidence. The general project disclosure above must not be read as evidence that those operations were performed for this book.
 \end{document}

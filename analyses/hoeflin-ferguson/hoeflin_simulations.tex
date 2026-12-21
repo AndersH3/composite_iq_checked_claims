@@ -15,7 +15,7 @@ psychometric validity in human populations.}
 
 \begin{document}
 \frontmatter
-\ProjectReportTitlePage
+\ProjectReportTitlePage%
 \input{simulation-data/macros.tex}
 
 \begin{abstract}
@@ -39,7 +39,7 @@ matching decimal nor a passing program contract proves human-score
 Gaussianity or a certified last-digit numerical bound.
 
 \tableofcontents
-\mainmatter
+\mainmatter%
 
 \chapter{Questions, experimental units and evidence}
 The main analysis revisits \citet{hoeflin}'s use of covariance identities to
@@ -100,8 +100,8 @@ These moment calculations require finite second moments and the stated
 covariances. Normality is used for the stronger distributional statements
 below. They follow from Gaussian affine closure
 \citep[Definition 3.3.1 and Theorem 3.3.1]{gallager2013}.
-Propositions~\ref{hfpr:standardization}, \ref{hfpr:equal-weights} and
-\ref{hfpr:factor} provide the full moment and distributional proofs.
+Propositions~\ref{hfpr:standardization},~\ref{hfpr:equal-weights} and%
+~\ref{hfpr:factor} provide the full moment and distributional proofs.
 
 The Dask simulation uses the exact aggregate representation
 \begin{equation}
@@ -111,8 +111,8 @@ The Dask simulation uses the exact aggregate representation
  \label{eq:hf-aggregate}
 \end{equation}
 Indeed, \(n^{-1/2}\sum_i\varepsilon_i\) is standard normal and independent
-of \(G\), proving equality in distribution with
-\eqref{eq:hf-factor-model}'s mean. Both constructions also have the same
+of \(G\), proving equality in distribution with%
+~\eqref{eq:hf-factor-model}'s mean. Both constructions also have the same
 joint law for \((G,M_n)\), since their cross-covariance is \(\sqrt c\).
 Consequently the shortcut preserves the targets used in this report; it
 avoids generating a thousand individual residual scores for every draw of
@@ -134,7 +134,7 @@ Define
  Z_{C,n}=\frac{M_n}{\sqrt{v_n}}.
  \label{eq:hf-composite}
 \end{equation}
-Equations~\eqref{eq:hf-average-variance} and \eqref{eq:hf-composite}
+Equations~\eqref{eq:hf-average-variance} and~\eqref{eq:hf-composite}
 imply mean zero and variance one. Gaussian affine closure additionally
 makes \(Z_{C,n}\) standard normal. Therefore every size has the same exact
 target exceedance probabilities:
@@ -162,7 +162,7 @@ At fixed \(c=0.6\), \(v_n\) tends to \(c\), because
 of the nonnegative square root. Raw average SD therefore has a positive
 limiting floor, while composite SD remains one. This is a consequence of
 the common uncertain component, rather than a cap on possible scores.
-Propositions~\ref{hfpr:thresholds} and \ref{hfpr:numerics} prove the
+Propositions~\ref{hfpr:thresholds} and~\ref{hfpr:numerics} prove the
 event equivalence, monotonicity, limiting error bound and scale conversions.
 
 \section{Prediction of the simulated common factor}
@@ -252,7 +252,7 @@ their scope. These checks concern the implementation under ideal sampling;
 they cannot validate the chosen psychometric assumptions.
 
 The additional Dask latent-prediction diagnostic compares the empirical
-mean squared residual with \eqref{eq:hf-mse}, as shown in
+mean squared residual with~\eqref{eq:hf-mse}, as shown in
 \cref{fig:hf-mse}. The next chapter reports the same estimates alongside
 the composite moments and raw-average SDs.
 
@@ -273,8 +273,7 @@ the composite moments and raw-average SDs.
 \end{loglogaxis}
 \end{tikzpicture}
 \caption{The model's factor-prediction MSE declines towards zero even
-though the raw score mean has a positive limiting population SD.}
-\label{fig:hf-mse}
+though the raw score mean has a positive limiting population SD.}\label{fig:hf-mse}
 \end{figure}
 
 \chapter{Observed moments and the variance floor}
@@ -289,8 +288,8 @@ with their targets. Differences between neighbouring rows are correlated
 because they share random inputs; counting all eight rows as independent
 validation would overstate the evidence.
 
-The raw-average SD columns show the contraction in
-\eqref{eq:hf-average-variance}. At \(n=1\), raw and standardized scores
+The raw-average SD columns show the contraction in%
+~\eqref{eq:hf-average-variance}. At \(n=1\), raw and standardized scores
 coincide. The rapid early decline slows as the \((1-c)/n\) residual
 contribution becomes small relative to the common variance \(c\).
 At \(n=100\) and \(1000\), adding a further factor of ten in test count
@@ -317,14 +316,13 @@ compares that exact target with the Dask estimate.
 \end{semilogxaxis}
 \end{tikzpicture}
 \caption{Averages retain common population variation. The composite is
-standardized separately to SD one; it is not the quantity on this axis.}
-\label{fig:hf-sd}
+standardized separately to SD one; it is not the quantity on this axis.}\label{fig:hf-sd}
 \end{figure}
 
 The mean-squared-error columns and \cref{fig:hf-mse} examine a different prediction target.
 For a single test the exact MSE is \(0.4\); at ten tests it is
 \(0.0625\); at one thousand it is \(0.4/600.4\). These are direct
-substitutions in \eqref{eq:hf-mse}. Their square roots are residual SDs
+substitutions in~\eqref{eq:hf-mse}. Their square roots are residual SDs
 for predicting \(G\), not population SDs of the score average. Numerical
 agreement with these targets demonstrates the distinction in simulated
 data; it does not identify a real common factor or show that residual
@@ -336,13 +334,13 @@ errors in real tests are independent.
 \endgroup
 % Promote the retained article heading while preserving the recorded data.
 \begingroup
-\let\subsection\section
+\let\subsection\section%
 \input{simulation-data/results-discussion.tex}
 \endgroup
 The three exceedance columns are nested for each draw:
 \(\mathbf1_{Z>q}\leq\mathbf1_{Z>3}\leq\mathbf1_{Z>2}\), since
 \(q>3>2\). Their counts must obey the same ordering. The probabilities
-in \eqref{eq:hf-tail-targets} are constant across sizes, so systematic
+in~\eqref{eq:hf-tail-targets} are constant across sizes, so systematic
 changes in the raw-average cutoff are compatible with essentially the
 same standardized exceedance rates. The table compares empirical rates
 with the appropriate fixed distribution, rather than applying raw-score
@@ -398,10 +396,9 @@ it supplies no empirical evidence that a human-score tail is Gaussian.
 The exact precision inequality and count-moment proof are in
 Proposition~\ref{hfpr:simulation} and
 Proposition~\ref{sm:binomial}; interval coverage is addressed in
-Results~\ref{sm:wilson} and \ref{sm:clopper-pearson}.
+Results~\ref{sm:wilson} and~\ref{sm:clopper-pearson}.
 
-\chapter{Dask replicates, numerical agreement and uncertainty}
-\label{sec:hf-dask-validation}
+\chapter{Dask replicates, numerical agreement and uncertainty}\label{sec:hf-dask-validation}
 The Python/Dask experiment pools \SimReplicates{} seeded replicates for each
 composite size. The ideal standardized composite has mean zero and
 variance one under the explicitly assumed Gaussian model.
@@ -453,5 +450,5 @@ has, and has not, been demonstrated.
 \bibliographystyle{plainnat}
 \bibliography{simulation_references,references,hf_simulation_references}
 \endgroup
-\ProjectReportAIAppendix
+\ProjectReportAIAppendix%
 \end{document}

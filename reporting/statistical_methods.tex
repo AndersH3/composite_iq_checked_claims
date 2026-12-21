@@ -1,6 +1,4 @@
-\chapter{Statistical reference laws and uncertainty calculations}
-\label{sec:shared-statistical-methods}
-\label{sec:simulation-statistical-methods}
+\chapter{Statistical reference laws and uncertainty calculations}\label{sec:shared-statistical-methods}\label{sec:simulation-statistical-methods}
 
 These results concern ideal independent observations from the stated model.
 They justify reference laws and interval calculations, rather than proving
@@ -12,8 +10,7 @@ independence and elementary probability inequalities
 \citep[Sections 1.6, 2.1 and 3.4]{durrett2019}. The derivations below do
 not depend on a successful software test.
 
-\begin{proposition}[Normal sample moments and the chi-square pivot]
-\label{sm:normal-sample}
+\begin{proposition}[Normal sample moments and the chi-square pivot]\label{sm:normal-sample}
 For an integer \(m\geq2\), independent \(Y_i\sim N(\mu,v)\), \(v>0\),
 the sample mean is \(N(\mu,v/m)\). With
 \(S^2=\sum_i(Y_i-\bar Y)^2/(m-1)\),
@@ -39,8 +36,7 @@ This argument supplies the normal and chi-square laws directly from the
 referenced Gaussian and linear-algebra theorems.
 \end{proof}
 
-\begin{corollary}[SD intervals and fixed-parameter reference bands]
-\label{sm:sd-interval}
+\begin{corollary}[SD intervals and fixed-parameter reference bands]\label{sm:sd-interval}
 Let \(q_u\) denote a \(\chi^2_{m-1}\) quantile and \(0<\alpha<1\).
 An exact \(1-\alpha\) confidence interval for the unknown SD under this
 normal model is
@@ -66,8 +62,7 @@ quantiles \citep{scipystats}; the algebra, rather than the library call,
 establishes the probability statement.
 \end{proof}
 
-\begin{proposition}[Bernoulli counts and sampling precision]
-\label{sm:binomial}
+\begin{proposition}[Bernoulli counts and sampling precision]\label{sm:binomial}
 For an integer \(m\geq1\) and \(m\) independent event indicators of common
 probability \(p\in[0,1]\), the
 count \(K\) is binomial, \(\E K=mp\), and
@@ -83,8 +78,7 @@ These are finite-product independence and linearity
 \citep[Sections 1.6 and 2.1]{durrett2019}.
 \end{proof}
 
-\begin{proposition}[Wilson score endpoints and their coverage scope]
-\label{sm:wilson}
+\begin{proposition}[Wilson score endpoints and their coverage scope]\label{sm:wilson}
 For an integer \(m\geq1\), an observed count \(K\in\{0,\ldots,m\}\),
 \(0<\alpha<1\), \(\hat p=K/m\) and
 \(z=\Phi^{-1}(1-\alpha/2)\), inversion
@@ -114,8 +108,7 @@ This is the score construction of \citet{wilson1927}; the limit theorem is
 SciPy's binomial-result interval routine \citep{scipyBinomtest}.
 \end{proof}
 
-\begin{proposition}[Exact equal-tail binomial intervals]
-\label{sm:clopper-pearson}
+\begin{proposition}[Exact equal-tail binomial intervals]\label{sm:clopper-pearson}
 For an integer \(m\geq1\), a count \(j\in\{0,\ldots,m\}\), and
 \(0<\alpha<1\), define \(L(0)=0\), \(U(m)=1\); for \(j>0\),
 let \(L(j)\) solve \(P_{L(j)}(K\geq j)=\alpha/2\), and for \(j<m\),
@@ -148,8 +141,7 @@ tail has value zero at \(p=0\), so integration gives the same cumulative
 distribution; the complementary tail gives the upper endpoint.
 \end{proof}
 
-\begin{proposition}[Conditional frequencies with random denominators]
-\label{sm:conditional-count}
+\begin{proposition}[Conditional frequencies with random denominators]\label{sm:conditional-count}
 For independent repetitions of a four-cell event experiment, condition on
 \(N_A=\ell>0\) observations in event \(A\), where \(P(A)>0\).
 The count also in \(B\) is then \(\mathrm{Binomial}(\ell,P(B\mid A))\).
@@ -175,8 +167,7 @@ denominators by total probability. No convention assigning a number to
 \(0/0\) supplies data when \(\ell=0\).
 \end{proof}
 
-\begin{proposition}[Pooling counts and moments]
-\label{sm:pooling}
+\begin{proposition}[Pooling counts and moments]\label{sm:pooling}
 For a nonempty finite collection of groups of integer sizes \(m_j\geq2\),
 means \(\bar Y_j\) and sample variances
 \(S_j^2\), let \(M=\sum_jm_j\) and
@@ -202,8 +193,7 @@ Averaging group SDs generally does
 not satisfy the displayed within-plus-between identity.
 \end{proof}
 
-\begin{proposition}[Simultaneous diagnostics and rare-event precision]
-\label{sm:multiple}
+\begin{proposition}[Simultaneous diagnostics and rare-event precision]\label{sm:multiple}
 If \(J\) fixed diagnostics have false-alarm probabilities at most
 \(\alpha_j\), the probability of any false alarm is at most
 \(\sum_{j=1}^J\alpha_j\), regardless of their dependence.
@@ -218,8 +208,7 @@ The bound is the elementary subadditivity theorem
 \citep[Section 1.1]{durrett2019}.
 \end{proof}
 
-\begin{corollary}[Zero counts, relative precision and sample-size scaling]
-\label{sm:rare}
+\begin{corollary}[Zero counts, relative precision and sample-size scaling]\label{sm:rare}
 For independent Bernoulli trials, \(P(K=0)=(1-p)^m\). For \(p>0\) the
 relative standard error of \(K/m\) is \(\sqrt{(1-p)/(mp)}\); requiring
 it at most \(\epsilon>0\) means \(m\geq(1-p)/(p\epsilon^2)\).

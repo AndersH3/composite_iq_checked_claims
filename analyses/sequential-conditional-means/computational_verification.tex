@@ -1,5 +1,4 @@
-\chapter{Python/Dask calculations, diagnostics and independent checks}
-\label{sec:computational-verification}
+\chapter{Python/Dask calculations, diagnostics and independent checks}\label{sec:computational-verification}
 
 \section{Maintained implementation and mathematical coverage}
 The active numerical implementation uses Python, Dask, NumPy and SciPy;
@@ -45,8 +44,7 @@ formal proof of that premise. The propositions below describe the
 ideal mathematical sampling laws, not a Rocq certification of Python.
 
 
-\begin{proposition}[Reference laws for the simulation diagnostics]
-\label{prop:simulation-reference-laws}
+\begin{proposition}[Reference laws for the simulation diagnostics]\label{prop:simulation-reference-laws}
 For an integer \(n\geq2\), if \(Y_1,\ldots,Y_n\) are independent \(N(m,v)\) variables, \(v>0\),
 then \(\sqrt{n}(\overline Y-m)/\sqrt v\) is standard normal, and
 \((n-1)S^2/v\) has the chi-square distribution with \(n-1\) degrees
@@ -72,8 +70,7 @@ SciPy evaluates the corresponding normal and chi-square quantiles, rather
 than supplying a new mathematical assumption.
 \end{proof}
 
-\begin{corollary}[Inversion and finite-grid diagnostic coverage]
-\label{cor:simulation-diagnostic-coverage}
+\begin{corollary}[Inversion and finite-grid diagnostic coverage]\label{cor:simulation-diagnostic-coverage}
 Let \(0<\alpha<1\), and let \(q_u\) denote a \(\chi^2_{n-1}\) quantile.
 Under the hypotheses
 of Proposition~\ref{prop:simulation-reference-laws}, the reference band
