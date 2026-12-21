@@ -35,6 +35,7 @@ from conftest import (
 from dask.delayed import Delayed
 from scipy.stats import binomtest
 
+from library.python.numeric import exact_python_int
 from library.python.statistics import (
     event_estimates,
     moment_estimates,
@@ -849,7 +850,7 @@ _DEAL_POLICY_05: Final[
     # or narrower type is asserted, and Deal still evaluates isinstance.
     pre_03=(
         lambda event_meta: isinstance(cast(object, event_meta), dict)
-        and type(event_meta['n_samples']) is int
+        and exact_python_int(event_meta['n_samples'])
         and (event_meta['n_samples'] >= 2)
     ),
 )
@@ -1062,7 +1063,7 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     )
     exact = sample_identifiers(metadata)
     _CHECK.assertEqual(exact, (3, 2, 2 ** 53 + 1))
-    _CHECK.assertTrue(all(type(value) is int for value in exact))
+    _CHECK.assertTrue(all(exact_python_int(value) for value in exact))
     for field, invalid in (
         ('n_samples', True),
         ('n_samples', 1.0),
@@ -1225,7 +1226,7 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     selected = assets.numeric_fields(numeric_source, ('rate', 'count'))
     _CHECK.assertEqual(tuple(selected), ('rate', 'count'))
     _CHECK.assertEqual(selected['count'], 2 ** 53 + 1)
-    if type(selected['count']) is not int:
+    if not exact_python_int(selected['count']):
         raise AssertionError
     _CHECK.assertEqual(selected['rate'], 0.125)
     _CHECK.assertIsNot(selected, numeric_source)
@@ -1766,7 +1767,7 @@ _DEAL_ARGS_09: Final[
     (
         lambda result: all(
             (
-                type(row[key]) is int
+                exact_python_int(row[key])
                 for row in result
                 for key in ('neither', 'a_only', 'b_only', 'both')
             ),
@@ -1962,7 +1963,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         cells: dict[str, int] = {}
         for key in ('neither', 'a_only', 'b_only', 'both'):
             cell = row[key]
-            if type(cell) is not int:
+            if not exact_python_int(cell):
                 raise AssertionError
             cells[key] = cell
         _CHECK.assertEqual(sum(cells.values()), 2000)
@@ -2001,7 +2002,7 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     for replica in replicas:
         if replica['label'] == 'Rare':
             count = replica['both']
-            if type(count) is not int:
+            if not exact_python_int(count):
                 raise AssertionError
             rare_counts.append(count)
     _CHECK.assertEqual(
@@ -2186,7 +2187,9 @@ def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
         )
         # The two damaged cell totals still sum to the pooled sample size.
         first_count, second_count = first['neither'], second['neither']
-        if not (type(first_count) is int and type(second_count) is int):
+        if not (
+            exact_python_int(first_count) and exact_python_int(second_count)
+        ):
             raise AssertionError
         first['neither'] = first_count - 1
         second['neither'] = second_count + 1

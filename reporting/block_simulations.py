@@ -31,17 +31,14 @@ import deal
 import numpy as np
 
 # Public compatibility imports preserve the original worker/test interface.
-from library.python.moments import (
-    MomentSummary,
-)
-from library.python.moments import (
-    merge_moments as merge_moments,
-)
-from library.python.moments import (
-    partial_moment as partial_moment,
-)
+from library.python import moments
+from library.python.moments import MomentSummary
 from library.python.numeric import exact_python_int
 from library.python.statistics import event_result, moment_result
+
+# Public identity-preserving aliases of the shared moment library.
+merge_moments = moments.merge_moments
+partial_moment = moments.partial_moment
 
 # Keep Dask's public compute function; its inferred variadic interface
 # is incomplete in the pinned release. Resolve the real results only at
@@ -957,7 +954,7 @@ def finish_moment[MomentKey: (int, tuple[int, str])](
     # Do not depend exclusively on enabled runtime preconditions for
     # sample conservation or for the unbiased variance denominator.
     total = meta.get('n_samples')
-    if type(total) is not int or total < 2 or summary['n'] != total:
+    if not exact_python_int(total) or total < 2 or summary['n'] != total:
         raise ValueError(
             'Merged blocks must conserve the declared sample size',
         )
@@ -1189,7 +1186,10 @@ def finish_event(
     not carried by this interface, so only positivity and aggregate size
     can be established here, not each block's original requested size.
     """
-    if type(index) is not int or not 1 <= index <= len(reference['cases']):
+    if (
+        not exact_python_int(index)
+        or not 1 <= index <= len(reference['cases'])
+    ):
         raise ValueError('Invalid event case index')
     case = reference['cases'][index - 1]
     if case['case_index'] != index:
@@ -1209,7 +1209,7 @@ def finish_event(
         },
     )
     total = meta.get('n_samples')
-    if type(total) is not int or total < 2 or not parts:
+    if not exact_python_int(total) or total < 2 or not parts:
         raise ValueError(
             'Event blocks require a declared sample of at least two '
             'observations',
@@ -1218,7 +1218,7 @@ def finish_event(
     for block in parts:
         counts = block[index]
         if len(counts) != 4 or any(
-            type(count) is not int or count < 0 for count in counts
+            not exact_python_int(count) or count < 0 for count in counts
         ):
             raise ValueError('An event block has invalid integer cells')
         if sum(counts) == 0:

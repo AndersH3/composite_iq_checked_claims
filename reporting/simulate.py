@@ -20,7 +20,6 @@ import json
 import math
 import os
 import runpy
-import subprocess
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -30,7 +29,6 @@ from functools import partial
 from importlib import import_module
 from operator import getitem, methodcaller
 from pathlib import Path
-from subprocess import CalledProcessError, TimeoutExpired
 from typing import (
     Final,
     Literal,
@@ -62,6 +60,7 @@ from library.python.numeric import (
     valid_seed_values,
 )
 from library.python.statistics import event_result, moment_result, pool_rows
+from reporting import block_simulations
 from reporting.assets import (
     AssetBuild,
     AssetData,
@@ -79,20 +78,21 @@ from reporting.block_simulations import (
     sequential_block,
     towers_block,
 )
-from reporting.block_simulations import (
-    compute as compute,
-)
-from reporting.block_simulations import (
-    delayed as delayed,
-)
 from reporting.provenance import (
+    CalledProcessError,
     InputDigest,
+    SubprocessError,
+    TimeoutExpired,
     digest,
     dump,
     render_report_pages,
     report_pdf_text,
     typeset_report,
 )
+
+# Re-export the shared Dask graph adapters without changing their identities.
+compute = block_simulations.compute
+delayed = block_simulations.delayed
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -2888,7 +2888,7 @@ _DEAL_POLICY_16: Final[DealPolicyBuildReport] = (
     FileNotFoundError,
     TypeError,
     ValueError,
-    subprocess.SubprocessError,
+    SubprocessError,
     CalledProcessError,
     TimeoutExpired,
     PermissionError,

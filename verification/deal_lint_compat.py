@@ -308,7 +308,13 @@ if len(_NODE_KINDS) != len(_NODE_CLASS_NAMES):
 
 # The pinned private hook already resolves a direct named lambda into its
 # definition. The original implementation handles every non-policy node.
-_raw_resolver: object = cast(object, getattr(Contract, '_resolve_name'))
+# Read the exact pinned staticmethod descriptor rather than invoking general
+# attribute lookup (which could instead bind an inherited or dynamic hook).
+_contract_namespace = cast(Mapping[str, object], vars(Contract))
+_resolver_descriptor = _contract_namespace.get('_resolve_name')
+if not isinstance(_resolver_descriptor, staticmethod):
+    raise TypeError('Expected the pinned Deal static resolver descriptor')
+_raw_resolver: object = cast(object, _resolver_descriptor.__func__)
 if not callable(_raw_resolver):
     raise TypeError('Expected the pinned Deal source resolver')
 _UPSTREAM_RESOLVER: Final[Callable[[SourceNode], object]] = cast(

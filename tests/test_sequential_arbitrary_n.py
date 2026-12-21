@@ -7,7 +7,7 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
 from collections.abc import Callable, Sequence
-from fractions import Fraction as F
+from fractions import Fraction
 from typing import Final, NamedTuple, cast
 from unittest import TestCase
 
@@ -21,6 +21,7 @@ from conftest import (
 )
 from numpy.linalg import LinAlgError
 
+from library.python.numeric import exact_python_int
 from library.python.sequential import (
     admissible_equicorrelation,
     equal_initial_scores,
@@ -32,11 +33,16 @@ _CHECK: Final[TestCase] = TestCase()
 
 # Shared exact callable signatures for record fields and tuple slots.
 type _PolicyValidator1 = Callable[[object], bool]
-type _PolicyValidator2 = (
-    Callable[
-        [int, int, F, F, tuple[F, F, F, F]], bool | str,
-    ]
-)
+type _PolicyValidator2 = Callable[
+    [
+        int,
+        int,
+        Fraction,
+        Fraction,
+        tuple[Fraction, Fraction, Fraction, Fraction],
+    ],
+    bool | str,
+]
 
 
 # Reusable, explicitly typed value predicates. The short precondition
@@ -58,24 +64,51 @@ class DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement(NamedTuple):
     r72_check_test_general_n_schur_complement_pre_05: _PolicyValidator2
     r72_check_test_general_n_schur_complement_pre_06: _PolicyValidator2
     r72_check_test_general_n_schur_complement_pre_07: Callable[
-        [int, int, F, F, object], bool | str,
+        [int, int, Fraction, Fraction, object],
+        bool | str,
     ]
     r72_check_test_general_n_schur_complement_pre_08: _PolicyValidator2
     r72_check_test_general_n_schur_complement_pre_09: _PolicyValidator2
     r72_check_test_general_n_schur_complement_pre_10: _PolicyValidator2
     r72_check_test_general_n_schur_complement_ensure_13: Callable[
-        [int, int, F, F, tuple[F, F, F, F], None], bool | str,
+        [
+            int,
+            int,
+            Fraction,
+            Fraction,
+            tuple[Fraction, Fraction, Fraction, Fraction],
+            None,
+        ],
+        bool | str,
     ]
 
 
 _DEAL_ARGS_01: Final[
     tuple[
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator2, _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
-        Callable[[int, int, F, F, object], bool | str], _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2,
-        Callable[[int, int, F, F, tuple[F, F, F, F], None], bool | str],
+        _PolicyValidator1,
+        _PolicyValidator1,
+        _PolicyValidator1,
+        _PolicyValidator1,
+        _PolicyValidator2,
+        _PolicyValidator2,
+        _PolicyValidator2,
+        _PolicyValidator2,
+        _PolicyValidator2,
+        Callable[[int, int, Fraction, Fraction, object], bool | str],
+        _PolicyValidator2,
+        _PolicyValidator2,
+        _PolicyValidator2,
+        Callable[
+            [
+                int,
+                int,
+                Fraction,
+                Fraction,
+                tuple[Fraction, Fraction, Fraction, Fraction],
+                None,
+            ],
+            bool | str,
+        ],
     ]
 ] = (
     # guard_pre_protected_history
@@ -91,87 +124,121 @@ _DEAL_ARGS_01: Final[
     # result types mirror its signature.
     # Preserve the complete original lambda and its runtime argument names.
     # r72_check_test_general_n_schur_complement_pre_02
-    (
-        lambda n, k, a, c, expected: type(n) is int and n >= 1
-    ),
+    (lambda n, k, a, c, expected: exact_python_int(n) and n >= 1),
     # r72_check_test_general_n_schur_complement_pre_03
-    (
-        lambda n, k, a, c, expected: type(k) is int and k >= 1
-    ),
+    (lambda n, k, a, c, expected: exact_python_int(k) and k >= 1),
     # r72_check_test_general_n_schur_complement_pre_04
-    (
-        lambda n, k, a, c, expected: type(a) is F
-    ),
+    (lambda n, k, a, c, expected: type(a) is Fraction),
     # r72_check_test_general_n_schur_complement_pre_05
-    (
-        lambda n, k, a, c, expected: type(c) is F
-    ),
+    (lambda n, k, a, c, expected: type(c) is Fraction),
     # r72_check_test_general_n_schur_complement_pre_06
-    (
-        lambda n, k, a, c, expected: -F(1, n + k - 1) <= c <= 1
-    ),
+    (lambda n, k, a, c, expected: -Fraction(1, n + k - 1) <= c <= 1),
     # r72_check_test_general_n_schur_complement_pre_07
     (
-        lambda n, k, a, c, expected: isinstance(expected, tuple)
-        and len(cast(Sequence[object], expected)) == 4
+        lambda n, k, a, c, expected: (
+            isinstance(expected, tuple)
+            and len(cast(Sequence[object], expected)) == 4
+        )
     ),
     # r72_check_test_general_n_schur_complement_pre_08
     (
         lambda n, k, a, c, expected: all(
-            (type(value) is F for value in expected),
+            (type(value) is Fraction for value in expected),
         )
     ),
     # r72_check_test_general_n_schur_complement_pre_09
-    (
-        lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0
-    ),
+    (lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0),
     # r72_check_test_general_n_schur_complement_pre_10
-    (
-        lambda n, k, a, c, expected: expected[3] <= expected[2]
-    ),
+    (lambda n, k, a, c, expected: expected[3] <= expected[2]),
     # r72_check_test_general_n_schur_complement_ensure_13
-    (
-        lambda n, k, a, c, expected, result: result is None
-    ),
+    (lambda n, k, a, c, expected, result: result is None),
 )
 
 
 _DEAL_POLICY_01: Final[
     DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement
-] = (
-    DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement(*_DEAL_ARGS_01)
-)
+] = DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement(*_DEAL_ARGS_01)
 
 
 @pytest.mark.parametrize(
-    'n,k,a,c,expected',
+    "n,k,a,c,expected",
     [
-        (1, 10, F(10, 3), F(3, 5), (F(2), F(70, 33), F(7, 11), F(28, 121))),
+        (
+            1,
+            10,
+            Fraction(10, 3),
+            Fraction(3, 5),
+            (
+                Fraction(2),
+                Fraction(70, 33),
+                Fraction(7, 11),
+                Fraction(28, 121),
+            ),
+        ),
         (
             2,
             10,
-            F(10, 3),
-            F(3, 5),
-            (F(5, 2), F(95, 36), F(19, 30), F(19, 144)),
+            Fraction(10, 3),
+            Fraction(3, 5),
+            (
+                Fraction(5, 2),
+                Fraction(95, 36),
+                Fraction(19, 30),
+                Fraction(19, 144),
+            ),
         ),
         (
             3,
             10,
-            F(10, 3),
-            F(3, 5),
-            (F(30, 11), F(410, 143), F(41, 65), F(164, 1859)),
+            Fraction(10, 3),
+            Fraction(3, 5),
+            (
+                Fraction(30, 11),
+                Fraction(410, 143),
+                Fraction(41, 65),
+                Fraction(164, 1859),
+            ),
         ),
         (
             5,
             10,
-            F(10, 3),
-            F(3, 5),
-            (F(50, 17), F(470, 153), F(47, 75), F(188, 3825)),
+            Fraction(10, 3),
+            Fraction(3, 5),
+            (
+                Fraction(50, 17),
+                Fraction(470, 153),
+                Fraction(47, 75),
+                Fraction(188, 3825),
+            ),
         ),
-        (5, 10, F(10, 3), F(0), (F(0), F(10, 9), F(1, 15), F(2, 45))),
-        (5, 10, F(10, 3), F(1), (F(10, 3), F(10, 3), F(1), F(0))),
-        (5, 10, F(10, 3), F(-1, 14), (F(-5, 3), F(0), F(0), F(0))),
-        (1, 1, F(7, 3), F(-1), (F(-7, 3), F(0), F(0), F(0))),
+        (
+            5,
+            10,
+            Fraction(10, 3),
+            Fraction(0),
+            (Fraction(0), Fraction(10, 9), Fraction(1, 15), Fraction(2, 45)),
+        ),
+        (
+            5,
+            10,
+            Fraction(10, 3),
+            Fraction(1),
+            (Fraction(10, 3), Fraction(10, 3), Fraction(1), Fraction(0)),
+        ),
+        (
+            5,
+            10,
+            Fraction(10, 3),
+            Fraction(-1, 14),
+            (Fraction(-5, 3), Fraction(0), Fraction(0), Fraction(0)),
+        ),
+        (
+            1,
+            1,
+            Fraction(7, 3),
+            Fraction(-1),
+            (Fraction(-7, 3), Fraction(0), Fraction(0), Fraction(0)),
+        ),
     ],
 )
 @deal.pre(
@@ -209,27 +276,27 @@ _DEAL_POLICY_01: Final[
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.raises(AssertionError, LinAlgError)
-@deal.has('read', 'import')
+@deal.has("read", "import")
 def test_general_n_exact_values_and_gaussian_schur_complement(
     n: int,
     k: int,
-    a: F,
-    c: F,
-    expected: tuple[F, F, F, F],
+    a: Fraction,
+    c: Fraction,
+    expected: tuple[Fraction, Fraction, Fraction, Fraction],
 ) -> None:
     """Check eight exact cases and an independent finite-matrix calculation."""
     _CHECK.assertTrue(admissible_equicorrelation(n, k, a, c))
     observed = equal_initial_scores(n, k, a, c)
-    _CHECK.assertEqual(observed['initial_count'], n)
-    _CHECK.assertEqual(observed['future_count'], k)
-    _CHECK.assertEqual(observed['total_count'], n + k)
+    _CHECK.assertEqual(observed["initial_count"], n)
+    _CHECK.assertEqual(observed["future_count"], k)
+    _CHECK.assertEqual(observed["total_count"], n + k)
     # Explicit literal keys retain the distinct fields of SequentialMoments.
     _CHECK.assertEqual(
         (
-            observed['next_prediction'],
-            observed['inclusive_mean'],
-            observed['population_variance'],
-            observed['conditional_variance'],
+            observed["next_prediction"],
+            observed["inclusive_mean"],
+            observed["population_variance"],
+            observed["conditional_variance"],
         ),
         expected,
     )
@@ -260,46 +327,46 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         )
         _CHECK.assertEqual(
             numerical_mean,
-            scalar_approx(float(observed['inclusive_mean']), abs=2e-12),
+            scalar_approx(float(observed["inclusive_mean"]), abs=2e-12),
         )
         _CHECK.assertEqual(
             numerical_conditional_variance,
-            scalar_approx(float(observed['conditional_variance']), abs=2e-12),
+            scalar_approx(float(observed["conditional_variance"]), abs=2e-12),
         )
     else:
-        _CHECK.assertEqual(observed['next_prediction'], a)
-        _CHECK.assertEqual(observed['inclusive_mean'], a)
-        _CHECK.assertEqual(observed['conditional_variance'], 0)
+        _CHECK.assertEqual(observed["next_prediction"], a)
+        _CHECK.assertEqual(observed["inclusive_mean"], a)
+        _CHECK.assertEqual(observed["conditional_variance"], 0)
 
     # Test rejection of count, value, type and covariance-domain violations.
     # n=5 is deliberately beyond the recorded n=1,2,3 Dask grid.
-    if n == 5 and c == F(3, 5):
+    if n == 5 and c == Fraction(3, 5):
         # Independent exact oracle for the seven correlation regions.
         # Exercise both singular endpoints and arbitrarily small rational
         # perturbations; a float-based predicate could round these away.
-        epsilon = F(1, 10**40)
-        lower = -F(1, n + k - 1)
+        epsilon = Fraction(1, 10**40)
+        lower = -Fraction(1, n + k - 1)
         for exact_correlation, accepted in (
             (lower - epsilon, False),
             (lower, True),
             (lower + epsilon, True),
-            (F(0), True),
-            (F(1) - epsilon, True),
-            (F(1), True),
-            (F(1) + epsilon, False),
+            (Fraction(0), True),
+            (Fraction(1) - epsilon, True),
+            (Fraction(1), True),
+            (Fraction(1) + epsilon, False),
         ):
             _CHECK.assertIs(
                 admissible_equicorrelation(n, k, a, exact_correlation),
                 accepted,
             )
-        _CHECK.assertTrue(admissible_equicorrelation(1, 1, a, F(-1)))
+        _CHECK.assertTrue(admissible_equicorrelation(1, 1, a, Fraction(-1)))
         _CHECK.assertFalse(
-            admissible_equicorrelation(1, 1, a, F(-1) - epsilon),
+            admissible_equicorrelation(1, 1, a, Fraction(-1) - epsilon),
         )
         # The count cap is legal exactly at one million observations.
         # This predicate performs scalar arithmetic, not matrix allocation.
         _CHECK.assertTrue(
-            admissible_equicorrelation(999999, 1, a, -F(1, 999999)),
+            admissible_equicorrelation(999999, 1, a, -Fraction(1, 999999)),
         )
         bad_inputs = (
             (0, k, a, c),
@@ -308,8 +375,8 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
             (n, False, a, c),
             (n, k, float(a), c),
             (n, k, a, float(c)),
-            (n, k, a, F(11, 10)),
-            (n, k, a, -F(1, n + k - 1) - F(1, 100)),
+            (n, k, a, Fraction(11, 10)),
+            (n, k, a, -Fraction(1, n + k - 1) - Fraction(1, 100)),
             (1_000_000, k, a, c),
         )
         # Deliberately exercise the untyped external caller boundary. The

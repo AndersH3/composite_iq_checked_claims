@@ -14,7 +14,7 @@ import math
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, NamedTuple, TypedDict, TypeGuard
+from typing import Final, NamedTuple, TypedDict, TypeGuard, cast
 
 import deal
 
@@ -76,12 +76,12 @@ _DEAL_ARGS_INTEGER_REJECT: Final[
 ] = (
     # boolean
     lambda value, result: (
-        type(value) is not bool or not result
+        not isinstance(value, bool) or not result
     ),
     # int_subclass
     lambda value, result: (
         not issubclass(type(value), int)
-        or type(value) is int or type(value) is bool or not result
+        or type(value) is int or isinstance(value, bool) or not result
     ),
     # floating
     lambda value, result: (
@@ -334,7 +334,7 @@ _DEAL_POLICY_02: Final[DealPolicyR75boundValidSeedValuesEnsure] = (
         pre_01=(lambda _: isinstance(_['seeds'], Collection)),
         pre_02=(lambda _: exact_python_int(_['offset'])),
         pre_03=(lambda _: 0 <= _['offset'] < 2**32),
-        post_04=lambda result: type(result) is bool,
+        post_04=lambda result: isinstance(cast(object, result), bool),
     )
 )
 
@@ -387,7 +387,7 @@ _DEAL_ARGS_03: Final[
     ),
     # ensure_09
     (
-        lambda _: not any(type(seed) is bool for seed in _['seeds'])
+        lambda _: not any(isinstance(seed, bool) for seed in _['seeds'])
         or _['result'] is False
     ),
     # ensure_10

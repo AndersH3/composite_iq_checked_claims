@@ -17,7 +17,7 @@ The fourth analysis has an executed new-seed production Dask campaign (400 milli
 | Sequential conditional means | [PDF](analyses/sequential-conditional-means/output/pdf/sequential_conditional_means.pdf) / [XeLaTeX](analyses/sequential-conditional-means/sequential_conditional_means.tex) | [PDF](analyses/sequential-conditional-means/output/pdf/sequential_simulations.pdf) / [XeLaTeX](analyses/sequential-conditional-means/sequential_simulations.tex) |
 | IQ test differences: independent people and correlated tests | [PDF](analyses/iq-test-differences/output/pdf/iq_test_differences.pdf) / [XeLaTeX](analyses/iq-test-differences/iq_test_differences.tex) | [PDF](analyses/iq-test-differences/output/pdf/iq_difference_simulations.pdf) / [XeLaTeX](analyses/iq-test-differences/iq_difference_simulations.tex) |
 
-**Publication status (December 21, 2026):** All eight books were rebuilt from the current sources and newly executed numerical campaigns. The [campaign record](reporting/benchmarks/reseed-20261221.json) links the actual simulation manifests, generated inputs and PDF hashes.
+**Publication status (December 21, 2026):** At R117 all eight books were rebuilt from newly executed numerical campaigns. The [campaign record](reporting/benchmarks/reseed-20261221.json) links the actual simulation manifests, generated inputs and original PDF hashes. R118 regenerated the four simulation books for the updated source listings without resampling or changing any recorded numerical input; see the [document-only rebuild record](reporting/benchmarks/r118-lint-document-rebuild.json) and [lint audit](verification/lint-r118.json).
 
 ## Python/Dask/Deal workflow
 

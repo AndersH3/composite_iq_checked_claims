@@ -6,12 +6,10 @@ is checked separately; no maintained implementation or test is exempted.
 """
 import argparse
 import json
-import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from json import JSONDecodeError
 from pathlib import Path
-from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
@@ -25,7 +23,12 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
-from reporting.provenance import run_captured_text
+from reporting.provenance import (
+    CalledProcessError,
+    SubprocessError,
+    TimeoutExpired,
+    run_captured_text,
+)
 from verification.check_contract_coverage import (
     ROOT,
     AuditArguments,
@@ -516,7 +519,7 @@ def accepted(positive: LintReport, negative: LintReport) -> bool:
     TypeError,
     ValueError,
     JSONDecodeError,
-    subprocess.SubprocessError,
+    SubprocessError,
     TimeoutExpired,
 )
 @deal.has('read', 'syscall', 'stdout', 'stderr')

@@ -28,8 +28,11 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
-from library.python.numeric import finite_real as finite_real
+from library.python import numeric
 from library.python.statistics import AdmissionRow, GridRow
+
+# Public compatibility alias to the canonical real-domain predicate.
+finite_real = numeric.finite_real
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]
@@ -931,23 +934,23 @@ def valid_fields_rows(
     # These projections follow concrete class checks and claim no
     # particular element type until the corresponding loop validates it.
     column_names = cast(Sequence[object], fields)
-    if not all(isinstance(field, str) and field for field in column_names):
-        return False
-    if len(set(column_names)) != len(column_names):
-        return False
-    if not isinstance(rows, (list, tuple)):
+    if (
+        not all(isinstance(field, str) and field for field in column_names)
+        or len(set(column_names)) != len(column_names)
+        or not isinstance(rows, (list, tuple))
+    ):
         return False
     for row in cast(Sequence[object], rows):
         if not isinstance(row, dict):
             return False
         cells = cast(Mapping[object, object], row)
-        if set(cells) != set(column_names) or not all(
-            type(key) is str for key in cells
-        ):
-            return False
-        if not all(
-            isinstance(value, str) or finite_real(value)
-            for value in cells.values()
+        if (
+            set(cells) != set(column_names)
+            or not all(type(key) is str for key in cells)
+            or not all(
+                isinstance(value, str) or finite_real(value)
+                for value in cells.values()
+            )
         ):
             return False
     return True
@@ -1485,11 +1488,10 @@ def valid_grid(rows: object) -> bool:
         if not isinstance(candidate, dict):
             return False
         row = cast(Mapping[str, object], candidate)
-        if row['cutoff_iq'] != cutoff:
-            return False
-        if not (
-            finite_real(row['published_joint'])
-            and finite_real(row['published_rounded_denominator'])
+        if (
+            row['cutoff_iq'] != cutoff
+            or not finite_real(row['published_joint'])
+            or not finite_real(row['published_rounded_denominator'])
         ):
             return False
         for field in (

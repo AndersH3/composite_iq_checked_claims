@@ -597,7 +597,10 @@ def moment_estimates(
                 'Variances and mean squared errors must be nonnegative',
             )
         values.append(numeric)
-    observed_mean, observed_variance, observed_mse, mu, v = values
+    observed_mean, observed_variance, observed_mse = (
+        values[0], values[1], values[2],
+    )
+    mu, v = values[3], values[4]
     if observed_variance < 0 or observed_mse < 0 or v < 0:
         raise ValueError(
             'Variances and mean squared errors must be nonnegative',
@@ -618,7 +621,7 @@ def moment_estimates(
         tails.append(exact)
     if len(tails) != 3:
         raise ValueError('Exactly three nested tail counts are required')
-    c2, c3, cr = tails
+    c2, c3, cr = tails[0], tails[1], tails[2]
     if not c2 >= c3 >= cr:
         raise ValueError('Nested threshold counts are inconsistent')
     se = math.sqrt(v / n)
@@ -886,13 +889,22 @@ def moment_result(
             isinstance(battery, bool)
             or not isinstance(battery, numbers.Integral)
             or int(battery) < 1
-            or isinstance(scale, bool)
+        ):
+            raise ValueError(
+                'Hoeflin metadata must include the raw-mean scale and MSE '
+                'target',
+            )
+        if (
+            isinstance(scale, bool)
             or not isinstance(scale, numbers.Real)
             or isinstance(target, bool)
             or not isinstance(target, numbers.Real)
-            or not 0 < float(scale) <= 1
-            or not 0 <= float(target) <= 1
         ):
+            raise ValueError(
+                'Hoeflin metadata must include the raw-mean scale and MSE '
+                'target',
+            )
+        if not 0 < float(scale) <= 1 or not 0 <= float(target) <= 1:
             raise ValueError(
                 'Hoeflin metadata must include the raw-mean scale and MSE '
                 'target',
@@ -905,7 +917,13 @@ def moment_result(
             or not isinstance(r, numbers.Integral)
             or isinstance(k, bool)
             or not isinstance(k, numbers.Integral)
-            or int(r) < 1
+        ):
+            raise ValueError(
+                'Sequential metadata must identify its starting block and '
+                'count',
+            )
+        if (
+            int(r) < 1
             or int(k) < 0
             or not isinstance(mode, str)
             or not mode
@@ -1331,7 +1349,7 @@ def event_estimates(
                 'Theoretical event probabilities must be real numbers',
             )
         probabilities.append(float(value))
-    pa, pb, j = probabilities
+    pa, pb, j = probabilities[0], probabilities[1], probabilities[2]
     if (
         not all(math.isfinite(value) for value in (pa, pb, j))
         or not 0 < pa < 1
@@ -1341,7 +1359,7 @@ def event_estimates(
         raise ValueError(
             'Theoretical event probabilities violate their domain',
         )
-    neither, aonly, bonly, both = cells
+    neither, aonly, bonly, both = cells[0], cells[1], cells[2], cells[3]
     na, nb, nu = aonly + both, bonly + both, aonly + bonly + both
     joint, union, theory_union = both / n, nu / n, pa + pb - j
     jci = binomtest(both, n).proportion_ci(
@@ -1762,7 +1780,7 @@ def _pool_moment_group(
     within-plus-between summation order and public result schema remain.
     """
     total = meta.get('n_samples')
-    if type(total) is not int or total < 2 or not group:
+    if not exact_python_int(total) or total < 2 or not group:
         raise ValueError(
             'Merged moments must conserve at least two observations',
         )
@@ -2016,7 +2034,12 @@ def _replicate_moments(row: _PoolingRow, size: int) -> MomentSummary:
         or not isinstance(mean, (int, float))
         or isinstance(variance, bool)
         or not isinstance(variance, (int, float))
-        or isinstance(mse, bool)
+    ):
+        raise ValueError(
+            'An individual replicate has invalid moment summaries',
+        )
+    if (
+        isinstance(mse, bool)
         or not isinstance(mse, (int, float))
         or not all(
             math.isfinite(value) for value in (mean, variance, mse)
@@ -2040,7 +2063,7 @@ def _replicate_moments(row: _PoolingRow, size: int) -> MomentSummary:
                 'event counts',
             )
         tails.append(int(count))
-    c2, c3, rare = tails
+    c2, c3, rare = tails[0], tails[1], tails[2]
     # Compare exact Python ints, not mixed signed/unsigned
     # NumPy scalars.
     if not c2 >= c3 >= rare:
@@ -2431,7 +2454,12 @@ def pool_rows(
                 or not isinstance(r, numbers.Integral)
                 or isinstance(k, bool)
                 or not isinstance(k, numbers.Integral)
-                or int(r) < 1
+            ):
+                raise ValueError(
+                    'Invalid sequential case identity'
+                )
+            if (
+                int(r) < 1
                 or int(k) < 0
                 or not isinstance(mode, str)
                 or not mode

@@ -20,7 +20,7 @@ AI disclosure: OpenAI assisted the formal derivation, implementation and tests.
 
 from collections.abc import Callable
 from fractions import Fraction
-from typing import Final, NamedTuple, TypedDict
+from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
 
@@ -104,7 +104,7 @@ _DEAL_ARGS_01: Final[
     # pre_05
     (lambda n, k, a, c: type(c) in (Fraction, int)),
     # post_01
-    (lambda result: type(result) is bool),
+    (lambda result: isinstance(cast(object, result), bool)),
     # ensure_01
     (
         lambda n, k, a, c, result: c >= -Fraction(1, n + k - 1)
@@ -179,9 +179,9 @@ def admissible_equicorrelation(
         or n < 1
         or k < 1
         or n + k > 1_000_000
-        or type(a) not in (Fraction, int)
-        or type(c) not in (Fraction, int)
     ):
+        return False
+    if type(a) not in (Fraction, int) or type(c) not in (Fraction, int):
         return False
     return c <= 1 and (n + k - 1) * c >= -1
 

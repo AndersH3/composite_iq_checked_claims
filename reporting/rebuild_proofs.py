@@ -10,7 +10,6 @@ import argparse
 import csv
 import json
 import re
-import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -18,7 +17,6 @@ from functools import partial
 from importlib.metadata import version
 from json import JSONDecodeError
 from pathlib import Path
-from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, Literal, NamedTuple, TypedDict, cast
 
 import deal
@@ -27,15 +25,21 @@ from dask.highlevelgraph import HighLevelGraph
 from dask.multiprocessing import RemoteException
 
 from library.python.numeric import exact_python_int
+from reporting import provenance
 from reporting.block_simulations import compute, delayed
-from reporting.provenance import InputDigest as InputDigest
 from reporting.provenance import (
+    CalledProcessError,
+    SubprocessError,
+    TimeoutExpired,
     digest,
     dump,
     render_report_pages,
     report_pdf_text,
     typeset_report,
 )
+
+# Public compatibility type alias retains the canonical TypedDict.
+InputDigest = provenance.InputDigest
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOK_MANIFEST = ROOT.joinpath('library', 'latex', 'books.txt')
@@ -45,10 +49,10 @@ BOOK_ROWS = tuple(
     tuple(line.split())
     for line in BOOK_MANIFEST.read_text(encoding='utf-8').splitlines()
 )
+if len(BOOK_ROWS) != 8 or any(len(row) != 3 for row in BOOK_ROWS):
+    raise ValueError('Expected eight unique books, two styles per project')
 if (
-    len(BOOK_ROWS) != 8
-    or any(len(row) != 3 for row in BOOK_ROWS)
-    or len({(row[0], row[1]) for row in BOOK_ROWS}) != 8
+    len({(row[0], row[1]) for row in BOOK_ROWS}) != 8
     or len({(row[0], row[2]) for row in BOOK_ROWS}) != 8
     or len({row[0] for row in BOOK_ROWS}) != 4
     or any(
@@ -431,7 +435,7 @@ _DEAL_POLICY_02: Final[DealPolicyBuildDocument] = (
     ValueError,
     TypeError,
     StopIteration,
-    subprocess.SubprocessError,
+    SubprocessError,
     CalledProcessError,
     TimeoutExpired,
     PermissionError,
@@ -453,6 +457,10 @@ def build_document(
     closed before an artifact is
     described as successfully rebuilt.
     """
+    if not retained['verified'] or retained['campaign_sha256'] != digest(
+        CAMPAIGN,
+    ):
+        raise ValueError('Document requires the verified retained campaign')
     project, stem = document
     directory = ROOT.joinpath('analyses', project)
     evidence = RECORD.parent
@@ -706,7 +714,7 @@ _DEAL_POLICY_03: Final[DealPolicyRecordRevision] = (
 @deal.ensure(_DEAL_POLICY_03.ensure_09)
 @deal.ensure(_DEAL_POLICY_03.ensure_10)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
-@deal.has('network', 'read', 'write')
+@deal.has('network', 'read', 'write', 'time')
 @deal.post(_DEAL_POLICY_03.post_13)
 @deal.post(_DEAL_POLICY_03.post_14)
 @deal.ensure(_DEAL_POLICY_03.ensure_15)
@@ -911,7 +919,7 @@ _DEAL_POLICY_05: Final[DealPolicyMain] = (
     IndexError,
     OverflowError,
     csv.Error,
-    subprocess.SubprocessError,
+    SubprocessError,
     CalledProcessError,
     TimeoutExpired,
     RuntimeError,

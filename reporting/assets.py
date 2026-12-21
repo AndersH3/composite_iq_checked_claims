@@ -961,7 +961,7 @@ def count_fields(
     selected: dict[str, int] = {}
     for key in keys:
         value = row[key]
-        if type(value) is not int:
+        if not exact_python_int(value):
             raise TypeError(f'Report count {key!r} requires a Python integer')
         if value < 0:
             raise ValueError(f'Report count {key!r} must be nonnegative')
@@ -1277,7 +1277,7 @@ def write_hoeflin_tables(
     if not isinstance(seeds, (list, tuple)) or not seeds:
         raise TypeError('Hoeflin base seeds must be a nonempty list or tuple')
     for seed in cast(Sequence[object], seeds):
-        if type(seed) is not int:
+        if not exact_python_int(seed):
             raise TypeError('Hoeflin base seeds must be Python integers')
         subset = [row for row in replicas if row['seed'] == seed]
         selected = next(
@@ -2084,7 +2084,7 @@ def write_sequential_tables(
             'Sequential base seeds must be a nonempty list or tuple',
         )
     for replicate, seed in enumerate(cast(Sequence[object], seeds), 1):
-        if type(seed) is not int:
+        if not exact_python_int(seed):
             raise TypeError('Sequential base seeds must be Python integers')
         # Each r has a derived stream seed; group by replicate identity,
         # and display the base seed alongside the selected r=3 result.
@@ -2540,9 +2540,9 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
     # Do not rely on enabled decorators to narrow untrusted JSON values.
     # The three count fields must be exact positive Python integers.
     if (
-        type(trials) is not int
-        or type(replicate_count) is not int
-        or type(chunk) is not int
+        not exact_python_int(trials)
+        or not exact_python_int(replicate_count)
+        or not exact_python_int(chunk)
     ):
         raise TypeError('Report simulation counts must be Python integers')
     if min(trials, replicate_count, chunk) <= 0:

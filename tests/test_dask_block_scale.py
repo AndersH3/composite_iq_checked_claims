@@ -14,13 +14,11 @@ import hashlib
 import json
 import math
 import runpy
-import subprocess
 from collections.abc import Callable, Mapping, Sized
 from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
 from json import JSONDecodeError
-from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, NamedTuple, cast
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
@@ -44,6 +42,11 @@ from library.python.numeric import (
 )
 from reporting import block_simulations, simulate
 from reporting.block_simulations import compute, delayed
+from reporting.provenance import (
+    CalledProcessError,
+    SubprocessError,
+    TimeoutExpired,
+)
 
 # Standard-library value assertions remain active under Python -O.
 _CHECK: Final[TestCase] = TestCase()
@@ -103,7 +106,9 @@ _DEAL_POLICY_01: Final[
     == len(set(block_simulations.COUNTS)),
 )
 @deal.pre(
-    lambda: all(type(n) is int and n > 0 for n in block_simulations.COUNTS),
+    lambda: all(
+        exact_python_int(n) and n > 0 for n in block_simulations.COUNTS
+    ),
 )
 @deal.pre(
     lambda: tuple(block_simulations.COUNTS)
@@ -508,7 +513,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(lambda: len(simulate.SEEDS) >= 1)
-@deal.pre(lambda: type(simulate.SEEDS[0]) is int)
+@deal.pre(lambda: exact_python_int(simulate.SEEDS[0]))
 @deal.pre(lambda: 0 <= simulate.SEEDS[0] < 2**32)
 @deal.pre(
     lambda: tuple(simulate.PROJECTS)
@@ -773,7 +778,7 @@ _DEAL_POLICY_02: Final[
     JSONDecodeError,
     NotImplementedError,
     csv.Error,
-    subprocess.SubprocessError,
+    SubprocessError,
     CalledProcessError,
     TimeoutExpired,
     SystemExit,
@@ -832,7 +837,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     _CHECK.assertEqual(report['samples_per_case'], 40000000)
     _CHECK.assertEqual(report['blocks_per_replicate'], 10)
     graph_tasks = report['graph_tasks']
-    if not (type(graph_tasks) is int and graph_tasks < 5_000):
+    if not (exact_python_int(graph_tasks) and graph_tasks < 5_000):
         raise AssertionError
     raw_config = report['config']
     if not isinstance(raw_config, dict):

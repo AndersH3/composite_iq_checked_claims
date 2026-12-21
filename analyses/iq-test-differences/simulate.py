@@ -932,16 +932,19 @@ def _checked_iq_results(
             summary = cast(Mapping[object, object], raw_summary)
             if (
                 set(summary) != {'n', 'mean', 'm2', 'mse_sum', 'counts'}
-                or type(summary['n']) is not int
+                or not exact_python_int(summary['n'])
                 or summary['n'] != block_size
                 or not all(
                     type(summary[key]) in (int, float)
                     for key in ('mean', 'm2', 'mse_sum')
                 )
-                or not isinstance(counts := summary['counts'], tuple)
+            ):
+                raise ValueError('Malformed IQ block moment summary')
+            if (
+                not isinstance(counts := summary['counts'], tuple)
                 or len(cast(Sequence[object], counts)) != 3
                 or not all(
-                    type(count) is int
+                    exact_python_int(count)
                     for count in cast(Sequence[object], counts)
                 )
             ):

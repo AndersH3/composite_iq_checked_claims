@@ -318,7 +318,13 @@ def _lint_checker_fixture() -> LintChecker:
         or not callable(module.lint_paths)
         or not callable(module.accepted)
         or not callable(module.main)
-        or not isinstance(cast(object, module.NEGATIVE_CONTROL), str)
+    ):
+        raise TypeError(
+            'The static-lint fixture requires the maintained checker '
+            'interface',
+        )
+    if (
+        not isinstance(cast(object, module.NEGATIVE_CONTROL), str)
         or not isinstance(module, ModuleType)
     ):
         raise TypeError(
@@ -1127,28 +1133,33 @@ def test_report_typeset_dispatch_preserves_both_build_policies(
     log = tmp_path / 'compiler.log'
     program = tmp_path / 'latexmk'
     for force, timeout in ((False, 180), (True, 240)):
+        argv: list[str | Path] = [
+            program, *(['-g'] if force else []), '-xelatex',
+            '-outdir=output/pdf', '-interaction=nonstopmode',
+            '-halt-on-error', 'book.tex',
+        ]
+        completed: subprocess.CompletedProcess[bytes] = (
+            subprocess.CompletedProcess(argv, 0)
+        )
         with (
             patch.object(provenance, 'executable_path', return_value=program)
             as discover,
-            patch.object(subprocess, 'run') as run,
+            patch.object(subprocess, 'run', return_value=completed) as run,
         ):
             provenance.typeset_report(
                 directory, bibliography, 'book', log, force=force,
             )
         discover.assert_called_once_with('latexmk')
         run.assert_called_once_with(
-            [
-                program, *(['-g'] if force else []), '-xelatex',
-                '-outdir=output/pdf', '-interaction=nonstopmode',
-                '-halt-on-error', 'book.tex',
-            ],
+            argv,
             cwd=directory,
             env={
                 **os.environ,
                 'BIBINPUTS': str(bibliography) + os.pathsep
                 + str(directory) + os.pathsep,
             },
-            stdout=ANY, stderr=subprocess.STDOUT, check=True, timeout=timeout,
+            stdout=ANY, stderr=subprocess.STDOUT, text=False,
+            check=True, timeout=timeout,
         )
         _CHECK.assertTrue(log.is_file())
 
@@ -1203,8 +1214,8 @@ def test_report_pdf_text_preserves_poppler_modes(tmp_path: Path) -> None:
             observed = provenance.report_pdf_text(pdf, first_page=first_page)
         discover.assert_called_once_with(name)
         run.assert_called_once_with(
-            argv, cwd=None, capture_output=True, text=True, check=True,
-            timeout=30,
+            argv, cwd=None, env=None, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, check=True, timeout=30,
         )
         _CHECK.assertIs(observed, completed)
         _CHECK.assertEqual(observed.stdout, expected)
@@ -1252,14 +1263,15 @@ def test_report_render_dispatch_preserves_cleanup_and_timeouts(
     argv: list[str | Path] = [
         program, '-scale-to', '1200', '-png', str(pdf), str(render / 'page'),
     ]
+    completed = subprocess.CompletedProcess(argv, 0, stdout=b'', stderr=b'')
     with (
         patch.object(provenance, 'executable_path', return_value=program),
-        patch.object(subprocess, 'run') as run,
+        patch.object(subprocess, 'run', return_value=completed) as run,
     ):
         provenance.render_report_pages(pdf, render, clean_stale=False)
         run.assert_called_once_with(
             argv, cwd=None, env=None, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, check=True, timeout=120,
+            stderr=subprocess.PIPE, text=False, check=True, timeout=120,
         )
     _CHECK.assertTrue(stale.is_file())
     with (
@@ -1273,7 +1285,7 @@ def test_report_render_dispatch_preserves_cleanup_and_timeouts(
         provenance.render_report_pages(pdf, render, clean_stale=True)
     run.assert_called_once_with(
         argv, cwd=None, env=None, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, check=True, timeout=180,
+        stderr=subprocess.PIPE, text=False, check=True, timeout=180,
     )
     _CHECK.assertFalse(stale.exists())
     _CHECK.assertEqual(unrelated.read_text(), 'keep unchanged')

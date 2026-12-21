@@ -1,0 +1,350 @@
+{
+  "schema": "repository-lint-revision-v1",
+  "revision": "R118",
+  "date": "2026-12-21",
+  "researcher": "Anders Hellström",
+  "parent_commit": "7937ce4afdb328c3eb8544e8b25ebe73959b05c7",
+  "measurement_scope": "Exact 27 tracked Python files; local Python 3.13.5 and pinned analyzer versions; baseline remeasured against R117. Not the full computer10 make check or native LaTeX lint run.",
+  "metrics": [
+    {
+      "category": "maintained_flake8",
+      "before": 0,
+      "after": 0,
+      "target_at_least_half": 0,
+      "reduction_percent": null,
+      "target_met": true
+    },
+    {
+      "category": "complete_flake8",
+      "before": 0,
+      "after": 0,
+      "target_at_least_half": 0,
+      "reduction_percent": null,
+      "target_met": true
+    },
+    {
+      "category": "ruff",
+      "before": 3,
+      "after": 1,
+      "target_at_least_half": 1,
+      "reduction_percent": 66.67,
+      "target_met": true
+    },
+    {
+      "category": "prospector_raw",
+      "before": 559,
+      "after": 518,
+      "target_at_least_half": 279,
+      "reduction_percent": 7.33,
+      "target_met": false
+    },
+    {
+      "category": "pylint",
+      "before": 246,
+      "after": 189,
+      "target_at_least_half": 123,
+      "reduction_percent": 23.17,
+      "target_met": false
+    },
+    {
+      "category": "prospector_coherent_supplemental",
+      "before": 131,
+      "after": 87,
+      "target_at_least_half": 65,
+      "reduction_percent": 33.59,
+      "target_met": false
+    },
+    {
+      "category": "bandit",
+      "before": 15,
+      "after": 3,
+      "target_at_least_half": 7,
+      "reduction_percent": 80.0,
+      "target_met": true
+    }
+  ],
+  "by_code": {
+    "pylint_before": {
+      "C0302": 13,
+      "C0413": 14,
+      "C0414": 7,
+      "R0903": 22,
+      "R1716": 3,
+      "W0108": 21,
+      "R0911": 4,
+      "R0913": 3,
+      "R0917": 3,
+      "R0914": 33,
+      "R0916": 11,
+      "C0123": 45,
+      "W0632": 5,
+      "C0103": 4,
+      "W0613": 1,
+      "C0415": 4,
+      "R0902": 4,
+      "R0124": 2,
+      "R0915": 9,
+      "R1702": 1,
+      "R0801": 37
+    },
+    "pylint_after": {
+      "C0302": 14,
+      "C0413": 14,
+      "R0903": 22,
+      "R1716": 3,
+      "W0108": 21,
+      "R0913": 3,
+      "R0917": 3,
+      "R0914": 33,
+      "C0123": 13,
+      "R0911": 1,
+      "C0103": 4,
+      "C0415": 4,
+      "R0902": 4,
+      "R0124": 2,
+      "R0915": 9,
+      "R1702": 1,
+      "R0916": 1,
+      "R0801": 37
+    },
+    "raw_prospector_before": {
+      "N817": 1,
+      "D213": 202,
+      "D203": 226,
+      "D103": 5,
+      "too-many-lines": 9,
+      "wrong-import-position": 14,
+      "useless-import-alias": 7,
+      "chained-comparison": 2,
+      "unnecessary-lambda": 13,
+      "too-many-return-statements": 4,
+      "too-many-arguments": 3,
+      "too-many-positional-arguments": 3,
+      "too-many-locals": 19,
+      "too-many-boolean-expressions": 10,
+      "unidiomatic-typecheck": 29,
+      "unbalanced-tuple-unpacking": 5,
+      "invalid-name": 3,
+      "unused-argument": 1,
+      "import-outside-toplevel": 2,
+      "too-many-nested-blocks": 1
+    },
+    "raw_prospector_after": {
+      "D213": 203,
+      "D203": 228,
+      "D103": 5,
+      "too-many-lines": 10,
+      "wrong-import-position": 14,
+      "chained-comparison": 2,
+      "unnecessary-lambda": 13,
+      "too-many-arguments": 3,
+      "too-many-positional-arguments": 3,
+      "too-many-locals": 19,
+      "unidiomatic-typecheck": 10,
+      "too-many-return-statements": 1,
+      "invalid-name": 3,
+      "import-outside-toplevel": 2,
+      "too-many-nested-blocks": 1,
+      "too-many-boolean-expressions": 1
+    },
+    "coherent_prospector_before": {
+      "N817": 1,
+      "D103": 5,
+      "too-many-lines": 9,
+      "wrong-import-position": 14,
+      "useless-import-alias": 7,
+      "chained-comparison": 2,
+      "unnecessary-lambda": 13,
+      "too-many-return-statements": 4,
+      "too-many-arguments": 3,
+      "too-many-positional-arguments": 3,
+      "too-many-locals": 19,
+      "too-many-boolean-expressions": 10,
+      "unidiomatic-typecheck": 29,
+      "unbalanced-tuple-unpacking": 5,
+      "invalid-name": 3,
+      "unused-argument": 1,
+      "import-outside-toplevel": 2,
+      "too-many-nested-blocks": 1
+    },
+    "coherent_prospector_after": {
+      "D103": 5,
+      "too-many-lines": 10,
+      "wrong-import-position": 14,
+      "chained-comparison": 2,
+      "unnecessary-lambda": 13,
+      "too-many-arguments": 3,
+      "too-many-positional-arguments": 3,
+      "too-many-locals": 19,
+      "unidiomatic-typecheck": 10,
+      "too-many-return-statements": 1,
+      "invalid-name": 3,
+      "import-outside-toplevel": 2,
+      "too-many-nested-blocks": 1,
+      "too-many-boolean-expressions": 1
+    },
+    "bandit_before": {
+      "B404": 13,
+      "B603": 2
+    },
+    "bandit_after": {
+      "B404": 2,
+      "B603": 1
+    }
+  },
+  "prospector_style_probe": {
+    "blank_before_class_docstring": "D211",
+    "no_blank_before_class_docstring": "D203",
+    "summary_on_first_line": "D213",
+    "summary_on_second_line": "D212",
+    "raw_policy_unchanged": true
+  },
+  "gates": {
+    "named_functions": 191,
+    "distinct_decorators": 3078,
+    "minimum": 15,
+    "coverage_problems": [],
+    "maintained_deal_files": 26,
+    "maintained_deal_diagnostics": 0,
+    "deal_negative_control": "DEL012",
+    "pytest_passed": 141,
+    "mypy": [
+      [
+        "mypy-analyses_hoeflin-ferguson_scripts_verify_calculations.py.log",
+        "Success: no issues found in 1 source file"
+      ],
+      [
+        "mypy-analyses_iq-test-differences_simulate.py.log",
+        "Success: no issues found in 1 source file"
+      ],
+      [
+        "mypy-analyses_towers-multiple-test-admissions_scripts_verify_calculations.py.log",
+        "Success: no issues found in 1 source file"
+      ],
+      [
+        "mypy-core.log",
+        "Success: no issues found in 24 source files"
+      ]
+    ],
+    "annotated_basedpyright_deliberate_diagnostics": 3,
+    "pyflakes": 0,
+    "ruff_correctness": 0,
+    "native_text_binary_and_redirected_command_check": "passed",
+    "shellcheck_unchanged_validation_scripts": "passed",
+    "native_chktex_lacheck": "not run; unavailable locally",
+    "full_computer10_validation": "pending"
+  },
+  "source_deltas": [
+    {
+      "path": "analyses/hoeflin-ferguson/hoeflin_simulations.tex",
+      "previous_sha256": "0bc4870fda658aa1e9b6a6e041b3f41eceea849f573f0058ee5bb13e50328011",
+      "current_sha256": "6fb4961a2879aa9c550ed0914a3416bc2d53a48a7ab0cbd4abaae3fc4cceaee3"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/scripts/verify_calculations.py",
+      "previous_sha256": "291663293cc85fa0c453b8de6b4080bcbf804e208a9be164f970450f2511fd92",
+      "current_sha256": "316f8d11c3f4655526b17b9acd23636a98f25b06853ac96e8344abdccc6b9bbf"
+    },
+    {
+      "path": "analyses/iq-test-differences/iq_difference_simulations.tex",
+      "previous_sha256": "33ffba88c1f807e1284fba7e8177ed193a51e8c68359c0af4bf1688830342cae",
+      "current_sha256": "0111ce3db8c6099a54a1e39233dab5a069b1dcf529e7baff3e6c6b428b3f378c"
+    },
+    {
+      "path": "analyses/iq-test-differences/simulate.py",
+      "previous_sha256": "69874f9f42073804e0502cc4d17b0fd2207e8d5c8c755a59cd61a65a3c442954",
+      "current_sha256": "030ef7d2484824c8c503fbb15f3abd5c4829ae6a38373c78532ee0160f0f0c53"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/sequential_simulations.tex",
+      "previous_sha256": "78604cbad65d52fdfa1e0a01e53c845955c3cd6607adae0cb0bd375556e0340b",
+      "current_sha256": "e70f37de1a91e84ec32592596b83398222e10f1ef5fcdef37874da971f3465c9"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+      "previous_sha256": "1bae5c2b885e7bf651d26b83f4626ca79865bac5eabde8eace8d84c411d6b3eb",
+      "current_sha256": "4437f083b81b56ed7b3c568c4f181afab9e6aeb1fdf16a816af1f60a1f43f0b1"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/towers_simulations.tex",
+      "previous_sha256": "9388c2a4334684f1e7cb1804489c9501ed8f165684e91b305fad9a39b07f8e9b",
+      "current_sha256": "b80fdbbefcc6f29b7bfd48ee37a2ddf6fc15140c0383614592fbdd35e32a433e"
+    },
+    {
+      "path": "library/python/numeric.py",
+      "previous_sha256": "7bc36492263bc22a2f609bb723ec3f1f498e91962c33f397ec08fd8fd5a6b9d4",
+      "current_sha256": "82f76105c885352af59996c0ee7bd9bd81762b790099ebfc62334534f615255a"
+    },
+    {
+      "path": "library/python/sequential.py",
+      "previous_sha256": "8214943cda1ac5cba4226f38b6a6435d59f25db3557b757e000f603fffda2ce8",
+      "current_sha256": "d5642c6df48dd43a2f70c4e1b3133403699d4d1b0d2f06652ce362201b885321"
+    },
+    {
+      "path": "library/python/statistics.py",
+      "previous_sha256": "4f3ee579492c99c87bdfb0833a7fc551c4cf8f3a3f226cb439e21dc30eef0627",
+      "current_sha256": "9cae9b37bcc982950dc8afcb3520c9fc90ebf7c24476c54c3fe41d8f5a1b9022"
+    },
+    {
+      "path": "reporting/assets.py",
+      "previous_sha256": "37b957ff799fe3582788c924d3e314d94183cbd2f638e1bfcbddf410c9a68696",
+      "current_sha256": "1b9e92522641c261ac17bb46c31e9eb9c7b76c69940ca77eb475e778a0a6ab12"
+    },
+    {
+      "path": "reporting/block_simulations.py",
+      "previous_sha256": "71a67bc298b3f73530529bd9bcb8adba93c01b211fa7ee914eecbc9cfbc51897",
+      "current_sha256": "d4f9c36b6a8e578328744b0fd6e7900df9a029e5ff1e06658718e82b88197744"
+    },
+    {
+      "path": "reporting/provenance.py",
+      "previous_sha256": "35d166e36db2b749bcd29978372e4c2f02f6f83fffc0a7ef9e9f9c07ac4f2ba7",
+      "current_sha256": "ec56f1ec26ab52c7d4ebfeceecaa71d520a79c527e6b0ec43472c1adabb47548"
+    },
+    {
+      "path": "reporting/rebuild_proofs.py",
+      "previous_sha256": "2be5f5db2be6c8cb565758123155517bb05282fad3558236972b97cb87d79b6c",
+      "current_sha256": "1fd712af2a6ee44b0e70d42e038cc35412d343926e863460b3aaff2fa8d5516e"
+    },
+    {
+      "path": "reporting/simulate.py",
+      "previous_sha256": "05da734373abfc219f9262e50aac7c4b402a66ac3356ca55a04f8bb346bee874",
+      "current_sha256": "487aec88fba316cffe2f89f72091379b678947d8b2954568a806277be3e9fc6d"
+    },
+    {
+      "path": "tests/test_dask_block_scale.py",
+      "previous_sha256": "49e7736e8b5433dd05c9b28805afdd2ff5d6a20ed60245d7767fa988c741248c",
+      "current_sha256": "ad7e90788b56170c9551f0c468c950a11fab0c9ccdafbcd482b8ec64318db4cb"
+    },
+    {
+      "path": "tests/test_dask_simulations.py",
+      "previous_sha256": "7e64fd1730031cb83123596144b2cb32ed4e2c36046e3e057bf678381879da9a",
+      "current_sha256": "3e45437201c48ec34664fb9daf18b3e77cc11e96fa50ae41eb1b8215c0620f89"
+    },
+    {
+      "path": "tests/test_sequential_arbitrary_n.py",
+      "previous_sha256": "edfb34c5e184fa169b868841728282fd609241f11f7416a0b0f7da2618c5d7b2",
+      "current_sha256": "393c512601f849aab66abbec2660795c01c47d1a2c0492484da560474c074ae3"
+    },
+    {
+      "path": "tests/test_static_lint_contracts.py",
+      "previous_sha256": "b7fd60063cfc3dea540c260b9c6e8375da5869ba90b3b60bd39c34dc34c66b76",
+      "current_sha256": "f24823dfe81681ec946989e593ff792bf09101c4f55f6a41b98d8383568890a2"
+    },
+    {
+      "path": "verification/check_contract_coverage.py",
+      "previous_sha256": "0687390479f94d4b9574183c51292ec4ae06e3b091177947931bc2344e7f7fae",
+      "current_sha256": "005f8e377b7d7355081b043e482c7e03f8d049e3e248b2cc32dcf8cc8f9e6dc5"
+    },
+    {
+      "path": "verification/check_static_lint.py",
+      "previous_sha256": "49aa3b6b26667f18bf791bbcb5c1f3c558d3364354567ebc1b5c1f977f06b6ac",
+      "current_sha256": "2f64ed790dd3236b4b4d35c0dda2293a93f1ab142da2c5d1a1f95253b9fe6988"
+    },
+    {
+      "path": "verification/deal_lint_compat.py",
+      "previous_sha256": "712551088d407a010661edfaf45b42f29aca04090f4503cd68381cb7ae89a112",
+      "current_sha256": "90c703b9feda7b805961123e28095bf9815f18dfce7e255ba1ecd2ff2731d641"
+    }
+  ],
+  "ai_disclosure": "OpenAI ChatGPT/Codex assisted the lint refactoring, regression verification and report-only rebuild. Static and runtime checks are not mathematical proof or independent review."
+}

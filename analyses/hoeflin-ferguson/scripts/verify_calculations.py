@@ -22,8 +22,11 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
+from library.python import numeric
 from library.python.numeric import exact_python_int
-from library.python.numeric import finite_real as finite_real
+
+# Public compatibility alias to the canonical real-domain predicate.
+finite_real = numeric.finite_real
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]
@@ -812,9 +815,10 @@ def valid_rows(rows: object) -> bool:
         if len(cells) != 3 or cells[0] != label:
             return False
         z, score = cells[1], cells[2]
-        if not finite_real(z) or not finite_real(score) or z < 0:
-            return False
-        if not math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12):
+        if (
+            not finite_real(z) or not finite_real(score) or z < 0
+            or not math.isclose(score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12)
+        ):
             return False
     return True
 

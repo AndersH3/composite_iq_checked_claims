@@ -7,11 +7,9 @@ function.
 import argparse
 import ast
 import json
-import subprocess
 import sys
 from collections.abc import Callable, Collection
 from pathlib import Path
-from subprocess import CalledProcessError
 from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
@@ -23,7 +21,13 @@ if (
 ) not in sys.path:
     sys.path.insert(0, _repository_path)
 
-from reporting.provenance import executable_path, run_captured_text
+from library.python.numeric import exact_python_int
+from reporting.provenance import (
+    CalledProcessError,
+    SubprocessError,
+    executable_path,
+    run_captured_text,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {
@@ -359,7 +363,7 @@ _DEAL_ARGS_COV_03_COMBINED: Final[
     ),
     # post_13
     lambda result: all(
-        type(result[key]) is int
+        exact_python_int(result[key])
         for key in (
             'contract_count',
             'distinct_contract_count',
@@ -695,14 +699,17 @@ def policy_members(statement: ast.AnnAssign) -> dict[str, ast.Lambda]:
         or not isinstance(annotation, ast.Subscript)
         or not isinstance(annotation.value, ast.Name)
         or annotation.value.id != 'Final'
-        or not isinstance(annotation.slice, ast.Name)
+    ):
+        raise ValueError('Expected a canonical immutable Deal policy')
+    if (
+        not isinstance(annotation.slice, ast.Name)
         or not annotation.slice.id.startswith('DealPolicy')
         or not isinstance(call, ast.Call)
         or not isinstance(call.func, ast.Name)
         or call.func.id != annotation.slice.id
-        or bool(call.args)
-        or not call.keywords
     ):
+        raise ValueError('Expected a canonical immutable Deal policy')
+    if call.args or not call.keywords:
         raise ValueError('Expected a canonical immutable Deal policy')
     if (
         len({kw.arg for kw in call.keywords}) != len(call.keywords)
@@ -1295,7 +1302,7 @@ _DEAL_POLICY_COV_10: Final[DealPolicyPythonFilesCombined] = (
 @deal.post(_DEAL_POLICY_COV_10.post_03)
 @deal.raises(
     OSError, FileNotFoundError, TypeError, ValueError,
-    subprocess.SubprocessError,
+    SubprocessError,
 )
 @deal.has('read', 'syscall')
 # Enumerated code must be repository-relative, regular, non-symlink
@@ -1369,7 +1376,7 @@ def python_files(root: Path) -> list[Path]:
     ValueError,
     SyntaxError,
     TypeError,
-    subprocess.SubprocessError,
+    SubprocessError,
 )
 @deal.has('read', 'stdout', 'stderr', 'syscall', 'import')
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))

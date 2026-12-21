@@ -1,0 +1,425 @@
+{
+  "schema": "document-only-rebuild-v1",
+  "revision": "R118",
+  "date": "2026-12-21",
+  "researcher": "Anders Hellström",
+  "original_campaign_evidence": "reporting/benchmarks/reseed-20261221.json",
+  "new_random_draws": false,
+  "retained_inputs": [
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/macros.tex",
+      "sha256": "b7c8e4965eb1c54ec0d7e8e9d73938acd5d7916302ad81f4832d2ee1992db84c"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/moments.csv",
+      "sha256": "73f60d5249b53ca0c4dbeb80d3ef68317d250cb74a52388fa7c3636e959026d1"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/moments.tex",
+      "sha256": "240d5660af19e7aaf672ffb77a01354d6410a1a78050d03ad45cf3e1e91c1ab6"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/rare.tex",
+      "sha256": "692a105213115c7c3603f62ec8a2118d7ad5b62afde89c5c38fed42e1602619b"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/replicate-records.csv",
+      "sha256": "49fe526f44ac865a6ce564cb9d0b77e6c4874791eaa377f9b5915e729f5760d7"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/replicates.tex",
+      "sha256": "05752a5b62af05fd7bf9a5ad100ac641c1d3e63d332e9395041bfa9c78ce472d"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/results-discussion.tex",
+      "sha256": "b19d96374da20a4f68da383b5a85f7aa90e0bcda39e52aff44da9c371606f53b"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/summary.json",
+      "sha256": "95d6a2b2525b8602dd7dcea7806de7e34988f326a34d2828e2394c7ead9b14f5"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/tails.csv",
+      "sha256": "73f60d5249b53ca0c4dbeb80d3ef68317d250cb74a52388fa7c3636e959026d1"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/tails.tex",
+      "sha256": "951d81e7f448f1f8b98cbfdcc961bf423998d85ab44812433330dd30a57f06d8"
+    },
+    {
+      "path": "analyses/iq-test-differences/simulation-data/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "analyses/iq-test-differences/simulation-data/results.tex",
+      "sha256": "8fa7819c5e5d438169d63d651e78de8df33d8512c97ca5bf0936bce243300d48"
+    },
+    {
+      "path": "analyses/iq-test-differences/simulation-data/run.tex",
+      "sha256": "7622b15c432d6ad91f1759432e4add46dfb0d9a01e2de5ac9b40b83b6dc0d096"
+    },
+    {
+      "path": "analyses/iq-test-differences/simulation-data/summary.json",
+      "sha256": "08e9a9226c3e8cdf5a0fa393aa784b2a5fe11cba31a5053aa4205be3cd64d861"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/conditional-r1.csv",
+      "sha256": "3028540bb1a137fa2d3e77faebd3aa672714528636fe00a77dfda24e731905f3"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/conditional-r2.csv",
+      "sha256": "f07a650f116f84913b2ef4887260377325a1fd70d2de828102f80f1151ed548e"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/conditional-r3.csv",
+      "sha256": "1c051db67ce0da543c423a4291fb7d79a1dd6f89f00325f0dd979d2b80eabe0a"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/limits.tex",
+      "sha256": "df57efb442a155cddabd505da7e722ea116e91c9012865e4eba4cde08e9df610"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/macros.tex",
+      "sha256": "aec73604f5cf2b3100e2ed5fe6b4a9b6e2102156d9a87e64e8cb677ec7d3e04f"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/means.tex",
+      "sha256": "07bd5ea67398eea9daa0f1896bce532f05e65476224469044b273e8e7cf24d65"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/moments.csv",
+      "sha256": "ff75aec9135ec240d23cc899c5e11be2e0822470b19502fbde24c52d7bafb8e5"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/population-means.tex",
+      "sha256": "7114ede061ae8ae2a02dac7f2d31396b21d21e81cb4ce74d1033824c9d6540c8"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/population-r1.csv",
+      "sha256": "87c3f2e16892ae2eb04683effe8428c6681d85aae760e9eba62a7bd44c671887"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/population-r2.csv",
+      "sha256": "6744a7dea90b9acd3173dffc5fb65e4cf63ea4dd0f7c6a9f3d23bd6024e47304"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/population-r3.csv",
+      "sha256": "72a0a1d3bcc839686ed0d7320ca1268750bfd23201ab7adf1723da8a1f3d5b8b"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/population-sds.tex",
+      "sha256": "2843783f91dd84070d0166142ebc5912624af4985bd52d7310308fe0dc7cbabe"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/replicate-records.csv",
+      "sha256": "ae7e81d95c837d495d39db3776bbe708ce906b14d082ab818e075fd631dff8b1"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/replicates.tex",
+      "sha256": "24fe5e49aef52060fa0695985301c96e0794b1565dcb3410c856670cb68d5b46"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/results-discussion.tex",
+      "sha256": "57290df41755c035fa63716667a870521d32c88d3943762df926cbe06111cacd"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/sds.tex",
+      "sha256": "e35d406c2aed1b78903fe8f5ea432bc5173d5ecae83ce819b685dffc524005eb"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/summary.json",
+      "sha256": "27efbb9800175b3da83de2afe65bd68f60d463e6e29ffac0d297527730407b5a"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/calibration.tex",
+      "sha256": "98711582d6fc270cefb5e76f5f9c7b2d83872df3dfef0aec818595f144117579"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/conditionals.tex",
+      "sha256": "db157d25d7b8be06b452f3128491389ec8b3e8c25e0d8601271db7f03bbdd5b4"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/events.csv",
+      "sha256": "260028b1a3e198651250c2cabeb4f46a8d90cf6f31c04c410f5d89cd93ed3ee3"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/events.tex",
+      "sha256": "57aa5fc13185375beae84d60638d1620bbb7d2e5271a2d7f48ed6c78f9948dff"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/joint.tex",
+      "sha256": "777fbe6f64c8104cbd416e0d6c805d112343e419983b30226b7f570e2d67e8f7"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/macros.tex",
+      "sha256": "1346aed1fe02158eb734ee7f52263d7e342a77d075f5786130b157f618f1575f"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/phi.tex",
+      "sha256": "fa787187604965e10042388efbd5f2fc1c269bf3bcec34a65b4dcd3c9f28373f"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/rare-event.tex",
+      "sha256": "b07acefc38c72e283dded40d0600c9bd375821bfac5ebff12298ab2b6f22243c"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/replicate-records.csv",
+      "sha256": "fdd1e03ea0a6915d5c2b2ed080363d1c8a3e5639954fb2e479e6475aeb0c81de"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/replicates.tex",
+      "sha256": "92459e34dabe608a9e9521e643bace53f9c3f81a3360d45989128626b4705a8b"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/results-discussion.tex",
+      "sha256": "a3b1e46be069a44b84de9b33198da6a92235b850a9839ad6f7b46ddd8f1684a4"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/reverse-conditionals.tex",
+      "sha256": "d001ac577d9fa90d915958bce0f2bb5c9bcd36c58913a42c19e235b7566f0ffc"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/summary.json",
+      "sha256": "d0fbd842411aea7a53e820418082976bd07127fc9aa046f75b579f2f4936c69c"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/union.tex",
+      "sha256": "6f3cc3f7368fdea6843c1e65817d2f62cdb52fd0136a221edbca510d4e2188d2"
+    },
+    {
+      "path": "random_seeds.txt",
+      "sha256": "1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3"
+    },
+    {
+      "path": "reporting/benchmarks/reseed-20261221-plan.json",
+      "sha256": "fd89a83049bde34b4091e55b0d1e681a182d7373258014bbd404d8154b234e9b"
+    },
+    {
+      "path": "reporting/benchmarks/reseed-20261221.json",
+      "sha256": "62e28eb3ad8b4b8551885e4756f2b2ca76f838c83edfc1b7f9f69be0edb14d24"
+    },
+    {
+      "path": "reporting/run.json",
+      "sha256": "a572091dae8f3c9ddcae7759361859f7eadd950aa3f757f37e218b44f714403d"
+    }
+  ],
+  "source_deltas": [
+    {
+      "path": "analyses/hoeflin-ferguson/hoeflin_simulations.tex",
+      "previous_sha256": "0bc4870fda658aa1e9b6a6e041b3f41eceea849f573f0058ee5bb13e50328011",
+      "current_sha256": "6fb4961a2879aa9c550ed0914a3416bc2d53a48a7ab0cbd4abaae3fc4cceaee3"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/scripts/verify_calculations.py",
+      "previous_sha256": "291663293cc85fa0c453b8de6b4080bcbf804e208a9be164f970450f2511fd92",
+      "current_sha256": "316f8d11c3f4655526b17b9acd23636a98f25b06853ac96e8344abdccc6b9bbf"
+    },
+    {
+      "path": "analyses/iq-test-differences/iq_difference_simulations.tex",
+      "previous_sha256": "33ffba88c1f807e1284fba7e8177ed193a51e8c68359c0af4bf1688830342cae",
+      "current_sha256": "0111ce3db8c6099a54a1e39233dab5a069b1dcf529e7baff3e6c6b428b3f378c"
+    },
+    {
+      "path": "analyses/iq-test-differences/simulate.py",
+      "previous_sha256": "69874f9f42073804e0502cc4d17b0fd2207e8d5c8c755a59cd61a65a3c442954",
+      "current_sha256": "030ef7d2484824c8c503fbb15f3abd5c4829ae6a38373c78532ee0160f0f0c53"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/sequential_simulations.tex",
+      "previous_sha256": "78604cbad65d52fdfa1e0a01e53c845955c3cd6607adae0cb0bd375556e0340b",
+      "current_sha256": "e70f37de1a91e84ec32592596b83398222e10f1ef5fcdef37874da971f3465c9"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+      "previous_sha256": "1bae5c2b885e7bf651d26b83f4626ca79865bac5eabde8eace8d84c411d6b3eb",
+      "current_sha256": "4437f083b81b56ed7b3c568c4f181afab9e6aeb1fdf16a816af1f60a1f43f0b1"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/towers_simulations.tex",
+      "previous_sha256": "9388c2a4334684f1e7cb1804489c9501ed8f165684e91b305fad9a39b07f8e9b",
+      "current_sha256": "b80fdbbefcc6f29b7bfd48ee37a2ddf6fc15140c0383614592fbdd35e32a433e"
+    },
+    {
+      "path": "library/python/numeric.py",
+      "previous_sha256": "7bc36492263bc22a2f609bb723ec3f1f498e91962c33f397ec08fd8fd5a6b9d4",
+      "current_sha256": "82f76105c885352af59996c0ee7bd9bd81762b790099ebfc62334534f615255a"
+    },
+    {
+      "path": "library/python/sequential.py",
+      "previous_sha256": "8214943cda1ac5cba4226f38b6a6435d59f25db3557b757e000f603fffda2ce8",
+      "current_sha256": "d5642c6df48dd43a2f70c4e1b3133403699d4d1b0d2f06652ce362201b885321"
+    },
+    {
+      "path": "library/python/statistics.py",
+      "previous_sha256": "4f3ee579492c99c87bdfb0833a7fc551c4cf8f3a3f226cb439e21dc30eef0627",
+      "current_sha256": "9cae9b37bcc982950dc8afcb3520c9fc90ebf7c24476c54c3fe41d8f5a1b9022"
+    },
+    {
+      "path": "reporting/assets.py",
+      "previous_sha256": "37b957ff799fe3582788c924d3e314d94183cbd2f638e1bfcbddf410c9a68696",
+      "current_sha256": "1b9e92522641c261ac17bb46c31e9eb9c7b76c69940ca77eb475e778a0a6ab12"
+    },
+    {
+      "path": "reporting/block_simulations.py",
+      "previous_sha256": "71a67bc298b3f73530529bd9bcb8adba93c01b211fa7ee914eecbc9cfbc51897",
+      "current_sha256": "d4f9c36b6a8e578328744b0fd6e7900df9a029e5ff1e06658718e82b88197744"
+    },
+    {
+      "path": "reporting/provenance.py",
+      "previous_sha256": "35d166e36db2b749bcd29978372e4c2f02f6f83fffc0a7ef9e9f9c07ac4f2ba7",
+      "current_sha256": "ec56f1ec26ab52c7d4ebfeceecaa71d520a79c527e6b0ec43472c1adabb47548"
+    },
+    {
+      "path": "reporting/rebuild_proofs.py",
+      "previous_sha256": "2be5f5db2be6c8cb565758123155517bb05282fad3558236972b97cb87d79b6c",
+      "current_sha256": "1fd712af2a6ee44b0e70d42e038cc35412d343926e863460b3aaff2fa8d5516e"
+    },
+    {
+      "path": "reporting/simulate.py",
+      "previous_sha256": "05da734373abfc219f9262e50aac7c4b402a66ac3356ca55a04f8bb346bee874",
+      "current_sha256": "487aec88fba316cffe2f89f72091379b678947d8b2954568a806277be3e9fc6d"
+    },
+    {
+      "path": "tests/test_dask_block_scale.py",
+      "previous_sha256": "49e7736e8b5433dd05c9b28805afdd2ff5d6a20ed60245d7767fa988c741248c",
+      "current_sha256": "ad7e90788b56170c9551f0c468c950a11fab0c9ccdafbcd482b8ec64318db4cb"
+    },
+    {
+      "path": "tests/test_dask_simulations.py",
+      "previous_sha256": "7e64fd1730031cb83123596144b2cb32ed4e2c36046e3e057bf678381879da9a",
+      "current_sha256": "3e45437201c48ec34664fb9daf18b3e77cc11e96fa50ae41eb1b8215c0620f89"
+    },
+    {
+      "path": "tests/test_sequential_arbitrary_n.py",
+      "previous_sha256": "edfb34c5e184fa169b868841728282fd609241f11f7416a0b0f7da2618c5d7b2",
+      "current_sha256": "393c512601f849aab66abbec2660795c01c47d1a2c0492484da560474c074ae3"
+    },
+    {
+      "path": "tests/test_static_lint_contracts.py",
+      "previous_sha256": "b7fd60063cfc3dea540c260b9c6e8375da5869ba90b3b60bd39c34dc34c66b76",
+      "current_sha256": "f24823dfe81681ec946989e593ff792bf09101c4f55f6a41b98d8383568890a2"
+    },
+    {
+      "path": "verification/check_contract_coverage.py",
+      "previous_sha256": "0687390479f94d4b9574183c51292ec4ae06e3b091177947931bc2344e7f7fae",
+      "current_sha256": "005f8e377b7d7355081b043e482c7e03f8d049e3e248b2cc32dcf8cc8f9e6dc5"
+    },
+    {
+      "path": "verification/check_static_lint.py",
+      "previous_sha256": "49aa3b6b26667f18bf791bbcb5c1f3c558d3364354567ebc1b5c1f977f06b6ac",
+      "current_sha256": "2f64ed790dd3236b4b4d35c0dda2293a93f1ab142da2c5d1a1f95253b9fe6988"
+    },
+    {
+      "path": "verification/deal_lint_compat.py",
+      "previous_sha256": "712551088d407a010661edfaf45b42f29aca04090f4503cd68381cb7ae89a112",
+      "current_sha256": "90c703b9feda7b805961123e28095bf9815f18dfce7e255ba1ecd2ff2731d641"
+    }
+  ],
+  "reports": [
+    {
+      "pdf": "analyses/hoeflin-ferguson/output/pdf/hoeflin_simulations.pdf",
+      "previous_sha256": "40c32001589035c2dc85a7c4ae8f8f8dba19ad8a9e14501399b0bb893e4a03f9",
+      "sha256": "0634783299a0a55c54d401af9a8c54a2b65d1f9f20228dd76cd64d0258825954",
+      "pages": 29,
+      "previous_pages": 29,
+      "changed_raster_pages": [
+        28
+      ],
+      "blank_pages": [],
+      "out_of_bounds_text": [],
+      "author": "Anders Hellström",
+      "seed_roots_visible": true,
+      "xelatex": true,
+      "warnings": [],
+      "scrbook": true,
+      "required_packages_loaded": true,
+      "margin_16mm": true,
+      "all_pages_rendered": true,
+      "changed_pages_visual_reviewed": true
+    },
+    {
+      "pdf": "analyses/towers-multiple-test-admissions/output/pdf/towers_simulations.pdf",
+      "previous_sha256": "334361bbd39d750518c163619859398dcefa54f6b6728bf73213ce236772f5ce",
+      "sha256": "8e785c0ea5ccd9f4d7b74c4c8b61fb99a3d70e4a8db5694590d5fb5923e60801",
+      "pages": 29,
+      "previous_pages": 29,
+      "changed_raster_pages": [
+        28
+      ],
+      "blank_pages": [],
+      "out_of_bounds_text": [],
+      "author": "Anders Hellström",
+      "seed_roots_visible": true,
+      "xelatex": true,
+      "warnings": [],
+      "scrbook": true,
+      "required_packages_loaded": true,
+      "margin_16mm": true,
+      "all_pages_rendered": true,
+      "changed_pages_visual_reviewed": true
+    },
+    {
+      "pdf": "analyses/sequential-conditional-means/output/pdf/sequential_simulations.pdf",
+      "previous_sha256": "17fafdcb3b8fc81e3a6296f8a7ed125a20049a1ab4a08c7751ccec95a1871b13",
+      "sha256": "5199fb5b7a876a67f49e6b25e42174c7f17ddaf31dc758fbb4d7e13f75b3ca0c",
+      "pages": 29,
+      "previous_pages": 29,
+      "changed_raster_pages": [
+        28
+      ],
+      "blank_pages": [],
+      "out_of_bounds_text": [],
+      "author": "Anders Hellström",
+      "seed_roots_visible": true,
+      "xelatex": true,
+      "warnings": [],
+      "scrbook": true,
+      "required_packages_loaded": true,
+      "margin_16mm": true,
+      "all_pages_rendered": true,
+      "changed_pages_visual_reviewed": true
+    },
+    {
+      "pdf": "analyses/iq-test-differences/output/pdf/iq_difference_simulations.pdf",
+      "previous_sha256": "d3d7c6f3051db3036bc4145bea7635a1e486a9e321f4a9aa6117936ee6373470",
+      "sha256": "9cb92c3ea07985fc741d722925f3e49ae193b0f699420b30b008d8b1b465279c",
+      "pages": 27,
+      "previous_pages": 27,
+      "changed_raster_pages": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "blank_pages": [],
+      "out_of_bounds_text": [],
+      "author": "Anders Hellström",
+      "seed_roots_visible": true,
+      "xelatex": true,
+      "warnings": [],
+      "scrbook": true,
+      "required_packages_loaded": true,
+      "margin_16mm": true,
+      "all_pages_rendered": true,
+      "changed_pages_visual_reviewed": true
+    }
+  ],
+  "build_method": "XeLaTeX with latexmk; retain original data and executed-source manifests; update only current code listings and explicit report-only history. All 114 pages rendered; all 21 raster-changed pages reviewed. All four other analysis PDFs unchanged.",
+  "ai_disclosure": "OpenAI ChatGPT/Codex assisted the lint refactoring, regression verification and report-only rebuild. Static and runtime checks are not mathematical proof or independent review.",
+  "published_campaign_commit": "7937ce4afdb328c3eb8544e8b25ebe73959b05c7",
+  "executed_source_identity": "Use the original per-campaign source digests in reporting/run.json and the IQ summary.json, linked from the original R117 evidence. The published commit identifies the retained publication and is not a substitute for actual executed-source digests."
+}

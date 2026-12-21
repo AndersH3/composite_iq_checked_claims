@@ -18,10 +18,14 @@ import shutil
 import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from subprocess import CalledProcessError, TimeoutExpired
 from typing import Final, NamedTuple, TextIO, TypedDict, cast
 
 import deal
+
+# Process exceptions retain their native identities across all callers.
+CalledProcessError = subprocess.CalledProcessError
+SubprocessError = subprocess.SubprocessError
+TimeoutExpired = subprocess.TimeoutExpired
 
 
 class InputDigest(TypedDict):
@@ -337,9 +341,10 @@ def executable_path(name: str) -> Path:
     The returned absolute path preserves the executable's basename and
     symlink spelling; the function never launches a program or a shell.
     """
+    if not name or name in ('.', '..') or Path(name).name != name:
+        raise ValueError('Expected one plain program name')
     if (
-        not name or name in ('.', '..') or Path(name).name != name
-        or name.startswith('-') or name.strip() != name
+        name.startswith('-') or name.strip() != name
         or any(character in name for character in ('\x00', '\n', '\r'))
     ):
         raise ValueError('Expected one plain program name')
@@ -434,7 +439,7 @@ _DEAL_POLICY_TYPESET: Final[DealPolicyTypeset] = (
 @deal.ensure(_DEAL_POLICY_TYPESET.ensure_evidence)
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
-    subprocess.SubprocessError, CalledProcessError, TimeoutExpired,
+    SubprocessError, CalledProcessError, TimeoutExpired,
 )
 @deal.has('network', 'read', 'write', 'syscall')
 def typeset_report(
@@ -485,6 +490,144 @@ def typeset_report(
 # Keep native text and binary capture contracts separate. All callers own
 # their fixed command selection; this boundary never interprets shell text.
 type _Command = list[str | Path]
+
+
+# The two public adapters retain their existing contracts. This immutable
+# request captures the common process protocol once, including the output
+# mode, so there is only one audited native subprocess execution boundary.
+class NativeCommand(NamedTuple):
+    """A checked shell-free process request with explicit output routing."""
+
+    argv: _Command
+    cwd: Path | None
+    env: Mapping[str, str] | None
+    log: TextIO | None
+    timeout: int
+    text: bool
+
+
+type _NativeResult = subprocess.CompletedProcess[str | bytes]
+type _NativePre = Callable[[NativeCommand], bool | str]
+type _NativePost = Callable[[_NativeResult], bool | str]
+type _NativeEnsure = Callable[[NativeCommand, _NativeResult], bool | str]
+
+
+class DealPolicyNativeCommand(NamedTuple):
+    """Named predicates for native command inputs and captured evidence."""
+
+    pre_argv: _NativePre
+    pre_absolute: _NativePre
+    pre_no_nul: _NativePre
+    pre_cwd: _NativePre
+    pre_cwd_absolute: _NativePre
+    pre_env_keys: _NativePre
+    pre_env_values: _NativePre
+    pre_log_open: _NativePre
+    pre_log_writable: _NativePre
+    pre_log_cwd: _NativePre
+    pre_log_env: _NativePre
+    pre_text_mode: _NativePre
+    pre_timeout_type: _NativePre
+    pre_timeout_positive: _NativePre
+    post_type: Callable[[object], bool | str]
+    post_status: _NativePost
+    ensure_argv: _NativeEnsure
+    ensure_stdout: _NativeEnsure
+    ensure_stderr: _NativeEnsure
+
+
+_DEAL_ARGS_NATIVE_COMMAND: Final[
+    tuple[
+        _NativePre, _NativePre, _NativePre, _NativePre, _NativePre,
+        _NativePre, _NativePre, _NativePre, _NativePre, _NativePre,
+        _NativePre, _NativePre, _NativePre, _NativePre,
+        Callable[[object], bool | str], _NativePost,
+        _NativeEnsure, _NativeEnsure, _NativeEnsure,
+    ]
+] = (
+    lambda request: bool(request.argv),
+    lambda request: not request.argv or Path(request.argv[0]).is_absolute(),
+    lambda request: all('\x00' not in str(arg) for arg in request.argv),
+    lambda request: request.cwd is None or request.cwd.is_dir(),
+    lambda request: request.cwd is None or request.cwd.is_absolute(),
+    lambda request: request.env is None or all(
+        bool(key) and '=' not in key and '\x00' not in key
+        for key in request.env
+    ),
+    lambda request: request.env is None or all(
+        '\x00' not in value for value in request.env.values()
+    ),
+    lambda request: request.log is None or not request.log.closed,
+    lambda request: request.log is None or request.log.writable(),
+    lambda request: request.log is None or request.cwd is not None,
+    lambda request: request.log is None or request.env is not None,
+    lambda request: not request.text or request.log is None,
+    lambda request: not isinstance(cast(object, request.timeout), bool),
+    lambda request: request.timeout > 0,
+    lambda result: isinstance(result, subprocess.CompletedProcess),
+    lambda result: result.returncode == 0,
+    lambda request, result: cast(object, result.args) == request.argv,
+    lambda request, result: (
+        cast(object, result.stdout) is None if request.log is not None
+        else isinstance(
+            cast(object, result.stdout), str if request.text else bytes,
+        )
+    ),
+    lambda request, result: (
+        cast(object, result.stderr) is None if request.log is not None
+        else isinstance(
+            cast(object, result.stderr), str if request.text else bytes,
+        )
+    ),
+)
+_DEAL_POLICY_NATIVE_COMMAND: Final[DealPolicyNativeCommand] = (
+    DealPolicyNativeCommand(*_DEAL_ARGS_NATIVE_COMMAND)
+)
+
+
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_argv)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_absolute)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_no_nul)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_cwd)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_cwd_absolute)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_env_keys)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_env_values)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_open)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_writable)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_cwd)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_env)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_text_mode)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_timeout_type)
+@deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_timeout_positive)
+@deal.post(_DEAL_POLICY_NATIVE_COMMAND.post_type)
+@deal.post(_DEAL_POLICY_NATIVE_COMMAND.post_status)
+@deal.ensure(_DEAL_POLICY_NATIVE_COMMAND.ensure_argv)
+@deal.ensure(_DEAL_POLICY_NATIVE_COMMAND.ensure_stdout)
+@deal.ensure(_DEAL_POLICY_NATIVE_COMMAND.ensure_stderr)
+@deal.raises(
+    OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
+    UnicodeDecodeError, SubprocessError, CalledProcessError, TimeoutExpired,
+)
+# The native boundary never opens a file for writing. The binary wrapper's
+# caller owns the already-open descriptor and its write effect; the process
+# itself is the explicit syscall effect, including inherited descriptor I/O.
+@deal.has('read', 'syscall', 'network')
+def run_native_command(request: NativeCommand) -> _NativeResult:
+    """Execute a fixed argument vector with explicit checked native capture.
+
+    Text capture preserves universal newline decoding. Binary capture
+    preserves bytes; a compiler log instead receives both native streams.
+    The caller retains executable selection and the native timeout/error
+    semantics. No shell, parsing, retry or implicit command is introduced.
+    """
+    return subprocess.run(
+        request.argv, cwd=request.cwd, env=request.env,
+        stdout=subprocess.PIPE if request.log is None else request.log,
+        stderr=subprocess.PIPE if request.log is None else subprocess.STDOUT,
+        text=request.text, check=True, timeout=request.timeout,
+    )
+
+
 type _TextCommandCheck = Callable[[_Command, Path | None, int], bool | str]
 type _TextCommandResult = Callable[
     [subprocess.CompletedProcess[str]], bool | str,
@@ -564,7 +707,7 @@ _DEAL_POLICY_TEXT_COMMAND: Final[DealPolicyTextCommand] = (
 @deal.ensure(_DEAL_POLICY_TEXT_COMMAND.ensure_argv)
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
-    UnicodeDecodeError, subprocess.SubprocessError, CalledProcessError,
+    UnicodeDecodeError, SubprocessError, CalledProcessError,
     TimeoutExpired,
 )
 @deal.has('read', 'syscall', 'network')
@@ -578,10 +721,11 @@ def run_captured_text(
     Each caller supplies its own fixed program, arguments and timeout;
     a nonzero exit retains the native CalledProcessError diagnostics.
     """
-    return subprocess.run(
-        argv, cwd=cwd, capture_output=True, text=True, check=True,
-        timeout=timeout,
+    completed = run_native_command(
+        NativeCommand(argv, cwd, None, None, timeout, True),
     )
+    # The native mode contracts establish string capture before narrowing.
+    return cast(subprocess.CompletedProcess[str], completed)
 
 
 # A binary command is either captured or redirects combined output to the
@@ -665,7 +809,7 @@ _DEAL_POLICY_BINARY_COMMAND: Final[DealPolicyBinaryCommand] = (
 @deal.post(_DEAL_POLICY_BINARY_COMMAND.post_none)
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
-    UnicodeDecodeError, subprocess.SubprocessError, CalledProcessError,
+    UnicodeDecodeError, SubprocessError, CalledProcessError,
     TimeoutExpired,
 )
 @deal.has('read', 'write', 'syscall', 'network')
@@ -679,12 +823,7 @@ def run_binary_report_command(
     the renderer instead captures bytes. Forward its native nonzero exit
     evidence without decoding, changing the environment, or using a shell.
     """
-    subprocess.run(
-        argv, cwd=cwd, env=env,
-        stdout=subprocess.PIPE if log is None else log,
-        stderr=subprocess.PIPE if log is None else subprocess.STDOUT,
-        check=True, timeout=timeout,
-    )
+    run_native_command(NativeCommand(argv, cwd, env, log, timeout, False))
 
 
 # Poppler runs text-mode commands only for document metadata and title
@@ -776,7 +915,7 @@ _DEAL_POLICY_PDF_TEXT: Final[DealPolicyPDFText] = (
 @deal.ensure(_DEAL_POLICY_PDF_TEXT.ensure_preserved)
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
-    UnicodeDecodeError, subprocess.SubprocessError,
+    UnicodeDecodeError, SubprocessError,
     CalledProcessError, TimeoutExpired,
 )
 @deal.has('network', 'read', 'syscall')
@@ -879,7 +1018,7 @@ _DEAL_POLICY_RENDER: Final[DealPolicyRender] = (
 @deal.ensure(_DEAL_POLICY_RENDER.ensure_images)
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
-    subprocess.SubprocessError, CalledProcessError, TimeoutExpired,
+    SubprocessError, CalledProcessError, TimeoutExpired,
 )
 @deal.has('network', 'read', 'write', 'syscall')
 def render_report_pages(

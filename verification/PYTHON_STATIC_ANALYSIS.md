@@ -5563,6 +5563,69 @@ LaTeX diagnostics with explicit XeLaTeX mathematical notation, typography
 and reference wording. See [the LaTeX ledger](LATEX_STATIC_ANALYSIS.md).
 No further Python diagnostic reduction or full native R79 pass is claimed.
 
+## R118: measured lint refactor after the R117 new-seed campaign
+
+Remeasured the exact 27-file Python inventory against R117 using Python
+3.13.5, Pylint 3.3.8, Flake8 7.3.0, Ruff 0.15.10, Prospector 1.17.3
+and Bandit 1.9.4. The original rules, deliberate controls and the coherent
+supplementary profile are unchanged. See the [machine-readable R118 audit](lint-r118.json).
+
+| Metric | R117 local | R118 local | Reduction | Half target | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Maintained Flake8 | 0 | 0 | stays zero | 0 | met |
+| Complete Flake8 | 0 | 0 | stays zero | 0 | met |
+| Ruff | 3 | 1 | 66.67% | 1 | met |
+| Prospector (raw) | 559 | 518 | 7.33% | 279 | not met |
+| Pylint | 246 | 189 | 23.17% | 123 | not met |
+| Prospector (coherent, supplemental) | 131 | 87 | 33.59% | 65 | not met |
+| Bandit | 15 | 3 | 80.00% | 7 | met |
+
+
+The native process adapters now share one absolute-argv execution site
+with explicit text, byte-capture and log-redirection modes. Their original
+contracts remain; the shared boundary declares 21 additional distinct
+contracts. Native process exception classes are shared without changing
+their identity. Both Flake8 inventories remain clean, and Ruff retains
+one explicit S603 observation; Bandit retains B603 at the same native
+boundary and two B404 imports (production boundary and independent test).
+A pinned Deal staticmethod descriptor is validated explicitly rather than
+using unconstrained attribute resolution. No security finding was
+suppressed. Exact integer guards reuse the established nominal predicate,
+not a broader isinstance(int) test. Boolean checks retain the same
+Boolean-only domain. Sequential validation separates type, range and
+schema stages without altering the numeric operations. The document-only
+builder checks the retained campaign before compiling and declares the
+wall-clock effect it actually uses.
+
+Pylint falls by 57 findings, including 32 exact-type diagnostics, all
+seven self-import aliases and five list-unpacking warnings. The
+coherent Prospector count falls by 44. Raw Prospector falls by 41.
+A native style probe independently demonstrated D203 versus D211 and
+D213 versus D212 to be mutually incompatible; the remaining raw 431
+docstring-style observations (228 D203 and 203 D213) alone exceed the
+half target of 279 for the maintained class and multiline-docstring
+structure. Their counterpart cannot be removed by changing line spacing
+without introducing the opposite diagnostic. Neither the raw count nor
+Pylint/coherent Prospector met the 50 percent reduction target. Future
+cycles should prioritize genuine functional decomposition and shared
+code rather than dummy methods, unsafe exact-type widening, or suppressions.
+
+Verified: all 141 regression tests, zero maintained native Deal
+diagnostics with the exact DEL012 deliberate control, 191 named
+functions and 3,078 distinct contract declarations (minimum 15, no
+coverage problems); strict Mypy clean for all 27 files; annotated
+BasedPyright exactly the three deliberate findings; Pyflakes and Ruff
+correctness clean. Actual text, binary and redirected subprocess modes
+also passed with Deal enabled. ShellCheck and syntax verification passed
+for the unchanged validation scripts. ChkTeX and LaCheck are unavailable
+in this local environment; the full native computer10 R79 validation
+remains pending. No simulation was rerun in R118. All 49 retained
+seed/catalog/manifests/generated-data inputs are byte-identical to R117.
+Four simulation PDFs were regenerated solely to synchronize syntax-
+highlighted line-numbered listings and distinguish the executed R117
+source from current lint-only changes. The [document-only rebuild record](../reporting/benchmarks/r118-lint-document-rebuild.json) preserves
+both PDF hashes and source deltas without rewriting the R117 campaign record.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
