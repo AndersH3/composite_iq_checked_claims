@@ -1,0 +1,39 @@
+{
+  "config": {
+    "trials": 5000000,
+    "chunk": 500000,
+    "replicates": 8,
+    "seeds": [
+      279356035,
+      238969418,
+      591556508,
+      956554283,
+      276455876,
+      941625465,
+      287950918,
+      669225339
+    ],
+    "engine": "blocks",
+    "scheduler": "processes",
+    "workers": 2,
+    "memory_limit": null,
+    "versions": {
+      "dask": "2026.8.0",
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "deal": "4.24.6"
+    },
+    "seed_source": {
+      "path": "random_seeds.txt",
+      "sha256": "1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3"
+    },
+    "seed_derivation": "Ordered roots; Towers root+1000; Sequential root+2000+100*r; block engine SeedSequence uses block index and model tags; array engine uses the respective derived generator seeds."
+  },
+  "graph_tasks": 3303,
+  "blocks_per_replicate": 10,
+  "samples_per_case": 40000000,
+  "estimated_gaussian_input_bytes_per_sequential_block": 96000000,
+  "expected_rare_events_per_case": 40.0,
+  "relative_poisson_noise_at_rare_event": 0.15811388300841897,
+  "notes": "Raw block bytes exclude intermediate arrays, memory overlap, scheduler overhead and PDF production; measure peak RSS on target hardware."
+}

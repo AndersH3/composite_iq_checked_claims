@@ -258,20 +258,22 @@ For \(1675/12\) displayed as \(139.583333\), the mean certificate is
 \(D=4\). These are strict rounding statements; the decimals do not equal
 the irrational SDs exactly.
 
-The theoretical MC SE columns use \(\sqrt{V/M}\) with
-\(M=4\,000\,000\), so the same certificate applies with denominator
-\(Mq\). In finite-grid row order above, their four-decimal display
-integers \(t\) are
+The theoretical MC SE columns use \(\sqrt{V/M}\). For the current campaign
+\(M=40\,000\,000\); apply the same certificate with denominator \(Mq\).
+For the finite-grid rows above, the display scales are \(T=10^4\) for
+ordinary decimal notation and \(T=10^8\) for mantissas with four decimal
+places multiplied by \(10^{-4}\). The resulting display integers are
 \[
  \begin{aligned}
-  \text{Population:}\quad &(67,64,60,64,63,60,63,62,60),\\
-  \text{Conditional:}\quad &(30,33,36,19,22,27,13,17,22).
+  \text{Population:}\quad &(21,20,19,20,20,19,20,20,19),\\
+  \text{Conditional:}\quad &(94868,10,11,58630,70156,86150,42306,52743,70444).
  \end{aligned}
 \]
-Substitution of the listed exact variances into the two integer expressions gives
-\(\min L=96\,000\,000\) and \(\min U=356\,000\,000\) across
-these 18 entries. Both minima are positive, which proves every displayed
-MC SE rounding by the same inequalities. Observed estimates, the
+For population rows, \(T=10^4\). For conditional rows, it is \(10^4\)
+in rows two and three and \(10^8\) otherwise. Substitution of the exact
+variances into the certificate gives \(\min L=360\,000\,000\) and
+\(\min U=40\,000\,000\); positivity proves all 18 displayed MC SE
+roundings. Observed estimates, the
 standardized discrepancies calculated from them, and confidence-interval
 endpoints calculated from observed variances remain finite numerical
 records; their reference-law interpretation is proved separately.
@@ -290,9 +292,9 @@ function altered only at an untested input has exactly the same tested
 outputs. This counterexample explains the logical scope of finite tests.
 
 There are \(3\cdot3\cdot2=18\) finite laws and \(3\cdot2=6\)
-limiting laws, hence 24 output cases; four one-million-observation
-replicates give four million per case and 96 million scalar-mean output
-observations. Reusing normal arrays across cases does not alter that
+limiting laws, hence 24 output cases. The current eight five-million-
+observation replicates give 40 million per case and 960 million scalar-mean
+output observations. Reusing normal arrays across cases does not alter that
 output count, but does prevent interpreting the cases as independent
 replications. Pooling formulas are proved in
 Proposition~\ref{sm:pooling}; ideal sample laws, interval inversion and

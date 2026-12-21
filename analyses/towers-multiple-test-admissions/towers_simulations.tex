@@ -2,7 +2,7 @@
 \input{../../library/latex/simulation_style}
 \ProjectReportMetadata{Simulating Multiple-Test Admissions}%
   {Python/Dask methods, results and verification limits}%
-  {16 November 2026}
+  {21 December 2026}
 
 % Edition-specific findings displayed on the shared reference-style title page.
 \renewcommand{\ProjectReportHighlights}{Seeded Python/Dask experiments estimate union, intersection and
@@ -462,5 +462,11 @@ model predicts without eliminating those distinctions.
 
 \bibliographystyle{plainnat}
 \bibliography{references,simulation_references}
+\chapter{Executed simulation kernel excerpt}
+The worker uses the study-specific derived seed, block index, and model tag to classify correlated Gaussian pairs into four disjoint cells.
+The listing reproduces the function body from the shared Python library;
+the preceding Deal contract declarations remain in the canonical source.
+\lstinputlisting[language=Python,firstline=449,lastline=471,
+  firstnumber=449]{../../reporting/block_simulations.py}
 \ProjectReportAIAppendix%
 \end{document}

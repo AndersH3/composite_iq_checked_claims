@@ -4,7 +4,7 @@
 \input{../../library/latex/simulation_style}
 \ProjectReportMetadata{Hoeflin/Ferguson: Simulation Methods and Results}%
   {Python/Dask experiments: composites, prediction and rare tails}%
-  {16 November 2026}
+  {21 December 2026}
 
 % Edition-specific findings displayed on the shared reference-style title page.
 \renewcommand{\ProjectReportHighlights}{Under the stated Gaussian common-factor model, the variance of the
@@ -348,9 +348,10 @@ cutoffs to already standardized scores.
 At the two moderate thresholds, the expected counts in the pooled sample
 are \(T\overline\Phi(2)\) and \(T\overline\Phi(3)\).
 Their binomial standard errors are small relative to those counts.
-The one-in-a-million threshold has only \(T\times10^{-6}=4\) expected
-exceedances per fixed size, with count SD
-\(\sqrt{4(1-10^{-6})}\), approximately two. The observed pooled rare
+For the one-in-a-million threshold, the expected count per fixed size
+is \(T\times10^{-6}\), and the count SD is
+\(\sqrt{T10^{-6}(1-10^{-6})}\). For 40 million observations these
+are 40 and approximately 6.32, respectively. The observed pooled rare
 counts range from \SimRareMin\ to \SimRareMax\ across the eight sizes.
 That range is reported as observed; it is not eight independent estimates
 because the comparisons share \(G,E\).
@@ -449,5 +450,11 @@ has, and has not, been demonstrated.
 \bibliographystyle{plainnat}
 \bibliography{simulation_references,references,hf_simulation_references}
 \endgroup
+\chapter{Executed simulation kernel excerpt}
+The worker uses the root seed, block index, and model tag to generate shared Gaussian draws and reduce all eight battery sizes.
+The listing reproduces the function body from the shared Python library;
+the preceding Deal contract declarations remain in the canonical source.
+\lstinputlisting[language=Python,firstline=270,lastline=295,
+  firstnumber=270]{../../reporting/block_simulations.py}
 \ProjectReportAIAppendix%
 \end{document}

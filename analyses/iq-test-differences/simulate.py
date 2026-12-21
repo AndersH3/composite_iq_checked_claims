@@ -1163,8 +1163,13 @@ if __name__ == '__main__':
         f'Executed {total:,} rows per scenario in '
         f'{cli_args.replicates} replicates; '
         f'block size {cli_args.block:,}, {cli_args.workers} threads; '
-        'ordered root seeds and '
-        'catalog SHA-256 are recorded in the generated summary.json.\n',
+        f'ordered root seeds: {", ".join(map(str, cli_seeds))}. '
+        r'Catalog SHA-256: \nolinkurl{'
+        + seed_catalog.sha256
+        + '}. '
+        + f'{sum(row["passed"] for row in rows)} of {len(rows)} scenario '
+        'diagnostics passed. The generated summary.json records the '
+        'full run configuration, source digests and replicate results.\n',
         encoding='utf-8',
     )
     if not all(row['passed'] for row in rows):

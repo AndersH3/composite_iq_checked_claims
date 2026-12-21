@@ -13,6 +13,7 @@ import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import partial
 from importlib.metadata import version
 from json import JSONDecodeError
@@ -539,13 +540,19 @@ def build_document(
     if author != 'Anders Hellström':
         raise ValueError('Incorrect PDF author metadata: ' + stem)
     title = report_pdf_text(pdf, first_page=True).stdout
-    # Check the author declaration as well as extracted text: a prefixed name
-    # or a second role line is not an acceptable replacement for the author.
+    # The centralized metadata command is the sole author declaration.
+    # Check both the calling book and the shared template rather than require
+    # books to duplicate the author declaration removed during refactoring.
     source = directory.joinpath(stem + '.tex').read_text(encoding='utf-8')
-    declarations = re.findall(r'\\author\{([^\n]*)\}', source)
+    template = ROOT.joinpath('library', 'latex', 'report_style.tex').read_text(
+        encoding='utf-8',
+    )
+    declarations = re.findall(r'\\author\{([^\n]*)\}', template)
     title_lines = [line.strip() for line in title.splitlines() if line.strip()]
     if (
         declarations != [r'\ProjectAuthor']
+        or source.count(r'\ProjectReportMetadata{') != 1
+        or re.search(r'\\author\s*\{', source) is not None
         or title_lines.count('Anders Hellström') != 1
     ):
         raise ValueError(
@@ -742,7 +749,8 @@ def record_revision(
         sources += list(folder.glob('*.tex')) + list(folder.glob('*.bib'))
     record: RevisionRecord = {
         'schema': 'dask-python-report-build-v1',
-        'date': '2026-11-16',
+        # Record the actual document build day, not the historical campaign.
+        'date': datetime.now(UTC).date().isoformat(),
         'scheduler': 'processes',
         'dask_version': version('dask'),
         'graph_tasks': graph_tasks,

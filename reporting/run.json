@@ -5,14 +5,14 @@
     "chunk": 500000,
     "replicates": 8,
     "seeds": [
-      20261114,
-      20261115,
-      20261116,
-      20261117,
-      20261118,
-      20261119,
-      20261120,
-      20261121
+      279356035,
+      238969418,
+      591556508,
+      956554283,
+      276455876,
+      941625465,
+      287950918,
+      669225339
     ],
     "engine": "blocks",
     "scheduler": "processes",
@@ -23,71 +23,76 @@
       "numpy": "2.5.4",
       "scipy": "1.18.1",
       "deal": "4.24.6"
-    }
+    },
+    "seed_source": {
+      "path": "random_seeds.txt",
+      "sha256": "1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3"
+    },
+    "seed_derivation": "Ordered roots; Towers root+1000; Sequential root+2000+100*r; block engine SeedSequence uses block index and model tags; array engine uses the respective derived generator seeds."
   },
   "graph_tasks": 3303,
   "results": [
     {
       "project": "hoeflin-ferguson",
-      "directory": "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data",
+      "directory": "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data",
       "files": [
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/macros.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/moments.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/moments.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/rare.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/replicate-records.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/replicates.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/results-discussion.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/summary.json",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/tails.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/hoeflin-ferguson/simulation-data/tails.tex"
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/macros.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/moments.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/moments.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/rare.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/replicate-records.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/replicates.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/results-discussion.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/summary.json",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/tails.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/hoeflin-ferguson/simulation-data/tails.tex"
       ],
       "n_rows": 8,
       "n_replicates": 64
     },
     {
       "project": "towers-multiple-test-admissions",
-      "directory": "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data",
+      "directory": "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data",
       "files": [
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/calibration.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/conditionals.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/events.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/events.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/joint.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/macros.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/phi.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/rare-event.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/replicate-records.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/replicates.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/results-discussion.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/reverse-conditionals.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/summary.json",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/towers-multiple-test-admissions/simulation-data/union.tex"
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/calibration.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/conditionals.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/events.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/events.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/joint.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/macros.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/phi.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/rare-event.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/replicate-records.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/replicates.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/results-discussion.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/reverse-conditionals.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/summary.json",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/towers-multiple-test-admissions/simulation-data/union.tex"
       ],
       "n_rows": 5,
       "n_replicates": 40
     },
     {
       "project": "sequential-conditional-means",
-      "directory": "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data",
+      "directory": "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data",
       "files": [
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/conditional-r1.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/conditional-r2.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/conditional-r3.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/limits.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/macros.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/means.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/moments.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/population-means.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/population-r1.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/population-r2.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/population-r3.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/population-sds.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/replicate-records.csv",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/replicates.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/results-discussion.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/sds.tex",
-        "/home/runner/work/composite_iq_checked_claims/composite_iq_checked_claims/analyses/sequential-conditional-means/simulation-data/summary.json"
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/conditional-r1.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/conditional-r2.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/conditional-r3.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/limits.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/macros.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/means.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/moments.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/population-means.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/population-r1.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/population-r2.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/population-r3.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/population-sds.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/replicate-records.csv",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/replicates.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/results-discussion.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/sds.tex",
+        "/workspace/scratch/fd98fc1d9654/repo/analyses/sequential-conditional-means/simulation-data/summary.json"
       ],
       "n_rows": 24,
       "n_replicates": 192
@@ -97,59 +102,91 @@
   "sources": [
     {
       "path": "analyses/hoeflin-ferguson/claimmap_hoeflin_simulations.tex",
-      "sha256": "42cb908323d2c00c639422cdc332f0556bd562f860367ea276b11ed0b08be7fd"
+      "sha256": "ec8e1410f5bb2a17d1f4be8f7966db980e067862f3ed0d53ae91650ed638347d"
     },
     {
       "path": "analyses/hoeflin-ferguson/hoeflin_simulations.tex",
-      "sha256": "6609847b7dfd36c2faa42207d3af5f8551c551634504a443a7ad5ca9f2fc556a"
+      "sha256": "0bc4870fda658aa1e9b6a6e041b3f41eceea849f573f0058ee5bb13e50328011"
     },
     {
       "path": "analyses/sequential-conditional-means/claimmap_sequential_simulations.tex",
-      "sha256": "3b6878cfae5d2360b1626a618ce2d3778f2d5cff39a02ff3cf26e026e312c12f"
+      "sha256": "b35c166eb53c2e6d8486b9b23961fd0dd03f02aacbd56f6a98a8fe869ac0fc80"
     },
     {
       "path": "analyses/sequential-conditional-means/sequential_simulations.tex",
-      "sha256": "83f6d8545b64b41e0c2bba950d197919d4c55760d82f6cf5cab82b15a8221bc1"
+      "sha256": "78604cbad65d52fdfa1e0a01e53c845955c3cd6607adae0cb0bd375556e0340b"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/claimmap_towers_simulations.tex",
-      "sha256": "d4f6e3f572381148e42ef205829642a2f1bdcb88e2a41cd87c30f90123f80e5a"
+      "sha256": "9cd25ed5e3d848183a3400e5b67219ae30355e40312eb4f07053bd9398ade9ad"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/towers_simulations.tex",
-      "sha256": "4ede61ad948af9c57a92aaceb85c3ef187af0246a4f07ca0c6240852a7c00473"
+      "sha256": "9388c2a4334684f1e7cb1804489c9501ed8f165684e91b305fad9a39b07f8e9b"
+    },
+    {
+      "path": "library/latex/ai_disclosure.tex",
+      "sha256": "6eae13424735ed64cf0575f524e57163b2242204fde9b2f3964ef8133b59c56a"
+    },
+    {
+      "path": "library/latex/report_style.tex",
+      "sha256": "3a7efcbb143389e9f2a5ed304547c4c16a3f2f06566b9ee9ad496c2f19406268"
+    },
+    {
+      "path": "library/latex/simulation_style.tex",
+      "sha256": "4a60a74c52202c41eee246ae6caf870ce0b36e52ee6beb47f52b23f01ddb1085"
+    },
+    {
+      "path": "library/python/__init__.py",
+      "sha256": "647c01f6e24de31cd06d847d4457155cf5df42a7e972587ddf2fc53cd562d1b5"
+    },
+    {
+      "path": "library/python/moments.py",
+      "sha256": "d7e1bb67a54e87fb70f73637102026eb684a875bc350fd9acccb8d986cd732e3"
+    },
+    {
+      "path": "library/python/numeric.py",
+      "sha256": "7bc36492263bc22a2f609bb723ec3f1f498e91962c33f397ec08fd8fd5a6b9d4"
+    },
+    {
+      "path": "library/python/sequential.py",
+      "sha256": "8214943cda1ac5cba4226f38b6a6435d59f25db3557b757e000f603fffda2ce8"
+    },
+    {
+      "path": "library/python/statistics.py",
+      "sha256": "4f3ee579492c99c87bdfb0833a7fc551c4cf8f3a3f226cb439e21dc30eef0627"
     },
     {
       "path": "reporting/ai_disclosure.tex",
-      "sha256": "bc3d2b69b71f908f3cc692f75190f6af5da4f04745111861189ca426a6828640"
+      "sha256": "d884e98055c5f1d859a90f80ee83afa7632496a93ead3c4c796811529fce070c"
     },
     {
       "path": "reporting/assets.py",
-      "sha256": "b57d2fbd6516f15ec8484c81468fadd216f3b8712ca97424b5161f653502cd70"
+      "sha256": "37b957ff799fe3582788c924d3e314d94183cbd2f638e1bfcbddf410c9a68696"
     },
     {
       "path": "reporting/block_simulations.py",
-      "sha256": "07ad24d87c14201c7a5a1e32654044544a02881380ad6f00c98768634cd9ebfa"
+      "sha256": "71a67bc298b3f73530529bd9bcb8adba93c01b211fa7ee914eecbc9cfbc51897"
     },
     {
       "path": "reporting/book_style.tex",
-      "sha256": "9787921f85c0124bcb3556baf8b6f8c73e857b359900396376acb4a84db6bbe6"
+      "sha256": "80895d1144182d4514cf070b33baa58b52f9d18972ce6a87999e1e5dc574db3a"
     },
     {
       "path": "reporting/proof_foundations.tex",
-      "sha256": "7d0aff0806e417bd488316f1411be1166e2410908d539e39c1606f5007e431ee"
+      "sha256": "848b0d3fa441568ef15f310b163c541c8f77ccb109fb394e1fc8d6023d8e14ca"
     },
     {
       "path": "reporting/provenance.py",
-      "sha256": "5dd2ac36ec0262d7c3eca83f70a689847582797b056a57827fa6d1371ac28ccd"
+      "sha256": "35d166e36db2b749bcd29978372e4c2f02f6f83fffc0a7ef9e9f9c07ac4f2ba7"
     },
     {
       "path": "reporting/rebuild_proofs.py",
-      "sha256": "c8b3df47d1ead588bbaf887d8b4bd267e03901d9931433526a02da94c011e2e6"
+      "sha256": "2be5f5db2be6c8cb565758123155517bb05282fad3558236972b97cb87d79b6c"
     },
     {
       "path": "reporting/simulate.py",
-      "sha256": "d1e5a70f09f00fbf3fb5e5e246051292b7ccf3df8f0dd82958d176eb47f5bb49"
+      "sha256": "05da734373abfc219f9262e50aac7c4b402a66ac3356ca55a04f8bb346bee874"
     },
     {
       "path": "reporting/simulation_references.bib",
@@ -157,197 +194,189 @@
     },
     {
       "path": "reporting/simulation_style.tex",
-      "sha256": "cf20f3c8ce73333d49d4bcd0f9365e6b31894274786465008f87257951a4cb96"
+      "sha256": "9546ee917c6d24494f116270bd3062068a89b00bd575d81068e94be9da04f1f6"
     },
     {
       "path": "reporting/statistical_methods.tex",
-      "sha256": "dd88d906baf03aae5e6bba4e29d1ce1413430aa2f7009292c314c6d15bd741a4"
+      "sha256": "450ba184fe2066794d19383dd6fd789ca4bcff3678c1ba000296dcf530a2ca82"
     },
     {
       "path": "reporting/statistics.py",
-      "sha256": "2fc33626a282d56ea28ae9e0117ef88930d158f80b93b22be308a8a2b6c22831"
+      "sha256": "c6226efcb8e6cc36060de76771fe693105543a79cb392d38a31c4f953f3cf9d8"
     },
     {
       "path": "requirements-dev.txt",
       "sha256": "a6bf4a8bed69065a72d1087adcd83b46c06926ff1b8e677dcd3bba356878b8e6"
+    },
+    {
+      "path": "random_seeds.txt",
+      "sha256": "1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3"
     }
   ],
   "outputs": [
     {
-      "path": "analyses/hoeflin-ferguson/simulation-data/build.log",
-      "sha256": "04143166f33f5912ce99144f6c067e8f2a24844b6d523a8a151808d8851b0173"
-    },
-    {
       "path": "analyses/hoeflin-ferguson/simulation-data/macros.tex",
-      "sha256": "741c606bbb6aa15fef14de6996e3374ff108505464a4390ee6440fc6f0e7f489"
+      "sha256": "b7c8e4965eb1c54ec0d7e8e9d73938acd5d7916302ad81f4832d2ee1992db84c"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/moments.csv",
-      "sha256": "51356e3542bd9bf45b78fdf0b3293dc5e2bfcbf3f91b353f01fd1501f8bbb3ef"
+      "sha256": "73f60d5249b53ca0c4dbeb80d3ef68317d250cb74a52388fa7c3636e959026d1"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/moments.tex",
-      "sha256": "970ca3e6a799c42e09aed437d86da9bb02faff5aa3479a6009a409955994be4f"
+      "sha256": "240d5660af19e7aaf672ffb77a01354d6410a1a78050d03ad45cf3e1e91c1ab6"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/rare.tex",
-      "sha256": "7ea7c452c84b477566223a81d72bfe718931e20f57b0f1f135795768ab8f8312"
+      "sha256": "692a105213115c7c3603f62ec8a2118d7ad5b62afde89c5c38fed42e1602619b"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/replicate-records.csv",
-      "sha256": "a71b334858677233fe8305dfbf43e55d9957748729f79239cf57d0c2175423b0"
+      "sha256": "49fe526f44ac865a6ce564cb9d0b77e6c4874791eaa377f9b5915e729f5760d7"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/replicates.tex",
-      "sha256": "4c41c264ee6ca40413880be6cd746c0c138375949a75395da4b33da9daad52b9"
+      "sha256": "05752a5b62af05fd7bf9a5ad100ac641c1d3e63d332e9395041bfa9c78ce472d"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/results-discussion.tex",
-      "sha256": "98693563fe01f95208290fceda459a8cf8f2a8400891e2cd1ec7f3ebff28b044"
+      "sha256": "b19d96374da20a4f68da383b5a85f7aa90e0bcda39e52aff44da9c371606f53b"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/summary.json",
-      "sha256": "837ca47ee98b2f5e9c00e1745c17794b5c586eaec89f26a72165bd772b4aa0c0"
+      "sha256": "95d6a2b2525b8602dd7dcea7806de7e34988f326a34d2828e2394c7ead9b14f5"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/tails.csv",
-      "sha256": "51356e3542bd9bf45b78fdf0b3293dc5e2bfcbf3f91b353f01fd1501f8bbb3ef"
+      "sha256": "73f60d5249b53ca0c4dbeb80d3ef68317d250cb74a52388fa7c3636e959026d1"
     },
     {
       "path": "analyses/hoeflin-ferguson/simulation-data/tails.tex",
-      "sha256": "522052bcfce92079fab39dc7ae177c620975cdcf253bba6ba638b758c4287028"
-    },
-    {
-      "path": "analyses/sequential-conditional-means/simulation-data/build.log",
-      "sha256": "ce9ef060a5b559dd645a675302e5b825ed8a9578768c18238c97e4ac3dee5fc5"
+      "sha256": "951d81e7f448f1f8b98cbfdcc961bf423998d85ab44812433330dd30a57f06d8"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/conditional-r1.csv",
-      "sha256": "924a5e72784563d9be8c8bbe3b44efd38575315e73f52b737fb64d2d9b1b24a9"
+      "sha256": "3028540bb1a137fa2d3e77faebd3aa672714528636fe00a77dfda24e731905f3"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/conditional-r2.csv",
-      "sha256": "a4055ce9658802b072353f25c7735389e1ede452b927668fe7d77c0298d11903"
+      "sha256": "f07a650f116f84913b2ef4887260377325a1fd70d2de828102f80f1151ed548e"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/conditional-r3.csv",
-      "sha256": "158483301a8e8ee2627d7a4459f2ce7fd2a1c3745aa04fb28f743ed2e56dc2d5"
+      "sha256": "1c051db67ce0da543c423a4291fb7d79a1dd6f89f00325f0dd979d2b80eabe0a"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/limits.tex",
-      "sha256": "643909ec785166c0a8554317e20a4a2b8903d91c3f0e9629cc790bb88e036242"
+      "sha256": "df57efb442a155cddabd505da7e722ea116e91c9012865e4eba4cde08e9df610"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/macros.tex",
-      "sha256": "189f4307bc5fd9a7565d43006eb0c4665316c63a24585bcb7501e64b8b02769f"
+      "sha256": "aec73604f5cf2b3100e2ed5fe6b4a9b6e2102156d9a87e64e8cb677ec7d3e04f"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/means.tex",
-      "sha256": "cb4deaa69705c9f3846e32a368264f362bd9cf52d06841322c1705d5c09f3599"
+      "sha256": "07bd5ea67398eea9daa0f1896bce532f05e65476224469044b273e8e7cf24d65"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/moments.csv",
-      "sha256": "0dc4696c25412b06da5ad4002484f39692ff629b2c07642d0752fd90f15d42b1"
+      "sha256": "ff75aec9135ec240d23cc899c5e11be2e0822470b19502fbde24c52d7bafb8e5"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/population-means.tex",
-      "sha256": "7a66c2bd791a4240d6fed95036341a4285f65881ef96ec4bf83dfe79c993f5e6"
+      "sha256": "7114ede061ae8ae2a02dac7f2d31396b21d21e81cb4ce74d1033824c9d6540c8"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/population-r1.csv",
-      "sha256": "6cd8c71a6e00139f61ff8dfdca04248adb37330a0b64c167505bac6f559948df"
+      "sha256": "87c3f2e16892ae2eb04683effe8428c6681d85aae760e9eba62a7bd44c671887"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/population-r2.csv",
-      "sha256": "bac97093ff728a6d53ab02929da2bead834992221ed2e52e6e903cd8fd8dda94"
+      "sha256": "6744a7dea90b9acd3173dffc5fb65e4cf63ea4dd0f7c6a9f3d23bd6024e47304"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/population-r3.csv",
-      "sha256": "0bd5f47ff49ec9491d30b7d50ccfd04ee08775a56af156afd5f98fe85bfe2fdc"
+      "sha256": "72a0a1d3bcc839686ed0d7320ca1268750bfd23201ab7adf1723da8a1f3d5b8b"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/population-sds.tex",
-      "sha256": "04c9afef863e1b6695f8d9cccf65eb43a85105bbbae4220e89f06e4a0ac35e69"
+      "sha256": "2843783f91dd84070d0166142ebc5912624af4985bd52d7310308fe0dc7cbabe"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/replicate-records.csv",
-      "sha256": "44b1afd4d141784ad52e314233ecdfd243240cc2e31e384a46d2b429789919af"
+      "sha256": "ae7e81d95c837d495d39db3776bbe708ce906b14d082ab818e075fd631dff8b1"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/replicates.tex",
-      "sha256": "53f71a88159e99051c9742067813d68473861ac416c9b0d6114e26e410522f5f"
+      "sha256": "24fe5e49aef52060fa0695985301c96e0794b1565dcb3410c856670cb68d5b46"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/results-discussion.tex",
-      "sha256": "aeb3687d48d98c1f05af2673b4ad5d296b90a31f81531ef611b19b324c51cdba"
+      "sha256": "57290df41755c035fa63716667a870521d32c88d3943762df926cbe06111cacd"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/sds.tex",
-      "sha256": "1a94cd79f8728785943e3057d947f0e411aaeff522d2aa97004568c4f83ed7c2"
+      "sha256": "e35d406c2aed1b78903fe8f5ea432bc5173d5ecae83ce819b685dffc524005eb"
     },
     {
       "path": "analyses/sequential-conditional-means/simulation-data/summary.json",
-      "sha256": "83ec3a0eb52a4ebf6f5f13428d7dc7ffe3635aea94d4a71dd49cce3ab515f01a"
-    },
-    {
-      "path": "analyses/towers-multiple-test-admissions/simulation-data/build.log",
-      "sha256": "9280306397029ecc384a14573c191bac5fb9667a9fd3a0160e5ba0d4284cbd52"
+      "sha256": "27efbb9800175b3da83de2afe65bd68f60d463e6e29ffac0d297527730407b5a"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/calibration.tex",
-      "sha256": "8670cb8740c671fd62687f2bc5749e4ec9ac2d783e5053f3b7cbf37b6df015f8"
+      "sha256": "98711582d6fc270cefb5e76f5f9c7b2d83872df3dfef0aec818595f144117579"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/conditionals.tex",
-      "sha256": "7d86b78588f75e6fa75574dc706faad030dd72f817a8f29cad012f4d9aeae10e"
+      "sha256": "db157d25d7b8be06b452f3128491389ec8b3e8c25e0d8601271db7f03bbdd5b4"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/events.csv",
-      "sha256": "2e11ddbecdd53fcfd7e3d151a70be6f8de3a6f1373434b560ebe4101c82755b4"
+      "sha256": "260028b1a3e198651250c2cabeb4f46a8d90cf6f31c04c410f5d89cd93ed3ee3"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/events.tex",
-      "sha256": "4fb811cded176f68b7b841aad0b2d7cc3f042c7bb9ffa490bd07b9ce69c76f90"
+      "sha256": "57aa5fc13185375beae84d60638d1620bbb7d2e5271a2d7f48ed6c78f9948dff"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/joint.tex",
-      "sha256": "bfeb10de8e8d435236dff5bff00754a1a473ad8bdfd7098065a5c35730fa6243"
+      "sha256": "777fbe6f64c8104cbd416e0d6c805d112343e419983b30226b7f570e2d67e8f7"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/macros.tex",
-      "sha256": "13cae322f1ee9acc4d647e1118be77026e3a510a4cd38a13a003376e1cc89470"
+      "sha256": "1346aed1fe02158eb734ee7f52263d7e342a77d075f5786130b157f618f1575f"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/phi.tex",
-      "sha256": "3709f18cf392b10560b8e922c86f7eff570d7dc306199fd39252c421f0d80af8"
+      "sha256": "fa787187604965e10042388efbd5f2fc1c269bf3bcec34a65b4dcd3c9f28373f"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/rare-event.tex",
-      "sha256": "3bd8b9ddadde5061f3e5822a994e5c61bdc0bd79b3f1e38cebdc891fb91e79ab"
+      "sha256": "b07acefc38c72e283dded40d0600c9bd375821bfac5ebff12298ab2b6f22243c"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/replicate-records.csv",
-      "sha256": "04f9630ce101bd0208e84c260921d2908381e7fbf1a400286ed1d6baf8ee7008"
+      "sha256": "fdd1e03ea0a6915d5c2b2ed080363d1c8a3e5639954fb2e479e6475aeb0c81de"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/replicates.tex",
-      "sha256": "bf90b3c39dcfaca81fdd9a757150e57ce1b83ce87fd3afafc29b6e978e7caaa7"
+      "sha256": "92459e34dabe608a9e9521e643bace53f9c3f81a3360d45989128626b4705a8b"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/results-discussion.tex",
-      "sha256": "bcb97ed39cf2ed4a396671208a628414ffa649495540dca969985d9fd97d51bc"
+      "sha256": "a3b1e46be069a44b84de9b33198da6a92235b850a9839ad6f7b46ddd8f1684a4"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/reverse-conditionals.tex",
-      "sha256": "2d4b2828350ba791a487c828fffd46089b49e3b00cef62c912fbb1f66b69fbe0"
+      "sha256": "d001ac577d9fa90d915958bce0f2bb5c9bcd36c58913a42c19e235b7566f0ffc"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/summary.json",
-      "sha256": "25a0f063634ec396f1f8d13f32449153c095873cecb7863fe96b863fa3eae8a0"
+      "sha256": "d0fbd842411aea7a53e820418082976bd07127fc9aa046f75b579f2f4936c69c"
     },
     {
       "path": "analyses/towers-multiple-test-admissions/simulation-data/union.tex",
-      "sha256": "af8380865fe4b9b4b01f204f0d7ceed349917a62dbb21483af194fc0b2d88cc5"
+      "sha256": "6f3cc3f7368fdea6843c1e65817d2f62cdb52fd0136a221edbca510d4e2188d2"
     }
   ]
 }

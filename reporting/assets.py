@@ -12,6 +12,7 @@ precision; TeX tables round only their displayed representations.
 # Source-level numeric invariants and exception contracts remain in force.
 import csv
 import json
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -2720,6 +2721,43 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
                 r'\%; pointwise 95\% intervals are not simultaneous '
                 r'guarantees across all 24 laws.'
             )
+            + '\n'
+        )
+    # Catalog provenance belongs to the generated discussion, not to a
+    # manually edited seed label. Historical and small test records without
+    # a catalog retain their original byte representation.
+    seed_source = config.get('seed_source')
+    if seed_source is not None:
+        seed_digest = (
+            cast(Mapping[object, object], seed_source).get('sha256')
+            if isinstance(seed_source, Mapping)
+            else None
+        )
+        root_values = cast(Sequence[object], config.get('seeds'))
+        if (
+            not isinstance(seed_digest, str)
+            or re.fullmatch('[0-9a-f]{64}', seed_digest) is None
+            or not isinstance(root_values, (list, tuple))
+            or len(root_values) != replicate_count
+            or not all(
+                isinstance(root, int)
+                and exact_python_int(root)
+                and 0 <= root < 2**32
+                for root in root_values
+            )
+        ):
+            raise ValueError('Expected catalog digest and ordered roots')
+        discussion += (
+            '\n'
+            + r'\par\begingroup\raggedright\noindent'
+            + r'\textbf{Executed seed provenance.} '
+            + 'Ordered root seeds: '
+            + ', '.join(str(root) for root in root_values)
+            + '. Catalog SHA-256: '
+            + r'\nolinkurl{'
+            + seed_digest
+            + '}. The values above are tied to this executed campaign.'
+            + r'\par\endgroup'
             + '\n'
         )
     directory.joinpath('results-discussion.tex').write_text(

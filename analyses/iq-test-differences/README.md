@@ -2,18 +2,18 @@
 
 **Author/researcher/requester:** Anders Hellström.
 
-**AI disclosure:** This work was drafted using ChatGPT (GPT-6.2). No human participant data or independent peer review is claimed. The recorded Dask/Deal campaign passed on computer10 at the source revision identified below; all 45 canonical algebraic Rocq modules compiled successfully on computer10; the separate continuous-probability proof obligations remain open. The common report disclosure also describes the broader project; its historical tool and execution statements do not constitute evidence for this new analysis.
+**AI disclosure:** This work was drafted using ChatGPT (GPT-6.2). No human participant data or independent peer review is claimed. The new-seed Dask/Deal campaign passed on December 21, 2026; historical computer10 campaigns also passed at the source revisions identified below; all 45 canonical algebraic Rocq modules compiled successfully on computer10; the separate continuous-probability proof obligations remain open. The common report disclosure also describes the broader project; its historical tool and execution statements do not constitute evidence for this new analysis.
 
-- [Mathematical report (XeLaTeX)](iq_test_differences.tex)
-- [Simulation report (XeLaTeX)](iq_difference_simulations.tex)
+- [Mathematical report (XeLaTeX)](iq_test_differences.tex) / [PDF](output/pdf/iq_test_differences.pdf)
+- [Simulation report (XeLaTeX)](iq_difference_simulations.tex) / [PDF](output/pdf/iq_difference_simulations.pdf)
 - [Dask/Deal block experiment](simulate.py)
 - [Rocq proof register](rocq/README.md)
 
 Source revisions: [IQ-test-differences](https://github.com/AndersH3/IQ-test-differences/tree/a5590de96de6c6e66e9eaa278e44b33e2e2d14c5) and [Simulation2](https://github.com/AndersH3/Simulation2/tree/6577b79297b4e6be2577732a2d97138c86678a95). The first supplies joint-normal order statistics, mixtures and conditioning; the second distinguishes independent-person and correlated-test absolute discrepancies. No original repository is modified.
 
-From the repository root install the shared requirements. Run the canonical contract audit, then from this directory run `make smoke`, `make data`, and `make pdf` in that order. The full design is 40 million rows per scenario, ten scenarios (400 million rows overall); the smoke run now writes to output/smoke rather than overwriting production results. JSON retains replicate means and versions. Do not publish smoke output as a full run. Both PDFs were built on computer10; the full campaign summary was committed at b051165 and the revised simulation PDF at fc52239. The initial report is narrower than the upstream 38-page book: unequal scales, selection, quantiles and range second moments now have written derivations; detailed psychometric literature and additional numerical experiments still need expansion. The current Rocq proof file contains 18 kernel-accepted algebraic scripts, including reuse of existing finite-sum and pooled-variance lemmas. Continuous probability obligations remain open.
+From the repository root install the shared requirements. Run the canonical contract audit, then from this directory run `make smoke`, `make data`, and `make pdf` in that order. The full design is 40 million rows per scenario, ten scenarios (400 million rows overall); the smoke run now writes to output/smoke rather than overwriting production results. JSON retains replicate means and versions. Do not publish smoke output as a full run. Both PDFs were rebuilt for the December 21 new-seed campaign. Historical computer10 results were committed at b051165 and fc52239. The initial report is narrower than the upstream 38-page book: unequal scales, selection, quantiles and range second moments now have written derivations; detailed psychometric literature and additional numerical experiments still need expansion. The current Rocq proof file contains 18 kernel-accepted algebraic scripts, including reuse of existing finite-sum and pooled-variance lemmas. Continuous probability obligations remain open.
 
-The eight-book workflow now executes the full discrepancy campaign for the new simulation book, stages its three generated assets with the PDF, and publishes them together on successful branch builds. The Python workflow independently executes a smaller smoke run. No GitHub Actions success is asserted; the retained production data instead come from computer10.
+The eight-book workflow now executes the full discrepancy campaign for the new simulation book, stages its three generated assets with the PDF, and publishes them together on successful branch builds. The Python workflow independently executes a smaller smoke run. No GitHub Actions success is asserted; the December 21 production evidence comes from a direct execution using the repository-pinned runtime.
 
 ### Random seed configuration (December 19, 2026)
 
@@ -25,15 +25,17 @@ uint64 state word from NumPy `SeedSequence((root, 1004, scenario_index, block_in
 with zero-based scenario and block indices. Thus changing replicate count
 does not renumber previously selected streams. New `summary.json` records the
 ordered `seeds` list, catalog path/digest, seed derivation and parser digest.
-The existing summary and PDFs retain the original single-root design and are
-not evidence of the new run. Use an isolated output directory for a smoke run:
+The December 21 full campaign generated 40 million rows per scenario with the
+first eight roots, passed all ten diagnostics, and updated the
+[active summary](simulation-data/summary.json) and simulation PDF together.
+The original single-root summary is [archived](../../reporting/benchmarks/historical-iq-20261126-summary.json). Use an isolated output directory for a smoke run:
 
 ```bash
 PYTHONPATH=../.. python simulate.py --rows-per-replicate 100000 \
   --replicates 2 --block 50000 --workers 2 --output-dir output/seed-smoke
 ```
 
-The separate [offline-validation summary](offline-validation/summary.json) records an actual 400-million-observation numerical-kernel run of the centered-moment implementation. All ten scenario diagnostics passed, 1,600 block predicates were evaluated successfully, and ten deliberately invalid inputs were rejected by preconditions. This is a standard-library thread-pool run of extracted function bodies, not execution of Dask or Deal. The two shared reducer bodies match the repository source. The actual Dask campaign still writes to its own `simulation-data` directory. The numerical evidence is revision-bound by hashes.
+The historical [offline-validation summary](offline-validation/summary.json) records an actual 400-million-observation numerical-kernel run of the centered-moment implementation. All ten scenario diagnostics passed, 1,600 block predicates were evaluated successfully, and ten deliberately invalid inputs were rejected by preconditions. This is a standard-library thread-pool run of extracted function bodies, not execution of Dask or Deal. The two shared reducer bodies match the repository source. The actual Dask campaign still writes to its own `simulation-data` directory. The numerical evidence is revision-bound by hashes.
 
 ### Computer10 validation, November 26, 2026
 

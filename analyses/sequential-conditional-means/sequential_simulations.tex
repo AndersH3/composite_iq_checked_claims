@@ -7,7 +7,7 @@
   pdfsubject={Python/Dask experiments with population and conditional actual-score means}}
 \ProjectReportMetadata{Sequential Conditional Means:\\Simulation Methods and Results}%
   {Arbitrary initial count in theory; one, two and three IQ-150 scores sampled}%
-  {16 November 2026}
+  {21 December 2026}
 
 % Edition-specific findings displayed on the shared reference-style title page.
 \renewcommand{\ProjectReportHighlights}{The recorded Python/Dask experiment samples \(1\), \(2\) or \(3\)
@@ -566,5 +566,11 @@ cannot establish the model's validity for real test data.
 \bibliography{simulation_references}
 
 \appendix
+\chapter{Executed simulation kernel excerpt}
+The worker uses the derived seed, block index, model tag, and starting count to generate finite and limiting Gaussian laws and reduce their moments.
+The listing reproduces the function body from the shared Python library;
+the preceding Deal contract declarations remain in the canonical source.
+\lstinputlisting[language=Python,firstline=634,lastline=672,
+  firstnumber=634]{../../reporting/block_simulations.py}
 \ProjectReportAIAppendix%
 \end{document}
