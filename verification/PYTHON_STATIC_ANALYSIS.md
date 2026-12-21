@@ -5336,6 +5336,67 @@ branch head and retain the archive. Continue structural remediation
 and do not change the raw denominator or weaken the proof, contract,
 or negative-control requirements.
 
+## R74 measured verification and R112 independent LaTeX analysis (2026-12-21)
+
+Computer10 supplied a clean-branch validation of R111,
+`e44cf30b030ff303f299b2433594e4c753d06f78`. The archive
+`python-analysis-r74.tar.gz` has SHA-256
+`4182aa17cdc9c8a6a39ed291e4eddca73071a6de5d15a7cf30cd788764c8f763`.
+All mandatory gates passed; 141 regression tests passed in 46.05
+seconds in the separately recorded verbose test run. Full make check
+elapsed 490.69 seconds, peak RSS 910460 KiB, no swaps, exit status
+zero. Coverage confirmed 190 documented functions, 3057 distinct
+Deal contracts, minimum fifteen and zero coverage violations, on the
+same 27-source inventory. Native Deal accepted the 26 positive files
+and retained the original negative DEL012 at row 147, value -1.
+
+| Metric | R73 actual | R74 actual | Reduction | Next 50% target |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | stays zero | 0 |
+| Complete Flake8 | 0 | 0 | stays zero | 0 |
+| Ruff | 6 | 3 | 50.00% | 1 |
+| Prospector (raw) | 570 | 559 | 1.93% | 279 |
+| Pylint | 269 | 246 | 8.55% | 123 |
+| Prospector (coherent, supplemental) | 132 | 131 | 0.76% | 65 |
+
+All six primary/supplementary counts match the R111 local candidate.
+The raw/coherent equivalence gate passes; D203/D213 remain 226 and
+202 findings, respectively. Upstream BasedPyright reports 2822,
+annotated BasedPyright retains the exact three intentional findings.
+Plain and Deal-related Mypy and type controls, Ruff correctness,
+Pylint errors-only, Bandit high severity, and all other mandatory
+gates passed. The three reduction targets missed in R111 remain
+unmet; reinstating the confirmed baseline is not a new reduction.
+
+At Anders Hellström's request R112 adds native ChkTeX and LaCheck
+analysis to `make check`, with separate diagnostic and strict
+targets, an independent CI workflow, raw source inventories, tool
+identity and package-version evidence, positive and negative controls,
+timeouts, per-invocation exit status and complete raw streams.
+ChkTeX scans the 58 tracked TeX/style/class sources once, including
+shared and generated fragments; LaCheck checks the eight books from
+their build directories. See [the LaTeX analysis policy](LATEX_STATIC_ANALYSIS.md).
+The normal revision archive includes the separate LaTeX directory.
+No Python source, requirements, analyzer rule, seed catalog, Rocq
+proof, report source, PDF, or historical simulation evidence changed.
+Thus R112 does not claim any additional Python diagnostic reduction;
+it isolates the requested new validation infrastructure.
+
+All fifteen tracked shell scripts passed local native ShellCheck
+0.12.0 and Bash syntax checks, after correcting the existing retired
+source audit's early-consumer SIGPIPE race. The eight canonical
+template checks passed on exact copies of the 58 tracked TeX files.
+Disposable mock binaries verified 58/8 source invocations, clean
+and finding-bearing baseline/strict modes, ChkTeX failure and
+inconsistent exit handling, LaCheck zero-status stderr failure,
+negative-control failure, and the missing-tool gate. These are
+harness tests, not native findings. Native ChkTeX/LaCheck packages
+could not be installed in the local execution environment. The first
+actual LaTeX baseline and the full computer10 check therefore remain
+for R75. Do not count mock diagnostic totals as measured LaTeX
+findings, and do not mix LaTeX observations into the original Python
+metrics. The previous numerical reduction targets carry forward.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

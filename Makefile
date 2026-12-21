@@ -1,10 +1,11 @@
 PYTHON ?= python3
 PROSPECTOR_PYTHON ?= .venv-prospector/bin/python
 ANALYSIS_OUTPUT ?= .analysis-results
+LATEX_ANALYSIS_OUTPUT ?= .latex-analysis-results
 
 
-.PHONY: static-analysis static-analysis-strict shellcheck check contracts lint test simulations library report-template proof-reports report-books simulation-reports
-check: library report-template contracts lint test static-analysis
+.PHONY: static-analysis static-analysis-strict latex-analysis latex-analysis-strict shellcheck check contracts lint test simulations library report-template proof-reports report-books simulation-reports
+check: library report-template contracts lint test static-analysis latex-analysis
 
 contracts:
 	$(PYTHON) verification/check_contract_coverage.py
@@ -17,6 +18,13 @@ static-analysis: shellcheck
 
 static-analysis-strict: shellcheck
 	bash scripts/check_python_analysis.sh "$(PYTHON)" "$(PROSPECTOR_PYTHON)" "$(ANALYSIS_OUTPUT)" strict
+
+# Keep LaTeX diagnostics independent of the existing Python baseline.
+latex-analysis: report-template
+	bash scripts/check_latex_analysis.sh "$(LATEX_ANALYSIS_OUTPUT)" baseline
+
+latex-analysis-strict: report-template
+	bash scripts/check_latex_analysis.sh "$(LATEX_ANALYSIS_OUTPUT)" strict
 
 test:
 	$(PYTHON) -m pytest -q tests

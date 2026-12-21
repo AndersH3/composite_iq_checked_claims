@@ -42,6 +42,7 @@ if make lint PYTHON="$python" \
     /usr/bin/time -v make check PYTHON="$python" \
     PROSPECTOR_PYTHON="$prospector_python" \
     ANALYSIS_OUTPUT="$run_dir/python-analysis-r$revision" \
+    LATEX_ANALYSIS_OUTPUT="$run_dir/latex-analysis-r$revision" \
     2>&1 | tee "$run_dir/python-analysis-r$revision.log"
 then
     printf 'R%s validation: PASS\n' "$revision"

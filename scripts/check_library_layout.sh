@@ -59,7 +59,10 @@ if git grep -n -E '^def (partial_moment|merge_moments)\(' -- '*.py' ':(exclude)l
   exit 1
 fi
 
-if find . -path './.git' -prune -o -type f \( -name '*.adb' -o -name '*.ads' -o -name '*.gpr' \) -print | grep -q .; then
+# Stop find itself at the first match rather than terminating the consumer
+# early and risking SIGPIPE in the producer under pipefail.
+retired_source=$(find . -path './.git' -prune -o -type f \( -name '*.adb' -o -name '*.ads' -o -name '*.gpr' \) -print -quit)
+if [[ -n "$retired_source" ]]; then
   echo "Retired compiler source or intermediate found in the working tree" >&2
   exit 1
 fi

@@ -43,6 +43,15 @@ Run `make check`, including Python/Rocq ownership checks, Deal contract coverage
 
 All Rocq source files need explanatory module headers and extensive comments for definitions, lemmas, theorems and hypotheses. Refactor proof code continuously and reuse previously checked definitions and Stdlib lemmas. No admitted proof placeholders, extra axioms or unverifiable theorem-count inflation.
 
+Run ChkTeX and LaCheck through `make latex-analysis` as part of
+`make check`. Preserve separate raw source diagnostics, tool exit
+codes, positive and deliberate negative controls and the canonical
+book inventory. Do not suppress warnings or mix LaTeX counts into
+the existing Python static-analysis measurements; use
+`make latex-analysis-strict` for the zero-finding target.
+An unavailable analyzer or failed control is an execution failure.
+LaTeX lint is not a substitute for a complete XeLaTeX build or proof.
+
 All eight reports use XeLaTeX and KOMA-Script `scrbook`, narrow margins, tables of contents and explicit early AI disclosures plus full AI disclosure appendices. Include `fontspec`, `unicode-math`, `tcolorbox`, `tabularray`, `hyperref`, `bookmark`, `mathtools`, `microtype`, `scrlayer-scrpage`, `cleveref`, `amsthm`, `booktabs`, `graphicx`, `float`, `enumitem`, `scrhack`, `listings`, `natbib` and `xurl` as required. Use TikZ/PGF only when appropriate for figures. Build, inspect and regenerate all eight PDFs after report-source revisions; never claim a stale checked-in PDF contains the latest text.
 
 Keep simulation output provenance honest. A document-only rebuild does not rerun the Dask experiment; an earlier implementation's evidence is not proof of present Python source. Publish exact Git commits, verification status and unproved statistical/model assumptions.

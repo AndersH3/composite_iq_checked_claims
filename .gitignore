@@ -6,3 +6,4 @@ __pycache__/
 .venv-prospector/
 .analysis-results/
 .ruff_cache/
+.latex-analysis-results/

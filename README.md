@@ -27,7 +27,11 @@ The shared engine [`reporting/simulate.py`](reporting/simulate.py) constructs se
 
 **Random seed policy (December 19, 2026):** Both simulation entry points now use the ordered 100 roots supplied by Anders Hellström in [`random_seeds.txt`](random_seeds.txt). The default remains eight replicates, selecting the first eight file entries; `--replicates 100` opts into all roots (500 million samples per case at the default per-replicate budget). Each new run records the selected roots, seed-file SHA-256, and deterministic substream derivation. Existing published JSON, CSV, and PDF artifacts still describe their original seed configurations; the new code does not retroactively alter that evidence.
 
-Using Python 3.13 and the requirements file:
+Using Python 3.13 and the requirements file. For Debian 13, install the
+additional source-review tools first: `sudo apt install shellcheck chktex lacheck`.
+The full check now also runs both LaTeX analyzers, retaining their findings
+separately from the Python baseline. See the
+[LaTeX static-analysis policy](verification/LATEX_STATIC_ANALYSIS.md).
 
 ```sh
 python3 -m venv .venv

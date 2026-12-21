@@ -1,0 +1,49 @@
+# Retain independent native LaTeX diagnostics without publishing new PDFs.
+name: ChkTeX and LaCheck source analysis
+
+on:
+  push:
+    paths:
+      - '**/*.tex'
+      - '**/*.sty'
+      - '**/*.cls'
+      - 'library/latex/**'
+      - 'scripts/check_latex_analysis.sh'
+      - 'scripts/check_report_template.sh'
+      - 'Makefile'
+      - '.github/workflows/latex-static-analysis.yml'
+  pull_request:
+    paths:
+      - '**/*.tex'
+      - '**/*.sty'
+      - '**/*.cls'
+      - 'library/latex/**'
+      - 'scripts/check_latex_analysis.sh'
+      - 'scripts/check_report_template.sh'
+      - 'Makefile'
+      - '.github/workflows/latex-static-analysis.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  latex-static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the native source analyzers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck chktex lacheck
+      - name: Audit complete source inventory and canonical book contexts
+        run: make latex-analysis
+      - name: Retain complete native diagnostics and controls
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: latex-static-analysis
+          path: .latex-analysis-results/
+          include-hidden-files: true
+          if-no-files-found: warn
