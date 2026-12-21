@@ -533,6 +533,7 @@ def write_table(
     Headers and titles are maintained TeX source. Data cells are preformatted
     finite numbers or the short maintained case labels, never arbitrary user
     prose. Longtable keeps the full data visible if a table crosses a page.
+    Explicit endline comments terminate standalone head/foot controls.
     """
     heading = ' & '.join(headers) + r' \\' + '\n'
     content = (
@@ -545,10 +546,10 @@ def write_table(
         + '}\n'
         + '\\toprule\n'
         + heading
-        + '\\midrule\n\\endfirsthead\n'
+        + '\\midrule\n\\endfirsthead%\n'
         + heading
-        + '\\midrule\n\\endhead\n'
-        + '\\bottomrule\n\\endfoot\n'
+        + '\\midrule\n\\endhead%\n'
+        + '\\bottomrule\n\\endfoot%\n'
         + ''.join(' & '.join(row) + r' \\' + '\n' for row in rows)
         + '\\end{longtable}\n\\endgroup\n'
     )

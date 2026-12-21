@@ -1472,6 +1472,14 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
             tmp_path.joinpath('moments.csv').read_bytes(),
             tmp_path.joinpath('tails.csv').read_bytes(),
         )
+        # The shared renderer must explicitly terminate its longtable
+        # head/foot control words, without changing the generated cells.
+        rendered = tmp_path.joinpath('moments.tex').read_text(
+            encoding='utf-8',
+        )
+        _CHECK.assertIn('\\midrule\n\\endfirsthead%\n', rendered)
+        _CHECK.assertIn('\\midrule\n\\endhead%\n', rendered)
+        _CHECK.assertIn('\\bottomrule\n\\endfoot%\n', rendered)
         with tmp_path.joinpath('moments.csv').open(
             encoding='utf-8', newline='',
         ) as stream:

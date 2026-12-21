@@ -1,0 +1,478 @@
+{
+  "schema": "simulation-table-formatting-derivation-v1",
+  "researcher": "Anders Hellström",
+  "date": "2026-12-21",
+  "parent_commit": "0ae43ae38ae2b8dbc3da4c8e2d789c8f415bcca2",
+  "historical_run_manifest": "reporting/run.json",
+  "historical_run_manifest_sha256": "01ef1af81a2c67c370775d1d9083ef4bda748fd3ef754e64cc6c0c29e263b2dd",
+  "simulation_rerun": false,
+  "transform": "Insert one TeX endline comment after each standalone longtable header/footer control; invert by removing those three documented percent signs per file.",
+  "tables": [
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/moments.tex",
+      "before_sha256": "970ca3e6a799c42e09aed437d86da9bb02faff5aa3479a6009a409955994be4f",
+      "after_sha256": "92490eb2f691c4c05e008bcf0d82ed6085f61ee2d0e211472d9bb7664de843b2",
+      "before_bytes": 1283,
+      "after_bytes": 1286,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/rare.tex",
+      "before_sha256": "7ea7c452c84b477566223a81d72bfe718931e20f57b0f1f135795768ab8f8312",
+      "after_sha256": "e3503faf829833aea3e8693c6d0d42905eef89469724e1a951fc354d2de1e951",
+      "before_bytes": 771,
+      "after_bytes": 774,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/replicates.tex",
+      "before_sha256": "4c41c264ee6ca40413880be6cd746c0c138375949a75395da4b33da9daad52b9",
+      "after_sha256": "fa69fb5d89ca07a448a03c3822b06a299157d206bec3d5c5f0c95deb62753fc7",
+      "before_bytes": 898,
+      "after_bytes": 901,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/simulation-data/tails.tex",
+      "before_sha256": "522052bcfce92079fab39dc7ae177c620975cdcf253bba6ba638b758c4287028",
+      "after_sha256": "e34fe8daf66471cb5f7f8583cf7d66e923fbb053cad496db6222d060bc14d7fe",
+      "before_bytes": 804,
+      "after_bytes": 807,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/limits.tex",
+      "before_sha256": "643909ec785166c0a8554317e20a4a2b8903d91c3f0e9629cc790bb88e036242",
+      "after_sha256": "40ce7f336a02bb9f674f45921f54c916007087f9d5ec9a350bfd95d78e77f492",
+      "before_bytes": 792,
+      "after_bytes": 795,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/means.tex",
+      "before_sha256": "cb4deaa69705c9f3846e32a368264f362bd9cf52d06841322c1705d5c09f3599",
+      "after_sha256": "708feeef9b1e3756f1c764ec2c7ae92448fde5e60e2760c121f61b5832a48050",
+      "before_bytes": 1089,
+      "after_bytes": 1092,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/population-means.tex",
+      "before_sha256": "7a66c2bd791a4240d6fed95036341a4285f65881ef96ec4bf83dfe79c993f5e6",
+      "after_sha256": "e08f1a169556ee0ac7eecfd6ec16bc680b8201d809e20af7dde2b1f206e8fe17",
+      "before_bytes": 930,
+      "after_bytes": 933,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/population-sds.tex",
+      "before_sha256": "04c9afef863e1b6695f8d9cccf65eb43a85105bbbae4220e89f06e4a0ac35e69",
+      "after_sha256": "0ba396f340e627ea21649e06058baff461a375a70fdec5735e053a8f74a54569",
+      "before_bytes": 937,
+      "after_bytes": 940,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/replicates.tex",
+      "before_sha256": "53f71a88159e99051c9742067813d68473861ac416c9b0d6114e26e410522f5f",
+      "after_sha256": "6a16cc6826cccfbaee571b8688cfef6a2179d2190f99fb3a304204ad04253de3",
+      "before_bytes": 839,
+      "after_bytes": 842,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/sequential-conditional-means/simulation-data/sds.tex",
+      "before_sha256": "1a94cd79f8728785943e3057d947f0e411aaeff522d2aa97004568c4f83ed7c2",
+      "after_sha256": "514844ebd24efaa987e9672b547686c6389ca5b5d3634b607627e6fec70ae043",
+      "before_bytes": 950,
+      "after_bytes": 953,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/calibration.tex",
+      "before_sha256": "8670cb8740c671fd62687f2bc5749e4ec9ac2d783e5053f3b7cbf37b6df015f8",
+      "after_sha256": "8271b18ddc9afa9f38c1b365d3117a2e13f6149b9dde9cd663686d6665d05b7b",
+      "before_bytes": 511,
+      "after_bytes": 514,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/conditionals.tex",
+      "before_sha256": "7d86b78588f75e6fa75574dc706faad030dd72f817a8f29cad012f4d9aeae10e",
+      "after_sha256": "53d4e4a18b6a11e3a87847fa29a1494e5e31e9f4a1da568c5d292f938d62a7a5",
+      "before_bytes": 808,
+      "after_bytes": 811,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/events.tex",
+      "before_sha256": "4fb811cded176f68b7b841aad0b2d7cc3f042c7bb9ffa490bd07b9ce69c76f90",
+      "after_sha256": "247c0c04d71074be2ab0d5e6588ed5dcfa063acbfb76c211748d7da8e8d840f1",
+      "before_bytes": 701,
+      "after_bytes": 704,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/joint.tex",
+      "before_sha256": "bfeb10de8e8d435236dff5bff00754a1a473ad8bdfd7098065a5c35730fa6243",
+      "after_sha256": "1b32f166f24c805166780f33b007d384110f34e202ca9ee45c98a434e917df42",
+      "before_bytes": 826,
+      "after_bytes": 829,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/phi.tex",
+      "before_sha256": "3709f18cf392b10560b8e922c86f7eff570d7dc306199fd39252c421f0d80af8",
+      "after_sha256": "fdea8460fab0eddf42fdaa6c8e5e5bfe309b816b97beb88521c5705cefa271a3",
+      "before_bytes": 645,
+      "after_bytes": 648,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/rare-event.tex",
+      "before_sha256": "3bd8b9ddadde5061f3e5822a994e5c61bdc0bd79b3f1e38cebdc891fb91e79ab",
+      "after_sha256": "c4857dcbc4c92d7c45cf96a03d18a303f30ceebbadfb1adec2fb7429ecee4b5d",
+      "before_bytes": 501,
+      "after_bytes": 504,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/replicates.tex",
+      "before_sha256": "bf90b3c39dcfaca81fdd9a757150e57ce1b83ce87fd3afafc29b6e978e7caaa7",
+      "after_sha256": "2e4499c7378edfdaa4cf80c8316f1326e3ccbb72ee87b69b3b1254c4c85392ef",
+      "before_bytes": 2474,
+      "after_bytes": 2477,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/reverse-conditionals.tex",
+      "before_sha256": "2d4b2828350ba791a487c828fffd46089b49e3b00cef62c912fbb1f66b69fbe0",
+      "after_sha256": "2738d8aab1d071417667ab6b555f9ce6f5c7d109918562e5667937fe05a84a37",
+      "before_bytes": 758,
+      "after_bytes": 761,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/simulation-data/union.tex",
+      "before_sha256": "af8380865fe4b9b4b01f204f0d7ceed349917a62dbb21483af194fc0b2d88cc5",
+      "after_sha256": "1f722854c5f1188f2521be85721e0f5401daf98cc82d092d0725110966bc8e2a",
+      "before_bytes": 724,
+      "after_bytes": 727,
+      "insertions": [
+        {
+          "line": 10,
+          "after": "\\endfirsthead",
+          "text": "%"
+        },
+        {
+          "line": 13,
+          "after": "\\endhead",
+          "text": "%"
+        },
+        {
+          "line": 15,
+          "after": "\\endfoot",
+          "text": "%"
+        }
+      ]
+    }
+  ],
+  "ai_assisted": true,
+  "native_diagnostic_archive": {
+    "file": "python-analysis-r77.tar.gz",
+    "sha256": "05111e2487dcfdec7be35bfff5da3a61c430eac594b2b4ce7d7d586efd846c0a"
+  },
+  "generator": {
+    "path": "reporting/assets.py",
+    "before_sha256": "dd2ee4f60f46e1ff70824b64fa42fdd4ff0a61b5d5fdd7422d0f9ebdfe818b4c",
+    "after_sha256": "edd4b2c5771eb670f03114c4a5ecf1150af1f36639f766e425ad9707dccec1f5"
+  }
+}

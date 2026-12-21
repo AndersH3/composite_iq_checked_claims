@@ -84,4 +84,19 @@ The six books explain their Gaussian assumptions, confidence-interval interpreta
 
 **Derived-report correction (2026-11-30):** The Hoeflin pooled rare-count range was corrected from 0–0 to 40–49 using unchanged retained CSV and JSON evidence. See [correction and historical provenance](../analyses/hoeflin-ferguson/RARE_COUNT_CORRECTION_20261130.md). The original execution manifest remains unchanged; the document-only revision manifest identifies corrected derived inputs and rebuilt PDFs. No new random draws are implied.
 
+**Formatting-only derivation (R115, 2026-12-21):** At Anders Hellström's
+request, all 19 retained longtable fragments from the original three-study
+Dask campaign explicitly terminate the three standalone header/footer controls
+with TeX endline comments. The 57 inserted percent signs are the only changes
+to those retained fragments. Every original fragment's SHA-256 agrees with
+`reporting/run.json`. The [reversible derivation record](formatting-derivation-r115.json)
+identifies the original and revised byte counts and hashes and the precise
+insertions. The shared `write_table` producer now emits the same format.
+The run manifest remains byte-identical and authoritative for the original
+execution; the derived fragment hashes identify the later document-only
+formatting. No experiment, input seed, recorded cell, CSV or JSON numerical
+summary was changed or rerun. A fresh run, if explicitly requested later,
+will naturally hash its newly generated files rather than update this
+historical derivation record.
+
 **Full AI disclosure:** AI systems contributed formulas, algorithms, source design, Deal contract specifications, Rocq proofs, mathematical prose, numerical presentation and document revisions. Recorded CI is automated rather than independent human review. No experimental participants or empirical IQ-validation study were involved, and no retired compiler proof campaign is attributed to the current Python code.

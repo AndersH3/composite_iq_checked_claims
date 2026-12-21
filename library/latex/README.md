@@ -23,6 +23,16 @@ Each report calls the canonical three-argument `\ProjectReportMetadata{title}{su
 
 The complete AI disclosure is deliberate and distinct from the short title-page notice. It must not be copied into individual book sources, and the layout should not contain a second initial notice. The overview and key-findings box have different purposes and must remain substantively distinct.
 
+## Numbering and running footer
+
+The theorem, proposition, lemma and corollary environments share the original
+chapter-reset theorem numbering sequence. The `aliascnt` package gives each
+non-theorem environment a distinct counter alias, so `cleveref` reports its
+actual type without altering the public numbers. Prefer public `\cref` and
+`\Cref` commands for typed references; explicit `\ref` remains available
+when the text supplies the type. The shared geometry reserves a 16 mm body
+margin and sets an 8 mm `footskip` so page numbers remain within the paper.
+
 ## Verification
 
 Run `make report-template` (which first runs ShellCheck) for structural checks. The eight-book workflow runs the structural audit and then builds all eight PDFs, checking unresolved citations and references. The four local analysis Makefiles reuse `book_targets.mk` for XeLaTeX targets while retaining specialized data commands. The workflow watches changes to `library/latex/**` and the audit script.

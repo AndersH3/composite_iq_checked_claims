@@ -6,7 +6,9 @@
   numbers=noenddot,listof=totoc,bibliography=totoc]{scrbook}
 \usepackage{iftex}
 \RequireXeTeX%
-\usepackage[verbose,margin=16mm,headheight=16pt,headsep=7mm]{geometry}
+% The 16 mm body margin excludes the running footer. An explicit footskip
+% places page numbers inside the paper instead of near its bottom edge.
+\usepackage[verbose,margin=16mm,headheight=16pt,headsep=7mm,footskip=8mm]{geometry}
 \usepackage{fontspec}
 \setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,
   ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]
@@ -30,6 +32,7 @@
 \usepackage{scrlayer-scrpage}
 \usepackage{hyperref}
 \usepackage{bookmark}
+\usepackage{aliascnt}
 \usepackage[nameinlink,noabbrev]{cleveref}
 
 % Centralized palette and link appearance from the reference report.
@@ -71,11 +74,22 @@
 \newcommand{\given}{\,\vert\,}
 \newcommand{\one}{\mathbf{1}}
 \newtheorem{theorem}{Theorem}[chapter]
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
+% Alias counters share the theorem sequence and reset, but preserve each
+% environment type for cleveref and hyperref instead of labeling every
+% result as a theorem. The alias reset restores the shared printed number.
+\newaliascnt{proposition}{theorem}
+\newtheorem{proposition}[proposition]{Proposition}
+\aliascntresetthe{proposition}%
+\newaliascnt{lemma}{theorem}
+\newtheorem{lemma}[lemma]{Lemma}
+\aliascntresetthe{lemma}%
+\newaliascnt{corollary}{theorem}
+\newtheorem{corollary}[corollary]{Corollary}
+\aliascntresetthe{corollary}%
 \crefname{chapter}{chapter}{chapters}
 \Crefname{chapter}{Chapter}{Chapters}
+\crefname{lemma}{lemma}{lemmas}
+\Crefname{lemma}{Lemma}{Lemmas}
 \crefname{proposition}{proposition}{propositions}
 \Crefname{proposition}{Proposition}{Propositions}
 \crefname{corollary}{corollary}{corollaries}

@@ -286,6 +286,107 @@ source, Rocq statement/proof, or analyzer configuration was changed.
 These checks demonstrate source and document preservation, not
 independent proof of every mathematical or empirical claim.
 
+## R77 measured validation and R115 reversible formatting
+
+Computer10 R77 validated clean source commit
+`0ae43ae38ae2b8dbc3da4c8e2d789c8f415bcca2` with exit status zero.
+Archive `python-analysis-r77.tar.gz` SHA-256:
+`05111e2487dcfdec7be35bfff5da3a61c430eac594b2b4ce7d7d586efd846c0a`.
+Full `make check` elapsed 492.39 seconds, peak RSS 926616 KiB,
+zero swaps. The original native analyzer inventory (58 TeX sources
+and eight books), package versions, and rules were unchanged.
+Both clean controls reported zero and both deliberate negative
+controls reported the expected 4/2 findings. No execution errors.
+
+| Native analyzer | R76 measured | R77 measured | Net reduction | Next 50% maximum |
+| --- | ---: | ---: | ---: | ---: |
+| ChkTeX 1.7.9-1 | 311 | 111 | 64.31% | 55 |
+| LaCheck 1.26-17.1 | 43 | 19 | 55.81% | 9 |
+
+R77 meets both LaTeX reduction targets. R115 builds on the recorded
+native diagnostics, not on an assumed clean result. At Anders
+Hellström's explicit approval, change exactly three standalone
+longtable control-word terminators in each of 19 generated fragments
+by inserting TeX endline comments after `\endfirsthead`, `\endhead`
+and `\endfoot`. The 19 before-hashes match the original campaign
+manifest, and the three insertions per fragment are fully reversible.
+The [derivation manifest](../reporting/formatting-derivation-r115.json)
+records the exact original and revised SHA-256 digests, byte counts,
+line numbers and generator hashes. `reporting/run.json` remains
+byte-identical (SHA-256
+`01ef1af81a2c67c370775d1d9083ef4bda748fd3ef754e64cc6c0c29e263b2dd`).
+The shared renderer emits the same format; the existing contracted
+small-run regression checks all three terminators. No recorded values,
+CSV records, seed list, simulation summary or Rocq proofs changed.
+No new Dask campaign was executed.
+
+In the Hoeflin and sequential simulation claim maps, use typed public
+`\Cref` instead of a sentence-start bare reference. In the IQ
+analysis proof table use grouped `\cref` references. This is an
+ordinary reader-facing improvement, rather than inserting gratuitous
+spaces at the start of table cells. The shared style uses the existing
+`aliascnt` package with separate proposition, lemma and corollary
+counter aliases to retain their actual reference types while sharing
+the original theorem numbering sequence. It corrects 160 auxiliary
+reference types across the eight books. The theorem and result
+statements, reference targets, label keys, printed numbers and pages
+remain unchanged. Add an explicit 8 mm footer skip to the shared
+16 mm body-margin geometry: the old page-number text bounding boxes
+extended just past the lower paper edge; the new footer is fully
+inside the page without reducing the body text area.
+
+| Targeted R77 observations | ChkTeX | LaCheck |
+| --- | ---: | ---: |
+| Generated longtable control-word whitespace | 57 | 0 |
+| Bare references in the two claim maps and IQ proof register | 13 | 13 |
+| Total targeted | 70 | 13 |
+| Projected residual, absent new diagnostics | 41 | 6 |
+
+The projected decreases are 63.06% and 68.42%, respectively.
+There is no analyzer suppression or inventory change. Remaining
+ambiguous bracket and spacing diagnostics are not treated as resolved.
+Local native ChkTeX, LaCheck and ShellCheck binaries and the pinned
+Python 3.13/Deal environment were unavailable. No unchecked repository
+shell script was executed. R78 must run the original native analyzers,
+mandatory gates and their controls on computer10. The table above is
+not a measured R115 pass.
+
+### Local rebuild and preservation audit
+
+Verified all original build inputs used against the exact R114 Git
+blobs. Compiled all eight original and revised books with XeLaTeX and
+latexmk. The 218 pages retain their individual book page counts,
+all public label keys, printed number and page records. The reference-
+only change altered 15 body page rasters; these pages were visually
+reviewed. After the footer correction all 210 non-title pages have
+updated footer positions; comparative raster testing confirms the
+entire body region (through 800 PDF points) is pixel-identical to the
+reviewed reference-only build. All eight title pages remain unchanged.
+Zero overfull boxes, undefined citations/references, duplicate
+reference destinations, or extracted out-of-page text blocks were
+found in the final builds. All PDF fonts are embedded, the metadata
+author is Anders Hellström, and all 1,345 internal named hyperlink
+destinations resolve to valid pages. Local XeTeX emitted warnings about
+missing unused `pdftex.map`/`kanjix.map` files; all final PDF font
+embedding checks passed. The full AI appendices and early notices
+remain present through the shared template. Local build inspection
+is not a substitute for the mandatory R78 native validation.
+
+| Book stem | Pages | Changed body pages | Corrected label types | Final PDF SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| `composite_iq_analysis` | 27 | 7 | 25 | `bddf9e352ff2aac93977c796e48b0317fd657844f9ae5656bbcc37b713bf14f3` |
+| `hoeflin_simulations` | 28 | 1 | 25 | `92b40979729f94e6ea52a633b5f2bcd22c27f180cf2629f412aad96fd8c85741` |
+| `iq_difference_simulations` | 27 | 0 | 0 | `c1ea148670d7100347dff0e0b610adaf415ce4003ca2d7dc2d1fbebcc14439d5` |
+| `iq_test_differences` | 12 | 5 | 15 | `3593780b3e1f1777a7a346845d57a9fa068c0956729676df7bb33e3cdbcf9693` |
+| `sequential_conditional_means` | 41 | 0 | 21 | `d75313c6fcea11fb9bc624abb448fe02ccf491ea4142170a80b5f69543d7a8f4` |
+| `sequential_simulations` | 28 | 2 | 20 | `bd4cbd023abe5061f1fd7de5ba87f8451b093e92b9e5c6619d7b4137a0939245` |
+| `towers_admissions_analysis` | 27 | 0 | 27 | `3bec66162e2f9e94835dae6b2bda2fed98da63f3bdaf28749ca890fba577d734` |
+| `towers_simulations` | 28 | 0 | 27 | `c7ae2feb876d67b20de5f3abc5e1ab236ae893d921602708ba85d643cd3aadfd` |
+
+Publish these eight locally rebuilt PDFs together with the source
+changes and formatting-derivation record, without rerunning any
+experiment or altering historical execution manifests.
+
 ## Complete AI disclosure
 
 Anders Hellström requested that both LaTeX analyzers be used alongside

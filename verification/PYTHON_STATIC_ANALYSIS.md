@@ -5477,6 +5477,49 @@ There is no Python source change in R114 and therefore no claimed
 Python diagnostic reduction. The unmet Python targets carry
 forward; the R77 full check is still required.
 
+## R77 measured validation and R115 formatting derivation
+
+Computer10 validated clean source commit
+`0ae43ae38ae2b8dbc3da4c8e2d789c8f415bcca2`. The archive
+`python-analysis-r77.tar.gz` has SHA-256
+`05111e2487dcfdec7be35bfff5da3a61c430eac594b2b4ce7d7d586efd846c0a`.
+Full `make check` passed in 492.39 seconds (peak RSS 926616 KiB,
+zero swaps). All 141 regression tests passed in 46.11 seconds, and
+Deal lint accepted 26 positive files plus the intentional negative
+control. The full coverage and typed positive/negative gates passed.
+
+| Metric | R76 measured | R77 measured | Next 50% maximum |
+| --- | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | 0 |
+| Complete Flake8 | 0 | 0 | 0 |
+| Ruff | 3 | 3 | 1 |
+| Prospector (raw) | 559 | 559 | 279 |
+| Pylint | 246 | 246 | 123 |
+| Prospector (coherent, supplemental) | 131 | 131 | 65 |
+
+Upstream BasedPyright retains 2822 findings and the annotated gate retains
+its exact three deliberate findings. The raw/coherent Prospector difference
+is 428 contradictory formatting findings, which alone exceed the raw 279
+next-cycle target. The zero-count Flake8 targets remain satisfied; Ruff,
+raw Prospector, Pylint and coherent Prospector reduction objectives remain
+unmet. No analyzer policy or source inventory changes are authorized to
+manufacture a reduction. The LaTeX measurements are separately recorded in
+[the LaTeX ledger](LATEX_STATIC_ANALYSIS.md).
+
+R115 edits only the shared table renderer's three TeX control-word
+terminators and its documentation, extends an existing contracted test,
+and adjusts report sources/templates. The local AST audit parses all 27
+Python sources, confirms 190 named functions, 3057 syntactically distinct
+Deal decorators and unchanged decorator ASTs, with a minimum of fifteen
+per function. Independent execution of the isolated original and revised
+`write_table` bodies against the retained header/cell strings reproduces
+all 19 old and new table prefixes byte-for-byte; trailing contents are
+identical. This isolated I/O regression does not exercise Deal's runtime
+or replace the actual Python/Dask suite. Native Python 3.13 and the pinned
+Deal/Dask/analyzer installation were unavailable locally, so R78 on
+computer10 must validate the new revision and its revised test. No new
+Python analyzer reduction is claimed.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.
