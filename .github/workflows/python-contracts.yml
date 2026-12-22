@@ -25,16 +25,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - name: Install isolated runtime dependencies
+      - name: Verify provisioned Python 3.13
+        shell: bash
         run: |
-          python -m venv .venv
+          set -euo pipefail
+          command -v python3.13 || { echo 'Provision python3.13 in the isolated runner account PATH before starting CI.' >&2; exit 2; }
+          python3.13 --version
+          python3.13 -c 'import ssl, sys; import ensurepip, venv; print(ssl.OPENSSL_VERSION); raise SystemExit(sys.version_info[:2] != (3, 13))'
+      - name: Install isolated runtime dependencies
+        id: runtime-dependencies
+        run: |
+          python3.13 -m venv --clear .venv
           .venv/bin/python -m pip install -r requirements-dev.txt
           .venv/bin/python -m pip check
           printf '%s\n' "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: ShellCheck all tracked shell scripts before source audit
+        id: shellcheck
         shell: bash
         run: |
           command -v shellcheck
@@ -49,25 +55,25 @@ jobs:
       - name: Check Python static lint with its negative control
         run: python verification/check_static_lint.py
       - name: Validate scaled 40-million-sample Dask task budget without execution
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: python -m reporting.simulate --plan --trials 5000000 --chunk 500000 --replicates 8
       - name: Python/Dask numerical and property tests
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: python -m pytest -q tests
       # These executions write only into the disposable Actions checkout.
       # They validate Dask worker serialization and output dependencies,
       # NOT the unexecuted future default 40M-sample production experiment.
       - name: Diagnostic end-to-end block run with unmasked tracebacks
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: python -m reporting.simulate --trials 10000 --chunk 2500 --replicates 1 --scheduler single-threaded
       - name: Small end-to-end block run using local processes
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: python -m reporting.simulate --trials 10000 --chunk 2500 --replicates 1 --workers 2 --scheduler processes
       - name: Small end-to-end block run using distributed LocalCluster
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: python -m reporting.simulate --trials 10000 --chunk 2500 --replicates 1 --workers 2 --scheduler distributed --memory-limit 1GiB
       - name: Verify regenerated report assets match actual simulation, not stale files
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: |
           python - <<'PY'
           import csv
@@ -92,13 +98,13 @@ jobs:
           PY
 
       - name: IQ discrepancy Dask smoke experiment
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: |
           make -C analyses/iq-test-differences smoke
           git diff --exit-code -- analyses/iq-test-differences/simulation-data
           python -m json.tool analyses/iq-test-differences/output/smoke/summary.json > /dev/null
       - name: Enforce at least 15 distinct Deal contracts per function
-        if: always()
+        if: always() && steps.runtime-dependencies.outcome == 'success' && steps.shellcheck.outcome == 'success'
         run: python verification/check_contract_coverage.py
 
   # Independent, cross-version full-source Deal lint; all files and the
@@ -111,12 +117,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      - name: Verify provisioned Python 3.12
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v python3.12 || { echo 'Provision python3.12 in the isolated runner account PATH before starting CI.' >&2; exit 2; }
+          python3.12 --version
+          python3.12 -c 'import ssl, sys; import ensurepip, venv; print(ssl.OPENSSL_VERSION); raise SystemExit(sys.version_info[:2] != (3, 12))'
       - name: Install isolated runtime dependencies
         run: |
-          python -m venv .venv
+          python3.12 -m venv --clear .venv
           .venv/bin/python -m pip install -r requirements-dev.txt
           .venv/bin/python -m pip check
           printf '%s\n' "$PWD/.venv/bin" >> "$GITHUB_PATH"
@@ -131,17 +141,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
+      - name: Verify provisioned Python 3.13
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v python3.13 || { echo 'Provision python3.13 in the isolated runner account PATH before starting CI.' >&2; exit 2; }
+          python3.13 --version
+          python3.13 -c 'import ssl, sys; import ensurepip, venv; print(ssl.OPENSSL_VERSION); raise SystemExit(sys.version_info[:2] != (3, 13))'
       - name: Install standalone analyzers without changing Deal pins
         run: |
-          python -m venv .venv
+          python3.13 -m venv --clear .venv
           .venv/bin/python -m pip install -r requirements-analysis.txt
           .venv/bin/python -m pip check
       - name: Install Prospector in isolated environment
         run: |
-          python -m venv .venv-prospector
+          python3.13 -m venv --clear .venv-prospector
           .venv-prospector/bin/python -m pip install -r requirements-prospector.txt
           .venv-prospector/bin/python -m pip check
       - name: Check ShellCheck and all native analyzer prerequisites

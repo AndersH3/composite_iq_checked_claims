@@ -60,20 +60,54 @@ Official references:
 
 ## One-time guest VM setup
 
-Use an Ubuntu 24.04 LTS x86-64 guest for the workflow's supported
-`actions/setup-python` builds (Python 3.13 and 3.12). Do not run these
-commands directly on the SecureBlue host. As the guest administrator:
+Use an Ubuntu 24.04 LTS x86-64 guest (recommended), or another isolated
+Linux guest. The lint workflow requires pre-provisioned versioned
+executables `python3.12` and `python3.13` in the dedicated runner account's
+PATH. The GitHub setup-python binary distributor rejected SecureBlue 45;
+the job no longer uses that action or the default unversioned Python.
+Do not run these commands directly on the SecureBlue host. As the guest
+administrator:
 
 ```bash
 sudo apt update
 sudo apt install --no-install-recommends \
   git curl ca-certificates tar gzip make time shellcheck jq \
-  chktex lacheck coreutils util-linux tmux
+  chktex lacheck coreutils util-linux tmux python3.12 python3.12-venv
 sudo adduser --disabled-password --gecos '' iqrunner
 ```
 
-Do not give iqrunner sudo access or Docker group membership. As the
-repository owner, visit
+Do not give iqrunner sudo access or Docker group membership. Provision
+Python 3.13 through a maintained package source or managed interpreter
+installer inside the guest. If the guest already has Homebrew, its
+versioned formulas support Linux x86-64:
+
+```bash
+brew install python@3.12 python@3.13
+```
+
+Alternatively, if the guest administrator has installed a trusted recent
+uv executable, `uv python install 3.12 3.13` installs versioned user-local
+interpreters. Verify that the runner account (not merely the guest
+administrator) can find all dependencies at start-up:
+
+```bash
+for tool in python3.12 python3.13 make shellcheck chktex lacheck jq; do
+    command -v "$tool" || echo "MISSING: $tool"
+done
+python3.12 --version
+python3.13 --version
+python3.12 -c 'import ssl, venv, ensurepip; print(ssl.OPENSSL_VERSION)'
+python3.13 -c 'import ssl, venv, ensurepip; print(ssl.OPENSSL_VERSION)'
+```
+
+These checks do not register or start a runner. Configure its PATH before
+registration or restart if the environment changes. The job checks the
+exact Python minor versions and creates fresh isolated environments; it
+does not install interpreters, change host packages or use the default
+system Python. A different patch release or library build may require
+a new documented native calibration.
+
+As the repository owner, visit
 [Settings → Actions → Runners](https://github.com/AndersH3/composite_iq_checked_claims/settings/actions/runners).
 Choose **New self-hosted runner → Linux → x64**. In the guest runner
 account's home directory, execute the version-specific download,
@@ -114,9 +148,9 @@ sudo ./svc.sh status
 ```
 
 GitHub should show the runner online/idle with label `computer5-iq`.
-Configure the new tool-cache path to be writable by iqrunner if the
-runner reports a setup-python permission failure. Do not change host
-permissions or grant the job account sudo. The VM, runner and actual
+The runner account needs write access only to its own work and local
+evidence directories. Do not change host permissions or grant the job
+account sudo. The VM, runner and actual
 job execution must be confirmed on computer5; this document does not
 claim that they are installed.
 
