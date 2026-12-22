@@ -540,6 +540,18 @@ The expected strict target is zero ChkTeX and zero LaCheck diagnostics.
 Neither analyzer is available locally: the new ChkTeX count is
 unverified and must be measured by native R82, not assumed clean.
 
+## R122: native R82 reaches zero diagnostics
+
+Native R82 validated R121 on computer10: 58 ChkTeX invocations and
+eight LaCheck invocations, zero diagnostics and zero execution errors.
+The original positive/negative controls and mandatory gates passed.
+The R122 Python-only refactoring preserves all TeX and eight published
+PDFs, including the current executed-seed disclosures. No new report
+build or production simulation was performed. Both analyzers must
+still run in native R83; their R82 results are measured, not a claim
+that the R122 native pipeline has already been executed. See the
+[R122 machine-readable audit](lint-r122.json).
+
 ## Complete AI disclosure
 
 Anders Hellström requested that both LaTeX analyzers be used alongside

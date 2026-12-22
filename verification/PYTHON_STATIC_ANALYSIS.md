@@ -5801,6 +5801,63 @@ and the revised citation; the [document-only rebuild record](../reporting/benchm
 retains every artifact and executed-source provenance distinction.
 Native R82 validation is pending; no new baseline is accepted yet.
 
+## R122: native R82 validation, contract policy normalization, and test boundaries
+
+Native R82 validated R121 with all 154 tests and mandatory gates passing
+in 495.21 seconds. Its complete LaTeX scans found no ChkTeX or LaCheck
+diagnostics. The local Python candidate produces the following counts.
+
+| Analyzer | Native R82 | Local R122 | Required maximum | Reduction |
+|---|---:|---:|---:|---:|
+| Maintained Flake8 | 0 | 0 | 0 | already clean |
+| Complete Flake8 | 0 | 0 | 0 | already clean |
+| Ruff | 1 | 1 | 0 | 0% |
+| Raw Prospector | 504 | 483 | 252 | 4.17% |
+| Pylint | 168 | 151 | 84 | 10.12% |
+| Coherent Prospector | 76 | 67 | supplemental | 11.84% |
+| Bandit | 3 | 3 | supplemental | 0% |
+| Vulture | 124 | 124 | supplemental | 0% |
+| Raw upstream BasedPyright | 3,054 | 3,135 | supplemental | −2.65% |
+| Annotated BasedPyright | 3 | 3 | 1 | 0% |
+
+Two of five primary metrics remain at zero; the requested 50% objective
+is **not met**. The raw Prospector report retains 416 contradictory
+docstring observations (D203: 216, D213: 200), exceeding the current
+target of 252 by themselves. No source or rule is excluded; the
+approved coherent profile remains supplemental, and its diagnostic
+multiset exactly equals the raw report minus those two rule codes.
+Pylint unnecessary-lambda falls from 21 to 14, too-many-locals from 19
+to 15; remaining findings are reported rather than suppressed.
+
+Use direct bound predicates for applicable closed Path conditions,
+immutable typed records for related test guards, and AST pattern
+matching to simplify policy normalization without weakening the auditor.
+The frozen R121 inventory produces byte-identical serialized audit rows
+under the old and new auditors. Split independent moment, worker,
+corruption, report-publication and sequential-boundary regression
+obligations into focused tests, preserving the original negative
+controls and test assertions. Redundant identical closed predicate
+definitions are shared, without reducing the distinct per-function
+contract floor. The 27 Python files now contain 212 documented named
+functions and 3,403 distinct contracts, with no missing or duplicate
+contracts and a minimum of 15. All 160 tests pass. Deal lint accepts all
+26 positive sources and retains the exact DEL012 negative fixture;
+annotated BasedPyright retains precisely its three deliberate findings.
+Mypy, Pyflakes, full Flake8, ShellCheck for all 15 scripts, and the
+library and eight report-template gates pass locally. Raw upstream
+BasedPyright increases by 81 diagnostics; this is explicitly a
+regression, not a measured reduction.
+
+Refactor the sequential finite-law table renderer to share the mean and
+standard-deviation column construction. Given the same 24 pooled and
+192 replicate records, the old and new renderer produce all 17 output
+files byte-identically. All 52 retained numerical/provenance inputs and
+eight published PDFs match the R121 hashes; there were no new production
+random draws. No report or source-listing input to a published book
+changed. Native R83 is required to establish the new baseline; the
+[R122 machine-readable audit](lint-r122.json) records the actual counts,
+hashes, and validation limitations.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

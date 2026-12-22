@@ -15,7 +15,6 @@ import json
 import math
 import runpy
 from collections.abc import Callable, Mapping, Sized
-from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
 from json import JSONDecodeError
@@ -32,6 +31,8 @@ from conftest import (
     scalar_approx,
 )
 from dask.delayed import Delayed
+from dask.distributed import Future
+from distributed import LocalCluster
 
 from library.python import moments
 from library.python.numeric import (
@@ -58,8 +59,7 @@ _CHECK: Final[TestCase] = TestCase()
 # also accept any result and check the original frame or None invariant.
 # Keep the original lambda bodies and evaluate them at each contract call,
 # not at import time. Final prevents accidental reassignment.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams:
+class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
     post_returns_none: Callable[[object], bool]
@@ -69,19 +69,176 @@ class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams:
     closed_reference_inputs_intact: Callable[[], bool]
     closed_eight_block_counts: Callable[[], bool]
     closed_three_projects: Callable[[], bool]
+    closed_trials_minimum: Callable[[], bool]
+    closed_unique_battery_counts: Callable[[], bool]
+    closed_positive_battery_counts: Callable[[], bool]
+    closed_ordered_battery_counts: Callable[[], bool]
+    closed_enough_base_seeds: Callable[[], bool]
+    closed_distinct_base_seeds: Callable[[], bool]
+    closed_valid_default_chunk: Callable[[], bool]
+    closed_eight_default_replicates: Callable[[], bool]
+    closed_minimum_default_chunk: Callable[[], bool]
+    closed_five_million_default_trials: Callable[[], bool]
+    closed_half_million_default_chunk: Callable[[], bool]
+    closed_one_hundred_base_seeds: Callable[[], bool]
+    closed_one_hundred_distinct_seeds: Callable[[], bool]
+    closed_minimum_replicates: Callable[[], bool]
+    closed_nonempty_seed_catalog: Callable[[], bool]
+    closed_first_seed_is_int: Callable[[], bool]
+    closed_first_seed_in_range: Callable[[], bool]
+    closed_project_order: Callable[[], bool]
+    closed_positive_default_chunk: Callable[[], bool]
+
+
+_DEAL_ARGS_01: Final[
+    tuple[
+        Callable[[object], bool],
+        Callable[[object], bool],
+        Callable[[object], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+        Callable[[], bool],
+    ]
+] = (
+    # post_returns_none
+    (
+        lambda result: result is None
+    ),
+    # post_protected_history
+    (
+        lambda result: protected_history_intact()
+    ),
+    # post_reference_inputs
+    (
+        lambda result: reference_inputs_intact()
+    ),
+    # closed_protected_history_intact
+    (
+        lambda: protected_history_intact()
+    ),
+    # closed_reference_inputs_intact
+    (
+        lambda: reference_inputs_intact()
+    ),
+    # closed_eight_block_counts
+    (
+        lambda: len(block_simulations.COUNTS) == 8
+    ),
+    # closed_three_projects
+    (
+        lambda: len(simulate.PROJECTS) == 3
+    ),
+    # closed_trials_minimum
+    (
+        lambda: simulate.DEFAULT_TRIALS >= 5_000_000
+    ),
+    # closed_unique_battery_counts
+    (
+        lambda: len(block_simulations.COUNTS)
+        == len(set(block_simulations.COUNTS))
+    ),
+    # closed_positive_battery_counts
+    (
+        lambda: all(
+            exact_python_int(n) and n > 0 for n in block_simulations.COUNTS
+        )
+    ),
+    # closed_ordered_battery_counts
+    (
+        lambda: tuple(block_simulations.COUNTS)
+        == tuple(sorted(block_simulations.COUNTS))
+    ),
+    # closed_enough_base_seeds
+    (
+        lambda: len(simulate.SEEDS) >= simulate.DEFAULT_REPLICATES
+    ),
+    # closed_distinct_base_seeds
+    (
+        lambda: len(set(simulate.SEEDS)) == len(simulate.SEEDS)
+    ),
+    # closed_valid_default_chunk
+    (
+        lambda: 0 < simulate.DEFAULT_CHUNK <= simulate.DEFAULT_TRIALS
+    ),
+    # closed_eight_default_replicates
+    (
+        lambda: simulate.DEFAULT_REPLICATES == 8
+    ),
+    # closed_minimum_default_chunk
+    (
+        lambda: simulate.DEFAULT_CHUNK >= 250_000
+    ),
+    # closed_five_million_default_trials
+    (
+        lambda: simulate.DEFAULT_TRIALS == 5_000_000
+    ),
+    # closed_half_million_default_chunk
+    (
+        lambda: simulate.DEFAULT_CHUNK == 500_000
+    ),
+    # closed_one_hundred_base_seeds
+    (
+        lambda: len(simulate.SEEDS) == 100
+    ),
+    # closed_one_hundred_distinct_seeds
+    (
+        lambda: len(set(simulate.SEEDS)) == 100
+    ),
+    # closed_minimum_replicates
+    (
+        lambda: simulate.DEFAULT_REPLICATES >= 4
+    ),
+    # closed_nonempty_seed_catalog
+    (
+        lambda: len(simulate.SEEDS) >= 1
+    ),
+    # closed_first_seed_is_int
+    (
+        lambda: exact_python_int(simulate.SEEDS[0])
+    ),
+    # closed_first_seed_in_range
+    (
+        lambda: 0 <= simulate.SEEDS[0] < 2**32
+    ),
+    # closed_project_order
+    (
+        lambda: tuple(simulate.PROJECTS)
+        == (
+            'hoeflin-ferguson',
+            'towers-multiple-test-admissions',
+            'sequential-conditional-means',
+        )
+    ),
+    # closed_positive_default_chunk
+    (
+        lambda: simulate.DEFAULT_CHUNK > 0
+    ),
+)
 
 
 _DEAL_POLICY_01: Final[
     DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams
-] = DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(
-    post_returns_none=(lambda result: result is None),
-    post_protected_history=(lambda result: protected_history_intact()),
-    post_reference_inputs=(lambda result: reference_inputs_intact()),
-    closed_protected_history_intact=lambda: protected_history_intact(),
-    closed_reference_inputs_intact=lambda: reference_inputs_intact(),
-    closed_eight_block_counts=lambda: len(block_simulations.COUNTS) == 8,
-    closed_three_projects=lambda: len(simulate.PROJECTS) == 3,
-)
+] = DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(*_DEAL_ARGS_01)
 
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
@@ -99,26 +256,22 @@ _DEAL_POLICY_01: Final[
     ZeroDivisionError,
 )
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
-@deal.pre(lambda: simulate.DEFAULT_TRIALS >= 5_000_000)
+@deal.pre(_DEAL_POLICY_01.closed_trials_minimum)
 # Check the independent seed, model and block-budget assumptions.
 @deal.pre(
-    lambda: len(block_simulations.COUNTS)
-    == len(set(block_simulations.COUNTS)),
+    _DEAL_POLICY_01.closed_unique_battery_counts,
 )
 @deal.pre(
-    lambda: all(
-        exact_python_int(n) and n > 0 for n in block_simulations.COUNTS
-    ),
+    _DEAL_POLICY_01.closed_positive_battery_counts,
 )
 @deal.pre(
-    lambda: tuple(block_simulations.COUNTS)
-    == tuple(sorted(block_simulations.COUNTS)),
+    _DEAL_POLICY_01.closed_ordered_battery_counts,
 )
-@deal.pre(lambda: len(simulate.SEEDS) >= simulate.DEFAULT_REPLICATES)
-@deal.pre(lambda: len(set(simulate.SEEDS)) == len(simulate.SEEDS))
-@deal.pre(lambda: 0 < simulate.DEFAULT_CHUNK <= simulate.DEFAULT_TRIALS)
+@deal.pre(_DEAL_POLICY_01.closed_enough_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_distinct_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_valid_default_chunk)
 def test_centered_block_moment_merge_and_seeded_substreams() -> None:
-    """Merging blocks must preserve between-block variation and tail counts."""
+    """Check both moment-merging algorithms and exact raw-sample counts."""
     left = np.array([1_000_001.0, 1_000_003.0])
     right = np.array([1_000_011.0, 1_000_013.0, 1_000_015.0])
     # Legacy worker imports must resolve to the canonical contracted functions.
@@ -172,6 +325,38 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     with pytest.raises(deal.PreContractError):
         moments.merge_moments(parts, method='unknown')
 
+
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has('network', 'read', 'random', 'import', 'syscall', 'global')
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+@deal.pre(_DEAL_POLICY_01.closed_trials_minimum)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(
+    _DEAL_POLICY_01.closed_unique_battery_counts,
+)
+@deal.pre(
+    _DEAL_POLICY_01.closed_positive_battery_counts,
+)
+@deal.pre(
+    _DEAL_POLICY_01.closed_ordered_battery_counts,
+)
+@deal.pre(_DEAL_POLICY_01.closed_enough_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_distinct_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_valid_default_chunk)
+def test_seeded_worker_substreams_and_case_finalization() -> None:
+    """Check repeatable streams, corrupted summaries, and case selection."""
     threshold = 4.753424308822899
     first = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
     second = block_simulations.hoeflin_block(20261114, 0, 1000, threshold)
@@ -248,6 +433,59 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
         block_simulations.finish_moment(
             dict(meta, n_samples=2001), [pair_first, pair_third], selected,
         )
+
+
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has('network', 'read', 'random', 'import', 'syscall', 'global')
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+@deal.pre(_DEAL_POLICY_01.closed_trials_minimum)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(
+    _DEAL_POLICY_01.closed_unique_battery_counts,
+)
+@deal.pre(
+    _DEAL_POLICY_01.closed_positive_battery_counts,
+)
+@deal.pre(
+    _DEAL_POLICY_01.closed_ordered_battery_counts,
+)
+@deal.pre(_DEAL_POLICY_01.closed_enough_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_distinct_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_valid_default_chunk)
+def test_finalized_rare_count_contract_detects_corruption() -> None:
+    """Reject a rare count that differs from the exact worker count sum."""
+    left = np.array([1_000_001.0, 1_000_003.0])
+    right = np.array([1_000_011.0, 1_000_013.0, 1_000_015.0])
+    parts = [
+        moments.partial_moment(
+            values, mse=np.square(values - 1_000_000), rare_threshold=4.75,
+        )
+        for values in (left, right)
+    ]
+    meta = {
+        'project': 'hoeflin-ferguson',
+        'n_samples': 2000,
+        'replicate': 1,
+        'seed': 20261114,
+        'n': 2,
+        'theory_mean': 0.0,
+        'theory_variance': 1.0,
+        'theory_sd': 0.8**0.5,
+        'theory_mse': 0.25,
+    }
+    selected = (2, 'population')
     # A separately corrupted returned rare count must fail its ensure even
     # when the total size, case selection and other counts remain correct.
     exact_meta = dict(meta, n_samples=5)
@@ -265,8 +503,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
+@deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+@deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -283,10 +521,10 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda: len(simulate.SEEDS) == 100)
-@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
+@deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+@deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
@@ -363,8 +601,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
+@deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+@deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -381,10 +619,10 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda: len(simulate.SEEDS) == 100)
-@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
+@deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+@deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_model_coefficients_match_independent_scalar_derivations() -> (
@@ -446,8 +684,8 @@ def test_model_coefficients_match_independent_scalar_derivations() -> (
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
+@deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+@deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -464,10 +702,10 @@ def test_model_coefficients_match_independent_scalar_derivations() -> (
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda: len(simulate.SEEDS) == 100)
-@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
+@deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+@deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_seed_catalog_order_hash_and_parser() -> (
@@ -527,8 +765,8 @@ def test_seed_catalog_order_hash_and_parser() -> (
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
+@deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+@deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -545,10 +783,10 @@ def test_seed_catalog_order_hash_and_parser() -> (
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
-@deal.pre(lambda: len(simulate.SEEDS) == 100)
-@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
+@deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+@deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+@deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_seed_numeric_boundary_rejects_non_native_integers() -> (
@@ -588,7 +826,7 @@ def test_seed_numeric_boundary_rejects_non_native_integers() -> (
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
+@deal.pre(_DEAL_POLICY_01.closed_minimum_replicates)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -606,19 +844,14 @@ def test_seed_numeric_boundary_rejects_non_native_integers() -> (
 )
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda: len(simulate.SEEDS) >= 1)
-@deal.pre(lambda: exact_python_int(simulate.SEEDS[0]))
-@deal.pre(lambda: 0 <= simulate.SEEDS[0] < 2**32)
+@deal.pre(_DEAL_POLICY_01.closed_nonempty_seed_catalog)
+@deal.pre(_DEAL_POLICY_01.closed_first_seed_is_int)
+@deal.pre(_DEAL_POLICY_01.closed_first_seed_in_range)
 @deal.pre(
-    lambda: tuple(simulate.PROJECTS)
-    == (
-        'hoeflin-ferguson',
-        'towers-multiple-test-admissions',
-        'sequential-conditional-means',
-    ),
+    _DEAL_POLICY_01.closed_project_order,
 )
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
+@deal.pre(_DEAL_POLICY_01.closed_positive_default_chunk)
 def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     """Compare seeded block results with independent analytic laws."""
     config: simulate.GraphConfig = {
@@ -733,7 +966,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
+@deal.pre(_DEAL_POLICY_01.closed_minimum_replicates)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -751,19 +984,14 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
 )
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 # Check the independent seed, model and block-budget assumptions.
-@deal.pre(lambda: len(simulate.SEEDS) >= 1)
-@deal.pre(lambda: exact_python_int(simulate.SEEDS[0]))
-@deal.pre(lambda: 0 <= simulate.SEEDS[0] < 2**32)
+@deal.pre(_DEAL_POLICY_01.closed_nonempty_seed_catalog)
+@deal.pre(_DEAL_POLICY_01.closed_first_seed_is_int)
+@deal.pre(_DEAL_POLICY_01.closed_first_seed_in_range)
 @deal.pre(
-    lambda: tuple(simulate.PROJECTS)
-    == (
-        'hoeflin-ferguson',
-        'towers-multiple-test-admissions',
-        'sequential-conditional-means',
-    ),
+    _DEAL_POLICY_01.closed_project_order,
 )
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
-@deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
+@deal.pre(_DEAL_POLICY_01.closed_positive_default_chunk)
 def test_worker_event_finalization_rejects_invalid_individual_blocks() -> None:
     """Reject corrupt worker cells even when aggregate partitions agree."""
     # A valid final partition is insufficient when an individual worker
@@ -1071,7 +1299,7 @@ def test_dry_run_reports_scaling_without_touching_published_results(
 def test_cli_rejects_invalid_tasks_and_optional_diagnostics(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Reject invalid factories, scalar references and missing diagnostics."""
+    """Reject bad factories, scalar references, and impossible rates."""
     # Both explicit diagnostics options require the same optional import
     # before graph construction. Keep the manifest byte-for-byte unchanged.
     manifest = simulate.ROOT.joinpath('reporting', 'run.json')
@@ -1133,6 +1361,82 @@ def test_cli_rejects_invalid_tasks_and_optional_diagnostics(
         0.25,
     )
     valid_scalar.assert_called_once_with(0.0, 0.0, 0.7)
+    _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
+    _CHECK.assertEqual(capsys.readouterr().out, '')
+
+
+@deal.pre(
+    _DEAL_POLICY_02.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has(
+    'network',
+    'read',
+    'write',
+    'stdout',
+    'stderr',
+    'time',
+    'import',
+    'syscall',
+    'random',
+    'global',
+)
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+    OSError,
+    ImportError,
+    RuntimeError,
+    JSONDecodeError,
+    NotImplementedError,
+    csv.Error,
+    SubprocessError,
+    CalledProcessError,
+    TimeoutExpired,
+    SystemExit,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_09,
+)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(
+    _DEAL_POLICY_02.pre_10,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_11,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_12,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_13,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_14,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_15,
+)
+def test_cli_diagnostics_preflight_and_dry_run(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Check Bokeh preflight and dry-run behavior without executing a graph."""
+    # Both explicit diagnostics options require the same optional import
+    # before graph construction. Keep the manifest byte-for-byte unchanged.
+    manifest = simulate.ROOT.joinpath('reporting', 'run.json')
+    original_manifest = manifest.read_bytes()
     with patch.object(
         simulate,
         'import_module',
@@ -1258,8 +1562,6 @@ def test_distributed_scheduler_validates_handles_and_lifecycle(
     # nominal mock specifications. Patch the Dask reexported constructor,
     # not the canonical distributed class used for runtime validation.
     # Graph construction is real; no workers or terminal task are started.
-    from dask.distributed import Future
-    from distributed import LocalCluster
 
     arguments = [
         '--scheduler',

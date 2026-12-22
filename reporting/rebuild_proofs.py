@@ -62,7 +62,7 @@ if (
     raise ValueError('Expected eight unique books, two styles per project')
 DOCUMENTS = tuple((project, stem) for project, stem, _ in BOOK_ROWS)
 RECORD = ROOT.joinpath('reporting', 'build-records', 'revision.json')
-CAMPAIGN = ROOT.joinpath('reporting', 'run.json')
+CAMPAIGN: Final[Path] = ROOT.joinpath('reporting', 'run.json')
 
 
 class _RebuildArguments(argparse.Namespace):
@@ -263,7 +263,7 @@ _DEAL_POLICY_01: Final[DealPolicyRetainedData] = (
 )
 
 
-@deal.pre(lambda: CAMPAIGN.is_file())
+@deal.pre(CAMPAIGN.is_file)
 @deal.pre(lambda: ROOT.is_dir() and ROOT.joinpath('analyses').is_dir())
 @deal.post(_DEAL_POLICY_01.post_03)
 @deal.post(_DEAL_POLICY_01.post_04)

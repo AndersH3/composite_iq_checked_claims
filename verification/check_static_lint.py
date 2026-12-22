@@ -529,11 +529,11 @@ def accepted(positive: LintReport, negative: LintReport) -> bool:
         isinstance(cast(object, argument), str) for argument in sys.argv
     ),
 )
-@deal.pre(lambda: ROOT.is_dir())
+@deal.pre(ROOT.is_dir)
 @deal.pre(lambda: isinstance(cast(object, NEGATIVE_CONTROL), str))
 @deal.pre(lambda: NEGATIVE_CONTROL.endswith('.py'))
 @deal.pre(lambda: NEGATIVE_CONTROL.startswith('tests/fixtures/'))
-@deal.pre(lambda: ROOT.is_absolute())
+@deal.pre(ROOT.is_absolute)
 @deal.pre(lambda: bool(sys.argv))
 @deal.pre(
     lambda: all(

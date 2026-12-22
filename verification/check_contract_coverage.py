@@ -29,7 +29,7 @@ from reporting.provenance import (
     run_captured_text,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT: Final[Path] = Path(__file__).resolve().parents[1]
 CONTRACTS = {
     'pre',
     'post',
@@ -431,55 +431,51 @@ def audit_function(
                 # proposition. Normalize closed predicates even when one
                 # validator accepts spare *args/**kwargs.
                 # Keep used parameters and defaults unchanged.
-                if isinstance(argument, ast.Lambda):
-                    formals = {
-                        parameter.arg
-                        for parameter in (
-                            argument.args.posonlyargs
-                            + argument.args.args
-                            + argument.args.kwonlyargs
-                        )
-                    }
+                if not isinstance(argument, ast.Lambda):
+                    normalized_arguments.append(
+                        ('expression', ast.dump(
+                            argument, include_attributes=False,
+                        )),
+                    )
+                    continue
+                formals = {
+                    parameter.arg
                     for parameter in (
-                        argument.args.vararg,
-                        argument.args.kwarg,
-                    ):
-                        if parameter is not None:
-                            formals.add(parameter.arg)
-                    referenced = {
-                        name.id
-                        for name in ast.walk(argument.body)
-                        if isinstance(name, ast.Name)
-                    }
-                    if (
-                        not formals.intersection(referenced)
-                        and not argument.args.defaults
-                        and not any(
-                            default is not None
-                            for default in argument.args.kw_defaults
-                        )
-                    ):
-                        normalized_arguments.append(
-                            (
-                                'closed-lambda',
-                                ast.dump(
-                                    argument.body, include_attributes=False,
-                                ),
-                            ),
-                        )
-                    else:
-                        normalized_arguments.append(
-                            (
-                                'lambda',
-                                ast.dump(argument, include_attributes=False),
-                            ),
-                        )
+                        argument.args.posonlyargs
+                        + argument.args.args
+                        + argument.args.kwonlyargs
+                    )
+                }
+                formals.update(
+                    parameter.arg
+                    for parameter in (
+                        argument.args.vararg, argument.args.kwarg,
+                    )
+                    if parameter is not None
+                )
+                referenced = {
+                    name.id
+                    for name in ast.walk(argument.body)
+                    if isinstance(name, ast.Name)
+                }
+                if (
+                    not formals.intersection(referenced)
+                    and not argument.args.defaults
+                    and not any(
+                        default is not None
+                        for default in argument.args.kw_defaults
+                    )
+                ):
+                    normalized_arguments.append(
+                        ('closed-lambda', ast.dump(
+                            argument.body, include_attributes=False,
+                        )),
+                    )
                 else:
                     normalized_arguments.append(
-                        (
-                            'expression',
-                            ast.dump(argument, include_attributes=False),
-                        ),
+                        ('lambda', ast.dump(
+                            argument, include_attributes=False,
+                        )),
                     )
         # A diagnostic message does not create a new checked proposition.
         # Preserve exception behavior and all other keyword arguments, but
@@ -1113,53 +1109,52 @@ def audit_file(path: Path) -> FileAudit:
     named_predicates: dict[str, ast.Lambda] = {}
     policies: dict[str, dict[str, ast.Lambda]] = {}
     for index, statement in enumerate(tree.body):
-        if (
-            isinstance(statement, ast.AnnAssign)
-            and isinstance(statement.target, ast.Name)
-            and isinstance(statement.annotation, ast.Subscript)
-            and isinstance(statement.annotation.value, ast.Name)
-            and statement.annotation.value.id == 'Final'
-            and isinstance(statement.value, ast.Lambda)
-        ):
-            named_predicates[statement.target.id] = statement.value
-        elif (
-            isinstance(statement, ast.AnnAssign)
-            and isinstance(statement.target, ast.Name)
-            and statement.target.id.startswith('_DEAL_POLICY_')
-        ):
-            policies[statement.target.id] = (
-                tuple_policy_members(
-                    tree.body[index - 2] if index >= 2 else statement,
-                    tree.body[index - 1] if index >= 2 else statement,
-                    statement,
+        match statement:
+            case ast.AnnAssign(
+                target=ast.Name(id=name),
+                annotation=ast.Subscript(value=ast.Name(id='Final')),
+                value=ast.Lambda() as validator,
+            ):
+                named_predicates[name] = validator
+            case ast.AnnAssign(target=ast.Name(id=name)) if name.startswith(
+                '_DEAL_POLICY_',
+            ):
+                policies[name] = (
+                    tuple_policy_members(
+                        tree.body[index - 2] if index >= 2 else statement,
+                        tree.body[index - 1] if index >= 2 else statement,
+                        statement,
+                    )
+                    if isinstance(statement.value, ast.Call)
+                    and statement.value.args else policy_members(statement)
                 )
-                if isinstance(statement.value, ast.Call)
-                and statement.value.args else policy_members(statement)
-            )
-        elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for decorator in statement.decorator_list:
-                if not (
-                    isinstance(decorator, ast.Call)
-                    and is_contract(decorator, aliases)
-                    and decorator.args
-                ):
-                    continue
-                predicate = decorator.args[0]
-                if (
-                    isinstance(predicate, ast.Name)
-                    and predicate.id in named_predicates
-                ):
-                    decorator.args[0] = named_predicates[predicate.id]
-                elif (
-                    isinstance(predicate, ast.Attribute)
-                    and isinstance(predicate.value, ast.Name)
-                    and predicate.value.id.startswith('_DEAL_POLICY_')
-                ):
-                    # A missing binding or member is a hard audit failure.
-                    members = policies.get(predicate.value.id, {})
-                    if predicate.attr not in members:
-                        raise ValueError('Unresolved Deal policy member')
-                    decorator.args[0] = members[predicate.attr]
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                for decorator in statement.decorator_list:
+                    if not (
+                        isinstance(decorator, ast.Call)
+                        and is_contract(decorator, aliases)
+                        and decorator.args
+                    ):
+                        continue
+                    predicate = decorator.args[0]
+                    match predicate:
+                        case ast.Name(id=name) if name in named_predicates:
+                            decorator.args[0] = named_predicates[name]
+                        case ast.Attribute(
+                            value=ast.Name(id=name), attr=member,
+                        ) if name.startswith('_DEAL_POLICY_'):
+                            # Missing policy or member remains a hard failure.
+                            if member not in policies.get(name, {}):
+                                raise ValueError(
+                                    'Unresolved Deal policy member',
+                                )
+                            decorator.args[0] = policies[name][member]
+                        case _:
+                            # Unrelated expressions are retained.
+                            pass
+            case _:
+                # Nonbinding statements cannot introduce named validators.
+                pass
     functions = [
         node
         for node in ast.walk(tree)
@@ -1184,14 +1179,12 @@ def audit_file(path: Path) -> FileAudit:
         for row in function_contracts
         if not row['documented']
     ]
-    count = sum(row['contract_count'] for row in function_contracts)
     distinct = sum(
         row['distinct_contract_count'] for row in function_contracts
     )
     # Count only distinct AST contract expressions *within each function*.
     # Identical-looking contracts on different callable boundaries are
     # different checks, whereas repeating one decorator is not progress.
-    file_below_floor = bool(functions) and distinct < MINIMUM_FILE_CONTRACTS
     return {
         'path': str(path),
         'function_count': len(functions),
@@ -1199,11 +1192,14 @@ def audit_file(path: Path) -> FileAudit:
         'module_documented': module_documented,
         'undocumented': undocumented,
         'imports_deal': bool(aliases),
-        'contract_count': count,
+        'contract_count': sum(
+            row['contract_count'] for row in function_contracts
+        ),
         'file_distinct_contract_count': distinct,
         'minimum_contracts': MINIMUM_CONTRACTS,
         'minimum_file_contracts': MINIMUM_FILE_CONTRACTS,
-        'insufficient_file': file_below_floor,
+        'insufficient_file': bool(functions)
+        and distinct < MINIMUM_FILE_CONTRACTS,
         'function_contracts': function_contracts,
         'insufficient': insufficient,
         'duplicated': duplicated,
@@ -1385,7 +1381,7 @@ def python_files(root: Path) -> list[Path]:
         isinstance(cast(object, argument), str) for argument in sys.argv
     ),
 )
-@deal.pre(lambda: ROOT.is_dir())
+@deal.pre(ROOT.is_dir)
 @deal.pre(
     lambda: isinstance(cast(object, MINIMUM_CONTRACTS), int)
     and MINIMUM_CONTRACTS >= 15,
@@ -1399,7 +1395,7 @@ def python_files(root: Path) -> list[Path]:
     and TARGET_CONTRACTS >= MINIMUM_CONTRACTS,
 )
 @deal.pre(lambda: {'pre', 'post', 'ensure', 'raises', 'has'} <= CONTRACTS)
-@deal.pre(lambda: ROOT.is_absolute())
+@deal.pre(ROOT.is_absolute)
 @deal.pre(
     lambda: ROOT.joinpath(
         'verification', 'check_contract_coverage.py',

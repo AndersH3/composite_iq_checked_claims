@@ -3,7 +3,6 @@
 import csv
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 from types import ModuleType
@@ -424,29 +423,7 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     )
 
 
-# Typed predicates for
-# test_corrected_hundred_test_threshold_and_stored_table; input and
-# result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyNumericalTestInputs:
-    """Protect independent Hoeflin and Towers numerical reference inputs."""
-
-    hundred_test_pre: Callable[[HoeflinNumbers], bool | str]
-    mixed_overlap_pre: Callable[[TowersNumbers], bool | str]
-
-
-_DEAL_POLICY_NUMERIC_INPUTS: Final[DealPolicyNumericalTestInputs] = (
-    DealPolicyNumericalTestInputs(
-        hundred_test_pre=lambda hoeflin: protected_history_intact(),
-        mixed_overlap_pre=lambda towers: protected_history_intact(),
-    )
-)
-
-
-@deal.pre(
-    _DEAL_POLICY_NUMERIC_INPUTS.hundred_test_pre,
-)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -848,7 +825,7 @@ def test_admission_reference_overlaps(
 # Preserve the complete original lambda and its runtime argument names.
 
 
-@deal.pre(_DEAL_POLICY_NUMERIC_INPUTS.mixed_overlap_pre)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -891,7 +868,7 @@ def test_higher_correlation_increases_mixed_overlap(
 # Preserve the complete original lambda and its runtime argument names.
 
 
-@deal.pre(_DEAL_POLICY_NUMERIC_INPUTS.mixed_overlap_pre)
+@deal.pre(_DEAL_POLICY_01.pre_protected_history)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -1155,43 +1132,9 @@ def test_legacy_finite_number_guards_reject_invalid_types(
     _CHECK.assertIs(towers.finite_real(value), expected)
 
 
-# Typed predicates for
-# test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows; input
-# and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2:
-    """Immutable named validators for the following callable boundary."""
-
-    ensure_02: Callable[
-        [HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str,
-    ]
-    ensure_03: Callable[
-        [HoeflinNumbers, Path, pytest.MonkeyPatch, None], bool | str,
-    ]
-
-
-_DEAL_POLICY_02: Final[
-    DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2
-] = DealPolicyTestLegacyHoeflinCsvWriterRetainsExactTwelveD2(
-    ensure_02=(
-        lambda hoeflin, tmp_path, monkeypatch, result:
-            protected_history_intact()
-    ),
-    ensure_03=(
-        lambda hoeflin, tmp_path, monkeypatch, result:
-            reference_inputs_intact()
-    ),
-)
-
-
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
-@deal.ensure(
-    _DEAL_POLICY_02.ensure_02,
-)
-@deal.ensure(
-    _DEAL_POLICY_02.ensure_03,
-)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.has('read', 'write', 'global', 'import')
 # Independently guard source ownership, input integrity and required

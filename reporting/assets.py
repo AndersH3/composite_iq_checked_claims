@@ -1973,88 +1973,54 @@ def write_sequential_tables(
                     if row['mode'] == mode and row['r'] == r
                 ],
             )
-    for filename, mode, title in [
+    # The finite-law mean and SD views share the same row-selection and
+    # formatting algorithm. Only titles, headers, and numerical columns vary.
+    # Generate each conditional/population pair before its inclusion link.
+    for stem, headings, fields, conditional_title, population_title in (
         (
             'means',
-            'conditional',
+            ('Target IQ', 'Observed IQ', 'MC SE (IQ)', '$|z_{mean}|$'),
+            ('theory_mean_iq', 'mean_iq', 'mean_se_iq', 'mean_error_se'),
             'Conditional centres after the observed IQ-150 block',
+            'Whole-battery population centres',
         ),
-        ('population-means', 'population', 'Whole-battery population centres'),
-    ]:
-        write_table(
-            directory.joinpath(filename + '.tex'),
-            [
-                '$r$',
-                '$k$',
-                'Target IQ',
-                'Observed IQ',
-                'MC SE (IQ)',
-                '$|z_{mean}|$',
-            ],
-            [
-                [
-                    format_number(count_fields(row, ('r',))['r']),
-                    format_number(count_fields(row, ('k',))['k']),
-                ]
-                + [
-                    format_number(float(numeric_fields(row, (key,))[key]), 4)
-                    for key in (
-                        'theory_mean_iq',
-                        'mean_iq',
-                        'mean_se_iq',
-                        'mean_error_se',
-                    )
-                ]
-                for row in finite
-                if row['mode'] == mode
-            ],
-            title,
-        )
-    with directory.joinpath('means.tex').open('a', encoding='utf-8') as stream:
-        stream.write('\\input{simulation-data/population-means.tex}\n')
-    for filename, mode, title in [
         (
             'sds',
-            'conditional',
+            ('Target SD', 'Observed SD', '95\\% lower', '95\\% upper'),
+            ('theory_sd_iq', 'sd_iq', 'sd_low_iq', 'sd_high_iq'),
             'Conditional SD of actual outcomes (IQ points)',
-        ),
-        (
-            'population-sds',
-            'population',
             'Whole-battery population SD (IQ points)',
         ),
-    ]:
-        write_table(
-            directory.joinpath(filename + '.tex'),
-            [
-                '$r$',
-                '$k$',
-                'Target SD',
-                'Observed SD',
-                '95\\% lower',
-                '95\\% upper',
-            ],
-            [
+    ):
+        for mode, filename, title in (
+            ('conditional', stem, conditional_title),
+            ('population', 'population-' + stem, population_title),
+        ):
+            write_table(
+                directory.joinpath(filename + '.tex'),
+                ['$r$', '$k$', *headings],
                 [
-                    format_number(count_fields(row, ('r',))['r']),
-                    format_number(count_fields(row, ('k',))['k']),
-                ]
-                + [
-                    format_number(float(numeric_fields(row, (key,))[key]), 4)
-                    for key in (
-                        'theory_sd_iq',
-                        'sd_iq',
-                        'sd_low_iq',
-                        'sd_high_iq',
-                    )
-                ]
-                for row in finite
-                if row['mode'] == mode
-            ],
-            title,
-        )
-    with directory.joinpath('sds.tex').open('a', encoding='utf-8') as stream:
-        stream.write('\\input{simulation-data/population-sds.tex}\n')
+                    [
+                        format_number(count_fields(row, ('r',))['r']),
+                        format_number(count_fields(row, ('k',))['k']),
+                    ]
+                    + [
+                        format_number(
+                            float(numeric_fields(row, (key,))[key]), 4,
+                        )
+                        for key in fields
+                    ]
+                    for row in finite
+                    if row['mode'] == mode
+                ],
+                title,
+            )
+        with directory.joinpath(stem + '.tex').open(
+            'a', encoding='utf-8',
+        ) as stream:
+            stream.write(
+                '\\input{simulation-data/population-' + stem + '.tex}\n',
+            )
     write_table(
         directory.joinpath('limits.tex'),
         ['$r$', 'Law', 'Target IQ', 'Observed IQ', 'Target SD', 'Observed SD'],

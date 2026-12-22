@@ -427,20 +427,41 @@ def reference_inputs_intact() -> bool:
         return False
 
 
-# Typed predicates for load_script; input and result types mirror its
-# signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyLoadScript:
-    """Immutable named validators for load script."""
+class DealPolicyImportedTestFixtures(NamedTuple):
+    """Check imported modules and the protected-input frame of fixtures."""
 
-    pre_01: Callable[[object, object], bool | str]
-    ensure_02: Callable[[str, str, object], bool | str]
-    ensure_03: Callable[[str, str, ModuleType], bool | str]
+    fixture_history: Callable[[object], bool]
+    fixture_reference: Callable[[object], bool]
+    script_loader_pre_01: Callable[[object, object], bool | str]
+    script_loader_ensure_02: Callable[[str, str, object], bool | str]
+    script_loader_ensure_03: Callable[[str, str, ModuleType], bool | str]
+    hoeflin_fixture_ensure_05: Callable[[object], bool | str]
+    towers_fixture_ensure_05: Callable[[object], bool | str]
+    coverage_fixture_ensure_05: Callable[[object], bool | str]
 
 
-_DEAL_POLICY_03: Final[DealPolicyLoadScript] = DealPolicyLoadScript(
-    pre_01=(
+_DEAL_ARGS_03: Final[
+    tuple[
+        Callable[[object], bool],
+        Callable[[object], bool],
+        Callable[[object, object], bool | str],
+        Callable[[str, str, object], bool | str],
+        Callable[[str, str, ModuleType], bool | str],
+        Callable[[object], bool | str],
+        Callable[[object], bool | str],
+        Callable[[object], bool | str],
+    ]
+] = (
+    # fixture_history
+    (
+        lambda result: protected_history_intact()
+    ),
+    # fixture_reference
+    (
+        lambda result: reference_inputs_intact()
+    ),
+    # script_loader_pre_01
+    (
         lambda name, relative: isinstance(name, str)
         and name.isidentifier()
         and isinstance(relative, str)
@@ -448,19 +469,51 @@ _DEAL_POLICY_03: Final[DealPolicyLoadScript] = DealPolicyLoadScript(
         and (ROOT / relative).is_file()
         and relative.endswith('.py')
     ),
-    ensure_02=(
+    # script_loader_ensure_02
+    (
         lambda name, relative, result: isinstance(result, ModuleType)
         and result.__name__ == name
         and isinstance(result.__file__, str)
-        and (Path(result.__file__).resolve() == (ROOT / relative).resolve())
+        and (
+            Path(result.__file__).resolve() == (ROOT / relative).resolve()
+        )
     ),
-    ensure_03=(lambda name, relative, result: sys.modules.get(name) is result),
+    # script_loader_ensure_03
+    (
+        lambda name, relative, result: sys.modules.get(name) is result
+    ),
+    # hoeflin_fixture_ensure_05
+    (
+        lambda result: isinstance(result, HoeflinNumbers)
+        and callable(result.variance_factor)
+        and callable(result.thresholds)
+        and isinstance(result, ModuleType)
+    ),
+    # towers_fixture_ensure_05
+    (
+        lambda result: isinstance(result, TowersNumbers)
+        and callable(result.joint_tail)
+        and callable(result.admission_rows)
+        and isinstance(result, ModuleType)
+    ),
+    # coverage_fixture_ensure_05
+    (
+        lambda result: isinstance(result, CoverageChecker)
+        and callable(result.audit_file)
+        and callable(result.python_files)
+        and isinstance(result, ModuleType)
+    ),
 )
 
 
-@deal.pre(_DEAL_POLICY_03.pre_01)
-@deal.ensure(_DEAL_POLICY_03.ensure_02)
-@deal.ensure(_DEAL_POLICY_03.ensure_03)
+_DEAL_POLICY_03: Final[DealPolicyImportedTestFixtures] = (
+    DealPolicyImportedTestFixtures(*_DEAL_ARGS_03)
+)
+
+
+@deal.pre(_DEAL_POLICY_03.script_loader_pre_01)
+@deal.ensure(_DEAL_POLICY_03.script_loader_ensure_02)
+@deal.ensure(_DEAL_POLICY_03.script_loader_ensure_03)
 @deal.raises(OSError, ImportError, SyntaxError, ValueError)
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
@@ -519,29 +572,10 @@ def load_script(name: str, relative: str) -> ModuleType:
     return module
 
 
-# Typed predicates for contracts_enabled; input and result types mirror
-# its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyContractsEnabled:
-    """Immutable named validators for contracts enabled."""
-
-    ensure_03: Callable[[None], bool | str]
-    ensure_04: Callable[[None], bool | str]
-
-
-_DEAL_POLICY_04: Final[DealPolicyContractsEnabled] = (
-    DealPolicyContractsEnabled(
-        ensure_03=(lambda result: protected_history_intact()),
-        ensure_04=(lambda result: reference_inputs_intact()),
-    )
-)
-
-
 @pytest.fixture(autouse=True)
 @deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
-@deal.ensure(_DEAL_POLICY_04.ensure_03)
-@deal.ensure(_DEAL_POLICY_04.ensure_04)
+@deal.ensure(_DEAL_POLICY_03.fixture_history)
+@deal.ensure(_DEAL_POLICY_03.fixture_reference)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 @deal.has('global', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
@@ -598,34 +632,11 @@ def contracts_enabled() -> None:
     deal.enable(warn=False)
 
 
-# Typed predicates for hoeflin; input and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyHoeflin:
-    """Immutable named validators for hoeflin callable boundaries."""
-
-    ensure_03: Callable[[HoeflinNumbers], bool | str]
-    ensure_04: Callable[[HoeflinNumbers], bool | str]
-    ensure_05: Callable[[object], bool | str]
-
-
-_DEAL_POLICY_05: Final[DealPolicyHoeflin] = DealPolicyHoeflin(
-    ensure_03=(lambda result: protected_history_intact()),
-    ensure_04=(lambda result: reference_inputs_intact()),
-    ensure_05=(
-        lambda result: isinstance(result, HoeflinNumbers)
-        and callable(result.variance_factor)
-        and callable(result.thresholds)
-        and isinstance(result, ModuleType)
-    ),
-)
-
-
 @pytest.fixture(scope='session')
 @deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
-@deal.ensure(_DEAL_POLICY_05.ensure_03)
-@deal.ensure(_DEAL_POLICY_05.ensure_04)
-@deal.ensure(_DEAL_POLICY_05.ensure_05)
+@deal.ensure(_DEAL_POLICY_03.fixture_history)
+@deal.ensure(_DEAL_POLICY_03.fixture_reference)
+@deal.ensure(_DEAL_POLICY_03.hoeflin_fixture_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
@@ -709,34 +720,11 @@ def hoeflin() -> HoeflinNumbers:
     return module
 
 
-# Typed predicates for towers; input and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTowers:
-    """Immutable named validators for towers callable boundaries."""
-
-    ensure_03: Callable[[TowersNumbers], bool | str]
-    ensure_04: Callable[[TowersNumbers], bool | str]
-    ensure_05: Callable[[object], bool | str]
-
-
-_DEAL_POLICY_06: Final[DealPolicyTowers] = DealPolicyTowers(
-    ensure_03=(lambda result: protected_history_intact()),
-    ensure_04=(lambda result: reference_inputs_intact()),
-    ensure_05=(
-        lambda result: isinstance(result, TowersNumbers)
-        and callable(result.joint_tail)
-        and callable(result.admission_rows)
-        and isinstance(result, ModuleType)
-    ),
-)
-
-
 @pytest.fixture(scope='session')
 @deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
-@deal.ensure(_DEAL_POLICY_06.ensure_03)
-@deal.ensure(_DEAL_POLICY_06.ensure_04)
-@deal.ensure(_DEAL_POLICY_06.ensure_05)
+@deal.ensure(_DEAL_POLICY_03.fixture_history)
+@deal.ensure(_DEAL_POLICY_03.fixture_reference)
+@deal.ensure(_DEAL_POLICY_03.towers_fixture_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
@@ -823,35 +811,11 @@ def towers() -> TowersNumbers:
     return module
 
 
-# Typed predicates for coverage_checker; input and result types mirror
-# its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyCoverageChecker:
-    """Immutable named validators for coverage checker."""
-
-    ensure_03: Callable[[CoverageChecker], bool | str]
-    ensure_04: Callable[[CoverageChecker], bool | str]
-    ensure_05: Callable[[object], bool | str]
-
-
-_DEAL_POLICY_07: Final[DealPolicyCoverageChecker] = DealPolicyCoverageChecker(
-    ensure_03=(lambda result: protected_history_intact()),
-    ensure_04=(lambda result: reference_inputs_intact()),
-    ensure_05=(
-        lambda result: isinstance(result, CoverageChecker)
-        and callable(result.audit_file)
-        and callable(result.python_files)
-        and isinstance(result, ModuleType)
-    ),
-)
-
-
 @pytest.fixture(scope='session')
 @deal.pre(_DEAL_POLICY_02.closed_protected_history_intact)
-@deal.ensure(_DEAL_POLICY_07.ensure_03)
-@deal.ensure(_DEAL_POLICY_07.ensure_04)
-@deal.ensure(_DEAL_POLICY_07.ensure_05)
+@deal.ensure(_DEAL_POLICY_03.fixture_history)
+@deal.ensure(_DEAL_POLICY_03.fixture_reference)
+@deal.ensure(_DEAL_POLICY_03.coverage_fixture_ensure_05)
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.

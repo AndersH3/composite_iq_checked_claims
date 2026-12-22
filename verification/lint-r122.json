@@ -1,0 +1,287 @@
+{
+  "schema": "repository-lint-revision-v1",
+  "revision": "R122",
+  "date": "2026-12-22",
+  "researcher": "Anders Hellström",
+  "parent_commit": "31c38398b87ec171f6e9e52ddd4b5f79aacff57b",
+  "native_r82": {
+    "archive_sha256": "5a822547a6165fc9caca10a195e40fde152a12d43eeb5466b224b28eda67e32b",
+    "archive_bytes": 120213,
+    "transcript_sha256": "500d9ca324bfac6d86677e4d9d0661d3e19c7a1b67e60db830f424f54a645479",
+    "exit_status": 0,
+    "regression_tests_passed": 154,
+    "elapsed_seconds": 495.21,
+    "chktex": 0,
+    "lacheck": 0,
+    "analyzer_execution_errors": 0,
+    "chktex_invocations": 58,
+    "lacheck_invocations": 8
+  },
+  "local_r122": {
+    "metrics": {
+      "maintained_flake8": {
+        "native_r82": 0,
+        "local_candidate": 0,
+        "required_maximum": 0,
+        "reduction_percent": null,
+        "target_met": true
+      },
+      "complete_flake8": {
+        "native_r82": 0,
+        "local_candidate": 0,
+        "required_maximum": 0,
+        "reduction_percent": null,
+        "target_met": true
+      },
+      "ruff": {
+        "native_r82": 1,
+        "local_candidate": 1,
+        "required_maximum": 0,
+        "reduction_percent": 0.0,
+        "target_met": false
+      },
+      "prospector_raw": {
+        "native_r82": 504,
+        "local_candidate": 483,
+        "required_maximum": 252,
+        "reduction_percent": 4.17,
+        "target_met": false
+      },
+      "pylint": {
+        "native_r82": 168,
+        "local_candidate": 151,
+        "required_maximum": 84,
+        "reduction_percent": 10.12,
+        "target_met": false
+      },
+      "prospector_coherent": {
+        "native_r82": 76,
+        "local_candidate": 67,
+        "required_maximum": null,
+        "reduction_percent": 11.84,
+        "target_met": null
+      },
+      "bandit": {
+        "native_r82": 3,
+        "local_candidate": 3,
+        "required_maximum": null,
+        "reduction_percent": 0.0,
+        "target_met": null
+      },
+      "vulture": {
+        "native_r82": 124,
+        "local_candidate": 124,
+        "required_maximum": null,
+        "reduction_percent": 0.0,
+        "target_met": null
+      },
+      "annotated_basedpyright": {
+        "native_r82": 3,
+        "local_candidate": 3,
+        "required_maximum": 1,
+        "reduction_percent": 0.0,
+        "target_met": false
+      },
+      "raw_upstream_basedpyright": {
+        "native_r82": 3054,
+        "local_candidate": 3135,
+        "required_maximum": null,
+        "reduction_percent": -2.65,
+        "target_met": null
+      }
+    },
+    "pylint_codes": {
+      "C0302": 14,
+      "C0413": 14,
+      "R0903": 22,
+      "R1716": 3,
+      "W0108": 14,
+      "R0913": 3,
+      "R0917": 3,
+      "C0123": 13,
+      "R0914": 15,
+      "C0103": 4,
+      "C0415": 2,
+      "R0902": 4,
+      "R0124": 2,
+      "R0915": 2,
+      "R0801": 36
+    },
+    "raw_prospector_codes": {
+      "D213": 200,
+      "D203": 216,
+      "D103": 5,
+      "too-many-lines": 10,
+      "wrong-import-position": 14,
+      "chained-comparison": 2,
+      "unnecessary-lambda": 6,
+      "too-many-arguments": 3,
+      "too-many-positional-arguments": 3,
+      "unidiomatic-typecheck": 10,
+      "too-many-locals": 9,
+      "invalid-name": 3,
+      "import-outside-toplevel": 2
+    },
+    "coherent_profile_exact_multiset": true,
+    "python_files": 27,
+    "named_functions": 212,
+    "distinct_contracts": 3403,
+    "minimum_contracts": 15,
+    "tests_passed": 160,
+    "strict_mypy_clean": true,
+    "annotated_basedpyright_fixture_diagnostics_only": 3,
+    "deal_lint_complete": true,
+    "pyflakes_clean": true,
+    "shellcheck_all_15_clean": true,
+    "library_and_template_gates_passed": true,
+    "five_metric_objective_met": false,
+    "raw_upstream_regression": 81,
+    "native_R83_pending": true,
+    "latex_native_analyzers_not_available": true,
+    "raw_prospector_conflicting_docstring_findings": 416,
+    "scope": "Local Python source inventory and selected gates; full native make check remains pending. Final line wrapping rechecked with Flake8, Pyflakes and contract audit."
+  },
+  "negative_controls_unchanged": true,
+  "source_inventory_preserved": true,
+  "analyzer_configurations_unchanged": true,
+  "source_changes": [
+    {
+      "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+      "sha256_before": "1a2363f5f9def871f8e46425bc22cdc0bf231a6be04a79f0a2c223754aa8f47a",
+      "sha256_after": "c30195dd7e4fe18350ae2c76d6e237fb8c3bf6b3ba4182ff8a724ede3aa5be91"
+    },
+    {
+      "path": "reporting/assets.py",
+      "sha256_before": "3c2ebec0a858d79b372b741eefbfd6e62a4d59871de36d9187c4828b973b1133",
+      "sha256_after": "94e3d671d2cd11ed438ef4087d9cbf6f6ca185f9f8c70e1a0596757c3710a1ba"
+    },
+    {
+      "path": "reporting/rebuild_proofs.py",
+      "sha256_before": "0779e8b77b5c366d8d0c53a8b1921cdfd7e3c74cf67665941a2713d5007e94e2",
+      "sha256_after": "eb6c33c4b9d2b3f9bc785444f07c6e1d0ee295810488d7a18e4d28cd836b9341"
+    },
+    {
+      "path": "tests/conftest.py",
+      "sha256_before": "fe5e764503c0d5d3bf9026b7e6f0195db62aadf14e3aeba49ad4b4b5a9fbf90a",
+      "sha256_after": "b29b7be981e86fe3c5aabeb6c7a99a4a5cfbdaa39039df9865b10ee12123b735"
+    },
+    {
+      "path": "tests/test_dask_block_scale.py",
+      "sha256_before": "7bc86f71c95f8ff18227a42328c20bf9e70599cc45ab5664d2c372a57e1f2921",
+      "sha256_after": "034e02490575e40932610d42306904288588f01f0c2cf5eb867b4461a5ea408a"
+    },
+    {
+      "path": "tests/test_dask_simulations.py",
+      "sha256_before": "42404c61da249883065a63173552fd9b5aa0628b711276effde059d8158e314e",
+      "sha256_after": "c671d31cfdd70f12bbd292db578e005715ce14cebc15381ee57ec024f4ad8dbb"
+    },
+    {
+      "path": "tests/test_numeric_contracts.py",
+      "sha256_before": "6d10880570714001f6d5771f13f1b12fdf13036757887a8849f79fdd3c6f712d",
+      "sha256_after": "c62f62959bc4b84c0d76b0721cea89248dbc5d1bf672d47c64c0ba3bd6553252"
+    },
+    {
+      "path": "tests/test_sequential_arbitrary_n.py",
+      "sha256_before": "e79baa53cb258eb531e0556dc1ce716686b9ea1a51503f15ab625a8c6749d806",
+      "sha256_after": "eded3c3f0fd680fe586370154f8cd9ca64d5f6de7de7969ae685a0fc272ed0c8"
+    },
+    {
+      "path": "verification/check_contract_coverage.py",
+      "sha256_before": "005f8e377b7d7355081b043e482c7e03f8d049e3e248b2cc32dcf8cc8f9e6dc5",
+      "sha256_after": "f5953f42e730d3820caa696661fad120d38d90a88a547c88b97fef96637afdac"
+    },
+    {
+      "path": "verification/check_static_lint.py",
+      "sha256_before": "2f64ed790dd3236b4b4d35c0dda2293a93f1ab142da2c5d1a1f95253b9fe6988",
+      "sha256_after": "db2585f19c4089b301f032ecfdbe14f59a4d56bc1f2cf7c719bc08bde39b9560"
+    }
+  ],
+  "contract_auditor_comparison": {
+    "frozen_source": "R121",
+    "files": 27,
+    "identical_serialized_audit_rows": true,
+    "sha256": "ef3eea9c0db9ad462ba276c89fab1bab64895eac3409a0b5c3bc542473104cd3"
+  },
+  "report_preservation": {
+    "new_production_random_draws": false,
+    "seed_catalog_sha256": "1b02296cb983378a5acecc09f0a497b602b91df0c4f18355982b5b747305aed3",
+    "run_manifest_sha256": "a572091dae8f3c9ddcae7759361859f7eadd950aa3f757f37e218b44f714403d",
+    "reseed_evidence_sha256": "62e28eb3ad8b4b8551885e4756f2b2ca76f838c83edfc1b7f9f69be0edb14d24",
+    "retained_inputs_unchanged": 52,
+    "pdfs_unchanged": 8,
+    "sequential_retained_pool_records": 24,
+    "sequential_retained_replicate_records": 192,
+    "sequential_generated_assets_before_after_exact": [
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/conditional-r1.csv",
+        "sha256": "3028540bb1a137fa2d3e77faebd3aa672714528636fe00a77dfda24e731905f3"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/conditional-r2.csv",
+        "sha256": "f07a650f116f84913b2ef4887260377325a1fd70d2de828102f80f1151ed548e"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/conditional-r3.csv",
+        "sha256": "1c051db67ce0da543c423a4291fb7d79a1dd6f89f00325f0dd979d2b80eabe0a"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/limits.tex",
+        "sha256": "df57efb442a155cddabd505da7e722ea116e91c9012865e4eba4cde08e9df610"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/macros.tex",
+        "sha256": "aec73604f5cf2b3100e2ed5fe6b4a9b6e2102156d9a87e64e8cb677ec7d3e04f"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/means.tex",
+        "sha256": "07bd5ea67398eea9daa0f1896bce532f05e65476224469044b273e8e7cf24d65"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/moments.csv",
+        "sha256": "ff75aec9135ec240d23cc899c5e11be2e0822470b19502fbde24c52d7bafb8e5"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-means.tex",
+        "sha256": "7114ede061ae8ae2a02dac7f2d31396b21d21e81cb4ce74d1033824c9d6540c8"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-r1.csv",
+        "sha256": "87c3f2e16892ae2eb04683effe8428c6681d85aae760e9eba62a7bd44c671887"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-r2.csv",
+        "sha256": "6744a7dea90b9acd3173dffc5fb65e4cf63ea4dd0f7c6a9f3d23bd6024e47304"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-r3.csv",
+        "sha256": "72a0a1d3bcc839686ed0d7320ca1268750bfd23201ab7adf1723da8a1f3d5b8b"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-sds.tex",
+        "sha256": "2843783f91dd84070d0166142ebc5912624af4985bd52d7310308fe0dc7cbabe"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/replicate-records.csv",
+        "sha256": "ae7e81d95c837d495d39db3776bbe708ce906b14d082ab818e075fd631dff8b1"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/replicates.tex",
+        "sha256": "24fe5e49aef52060fa0695985301c96e0794b1565dcb3410c856670cb68d5b46"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/results-discussion.tex",
+        "sha256": "f4f18165c66c7486e0bc8329f8ff5b736620eefe8bce57ebf9014e23f691bf81"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/sds.tex",
+        "sha256": "e35d406c2aed1b78903fe8f5ea432bc5173d5ecae83ce819b685dffc524005eb"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/summary.json",
+        "sha256": "27efbb9800175b3da83de2afe65bd68f60d463e6e29ffac0d297527730407b5a"
+      }
+    ],
+    "prior_document_record": "reporting/benchmarks/r121-lint-document-rebuild.json"
+  },
+  "ai_disclosure": "AI-assisted source refactoring, local verification and analysis of native R82 logs. No claim of independent human review or empirical or formal correctness follows from lint results."
+}

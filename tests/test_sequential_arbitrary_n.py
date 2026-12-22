@@ -314,19 +314,18 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
             count,
         ) + approximate_correlation * np.ones((count, count))
         weights = np.full(count, 1.0 / count)
-        observed_covariance = covariance[:n, :n]
         cross_covariance = covariance[:n, :] @ weights
-        start_scores = np.full(n, float(a))
-        regression = np.linalg.solve(observed_covariance, cross_covariance)
-        raw_mean: object = cast(object, np.dot(start_scores, regression))
+        regression = np.linalg.solve(covariance[:n, :n], cross_covariance)
+        raw_mean: object = cast(
+            object, np.dot(np.full(n, float(a)), regression),
+        )
         if not isinstance(raw_mean, (float, np.float64)):
             raise AssertionError
-        numerical_mean = float(raw_mean)
         numerical_conditional_variance = float(
             weights @ covariance @ weights - cross_covariance @ regression,
         )
         _CHECK.assertEqual(
-            numerical_mean,
+            float(raw_mean),
             scalar_approx(float(observed['inclusive_mean']), abs=2e-12),
         )
         _CHECK.assertEqual(
@@ -338,51 +337,106 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         _CHECK.assertEqual(observed['inclusive_mean'], a)
         _CHECK.assertEqual(observed['conditional_variance'], 0)
 
-    # Test rejection of count, value, type and covariance-domain violations.
-    # n=5 is deliberately beyond the recorded n=1,2,3 Dask grid.
-    if n == 5 and c == Fraction(3, 5):
-        # Independent exact oracle for the seven correlation regions.
-        # Exercise both singular endpoints and arbitrarily small rational
-        # perturbations; a float-based predicate could round these away.
-        epsilon = Fraction(1, 10**40)
-        lower = -Fraction(1, n + k - 1)
-        for exact_correlation, accepted in (
-            (lower - epsilon, False),
-            (lower, True),
-            (lower + epsilon, True),
-            (Fraction(0), True),
-            (Fraction(1) - epsilon, True),
-            (Fraction(1), True),
-            (Fraction(1) + epsilon, False),
-        ):
-            _CHECK.assertIs(
-                admissible_equicorrelation(n, k, a, exact_correlation),
-                accepted,
-            )
-        _CHECK.assertTrue(admissible_equicorrelation(1, 1, a, Fraction(-1)))
-        _CHECK.assertFalse(
-            admissible_equicorrelation(1, 1, a, Fraction(-1) - epsilon),
+
+@pytest.mark.parametrize(
+    'n,k,a,c,expected',
+    [(
+        5, 10, Fraction(10, 3), Fraction(3, 5),
+        (
+            Fraction(50, 17), Fraction(470, 153), Fraction(47, 75),
+            Fraction(188, 3825),
+        ),
+    )],
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_03,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_04,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_05,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_06,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_07,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_08,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_09,
+)
+@deal.pre(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_10,
+)
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+@deal.ensure(
+    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_ensure_13,
+)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.raises(AssertionError, LinAlgError)
+@deal.has('read', 'import')
+def test_general_n_exact_singular_boundaries_and_invalid_domains(
+    n: int,
+    k: int,
+    a: Fraction,
+    c: Fraction,
+    expected: tuple[Fraction, Fraction, Fraction, Fraction],
+) -> None:
+    """Check exact singular covariance bounds and reject malformed inputs."""
+    _CHECK.assertEqual(
+        equal_initial_scores(n, k, a, c)['inclusive_mean'], expected[1],
+    )
+    # Independent exact oracle for the seven correlation regions.
+    # Exercise both singular endpoints and arbitrarily small rational
+    # perturbations; a float-based predicate could round these away.
+    epsilon = Fraction(1, 10**40)
+    lower = -Fraction(1, n + k - 1)
+    for exact_correlation, accepted in (
+        (lower - epsilon, False),
+        (lower, True),
+        (lower + epsilon, True),
+        (Fraction(0), True),
+        (Fraction(1) - epsilon, True),
+        (Fraction(1), True),
+        (Fraction(1) + epsilon, False),
+    ):
+        _CHECK.assertIs(
+            admissible_equicorrelation(n, k, a, exact_correlation),
+            accepted,
         )
-        # The count cap is legal exactly at one million observations.
-        # This predicate performs scalar arithmetic, not matrix allocation.
-        _CHECK.assertTrue(
-            admissible_equicorrelation(999999, 1, a, -Fraction(1, 999999)),
-        )
-        bad_inputs = (
-            (0, k, a, c),
-            (n, 0, a, c),
-            (True, k, a, c),
-            (n, False, a, c),
-            (n, k, float(a), c),
-            (n, k, a, float(c)),
-            (n, k, a, Fraction(11, 10)),
-            (n, k, a, -Fraction(1, n + k - 1) - Fraction(1, 100)),
-            (1_000_000, k, a, c),
-        )
-        # Deliberately exercise the untyped external caller boundary. The
-        # exact same invalid argument tuples reach the real contracted
-        # function; they are not converted into the declared domain.
-        invoke_invalid = cast(Callable[..., object], equal_initial_scores)
-        for args in bad_inputs:
-            with pytest.raises(deal.PreContractError):
-                invoke_invalid(*args)
+    _CHECK.assertTrue(admissible_equicorrelation(1, 1, a, Fraction(-1)))
+    _CHECK.assertFalse(
+        admissible_equicorrelation(1, 1, a, Fraction(-1) - epsilon),
+    )
+    # The count cap is legal exactly at one million observations.
+    # This predicate performs scalar arithmetic, not matrix allocation.
+    _CHECK.assertTrue(
+        admissible_equicorrelation(999999, 1, a, -Fraction(1, 999999)),
+    )
+    bad_inputs = (
+        (0, k, a, c),
+        (n, 0, a, c),
+        (True, k, a, c),
+        (n, False, a, c),
+        (n, k, float(a), c),
+        (n, k, a, float(c)),
+        (n, k, a, Fraction(11, 10)),
+        (n, k, a, -Fraction(1, n + k - 1) - Fraction(1, 100)),
+        (1_000_000, k, a, c),
+    )
+    # Deliberately exercise the untyped external caller boundary. The
+    # exact same invalid argument tuples reach the real contracted
+    # function; they are not converted into the declared domain.
+    invoke_invalid = cast(Callable[..., object], equal_initial_scores)
+    for args in bad_inputs:
+        with pytest.raises(deal.PreContractError):
+            invoke_invalid(*args)

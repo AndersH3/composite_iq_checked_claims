@@ -13,7 +13,6 @@ import copy
 import csv
 import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from fractions import Fraction
 from functools import partial
 from operator import getitem, methodcaller
@@ -241,33 +240,83 @@ def _moment_meta_fixture() -> dict[str, str | int | float]:
     }
 
 
-# Typed predicates for event_meta; input and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyEventMeta:
-    """Immutable named validators for event meta."""
+class DealPolicyDaskMetadataAndDomains(NamedTuple):
+    """Validate the small synthetic metadata and numerical test domains."""
 
-    post_04: Callable[[object], bool | str]
-    post_05: Callable[[dict[str, str | int | float]], bool | str]
+    event_fixture_post_04: Callable[[object], bool | str]
+    event_fixture_post_05: Callable[[dict[str, str | int | float]], bool | str]
+    moment_pool_pre_03: Callable[[object], bool | str]
+    conditional_interval_pre_03: Callable[[object], bool | str]
+    zero_event_pre_03: Callable[[dict[str, str | int | float]], bool | str]
+    nonfinite_display_pre_04: Callable[[float], bool | str]
+    small_graph_post_04: Callable[[object], bool | str]
+    small_graph_post_05: Callable[[GraphConfig], bool | str]
 
 
-_DEAL_POLICY_02: Final[DealPolicyEventMeta] = DealPolicyEventMeta(
-    post_04=(
+_DEAL_ARGS_02: Final[
+    tuple[
+        Callable[[object], bool | str],
+        Callable[[dict[str, str | int | float]], bool | str],
+        Callable[[object], bool | str],
+        Callable[[object], bool | str],
+        Callable[[dict[str, str | int | float]], bool | str],
+        Callable[[float], bool | str],
+        Callable[[object], bool | str],
+        Callable[[GraphConfig], bool | str],
+    ]
+] = (
+    # event_fixture_post_04
+    (
         lambda result: isinstance(result, dict)
         and cast(Mapping[object, object], result)['project'] == TOWERS
     ),
-    post_05=(
+    # event_fixture_post_05
+    (
         lambda result: result['n_samples'] == 1000
         and result['p_a'] != result['p_b']
     ),
+    # moment_pool_pre_03
+    (
+        lambda moment_meta: isinstance(moment_meta, dict)
+        and cast(Mapping[object, object], moment_meta)['n_samples'] == 3
+    ),
+    # conditional_interval_pre_03
+    (
+        lambda event_meta: isinstance(event_meta, dict)
+        and cast(Mapping[object, object], event_meta)['n_samples'] == 1000
+    ),
+    # zero_event_pre_03
+    (
+        lambda event_meta: isinstance(cast(object, event_meta), dict)
+        and exact_python_int(event_meta['n_samples'])
+        and (event_meta['n_samples'] >= 2)
+    ),
+    # nonfinite_display_pre_04
+    (
+        lambda value: isinstance(value, float)
+    ),
+    # small_graph_post_04
+    (
+        lambda result: isinstance(result, dict)
+        and cast(Mapping[object, object], result)['trials'] == 2000
+    ),
+    # small_graph_post_05
+    (
+        lambda result: result['chunk'] == 500 and len(result['seeds']) == 1
+    ),
+)
+
+
+_DEAL_POLICY_02: Final[DealPolicyDaskMetadataAndDomains] = (
+    DealPolicyDaskMetadataAndDomains(*_DEAL_ARGS_02)
 )
 
 
 @pytest.fixture(name='event_meta')
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.post(_DEAL_POLICY_02.post_04)
-@deal.post(_DEAL_POLICY_02.post_05)
+@deal.post(_DEAL_POLICY_02.event_fixture_post_04)
+@deal.post(_DEAL_POLICY_02.event_fixture_post_05)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.has('network', 'read')
@@ -298,39 +347,10 @@ def _event_meta_fixture() -> dict[str, str | int | float]:
     }
 
 
-# Typed predicates for
-# test_moment_pool_matches_combined_sample_not_average_of_variances;
-# input and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestMomentPoolMatchesCombinedSampleNotAverage3:
-    """Immutable named validators for the following callable boundary."""
-
-    pre_01: Callable[[dict[str, str | int | float]], bool | str]
-    pre_02: Callable[[dict[str, str | int | float]], bool | str]
-    pre_03: Callable[[object], bool | str]
-
-
-_DEAL_POLICY_03: Final[
-    DealPolicyTestMomentPoolMatchesCombinedSampleNotAverage3
-] = DealPolicyTestMomentPoolMatchesCombinedSampleNotAverage3(
-    pre_01=(lambda moment_meta: protected_history_intact()),
-    pre_02=(lambda moment_meta: reference_inputs_intact()),
-    pre_03=(
-        lambda moment_meta: isinstance(moment_meta, dict)
-        and cast(Mapping[object, object], moment_meta)['n_samples'] == 3
-    ),
-)
-
-
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_03.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_03.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_03.pre_03,
+    _DEAL_POLICY_02.moment_pool_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -351,8 +371,9 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
 ) -> None:
     """Include between-replicate displacement in pooled sample variance."""
     first = statistics.moment_result(moment_meta, -1.0, 1.0, 0.2)
-    second_meta = dict(moment_meta, n_samples=2, replicate=1, seed=17)
-    second = statistics.moment_result(second_meta, 5.0, 8.0, 0.7)
+    second = statistics.moment_result(
+        dict(moment_meta, n_samples=2, replicate=1, seed=17), 5.0, 8.0, 0.7,
+    )
     untouched = copy.deepcopy([first, second])
     pooled = statistics.pool_rows(HOEFLIN, [first, second])[0]
     # [-2,-1,0] and [3,7] have the moments supplied above. Dask's reduction
@@ -399,14 +420,10 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     _CHECK.assertEqual([first, second], untouched)
 
 
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_03.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_03.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_03.pre_03,
+    _DEAL_POLICY_02.moment_pool_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -427,8 +444,9 @@ def test_moment_pool_preserves_seed_order_and_legacy_record_schema(
 ) -> None:
     """Check legacy normalization and exact pooled seed order."""
     first = statistics.moment_result(moment_meta, -1.0, 1.0, 0.2)
-    second_meta = dict(moment_meta, n_samples=2, replicate=1, seed=17)
-    second = statistics.moment_result(second_meta, 5.0, 8.0, 0.7)
+    second = statistics.moment_result(
+        dict(moment_meta, n_samples=2, replicate=1, seed=17), 5.0, 8.0, 0.7,
+    )
     pooled = statistics.pool_rows(HOEFLIN, [first, second])[0]
     # Seed ordering is independent of the supplied replicate order.
     reversed_pool = statistics.pool_rows(HOEFLIN, [second, first])[0]
@@ -501,6 +519,8 @@ class DealPolicyDaskTestDomains(NamedTuple):
     moment_report_project: Callable[
         [GraphConfig, str, Path, _MomentGraphRows], bool,
     ]
+    towers_graph_config: Callable[[GraphConfig], bool]
+    towers_count_config: Callable[[GraphConfig, list[dict[str, object]]], bool]
 
 
 _DEAL_ARGS_TEST_DOMAINS: Final[
@@ -520,6 +540,8 @@ _DEAL_ARGS_TEST_DOMAINS: Final[
         Callable[[GraphConfig, str, _MomentGraphRows], bool],
         Callable[[GraphConfig, str, _MomentGraphRows], bool],
         Callable[[GraphConfig, str, Path, _MomentGraphRows], bool],
+        Callable[[GraphConfig], bool],
+        Callable[[GraphConfig, list[dict[str, object]]], bool],
     ]
 ] = (
     # duplicate_replicates_pre
@@ -568,6 +590,13 @@ _DEAL_ARGS_TEST_DOMAINS: Final[
     all(row['n_samples'] == small_config['trials'] for row in result),
     lambda small_config, project, tmp_path, moment_rows:
     project in {HOEFLIN, SEQUENTIAL},
+    # Check the exact same trial count without unneeded fixture arguments.
+    lambda small_config: isinstance(cast(object, small_config), dict)
+    and cast(Mapping[object, object], small_config)['trials'] == 2000,
+    lambda small_config, towers_rows: isinstance(
+        cast(object, small_config), dict,
+    )
+    and cast(Mapping[object, object], small_config)['trials'] == 2000,
 )
 
 
@@ -678,39 +707,10 @@ def test_invalid_moments_are_rejected(
         )
 
 
-# Typed predicates for
-# test_conditional_intervals_use_observed_marginal_denominators; input
-# and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestConditionalIntervalsUseObservedMarginalDe4:
-    """Immutable named validators for the following callable boundary."""
-
-    pre_01: Callable[[dict[str, str | int | float]], bool | str]
-    pre_02: Callable[[dict[str, str | int | float]], bool | str]
-    pre_03: Callable[[object], bool | str]
-
-
-_DEAL_POLICY_04: Final[
-    DealPolicyTestConditionalIntervalsUseObservedMarginalDe4
-] = DealPolicyTestConditionalIntervalsUseObservedMarginalDe4(
-    pre_01=(lambda event_meta: protected_history_intact()),
-    pre_02=(lambda event_meta: reference_inputs_intact()),
-    pre_03=(
-        lambda event_meta: isinstance(event_meta, dict)
-        and cast(Mapping[object, object], event_meta)['n_samples'] == 1000
-    ),
-)
-
-
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_04.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_04.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_04.pre_03,
+    _DEAL_POLICY_02.conditional_interval_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -768,14 +768,10 @@ def test_event_metadata_and_numerical_kernel_agree(
                 statistics.event_result(damaged, (600, 100, 200, 100))
 
 
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_04.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_04.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_04.pre_03,
+    _DEAL_POLICY_02.conditional_interval_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -859,14 +855,10 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     )
 
 
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_04.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_04.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_04.pre_03,
+    _DEAL_POLICY_02.conditional_interval_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -949,38 +941,10 @@ def test_event_partition_corruption_is_rejected(
         statistics.event_result(event_meta, counts)
 
 
-# Typed predicates for
-# test_zero_events_retain_upper_uncertainty_and_undefined_conditionals;
-# input and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5:
-    """Immutable named validators for the following callable boundary."""
-
-    pre_03: Callable[[dict[str, str | int | float]], bool | str]
-
-
-_DEAL_POLICY_05: Final[
-    DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5
-] = DealPolicyTestZeroEventsRetainUpperUncertaintyAndUndefi5(
-    # Runtime class checks widen the inspected value to object; no schema
-    # or narrower type is asserted, and Deal still evaluates isinstance.
-    pre_03=(
-        lambda event_meta: isinstance(cast(object, event_meta), dict)
-        and exact_python_int(event_meta['n_samples'])
-        and (event_meta['n_samples'] >= 2)
-    ),
-)
-
-
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_04.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_04.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_05.pre_03,
+    _DEAL_POLICY_02.zero_event_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1038,39 +1002,10 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
         _CHECK.assertTrue(row[direction + '_high'] is None)
 
 
-# Typed predicates for
-# test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced;
-# input and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestNestedHoeflinTailCountsAndObservationDoma6:
-    """Immutable named validators for the following callable boundary."""
-
-    pre_01: Callable[[dict[str, str | int | float]], bool | str]
-    pre_02: Callable[[dict[str, str | int | float]], bool | str]
-    pre_03: Callable[[object], bool | str]
-
-
-_DEAL_POLICY_06: Final[
-    DealPolicyTestNestedHoeflinTailCountsAndObservationDoma6
-] = DealPolicyTestNestedHoeflinTailCountsAndObservationDoma6(
-    pre_01=(lambda moment_meta: protected_history_intact()),
-    pre_02=(lambda moment_meta: reference_inputs_intact()),
-    pre_03=(
-        lambda moment_meta: isinstance(moment_meta, dict)
-        and cast(Mapping[object, object], moment_meta)['n_samples'] == 3
-    ),
-)
-
-
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_06.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_06.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_06.pre_03,
+    _DEAL_POLICY_02.moment_pool_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1140,14 +1075,10 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         statistics.moment_result(dict(moment_meta, n_samples=1), 0.0, 1.0)
 
 
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_06.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_06.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_06.pre_03,
+    _DEAL_POLICY_02.moment_pool_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1201,14 +1132,10 @@ def test_moment_summary_rejects_invalid_scales_and_original_real_domains(
             moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
 
 
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_06.pre_01,
-)
-@deal.pre(
-    _DEAL_POLICY_06.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_06.pre_03,
+    _DEAL_POLICY_02.moment_pool_pre_03,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1262,37 +1189,11 @@ def test_sample_identifier_native_and_numpy_integral_domains(
             sample_identifiers(missing)
 
 
-# Typed predicates for
-# test_nonfinite_numbers_cannot_be_formatted_as_report_evidence; input
-# and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyTestNonfiniteNumbersCannotBeFormattedAsReport7:
-    """Immutable named validators for the following callable boundary."""
-
-    pre_02: Callable[[float], bool | str]
-    pre_03: Callable[[float], bool | str]
-    pre_04: Callable[[float], bool | str]
-
-
-_DEAL_POLICY_07: Final[
-    DealPolicyTestNonfiniteNumbersCannotBeFormattedAsReport7
-] = DealPolicyTestNonfiniteNumbersCannotBeFormattedAsReport7(
-    pre_02=(lambda value: protected_history_intact()),
-    pre_03=(lambda value: reference_inputs_intact()),
-    pre_04=(lambda value: isinstance(value, float)),
-)
-
-
 @pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
 @deal.pre(
-    _DEAL_POLICY_07.pre_02,
-)
-@deal.pre(
-    _DEAL_POLICY_07.pre_03,
-)
-@deal.pre(
-    _DEAL_POLICY_07.pre_04,
+    _DEAL_POLICY_02.nonfinite_display_pre_04,
 )
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
@@ -1451,33 +1352,11 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
         )
 
 
-# Typed predicates for small_config; input and result types mirror its
-# signature.
-# Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicySmallConfig:
-    """Immutable named validators for small config."""
-
-    post_04: Callable[[object], bool | str]
-    post_05: Callable[[GraphConfig], bool | str]
-
-
-_DEAL_POLICY_08: Final[DealPolicySmallConfig] = DealPolicySmallConfig(
-    post_04=(
-        lambda result: isinstance(result, dict)
-        and cast(Mapping[object, object], result)['trials'] == 2000
-    ),
-    post_05=(
-        lambda result: result['chunk'] == 500 and len(result['seeds']) == 1
-    ),
-)
-
-
 @pytest.fixture(name='small_config')
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
 @deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
-@deal.post(_DEAL_POLICY_08.post_04)
-@deal.post(_DEAL_POLICY_08.post_05)
+@deal.post(_DEAL_POLICY_02.small_graph_post_04)
+@deal.post(_DEAL_POLICY_02.small_graph_post_05)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.has('network', 'read')
@@ -2111,9 +1990,7 @@ def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
 
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
-@deal.pre(
-    _DEAL_POLICY_TEST_DOMAINS.towers_pairs_pre,
-)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.towers_graph_config)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
@@ -2128,12 +2005,10 @@ def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
-def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
+def test_towers_graph_rejects_malformed_lazy_projection(
     small_config: GraphConfig,
-    tmp_path: Path,
-    towers_rows: list[dict[str, object]],
 ) -> None:
-    """Keep reference cutoffs lazy and preserve event partitions."""
+    """Reject malformed labels before computing any lazy Towers task."""
     # Supply real lazy cutoffs and a single malformed label projection.
     # A wrong metadata node must fail during graph construction, before
     # execution or a summary graph can conceal the malformed dependency.
@@ -2173,6 +2048,30 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     ):
         simulate.graph_towers(small_config, reference)
     _CHECK.assertEqual(broken_select.call_count, 11)
+
+
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.towers_count_config)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
+    small_config: GraphConfig,
+    towers_rows: list[dict[str, object]],
+) -> None:
+    """Check exact event-cell conservation and independent interval bounds."""
     rows = towers_rows
     _CHECK.assertEqual({row['case_index'] for row in rows}, {1, 2, 3, 4, 5})
     _CHECK.assertEqual(len(rows), 5)
@@ -2185,10 +2084,12 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
             if not exact_python_int(cell):
                 raise AssertionError
             cells[key] = cell
-        _CHECK.assertEqual(sum(cells.values()), 2000)
+        _CHECK.assertEqual(sum(cells.values()), small_config['trials'])
         _CHECK.assertEqual(row['marginal_a'], cells['a_only'] + cells['both'])
         _CHECK.assertEqual(row['marginal_b'], cells['b_only'] + cells['both'])
-        _CHECK.assertEqual(row['union_count'], 2000 - cells['neither'])
+        _CHECK.assertEqual(
+            row['union_count'], small_config['trials'] - cells['neither'],
+        )
         low, joint, high = row['joint_low'], row['joint'], row['joint_high']
         if not (
             isinstance(low, float)
@@ -2202,6 +2103,34 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
         calibrated['theory_union'],
         scalar_approx(0.02, abs=1e-12),
     )
+
+
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+@deal.pre(
+    _DEAL_POLICY_TEST_DOMAINS.towers_pairs_pre,
+)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_towers_publication_matches_exact_event_assets(
+    small_config: GraphConfig,
+    tmp_path: Path,
+    towers_rows: list[dict[str, object]],
+) -> None:
+    """Compare full publication with individually generated event tables."""
+    rows = towers_rows
     # Fixture records are fully resolved before applying the real pool.
     pooled = assets.public_scalar_rows(statistics.pool_rows(TOWERS, rows))
     replicas = assets.public_scalar_rows(rows)

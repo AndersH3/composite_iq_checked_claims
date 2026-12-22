@@ -34,7 +34,7 @@ from library.python.statistics import AdmissionRow, GridRow
 # Public compatibility alias retains the exact imported predicate identity.
 finite_real = _canonical_finite_real
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT: Final[Path] = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]
 RHO = 0.7
 CASES = (
@@ -2272,8 +2272,8 @@ def verify_known_results(
     ),
 )
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(lambda: ROOT.is_absolute())
-@deal.pre(lambda: ROOT.is_dir())
+@deal.pre(ROOT.is_absolute)
+@deal.pre(ROOT.is_dir)
 @deal.pre(lambda: len(CASES) == 4)
 @deal.pre(lambda: len({row[0] for row in CASES}) == len(CASES))
 @deal.pre(
