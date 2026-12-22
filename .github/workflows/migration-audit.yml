@@ -1,24 +1,15 @@
 name: Migration source audit
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - 'analyses/**'
-      - 'reporting/**'
-      - 'library/**'
-      - 'verification/**'
-      - 'README.md'
-      - 'AGENTS.md'
-      - 'scripts/**'
-      - '.github/workflows/migration-audit.yml'
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   source-inventory:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     steps:
       - uses: actions/checkout@v4
       - name: Inventory historical engine references in active text sources

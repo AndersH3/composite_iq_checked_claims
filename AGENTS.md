@@ -57,3 +57,25 @@ All eight reports use XeLaTeX and KOMA-Script `scrbook`, narrow margins, tables 
 Keep simulation output provenance honest. A document-only rebuild does not rerun the Dask experiment; an earlier implementation's evidence is not proof of present Python source. Publish exact Git commits, verification status and unproved statistical/model assumptions.
 
 > **AI disclosure:** This instruction and migration were prepared with assistance from OpenAI ChatGPT/Codex. Automated checks alone are not independent human validation.
+
+## Actionable reduction gate and computer5 runner (2026-12-22)
+
+The requester explicitly approved applying the 50% reduction requirement
+to independently measured **actionable** findings, retaining all original
+raw reports, source inventories, negative controls and analyzer commands.
+Use the fixed reviewed exceptions documented in
+`verification/COMPUTER5_RUNNER.md` and the fail-closed comparator
+`scripts/compare_lint_cycles.sh`. Do not add new exceptions without
+requester approval. Do not claim a completed reduction cycle if any
+actionable metric misses floor(baseline/2). Raw counts remain reported, and
+a failed candidate must not automatically become a new baseline.
+
+The requested official Actions runner is on computer5 in an isolated
+Linux guest. The refactor branch's three Python workflow jobs use only
+the dedicated `computer5-iq` custom label, with no PR triggers, Actions
+artifact uploads, cache actions or hosted fallback. Other workflow
+jobs are manual-only and use a separate specialized label, not installed
+on the lint VM. No workflow should require sudo, host credentials or
+privileged access for routine lint work. Never register the runner on
+the hardened host itself. See the setup and public-repository risk notes
+in `verification/COMPUTER5_RUNNER.md`.

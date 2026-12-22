@@ -1,17 +1,7 @@
 name: FormalML Rocq 9.2 compatibility smoke
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - 'scripts/patch_formalml_9_2.sh'
-      - '.github/workflows/gaussian-formalml-compat-smoke.yml'
-  # Push already checks every same-repository commit. Avoid redundant
-  # synchronization runs that repeat the identical pinned Rocq build.
-  pull_request:
-    types: [opened, reopened]
-    paths:
-      - 'scripts/patch_formalml_9_2.sh'
-      - '.github/workflows/gaussian-formalml-compat-smoke.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,7 +13,7 @@ concurrency:
 
 jobs:
   rocq-utility-proof-compat:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     timeout-minutes: 25
     steps:
       - name: Check out pinned patch source

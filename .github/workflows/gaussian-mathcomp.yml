@@ -1,14 +1,7 @@
 name: Gaussian probability measures (MathComp-Analysis)
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - 'analyses/sequential-conditional-means/mathcomp/**'
-      - '.github/workflows/gaussian-mathcomp.yml'
-  pull_request:
-    paths:
-      - 'analyses/sequential-conditional-means/mathcomp/**'
-      - '.github/workflows/gaussian-mathcomp.yml'
   workflow_dispatch:
 
 concurrency:
@@ -18,7 +11,7 @@ concurrency:
 jobs:
   normalized-gaussian-posterior:
     name: MathComp Gaussian posterior and residual kernels
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     timeout-minutes: 90
     steps:
       - name: Check out exact source revision

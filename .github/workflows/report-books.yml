@@ -1,20 +1,7 @@
 name: Build eight XeLaTeX books
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - 'analyses/**/*.tex'
-      - 'reporting/*.tex'
-      - 'library/latex/**'
-      - 'scripts/check_report_template.sh'
-      - '.github/workflows/report-books.yml'
-  pull_request:
-    paths:
-      - 'analyses/**/*.tex'
-      - 'reporting/*.tex'
-      - 'library/latex/**'
-      - 'scripts/check_report_template.sh'
-      - '.github/workflows/report-books.yml'
   workflow_dispatch:
     inputs:
       regenerate_iq_data:
@@ -34,7 +21,7 @@ concurrency:
 
 jobs:
   inventory:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
@@ -55,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.inventory.outputs.matrix) }}
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -118,7 +105,7 @@ jobs:
   publish-branch-pdfs:
     if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     needs: compile
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     permissions:
       contents: write
     steps:

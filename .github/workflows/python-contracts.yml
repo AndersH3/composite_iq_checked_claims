@@ -1,24 +1,39 @@
 name: Python contracts, static analysis and Dask tests
 
+# Only the owner-controlled working branch queues automatic validation.
+# Never add a pull_request or pull_request_target trigger to this runner.
 on:
   push:
-  pull_request:
+    branches: [refactor/repository-wide-20261128]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Do not interrupt a native run that is writing evidence. GitHub may replace
+# an older queued (not running) revision when a newer push arrives.
+concurrency:
+  group: computer5-iq-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   python:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/refactor/repository-wide-20261128' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [computer5-iq]
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-          cache: pip
-          cache-dependency-path: requirements-dev.txt
-      - run: python -m pip install -r requirements-dev.txt
+      - name: Install isolated runtime dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+          .venv/bin/python -m pip check
+          printf '%s\n' "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: ShellCheck all tracked shell scripts before source audit
         shell: bash
         run: |
@@ -89,46 +104,90 @@ jobs:
   # Independent, cross-version full-source Deal lint; all files and the
   # exact DEL012 negative control must pass under Python 3.12 as well.
   static-lint-python312:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/refactor/repository-wide-20261128' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [computer5-iq]
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements-dev.txt
+      - name: Install isolated runtime dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+          .venv/bin/python -m pip check
+          printf '%s\n' "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Full repository Deal lint and deliberate negative control (Python 3.12)
         run: python verification/check_static_lint.py
 
   extended-static-analysis:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/refactor/repository-wide-20261128' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [computer5-iq]
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-          cache: pip
-          cache-dependency-path: |
-            requirements-dev.txt
-            requirements-analysis.txt
-            requirements-prospector.txt
       - name: Install standalone analyzers without changing Deal pins
         run: |
-          python -m pip install -r requirements-analysis.txt
-          python -m pip check
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-analysis.txt
+          .venv/bin/python -m pip check
       - name: Install Prospector in isolated environment
         run: |
           python -m venv .venv-prospector
           .venv-prospector/bin/python -m pip install -r requirements-prospector.txt
           .venv-prospector/bin/python -m pip check
-      - name: Run ten analyzers including strict type checks and mandatory controls
-        run: make static-analysis PYTHON=python PROSPECTOR_PYTHON=.venv-prospector/bin/python
-      - name: Retain complete analysis reports and exit status inventory
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: python-static-analysis
-          path: .analysis-results/
-          include-hidden-files: true
-          if-no-files-found: warn
+      - name: Check ShellCheck and all native analyzer prerequisites
+        run: |
+          command -v shellcheck
+          command -v chktex
+          command -v lacheck
+          command -v jq
+          git ls-files -z '*.sh' | xargs -0 -r shellcheck --severity=warning
+
+      - name: Run full native validation and retain local evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$HOME/validation-logs/repository-refactor-20261128"
+          mkdir -p "$root"
+          run="$root/actions-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir "$run"
+          git rev-parse HEAD > "$run/source-commit.txt"
+          test "$(cat "$run/source-commit.txt")" = "$GITHUB_SHA"
+          git status -sb > "$run/git-status.txt"
+          test -z "$(git status --porcelain)"
+          status=0
+          /usr/bin/time -v make check PYTHON="$PWD/.venv/bin/python" \
+            PROSPECTOR_PYTHON="$PWD/.venv-prospector/bin/python" \
+            ANALYSIS_OUTPUT="$run/python-analysis-r1" \
+            LATEX_ANALYSIS_OUTPUT="$run/latex-analysis-r1" \
+            2>&1 | tee "$run/full-check.log" || status=$?
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" || -n "$(git status --porcelain)" ]]; then
+            status=2
+          fi
+          printf '%s\n' "$status" > "$run/exit-status.txt"
+          tar -czf "$run.tar.gz" -C "$run" .
+          gzip -t "$run.tar.gz"
+          printf 'Local native evidence: %s.tar.gz\n' "$run"
+          exit "$status"
+
+      - name: Enforce actionable 50 percent gate against accepted baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$HOME/validation-logs/repository-refactor-20261128"
+          run="$root/actions-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          baseline="$root/accepted-baseline"
+          test -d "$baseline" || { echo 'No accepted baseline: calibration only, not a reduction pass'; exit 2; }
+          bash -n scripts/compare_lint_cycles.sh
+          bash scripts/compare_lint_cycles.sh "$baseline" "$run" \
+            2>&1 | tee "$run/50-percent-gate.txt"

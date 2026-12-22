@@ -1,18 +1,7 @@
 name: Gaussian posterior first moment (QBS + MathComp)
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - 'analyses/sequential-conditional-means/qbs/**'
-      - '.github/workflows/gaussian-qbs.yml'
-  # Synchronization on this repository is covered by push; avoid
-  # repeatedly cancelling a long QBS Rocq build when only unrelated
-  # FormalML compatibility files are updated on an open draft PR.
-  pull_request:
-    types: [opened, reopened]
-    paths:
-      - 'analyses/sequential-conditional-means/qbs/**'
-      - '.github/workflows/gaussian-qbs.yml'
   workflow_dispatch:
 
 concurrency:
@@ -21,7 +10,7 @@ concurrency:
 
 jobs:
   checked-normal-mean:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     timeout-minutes: 90
     steps:
       - name: Check out exact source

@@ -1,34 +1,7 @@
 name: Rocq proofs
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - 'rocq/**'
-      - 'library/rocq/**'
-      - 'analyses/**/rocq/**'
-      - 'scripts/compile_rocq.sh'
-      - 'scripts/check_library_layout.sh'
-      - 'library/python/**'
-      - '.github/workflows/rocq-proofs.yml'
-      - 'scripts/check_rocq_documentation.sh'
-      - 'scripts/check_rocq_only_proofs.sh'
-      - '**/*.lean'
-      - 'lake*'
-      - 'lean-toolchain'
-  pull_request:
-    paths:
-      - 'rocq/**'
-      - 'library/rocq/**'
-      - 'analyses/**/rocq/**'
-      - 'scripts/compile_rocq.sh'
-      - 'scripts/check_library_layout.sh'
-      - 'library/python/**'
-      - '.github/workflows/rocq-proofs.yml'
-      - 'scripts/check_rocq_documentation.sh'
-      - 'scripts/check_rocq_only_proofs.sh'
-      - '**/*.lean'
-      - 'lake*'
-      - 'lean-toolchain'
   workflow_dispatch:
 
 concurrency:
@@ -37,7 +10,7 @@ concurrency:
 
 jobs:
   kernel-check:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

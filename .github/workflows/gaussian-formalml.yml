@@ -1,21 +1,7 @@
 name: Gaussian conditional expectation (FormalML)
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - 'analyses/sequential-conditional-means/formalml/**'
-      - '.github/workflows/gaussian-formalml.yml'
-      - 'scripts/patch_formalml_9_2.sh'
-      - 'scripts/install_formalml_dependencies.sh'
-  # A same-repository push already tests each new revision. Avoid an
-  # independent PR synchronization run racing/cancelling the push build.
-  pull_request:
-    types: [opened, reopened]
-    paths:
-      - 'analyses/sequential-conditional-means/formalml/**'
-      - '.github/workflows/gaussian-formalml.yml'
-      - 'scripts/patch_formalml_9_2.sh'
-      - 'scripts/install_formalml_dependencies.sh'
   workflow_dispatch:
 
 concurrency:
@@ -24,7 +10,7 @@ concurrency:
 
 jobs:
   gaussian-measure-theoretic-ce:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     timeout-minutes: 120
     steps:
       - name: Check out exact repository revision

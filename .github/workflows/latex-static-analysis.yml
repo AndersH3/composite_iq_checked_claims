@@ -1,27 +1,8 @@
 # Retain independent native LaTeX diagnostics without publishing new PDFs.
 name: ChkTeX and LaCheck source analysis
 
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
-  push:
-    paths:
-      - '**/*.tex'
-      - '**/*.sty'
-      - '**/*.cls'
-      - 'library/latex/**'
-      - 'scripts/check_latex_analysis.sh'
-      - 'scripts/check_report_template.sh'
-      - 'Makefile'
-      - '.github/workflows/latex-static-analysis.yml'
-  pull_request:
-    paths:
-      - '**/*.tex'
-      - '**/*.sty'
-      - '**/*.cls'
-      - 'library/latex/**'
-      - 'scripts/check_latex_analysis.sh'
-      - 'scripts/check_report_template.sh'
-      - 'Makefile'
-      - '.github/workflows/latex-static-analysis.yml'
   workflow_dispatch:
 
 permissions:
@@ -29,7 +10,7 @@ permissions:
 
 jobs:
   latex-static-analysis:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

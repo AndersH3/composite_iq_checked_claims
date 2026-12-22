@@ -4,6 +4,7 @@ name: Dask scaled Monte Carlo benchmark
 # numerical data unless explicitly requested via publish_results=true.
 # After publication, rebuild all six PDFs using the report-books workflow:
 # GitHub Actions GITHUB_TOKEN pushes do not trigger other workflows.
+# Specialized historical/report/proof jobs are explicit opt-in only.
 on:
   workflow_dispatch:
     inputs:
@@ -45,7 +46,7 @@ permissions:
 
 jobs:
   benchmark:
-    runs-on: ubuntu-latest
+    runs-on: [computer5-iq-specialized]
     timeout-minutes: 120
     env:
       OPENBLAS_NUM_THREADS: '1'
