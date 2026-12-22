@@ -752,30 +752,6 @@ class _R75BoundMomentResultPre(TypedDict):
     counts: Sequence[object]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMomentResultEnsure:
-    """Immutable named validators for R75Bound moment result ensure."""
-
-    pre_01: Callable[[_R75BoundMomentResultPre], bool | str]
-    pre_02: Callable[[_R75BoundMomentResultPre], bool | str]
-    pre_03: Callable[[_R75BoundMomentResultPre], bool | str]
-
-
-_DEAL_POLICY_05: Final[DealPolicyR75boundMomentResultEnsure] = (
-    DealPolicyR75boundMomentResultEnsure(
-        pre_01=(lambda _: isinstance(_['meta'], dict)),
-        pre_02=(
-            lambda _: _['meta'].keys() >= MOMENT_META
-            and _['meta']['project'] in (HOEFLIN, SEQUENTIAL)
-        ),
-        pre_03=(
-            lambda _: isinstance(_['counts'], (list, tuple))
-            and len(_['counts']) == 3
-        ),
-    )
-)
-
-
 class _R75BoundMomentResultEnsure(TypedDict):
     """Exact bound ensure argument record for moment_result."""
 
@@ -787,22 +763,51 @@ class _R75BoundMomentResultEnsure(TypedDict):
     result: dict[str, object]
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyMomentResult:
-    """Immutable named validators for moment result."""
-
-    ensure_05: Callable[[_R75BoundMomentResultEnsure], bool | str]
-    ensure_06: Callable[[_R75BoundMomentResultEnsure], bool | str]
-    ensure_07: Callable[[_R75BoundMomentResultEnsure], bool | str]
+type _MomentResultValidator1 = Callable[[_R75BoundMomentResultPre], bool | str]
+type _MomentResultValidator2 = Callable[
+    [_R75BoundMomentResultEnsure],
+    bool | str,
+]
 
 
-_DEAL_POLICY_06: Final[DealPolicyMomentResult] = DealPolicyMomentResult(
-    ensure_05=(
+class DealPolicyMomentResult(NamedTuple):
+    """Guard moment metadata, numeric observations and tail-count identity."""
+
+    metadata_mapping: _MomentResultValidator1
+    moment_project: _MomentResultValidator1
+    triple_counts: _MomentResultValidator1
+    metadata_preserved: _MomentResultValidator2
+    numeric_observations: _MomentResultValidator2
+    counts_preserved: _MomentResultValidator2
+
+
+_DEAL_ARGS_06: Final[
+    tuple[
+        _MomentResultValidator1, _MomentResultValidator1,
+        _MomentResultValidator1, _MomentResultValidator2,
+        _MomentResultValidator2, _MomentResultValidator2,
+    ]
+] = (
+    # metadata_mapping
+    lambda _: isinstance(_['meta'], dict),
+    # moment_project
+    (
+        lambda _: _['meta'].keys() >= MOMENT_META
+        and _['meta']['project'] in (HOEFLIN, SEQUENTIAL)
+    ),
+    # triple_counts
+    (
+        lambda _: isinstance(_['counts'], (list, tuple))
+        and len(_['counts']) == 3
+    ),
+    # metadata_preserved
+    (
         lambda _: all(
             (_['result'][key] == value for key, value in _['meta'].items()),
         )
     ),
-    ensure_06=(
+    # numeric_observations
+    (
         lambda _: all(
             (
                 isinstance(value, numbers.Real)
@@ -815,7 +820,8 @@ _DEAL_POLICY_06: Final[DealPolicyMomentResult] = DealPolicyMomentResult(
             ),
         )
     ),
-    ensure_07=(
+    # counts_preserved
+    (
         lambda _: (
             _['result']['count2'],
             _['result']['count3'],
@@ -826,13 +832,18 @@ _DEAL_POLICY_06: Final[DealPolicyMomentResult] = DealPolicyMomentResult(
 )
 
 
-@deal.pre(_DEAL_POLICY_05.pre_01)
-@deal.pre(_DEAL_POLICY_05.pre_02)
-@deal.pre(_DEAL_POLICY_05.pre_03)
+_DEAL_POLICY_06: Final[DealPolicyMomentResult] = (
+    DealPolicyMomentResult(*_DEAL_ARGS_06)
+)
+
+
+@deal.pre(_DEAL_POLICY_06.metadata_mapping)
+@deal.pre(_DEAL_POLICY_06.moment_project)
+@deal.pre(_DEAL_POLICY_06.triple_counts)
 @deal.post(_DEAL_POLICY_04.post_04)
-@deal.ensure(_DEAL_POLICY_06.ensure_05)
-@deal.ensure(_DEAL_POLICY_06.ensure_06)
-@deal.ensure(_DEAL_POLICY_06.ensure_07)
+@deal.ensure(_DEAL_POLICY_06.metadata_preserved)
+@deal.ensure(_DEAL_POLICY_06.numeric_observations)
+@deal.ensure(_DEAL_POLICY_06.counts_preserved)
 @deal.post(_DEAL_POLICY_04.post_08)
 @deal.post(_DEAL_POLICY_04.post_09)
 @deal.raises(ValueError, TypeError, OverflowError)

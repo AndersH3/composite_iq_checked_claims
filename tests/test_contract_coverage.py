@@ -9,7 +9,20 @@ from unittest import TestCase
 import deal
 import pytest
 from conftest import (
+    AGENT_POLICY_PATH,
+    CONFTEST_PATH,
+    CONTRACT_AUDITOR_PATH,
+    CONTRACT_NEGATIVE_PATH,
+    CONTRACT_WORKFLOW_PATH,
+    COVERAGE_TEST_PATH,
+    DEV_REQUIREMENTS_PATH,
+    DIVISION_PROBE_PATH,
+    NUMERIC_LIBRARY_PATH,
+    PROVENANCE_SOURCE_PATH,
     ROOT,
+    SIMULATION_SOURCE_PATH,
+    STATIC_LINT_PATH,
+    STATISTICS_LIBRARY_PATH,
     CoverageChecker,
     protected_history_intact,
     reference_inputs_intact,
@@ -70,53 +83,31 @@ _DEAL_ARGS_TEST_GUARDS: Final[
     # post_returns_none
     lambda result: result is None,
     # pre_coverage_checker
-    lambda _: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    lambda _: CONTRACT_AUDITOR_PATH.is_file(),
     # pre_lint_checker
-    lambda _: ROOT.joinpath(
-        'verification', 'check_static_lint.py',
-    ).is_file(),
+    lambda _: STATIC_LINT_PATH.is_file(),
     # pre_negative_fixture
-    lambda _: ROOT.joinpath(
-        'tests', 'fixtures', 'contract_negative_control.py',
-    ).is_file(),
+    lambda _: CONTRACT_NEGATIVE_PATH.is_file(),
     # pre_division_fixture
-    lambda _: ROOT.joinpath(
-        'tests', 'fixtures', 'nonzero_division_lint_probe.py',
-    ).is_file(),
+    lambda _: DIVISION_PROBE_PATH.is_file(),
     # pre_coverage_tests
-    lambda _: ROOT.joinpath(
-        'tests', 'test_contract_coverage.py',
-    ).is_file(),
+    lambda _: COVERAGE_TEST_PATH.is_file(),
     # pre_conftest
-    lambda _: ROOT.joinpath('tests', 'conftest.py').is_file(),
+    lambda _: CONFTEST_PATH.is_file(),
     # pre_contract_workflow
-    lambda _: ROOT.joinpath(
-        '.github', 'workflows', 'python-contracts.yml',
-    ).is_file(),
+    lambda _: CONTRACT_WORKFLOW_PATH.is_file(),
     # pre_agent_policy
-    lambda _: ROOT.joinpath('AGENTS.md').is_file(),
+    lambda _: AGENT_POLICY_PATH.is_file(),
     # pre_dev_requirements
-    lambda _: ROOT.joinpath(
-        'requirements-dev.txt',
-    ).is_file(),
+    lambda _: DEV_REQUIREMENTS_PATH.is_file(),
     # pre_numeric_library
-    lambda _: ROOT.joinpath(
-        'library', 'python', 'numeric.py',
-    ).is_file(),
+    lambda _: NUMERIC_LIBRARY_PATH.is_file(),
     # pre_statistics_library
-    lambda _: ROOT.joinpath(
-        'library', 'python', 'statistics.py',
-    ).is_file(),
+    lambda _: STATISTICS_LIBRARY_PATH.is_file(),
     # pre_simulation_source
-    lambda _: ROOT.joinpath(
-        'reporting', 'simulate.py',
-    ).is_file(),
+    lambda _: SIMULATION_SOURCE_PATH.is_file(),
     # pre_provenance_source
-    lambda _: ROOT.joinpath(
-        'reporting', 'provenance.py',
-    ).is_file(),
+    lambda _: PROVENANCE_SOURCE_PATH.is_file(),
 )
 
 

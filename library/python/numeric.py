@@ -319,26 +319,6 @@ class _R75BoundValidSeedValuesPre(TypedDict):
     offset: int
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundValidSeedValuesEnsure:
-    """Immutable named validators for R75Bound valid seed values ensure."""
-
-    pre_01: Callable[[Mapping[str, object]], bool | str]
-    pre_02: Callable[[_R75BoundValidSeedValuesPre], bool | str]
-    pre_03: Callable[[_R75BoundValidSeedValuesPre], bool | str]
-    post_04: Callable[[bool], bool | str]
-
-
-_DEAL_POLICY_02: Final[DealPolicyR75boundValidSeedValuesEnsure] = (
-    DealPolicyR75boundValidSeedValuesEnsure(
-        pre_01=(lambda _: isinstance(_['seeds'], Collection)),
-        pre_02=(lambda _: exact_python_int(_['offset'])),
-        pre_03=(lambda _: 0 <= _['offset'] < 2**32),
-        post_04=lambda result: isinstance(cast(object, result), bool),
-    )
-)
-
-
 class _R75BoundValidSeedValuesEnsure(TypedDict):
     """Exact bound ensure argument record for valid_seed_values."""
 
@@ -351,30 +331,51 @@ class _R75BoundValidSeedValuesEnsure(TypedDict):
 type _PolicyValidator2 = Callable[[_R75BoundValidSeedValuesEnsure], bool | str]
 
 
-class DealPolicyValidSeedValues(NamedTuple):
-    """Immutable named validators for valid seed values."""
+type _ValidSeedValuesValidator1 = Callable[
+    [_R75BoundValidSeedValuesPre],
+    bool | str,
+]
 
-    ensure_07: _PolicyValidator2
-    ensure_08: _PolicyValidator2
-    ensure_09: _PolicyValidator2
-    ensure_10: _PolicyValidator2
-    ensure_11: _PolicyValidator2
-    ensure_12: _PolicyValidator2
-    ensure_13: _PolicyValidator2
-    ensure_14: _PolicyValidator2
-    ensure_15: _PolicyValidator2
+
+class DealPolicyValidSeedValues(NamedTuple):
+    """Check seed inputs and the exact acceptance and rejection families."""
+
+    seed_collection: Callable[[Mapping[str, object]], bool | str]
+    integer_offset: _ValidSeedValuesValidator1
+    offset_range: _ValidSeedValuesValidator1
+    boolean_result: Callable[[bool], bool | str]
+    empty_accepted: _PolicyValidator2
+    valid_family_accepted: _PolicyValidator2
+    bool_rejected: _PolicyValidator2
+    float_rejected: _PolicyValidator2
+    subclass_rejected: _PolicyValidator2
+    text_rejected: _PolicyValidator2
+    other_rejected: _PolicyValidator2
+    negative_rejected: _PolicyValidator2
+    overflow_rejected: _PolicyValidator2
 
 
 _DEAL_ARGS_03: Final[
     tuple[
+        Callable[[Mapping[str, object]], bool | str],
+        _ValidSeedValuesValidator1, _ValidSeedValuesValidator1,
+        Callable[[bool], bool | str], _PolicyValidator2, _PolicyValidator2,
         _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
         _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
+        _PolicyValidator2,
     ]
 ] = (
-    # ensure_07
-    (lambda _: len(_['seeds']) != 0 or _['result'] is True),
-    # ensure_08
+    # seed_collection
+    lambda _: isinstance(_['seeds'], Collection),
+    # integer_offset
+    lambda _: exact_python_int(_['offset']),
+    # offset_range
+    lambda _: 0 <= _['offset'] < 2**32,
+    # boolean_result
+    lambda result: isinstance(cast(object, result), bool),
+    # empty_accepted
+    lambda _: len(_['seeds']) != 0 or _['result'] is True,
+    # valid_family_accepted
     (
         lambda _: len(_['seeds']) == 0
         or not all(
@@ -385,17 +386,17 @@ _DEAL_ARGS_03: Final[
         )
         or _['result'] is True
     ),
-    # ensure_09
+    # bool_rejected
     (
         lambda _: not any(isinstance(seed, bool) for seed in _['seeds'])
         or _['result'] is False
     ),
-    # ensure_10
+    # float_rejected
     (
         lambda _: not any(isinstance(seed, float) for seed in _['seeds'])
         or _['result'] is False
     ),
-    # ensure_11
+    # subclass_rejected
     (
         lambda _: not any(
             (
@@ -405,14 +406,14 @@ _DEAL_ARGS_03: Final[
         )
         or _['result'] is False
     ),
-    # ensure_12
+    # text_rejected
     (
         lambda _: not any(
             (isinstance(seed, (str, bytes, bytearray)) for seed in _['seeds']),
         )
         or _['result'] is False
     ),
-    # ensure_13
+    # other_rejected
     (
         lambda _: not any(
             (
@@ -422,14 +423,14 @@ _DEAL_ARGS_03: Final[
         )
         or _['result'] is False
     ),
-    # ensure_14
+    # negative_rejected
     (
         lambda _: not any(
             (exact_python_int(seed) and seed < 0 for seed in _['seeds']),
         )
         or _['result'] is False
     ),
-    # ensure_15
+    # overflow_rejected
     (
         lambda _: not any(
             (
@@ -447,25 +448,25 @@ _DEAL_POLICY_03: Final[DealPolicyValidSeedValues] = (
 )
 
 
-@deal.pre(_DEAL_POLICY_02.pre_01)
-@deal.pre(_DEAL_POLICY_02.pre_02)
-@deal.pre(_DEAL_POLICY_02.pre_03)
-@deal.post(_DEAL_POLICY_02.post_04)
+@deal.pre(_DEAL_POLICY_03.seed_collection)
+@deal.pre(_DEAL_POLICY_03.integer_offset)
+@deal.pre(_DEAL_POLICY_03.offset_range)
+@deal.post(_DEAL_POLICY_03.boolean_result)
 @deal.raises()
 @deal.has()
 # Deal supplies result by keyword; the required keyword-only parameter
 # retains omitted, positional and keyword offset call styles.
 # Acceptance and rejection domains are checked independently; empty
 # collections are vacuously valid here (replicate count is a graph rule).
-@deal.ensure(_DEAL_POLICY_03.ensure_07)
-@deal.ensure(_DEAL_POLICY_03.ensure_08)
-@deal.ensure(_DEAL_POLICY_03.ensure_09)
-@deal.ensure(_DEAL_POLICY_03.ensure_10)
-@deal.ensure(_DEAL_POLICY_03.ensure_11)
-@deal.ensure(_DEAL_POLICY_03.ensure_12)
-@deal.ensure(_DEAL_POLICY_03.ensure_13)
-@deal.ensure(_DEAL_POLICY_03.ensure_14)
-@deal.ensure(_DEAL_POLICY_03.ensure_15)
+@deal.ensure(_DEAL_POLICY_03.empty_accepted)
+@deal.ensure(_DEAL_POLICY_03.valid_family_accepted)
+@deal.ensure(_DEAL_POLICY_03.bool_rejected)
+@deal.ensure(_DEAL_POLICY_03.float_rejected)
+@deal.ensure(_DEAL_POLICY_03.subclass_rejected)
+@deal.ensure(_DEAL_POLICY_03.text_rejected)
+@deal.ensure(_DEAL_POLICY_03.other_rejected)
+@deal.ensure(_DEAL_POLICY_03.negative_rejected)
+@deal.ensure(_DEAL_POLICY_03.overflow_rejected)
 def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     """Check whether all base and shifted seeds fit the worker's uint32 domain.
 

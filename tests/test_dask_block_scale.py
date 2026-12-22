@@ -65,8 +65,6 @@ class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(NamedTuple):
     post_returns_none: Callable[[object], bool]
     post_protected_history: Callable[[object], bool]
     post_reference_inputs: Callable[[object], bool]
-    closed_protected_history_intact: Callable[[], bool]
-    closed_reference_inputs_intact: Callable[[], bool]
     closed_eight_block_counts: Callable[[], bool]
     closed_three_projects: Callable[[], bool]
     closed_trials_minimum: Callable[[], bool]
@@ -92,31 +90,14 @@ class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(NamedTuple):
 
 _DEAL_ARGS_01: Final[
     tuple[
-        Callable[[object], bool],
-        Callable[[object], bool],
-        Callable[[object], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
-        Callable[[], bool],
+        Callable[[object], bool], Callable[[object], bool],
+        Callable[[object], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        Callable[[], bool], Callable[[], bool], Callable[[], bool],
         Callable[[], bool],
     ]
 ] = (
@@ -131,14 +112,6 @@ _DEAL_ARGS_01: Final[
     # post_reference_inputs
     (
         lambda result: reference_inputs_intact()
-    ),
-    # closed_protected_history_intact
-    (
-        lambda: protected_history_intact()
-    ),
-    # closed_reference_inputs_intact
-    (
-        lambda: reference_inputs_intact()
     ),
     # closed_eight_block_counts
     (
@@ -241,8 +214,8 @@ _DEAL_POLICY_01: Final[
 ] = DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(*_DEAL_ARGS_01)
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -326,8 +299,8 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
         moments.merge_moments(parts, method='unknown')
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -435,8 +408,8 @@ def test_seeded_worker_substreams_and_case_finalization() -> None:
         )
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
@@ -501,8 +474,8 @@ def test_finalized_rare_count_contract_detects_corruption() -> None:
         block_simulations.finish_moment(exact_meta, exact_parts, selected)
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -599,8 +572,8 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     )
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -682,8 +655,8 @@ def test_model_coefficients_match_independent_scalar_derivations() -> (
                 _CHECK.assertEqual(case.conditional_variance, 0.24 / dr)
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -763,8 +736,8 @@ def test_seed_catalog_order_hash_and_parser() -> (
             parse_random_seeds(malformed)
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
@@ -824,8 +797,8 @@ def test_seed_numeric_boundary_rejects_non_native_integers() -> (
     _CHECK.assertFalse(valid_seed_values([2 ** 32 - 2300], offset=2300))
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.pre(_DEAL_POLICY_01.closed_minimum_replicates)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)
@@ -964,8 +937,8 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
 
 
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.pre(_DEAL_POLICY_01.closed_minimum_replicates)
 @deal.post(_DEAL_POLICY_01.post_returns_none)
 @deal.post(_DEAL_POLICY_01.post_protected_history)

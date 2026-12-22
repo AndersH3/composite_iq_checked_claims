@@ -12,7 +12,12 @@ from unittest import TestCase
 import deal
 import pytest
 from conftest import (
+    CONFTEST_PATH,
+    DEV_REQUIREMENTS_PATH,
+    HOEFLIN_THRESHOLDS_PATH,
+    NUMERIC_LIBRARY_PATH,
     ROOT,
+    TOWERS_ADMISSIONS_PATH,
     HoeflinNumbers,
     TowersNumbers,
     protected_history_intact,
@@ -102,18 +107,11 @@ _DEAL_ARGS_01: Final[
     ),
     # pre_analyses_hoeflin_ferg__data_thresholds_csv_file
     (
-        lambda _: ROOT.joinpath(
-            'analyses', 'hoeflin-ferguson', 'data', 'thresholds.csv',
-        ).is_file()
+        lambda _: HOEFLIN_THRESHOLDS_PATH.is_file()
     ),
     # pre_towers_admission_csv_file
     (
-        lambda _: ROOT.joinpath(
-            'analyses',
-            'towers-multiple-test-admissions',
-            'data',
-            'admission_probabilities.csv',
-        ).is_file()
+        lambda _: TOWERS_ADMISSIONS_PATH.is_file()
     ),
     # pre_towers_followup_grid_csv_file
     (
@@ -126,17 +124,15 @@ _DEAL_ARGS_01: Final[
     ),
     # pre_library_python_numeric_py_file
     (
-        lambda _: ROOT.joinpath(
-            'library', 'python', 'numeric.py',
-        ).is_file()
+        lambda _: NUMERIC_LIBRARY_PATH.is_file()
     ),
     # pre_tests_conftest_py_file
     (
-        lambda _: ROOT.joinpath('tests', 'conftest.py').is_file()
+        lambda _: CONFTEST_PATH.is_file()
     ),
     # pre_requirements_dev_txt_file
     (
-        lambda _: ROOT.joinpath('requirements-dev.txt').is_file()
+        lambda _: DEV_REQUIREMENTS_PATH.is_file()
     ),
     # pre_property_example_budget
     (lambda _: PROPERTY.max_examples == 40),

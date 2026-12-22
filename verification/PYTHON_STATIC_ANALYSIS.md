@@ -5858,6 +5858,81 @@ changed. Native R83 is required to establish the new baseline; the
 [R122 machine-readable audit](lint-r122.json) records the actual counts,
 hashes, and validation limitations.
 
+## R123: native R83 and shared immutable contract policies
+
+Native R83 fully validated R122 (commit `0775549`) in 494.70 seconds,
+with 160 passing tests and every mandatory gate accepted. The observed
+native Python counts match the R122 local measurements. Both native
+LaTeX analyzers remain clean.
+
+| Analyzer | Native R83 | Local R123 | Required maximum | Reduction |
+|---|---:|---:|---:|---:|
+| Maintained Flake8 | 0 | 0 | 0 | already clean |
+| Complete Flake8 | 0 | 0 | 0 | already clean |
+| Ruff | 1 | 1 | 0 | 0% |
+| Raw Prospector | 483 | 467 | 241 | 3.31% |
+| Pylint | 151 | 134 | 75 | 11.26% |
+| Coherent Prospector | 67 | 62 | supplemental | 7.46% |
+| Bandit | 3 | 3 | supplemental | 0% |
+| Vulture | 124 | 124 | supplemental | 0% |
+| Raw upstream BasedPyright | 3,135 | 3,135 | supplemental | 0% |
+| Annotated BasedPyright | 3 | 3 | 1 | 0% |
+
+The requested 50% per-category objective is **not met**. Both Flake8
+metrics remain zero. Pylint unnecessary-lambda falls from 14 to one
+(92.86%); duplicate-code falls from 36 to 32. The other Pylint codes
+remain unchanged. Raw Prospector still reports 405 incompatible
+docstring-style observations (D203: 205; D213: 200), already exceeding
+the required raw maximum of 241. The coherent profile is supplemental;
+the exact raw/coherent diagnostic multiset check passes. The audited Ruff
+S603 and three annotated type-checker control diagnostics remain.
+Neither the user-approved raw command nor any coverage denominator,
+rule configuration, or negative-control source has changed.
+
+In 15 Python files, replace 30 closed path forwarding predicates with
+direct bound methods and nine exact forwarding predicates with their
+existing callable identities. Fixed path and callable bindings do not
+capture file contents or Boolean results; each precondition/postcondition
+performs its original check at evaluation. The one remaining
+unnecessary-lambda wraps a precondition whose exposed parameter name
+differs from the underlying helper; retain its keyword binding.
+
+Consolidate nine groups of disjoint policies protecting the same
+callable boundaries into typed immutable NamedTuple records with
+descriptive field names and explicitly contextualized argument tuples.
+The number of DealPolicy classes falls from 140 to 129. Centralize 17
+fixed test infrastructure paths in conftest; independent numerical
+oracles are unchanged. Preserve all lambda expressions, annotation
+types, decorator order, and function bodies by inverse structural
+comparison. All 211 top-level function bodies (including any nested
+definitions inside them) are AST-identical; no executable numerical
+algorithm changes. The 27 Python files contain 212 documented named
+functions, 3,403 distinct contracts, minimum 15 and no audit violations.
+
+Local verification: all 160 regression tests, mandatory Deal lint and
+exact DEL012 negative control, strict Mypy (24 core files and three
+separate entry points), upstream and corrected Deal Mypy for the core
+and changed entry point, corrected defaulted type controls, full
+Flake8, Pyflakes, all 15 ShellCheck checks, and library/template checks
+pass. All reported local analyzer scans cover the original 27 files.
+The remaining three annotated BasedPyright diagnostics are precisely
+the deliberately unannotated failing fixture.
+
+Independent parent/candidate numeric regression uses the first catalog
+root 279356035, 2,000 synthetic trials, chunk 500 and a single-threaded
+scheduler. Both the block and array engines separately produce
+byte-identical 37-row JSON comparisons. Regenerate the three studies'
+41 CSV/TeX/JSON output files from 37 directly retained pooled records
+and 296 replicate records in disposable directories; all bytes agree.
+The 52 retained inputs, catalog, executed-source manifest, full seed
+campaign evidence and eight published PDFs remain unchanged. The
+two source files used in the books' syntax-highlighted listings are
+unchanged. No production experiment or report build was rerun.
+
+See the [R123 machine-readable audit](lint-r123.json), which records
+exact source and comparison hashes. Native R84 is pending; this is not
+yet a newly accepted full native baseline.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

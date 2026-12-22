@@ -512,6 +512,15 @@ def accepted(positive: LintReport, negative: LintReport) -> bool:
     return isinstance(content, str) and content.strip() == 'return -1'
 
 
+# Fixed repository paths used by zero-argument filesystem guards.
+# Only paths are bound here; each Deal call still checks the
+# current filesystem state through the bound pathlib method.
+_CONTRACT_AUDITOR_PATH: Final[Path] = ROOT.joinpath(
+    'verification',
+    'check_contract_coverage.py',
+)
+
+
 @deal.raises(
     SystemExit,
     OSError,
@@ -544,11 +553,7 @@ def accepted(positive: LintReport, negative: LintReport) -> bool:
 @deal.pre(lambda: callable(python_files))
 @deal.pre(lambda: callable(lint_paths))
 @deal.pre(lambda: callable(accepted))
-@deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
-)
+@deal.pre(_CONTRACT_AUDITOR_PATH.is_file)
 def main() -> None:
     """Audit all current Python sources, including the negative fixture.
 

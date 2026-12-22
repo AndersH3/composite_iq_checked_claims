@@ -77,33 +77,6 @@ PROJECTS = frozenset(
 # signature.
 # Preserve the complete original lambda and its runtime argument names.
 # Runtime return-class validation must be able to inspect an arbitrary object.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundFormatNumberPre:
-    """Immutable named validators for R75Bound format number pre."""
-
-    post_04: Callable[[object], bool | str]
-    post_05: Callable[[str], bool | str]
-    post_10: Callable[[str], bool | str]
-    post_11: Callable[[str], bool | str]
-    post_12: Callable[[str], bool | str]
-
-
-_DEAL_POLICY_01: Final[DealPolicyR75boundFormatNumberPre] = (
-    DealPolicyR75boundFormatNumberPre(
-        post_04=(lambda result: isinstance(result, str) and bool(result)),
-        post_05=(
-            lambda result: '\n' not in result
-            and '&' not in result
-            and ('%' not in result)
-        ),
-        post_10=(lambda result: '\r' not in result),
-        post_11=(lambda result: '\x00' not in result),
-        post_12=(
-            lambda result: result == '---'
-            or (result.startswith('$') and result.endswith('$'))
-        ),
-    )
-)
 
 
 # Typed predicates for format_number; input and result types mirror its
@@ -119,33 +92,6 @@ class _R75BoundFormatNumberPre(TypedDict):
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundFormatNumberEnsure:
-    """Immutable named validators for R75Bound format number ensure."""
-
-    pre_01: Callable[[_R75BoundFormatNumberPre], bool | str]
-    pre_02: Callable[[_R75BoundFormatNumberPre], bool | str]
-    pre_03: Callable[[_R75BoundFormatNumberPre], bool | str]
-
-
-_DEAL_POLICY_02: Final[DealPolicyR75boundFormatNumberEnsure] = (
-    DealPolicyR75boundFormatNumberEnsure(
-        pre_01=(
-            lambda _: _['value'] is None
-            or (
-                isinstance(cast(object, _['value']), (int, float))
-                and (not isinstance(_['value'], bool))
-            )
-        ),
-        pre_02=(
-            lambda _: _['value'] is None
-            or (_['value'] == _['value'] and abs(_['value']) < 1e300)
-        ),
-        pre_03=(
-            lambda _: exact_python_int(_['digits']) and 0 <= _['digits'] <= 12
-        ),
-    )
-)
 
 
 class _R75BoundFormatNumberEnsure(TypedDict):
@@ -156,32 +102,92 @@ class _R75BoundFormatNumberEnsure(TypedDict):
     result: str
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyFormatNumber:
-    """Immutable named validators for format number."""
-
-    ensure_06: Callable[[_R75BoundFormatNumberEnsure], bool | str]
-    ensure_07: Callable[[_R75BoundFormatNumberEnsure], bool | str]
-    ensure_13: Callable[[_R75BoundFormatNumberEnsure], bool | str]
-    ensure_14: Callable[[_R75BoundFormatNumberEnsure], bool | str]
-    ensure_15: Callable[[_R75BoundFormatNumberEnsure], bool | str]
+type _FormatNumberValidator1 = Callable[[str], bool | str]
+type _FormatNumberValidator2 = Callable[[_R75BoundFormatNumberPre], bool | str]
+type _FormatNumberValidator3 = Callable[
+    [_R75BoundFormatNumberEnsure],
+    bool | str,
+]
 
 
-_DEAL_POLICY_03: Final[DealPolicyFormatNumber] = DealPolicyFormatNumber(
-    ensure_06=(lambda _: _['value'] is not None or _['result'] == '---'),
-    ensure_07=(
+class DealPolicyFormatNumber(NamedTuple):
+    """Check numeric formatting domains and exact TeX representation."""
+
+    nonempty_text: Callable[[object], bool | str]
+    no_tex_separators: _FormatNumberValidator1
+    no_carriage_return: _FormatNumberValidator1
+    no_nul: _FormatNumberValidator1
+    sentinel_or_math: _FormatNumberValidator1
+    numeric_value: _FormatNumberValidator2
+    bounded_finite_value: _FormatNumberValidator2
+    digit_budget: _FormatNumberValidator2
+    missing_sentinel: _FormatNumberValidator3
+    math_delimiters: _FormatNumberValidator3
+    exact_integer: _FormatNumberValidator3
+    nonzero_display: _FormatNumberValidator3
+    ordinary_decimal: _FormatNumberValidator3
+
+
+_DEAL_ARGS_03: Final[
+    tuple[
+        Callable[[object], bool | str], _FormatNumberValidator1,
+        _FormatNumberValidator1, _FormatNumberValidator1,
+        _FormatNumberValidator1, _FormatNumberValidator2,
+        _FormatNumberValidator2, _FormatNumberValidator2,
+        _FormatNumberValidator3, _FormatNumberValidator3,
+        _FormatNumberValidator3, _FormatNumberValidator3,
+        _FormatNumberValidator3,
+    ]
+] = (
+    # nonempty_text
+    lambda result: isinstance(result, str) and bool(result),
+    # no_tex_separators
+    (
+        lambda result: '\n' not in result
+        and '&' not in result
+        and ('%' not in result)
+    ),
+    # no_carriage_return
+    lambda result: '\r' not in result,
+    # no_nul
+    lambda result: '\x00' not in result,
+    # sentinel_or_math
+    (
+        lambda result: result == '---'
+        or (result.startswith('$') and result.endswith('$'))
+    ),
+    # numeric_value
+    (
+        lambda _: _['value'] is None
+        or (
+            isinstance(cast(object, _['value']), (int, float))
+            and (not isinstance(_['value'], bool))
+        )
+    ),
+    # bounded_finite_value
+    (
+        lambda _: _['value'] is None
+        or (_['value'] == _['value'] and abs(_['value']) < 1e300)
+    ),
+    # digit_budget
+    lambda _: exact_python_int(_['digits']) and 0 <= _['digits'] <= 12,
+    # missing_sentinel
+    lambda _: _['value'] is not None or _['result'] == '---',
+    # math_delimiters
+    (
         lambda _: _['value'] is None
         or (_['result'].startswith('$') and _['result'].endswith('$'))
     ),
-    ensure_13=(
+    # exact_integer
+    (
         lambda _: _['value'] is None
         or not isinstance(_['value'], int)
         or _['result'] == f"${_['value']}$"
     ),
-    ensure_14=(
-        lambda _: _['value'] is None or _['value'] == 0 or _['result'] != '$0$'
-    ),
-    ensure_15=(
+    # nonzero_display
+    lambda _: _['value'] is None or _['value'] == 0 or _['result'] != '$0$',
+    # ordinary_decimal
+    (
         lambda _: _['value'] is None
         or isinstance(_['value'], int)
         or _['value'] == 0.0
@@ -192,21 +198,26 @@ _DEAL_POLICY_03: Final[DealPolicyFormatNumber] = DealPolicyFormatNumber(
 )
 
 
-@deal.pre(_DEAL_POLICY_02.pre_01)
-@deal.pre(_DEAL_POLICY_02.pre_02)
-@deal.pre(_DEAL_POLICY_02.pre_03)
-@deal.post(_DEAL_POLICY_01.post_04)
-@deal.post(_DEAL_POLICY_01.post_05)
-@deal.ensure(_DEAL_POLICY_03.ensure_06)
-@deal.ensure(_DEAL_POLICY_03.ensure_07)
+_DEAL_POLICY_03: Final[DealPolicyFormatNumber] = (
+    DealPolicyFormatNumber(*_DEAL_ARGS_03)
+)
+
+
+@deal.pre(_DEAL_POLICY_03.numeric_value)
+@deal.pre(_DEAL_POLICY_03.bounded_finite_value)
+@deal.pre(_DEAL_POLICY_03.digit_budget)
+@deal.post(_DEAL_POLICY_03.nonempty_text)
+@deal.post(_DEAL_POLICY_03.no_tex_separators)
+@deal.ensure(_DEAL_POLICY_03.missing_sentinel)
+@deal.ensure(_DEAL_POLICY_03.math_delimiters)
 @deal.raises()
 @deal.has('network')
-@deal.post(_DEAL_POLICY_01.post_10)
-@deal.post(_DEAL_POLICY_01.post_11)
-@deal.post(_DEAL_POLICY_01.post_12)
-@deal.ensure(_DEAL_POLICY_03.ensure_13)
-@deal.ensure(_DEAL_POLICY_03.ensure_14)
-@deal.ensure(_DEAL_POLICY_03.ensure_15)
+@deal.post(_DEAL_POLICY_03.no_carriage_return)
+@deal.post(_DEAL_POLICY_03.no_nul)
+@deal.post(_DEAL_POLICY_03.sentinel_or_math)
+@deal.ensure(_DEAL_POLICY_03.exact_integer)
+@deal.ensure(_DEAL_POLICY_03.nonzero_display)
+@deal.ensure(_DEAL_POLICY_03.ordinary_decimal)
 def format_number(value: int | float | None, digits: int = 6) -> str:
     """Render finite scalars with explicit missing values and TeX-safe powers.
 

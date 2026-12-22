@@ -11,7 +11,6 @@ import csv
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
 from importlib.metadata import version
@@ -778,18 +777,6 @@ def record_revision(
 
 # Typed predicates for main; input and result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMainPre:
-    """Immutable named validators for R75Bound main pre."""
-
-    post_06: Callable[[int], bool | str]
-    post_07: Callable[[int], bool | str]
-
-
-_DEAL_POLICY_04: Final[DealPolicyR75boundMainPre] = DealPolicyR75boundMainPre(
-    post_06=(lambda result: result != 0 or RECORD.is_file()),
-    post_07=(lambda result: result == 0),
-)
 
 
 # Typed predicates for main; input and result types mirror its signature.
@@ -805,31 +792,42 @@ class _R75BoundMainPre(TypedDict):
 type _PolicyValidator8 = Callable[[object], bool]
 
 
-class DealPolicyMain(NamedTuple):
-    """Immutable named validators for main callable boundaries."""
+# Closed CLI frame checks remain independent of the supplied argument list.
+type _MainValidator1 = Callable[[int], bool | str]
 
-    r75_check_main_pre_01: Callable[[_R75BoundMainPre], bool | str]
-    r77_main_frame_01: _PolicyValidator8
-    r77_main_frame_02: _PolicyValidator8
-    r77_main_frame_03: _PolicyValidator8
-    r77_main_frame_04: _PolicyValidator8
-    r77_main_frame_05: _PolicyValidator8
-    r77_main_frame_06: _PolicyValidator8
-    r77_main_frame_07: _PolicyValidator8
-    r77_main_frame_08: _PolicyValidator8
-    r77_main_frame_09: _PolicyValidator8
-    r77_main_frame_10: _PolicyValidator8
+
+class DealPolicyMain(NamedTuple):
+    """Check CLI inputs, report infrastructure and successful publication."""
+
+    published_record: _MainValidator1
+    success_status: _MainValidator1
+    argv_strings: Callable[[_R75BoundMainPre], bool | str]
+    repository_exists: _PolicyValidator8
+    campaign_exists: _PolicyValidator8
+    book_inventory: _PolicyValidator8
+    json_record: _PolicyValidator8
+    document_pairs: _PolicyValidator8
+    analysis_directories: _PolicyValidator8
+    provenance_source: _PolicyValidator8
+    package_inventory: _PolicyValidator8
+    package_names: _PolicyValidator8
+    package_no_spaces: _PolicyValidator8
 
 
 _DEAL_ARGS_05: Final[
     tuple[
+        _MainValidator1, _MainValidator1,
         Callable[[_R75BoundMainPre], bool | str], _PolicyValidator8,
         _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
         _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
         _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
     ]
 ] = (
-    # r75_check_main_pre_01
+    # published_record
+    lambda result: result != 0 or RECORD.is_file(),
+    # success_status
+    lambda result: result == 0,
+    # argv_strings
     (
         lambda _: _['argv'] is None
         or (
@@ -842,16 +840,15 @@ _DEAL_ARGS_05: Final[
             )
         )
     ),
-    # Closed CLI frame checks remain independent of the supplied argument list.
-    # r77_main_frame_01
-    (lambda _: ROOT.is_dir()),
-    # r77_main_frame_02
-    (lambda _: CAMPAIGN.is_file()),
-    # r77_main_frame_03
-    (lambda _: bool(DOCUMENTS) and len(DOCUMENTS) == 8),
-    # r77_main_frame_04
-    (lambda _: RECORD.suffix == '.json'),
-    # r77_main_frame_05
+    # repository_exists
+    lambda _: ROOT.is_dir(),
+    # campaign_exists
+    lambda _: CAMPAIGN.is_file(),
+    # book_inventory
+    lambda _: bool(DOCUMENTS) and len(DOCUMENTS) == 8,
+    # json_record
+    lambda _: RECORD.suffix == '.json',
+    # document_pairs
     (
         lambda _: all(
             (
@@ -861,7 +858,7 @@ _DEAL_ARGS_05: Final[
             ),
         )
     ),
-    # r77_main_frame_06
+    # analysis_directories
     (
         lambda _: all(
             (
@@ -870,16 +867,14 @@ _DEAL_ARGS_05: Final[
             ),
         )
     ),
-    # r77_main_frame_07
-    (
-        lambda _: ROOT.joinpath('reporting', 'provenance.py').is_file()
-    ),
-    # r77_main_frame_08
+    # provenance_source
+    lambda _: ROOT.joinpath('reporting', 'provenance.py').is_file(),
+    # package_inventory
     (
         lambda _: isinstance(cast(object, REQUIRED_PACKAGES), tuple)
         and len(REQUIRED_PACKAGES) >= 18
     ),
-    # r77_main_frame_09
+    # package_names
     (
         lambda _: all(
             (
@@ -888,10 +883,8 @@ _DEAL_ARGS_05: Final[
             ),
         )
     ),
-    # r77_main_frame_10
-    (
-        lambda _: all(' ' not in package for package in REQUIRED_PACKAGES)
-    ),
+    # package_no_spaces
+    lambda _: all(' ' not in package for package in REQUIRED_PACKAGES),
 )
 
 
@@ -900,14 +893,14 @@ _DEAL_POLICY_05: Final[DealPolicyMain] = (
 )
 
 
-@deal.pre(_DEAL_POLICY_05.r75_check_main_pre_01)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_01)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_02)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_03)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_04)
+@deal.pre(_DEAL_POLICY_05.argv_strings)
+@deal.pre(_DEAL_POLICY_05.repository_exists)
+@deal.pre(_DEAL_POLICY_05.campaign_exists)
+@deal.pre(_DEAL_POLICY_05.book_inventory)
+@deal.pre(_DEAL_POLICY_05.json_record)
 # This output-side file obligation does not depend on the optional argv.
-@deal.post(_DEAL_POLICY_04.post_06)
-@deal.post(_DEAL_POLICY_04.post_07)
+@deal.post(_DEAL_POLICY_05.published_record)
+@deal.post(_DEAL_POLICY_05.success_status)
 @deal.raises(
     OSError,
     FileNotFoundError,
@@ -928,12 +921,12 @@ _DEAL_POLICY_05: Final[DealPolicyMain] = (
     UnicodeDecodeError,
 )
 @deal.has('network', 'read', 'write', 'syscall', 'import', 'stdout', 'stderr')
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_05)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_06)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_07)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_08)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_09)
-@deal.pre(_DEAL_POLICY_05.r77_main_frame_10)
+@deal.pre(_DEAL_POLICY_05.document_pairs)
+@deal.pre(_DEAL_POLICY_05.analysis_directories)
+@deal.pre(_DEAL_POLICY_05.provenance_source)
+@deal.pre(_DEAL_POLICY_05.package_inventory)
+@deal.pre(_DEAL_POLICY_05.package_names)
+@deal.pre(_DEAL_POLICY_05.package_no_spaces)
 def main(argv: list[str] | None = None) -> int:
     """Schedule the chosen documents from existing versioned Dask data."""
     parser = argparse.ArgumentParser(description=__doc__)

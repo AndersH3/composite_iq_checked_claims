@@ -750,7 +750,6 @@ class DealPolicyTuplePolicyMembersCombined(NamedTuple):
     post_mapping: Callable[[object], bool | str]
     post_names: _TuplePolicyMembersCombinedCheck2
     post_unique: _TuplePolicyMembersCombinedCheck2
-    post_nonempty: _TuplePolicyMembersCombinedCheck2
     post_values: _TuplePolicyMembersCombinedCheck2
     ensure_fields: _TuplePolicyMembersCombinedCheck3
     ensure_length: _TuplePolicyMembersCombinedCheck3
@@ -761,17 +760,11 @@ class DealPolicyTuplePolicyMembersCombined(NamedTuple):
 _DEAL_ARGS_TUPLE_AUDIT_COMBINED: Final[
     tuple[
         Callable[[object, object, object], bool | str],
-        _TuplePolicyMembersCombinedCheck1,
-        _TuplePolicyMembersCombinedCheck1,
-        _TuplePolicyMembersCombinedCheck1,
-        Callable[[object], bool | str],
-        _TuplePolicyMembersCombinedCheck2,
-        _TuplePolicyMembersCombinedCheck2,
-        _TuplePolicyMembersCombinedCheck2,
-        _TuplePolicyMembersCombinedCheck2,
-        _TuplePolicyMembersCombinedCheck3,
-        _TuplePolicyMembersCombinedCheck3,
-        _TuplePolicyMembersCombinedCheck3,
+        _TuplePolicyMembersCombinedCheck1, _TuplePolicyMembersCombinedCheck1,
+        _TuplePolicyMembersCombinedCheck1, Callable[[object], bool | str],
+        _TuplePolicyMembersCombinedCheck2, _TuplePolicyMembersCombinedCheck2,
+        _TuplePolicyMembersCombinedCheck2, _TuplePolicyMembersCombinedCheck3,
+        _TuplePolicyMembersCombinedCheck3, _TuplePolicyMembersCombinedCheck3,
         _TuplePolicyMembersCombinedCheck3,
     ]
 ] = (
@@ -793,8 +786,6 @@ _DEAL_ARGS_TUPLE_AUDIT_COMBINED: Final[
     ),
     # post_unique
     lambda result: len({id(node) for node in result.values()}) == len(result),
-    # post_nonempty
-    lambda result: bool(result),
     # post_values
     lambda result: all(
         isinstance(cast(object, node), ast.Lambda) for node in result.values()
@@ -863,7 +854,7 @@ _DEAL_POLICY_TUPLE_AUDIT: Final[DealPolicyTuplePolicyMembersCombined] = (
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_mapping)
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_names)
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_unique)
-@deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_nonempty)
+@deal.post(bool)
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_values)
 @deal.ensure(_DEAL_POLICY_TUPLE_AUDIT.ensure_fields)
 @deal.ensure(_DEAL_POLICY_TUPLE_AUDIT.ensure_length)
@@ -1365,6 +1356,17 @@ def python_files(root: Path) -> list[Path]:
     return paths
 
 
+# Fixed repository paths used by zero-argument filesystem guards.
+# Only paths are bound here; each Deal call still checks the
+# current filesystem state through the bound pathlib method.
+_CONTRACT_AUDITOR_PATH: Final[Path] = ROOT.joinpath(
+    'verification',
+    'check_contract_coverage.py',
+)
+_TEST_DIRECTORY: Final[Path] = ROOT.joinpath('tests')
+_AGENT_POLICY_PATH: Final[Path] = ROOT.joinpath('AGENTS.md')
+
+
 @deal.raises(
     SystemExit,
     OSError,
@@ -1396,13 +1398,9 @@ def python_files(root: Path) -> list[Path]:
 )
 @deal.pre(lambda: {'pre', 'post', 'ensure', 'raises', 'has'} <= CONTRACTS)
 @deal.pre(ROOT.is_absolute)
-@deal.pre(
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
-)
-@deal.pre(lambda: ROOT.joinpath('tests').is_dir())
-@deal.pre(lambda: ROOT.joinpath('AGENTS.md').is_file())
+@deal.pre(_CONTRACT_AUDITOR_PATH.is_file)
+@deal.pre(_TEST_DIRECTORY.is_dir)
+@deal.pre(_AGENT_POLICY_PATH.is_file)
 @deal.pre(
     lambda: bool(sys.argv) and isinstance(cast(object, sys.argv[0]), str),
 )

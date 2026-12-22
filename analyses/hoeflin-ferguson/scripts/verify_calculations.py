@@ -88,8 +88,6 @@ class DealPolicyVarianceFactor(NamedTuple):
     check_variance_factor_ensure_10: _PolicyValidator3
     check_variance_factor_ensure_11: _PolicyValidator3
     closed_finite_q_domain: Callable[[], bool]
-    closed_root_absolute: Callable[[], bool]
-    closed_root_directory: Callable[[], bool]
     closed_first_count: Callable[[], bool]
     closed_last_count: Callable[[], bool]
     closed_eight_counts: Callable[[], bool]
@@ -110,8 +108,7 @@ _DEAL_ARGS_01: Final[
         _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
         _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
         _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3,
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
+        _PolicyValidator3, _PolicyValidator3, Callable[[], bool],
         Callable[[], bool], Callable[[], bool], Callable[[], bool],
         Callable[[], bool], Callable[[], bool], Callable[[], bool],
         Callable[[], bool],
@@ -226,10 +223,6 @@ _DEAL_ARGS_01: Final[
     ),
     # closed_finite_q_domain
     lambda: finite_real(Q) and 0 < Q <= 10,
-    # closed_root_absolute
-    lambda: ROOT.is_absolute(),
-    # closed_root_directory
-    lambda: ROOT.is_dir(),
     # closed_first_count
     lambda: COUNTS[0] == 1,
     # closed_last_count
@@ -425,7 +418,6 @@ class DealPolicyPositiveRatio(NamedTuple):
 
     pre_01: _PolicyValidator5
     pre_02: _PolicyValidator5
-    post_01: _PolicyValidator2
     ensure_01: _PolicyValidator6
     ensure_02: _PolicyValidator6
     ensure_03: _PolicyValidator6
@@ -440,11 +432,10 @@ class DealPolicyPositiveRatio(NamedTuple):
 
 _DEAL_ARGS_03: Final[
     tuple[
-        _PolicyValidator5, _PolicyValidator5, _PolicyValidator2,
+        _PolicyValidator5, _PolicyValidator5, _PolicyValidator6,
         _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
         _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
         _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
-        _PolicyValidator6,
     ]
 ] = (
     # pre_01
@@ -455,8 +446,6 @@ _DEAL_ARGS_03: Final[
         and finite_real(denominator)
         and (1e-100 <= denominator <= 1e100)
     ),
-    # post_01
-    (lambda result: finite_real(result)),
     # ensure_01
     (
         lambda numerator, denominator, result: numerator != 0 or result == 0
@@ -519,7 +508,7 @@ _DEAL_POLICY_03: Final[DealPolicyPositiveRatio] = (
 
 @deal.pre(_DEAL_POLICY_03.pre_01)
 @deal.pre(_DEAL_POLICY_03.pre_02)
-@deal.post(_DEAL_POLICY_03.post_01)
+@deal.post(finite_real)
 @deal.has()
 @deal.raises()
 # Check exact zero and unit denominators, quotient sign preservation
@@ -1266,8 +1255,8 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 @deal.pre(_DEAL_POLICY_01.closed_finite_q_domain)
 @deal.pre(lambda: finite_real(RHO) and 0 < RHO < 1)
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
-@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(ROOT.is_absolute)
+@deal.pre(ROOT.is_dir)
 @deal.pre(_DEAL_POLICY_01.closed_first_count)
 @deal.pre(_DEAL_POLICY_01.closed_last_count)
 @deal.pre(_DEAL_POLICY_01.closed_eight_counts)
@@ -1332,8 +1321,8 @@ def verify_examples() -> None:
     ),
 )
 # Independent domain, reference-model and data-integrity obligations.
-@deal.pre(_DEAL_POLICY_01.closed_root_absolute)
-@deal.pre(_DEAL_POLICY_01.closed_root_directory)
+@deal.pre(ROOT.is_absolute)
+@deal.pre(ROOT.is_dir)
 @deal.pre(_DEAL_POLICY_01.closed_first_count)
 @deal.pre(_DEAL_POLICY_01.closed_last_count)
 @deal.pre(_DEAL_POLICY_01.closed_eight_counts)

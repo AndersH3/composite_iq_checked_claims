@@ -552,6 +552,20 @@ still run in native R83; their R82 results are measured, not a claim
 that the R122 native pipeline has already been executed. See the
 [R122 machine-readable audit](lint-r122.json).
 
+## R123: native R83 retains zero LaTeX findings
+
+Native R83 validated R122 with 58 ChkTeX invocations and eight LaCheck
+invocations, zero findings and zero analyzer execution errors. All
+mandatory controls and gates passed. R123 changes only Python contract
+representations and test infrastructure; all TeX, source-listing inputs,
+52 retained data/provenance inputs, and eight published PDFs are
+byte-identical. All 41 generated assets from the three-study retained
+records also match in a disposable parent/candidate regeneration.
+No production simulation or XeLaTeX build was rerun in this lint-only
+cycle. The full native R84 LaTeX scans remain pending; the zero count
+is measured on native R83, not a claim of a completed R84 execution.
+See [lint-r123.json](lint-r123.json).
+
 ## Complete AI disclosure
 
 Anders Hellström requested that both LaTeX analyzers be used alongside

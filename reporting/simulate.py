@@ -391,7 +391,6 @@ class DealPolicyCheckedReferenceJoint(NamedTuple):
     domain_b: _PolicyValidator1
     domain_rho: _PolicyValidator1
     real: _PolicyValidator2
-    finite: _PolicyValidator3
     nonnegative: _PolicyValidator3
     probability: _PolicyValidator3
     lower: _PolicyValidator4
@@ -403,8 +402,8 @@ _DEAL_ARGS_01: Final[
         Callable[[object, float, float, float], bool], _PolicyValidator1,
         _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
         _PolicyValidator1, _PolicyValidator1, _PolicyValidator2,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator4, _PolicyValidator4,
+        _PolicyValidator3, _PolicyValidator3, _PolicyValidator4,
+        _PolicyValidator4,
     ]
 ] = (
     # callable
@@ -426,8 +425,6 @@ _DEAL_ARGS_01: Final[
         lambda result: isinstance(result, (int, float))
         and (not isinstance(result, bool))
     ),
-    # finite
-    (lambda result: math.isfinite(result)),
     # nonnegative
     (lambda result: result >= 0),
     # probability
@@ -463,7 +460,7 @@ _DEAL_POLICY_01: Final[DealPolicyCheckedReferenceJoint] = (
 @deal.pre(_DEAL_POLICY_01.domain_b)
 @deal.pre(_DEAL_POLICY_01.domain_rho)
 @deal.post(_DEAL_POLICY_01.real)
-@deal.post(_DEAL_POLICY_01.finite)
+@deal.post(math.isfinite)
 @deal.post(_DEAL_POLICY_01.nonnegative)
 @deal.post(_DEAL_POLICY_01.probability)
 @deal.ensure(_DEAL_POLICY_01.lower)
@@ -3162,44 +3159,6 @@ class _R75BoundMainPre(TypedDict):
     argv: list[str] | None
 
 
-@dataclass(frozen=True, slots=True)
-class DealPolicyR75boundMainEnsure:
-    """Immutable named validators for R75Bound main ensure."""
-
-    pre_01: Callable[[_R75BoundMainPre], bool | str]
-    pre_04: Callable[[_R75BoundMainPre], bool | str]
-    pre_05: Callable[[_R75BoundMainPre], bool | str]
-    pre_06: Callable[[_R75BoundMainPre], bool | str]
-
-
-_DEAL_POLICY_19: Final[DealPolicyR75boundMainEnsure] = (
-    DealPolicyR75boundMainEnsure(
-        pre_01=(
-            lambda _: _['argv'] is None
-            or (
-                isinstance(cast(object, _['argv']), list)
-                and all(
-                    (
-                        isinstance(cast(object, arg), str)
-                        and '\x00' not in arg
-                        for arg in _['argv']
-                    ),
-                )
-            )
-        ),
-        pre_04=(lambda _: _['argv'] is None or len(_['argv']) <= 128),
-        pre_05=(
-            lambda _: _['argv'] is None
-            or all(bool(arg) for arg in _['argv'])
-        ),
-        pre_06=(
-            lambda _: _['argv'] is None
-            or all(len(arg) <= 4096 for arg in _['argv'])
-        ),
-    )
-)
-
-
 class _R75BoundMainEnsure(TypedDict):
     """Exact bound ensure argument record for main."""
 
@@ -3211,54 +3170,88 @@ class _R75BoundMainEnsure(TypedDict):
 type _PolicyValidator25 = Callable[[_R75BoundMainPre], bool | str]
 
 
-class DealPolicyMain(NamedTuple):
-    """Immutable named validators for main callable boundaries."""
+# Closed CLI frame checks remain independent of the supplied argument list.
+type _MainValidator1 = Callable[[_R75BoundMainPre], bool | str]
 
-    r75_check_main_ensure_08: Callable[[_R75BoundMainEnsure], bool | str]
-    r75_check_main_pre_10: _PolicyValidator25
-    r75_check_main_pre_11: _PolicyValidator25
-    r77_main_frame_01: _PolicyValidator2
-    r77_main_frame_02: _PolicyValidator2
-    r77_main_frame_03: _PolicyValidator2
-    r77_main_frame_04: _PolicyValidator2
-    r77_main_frame_05: _PolicyValidator2
+
+class DealPolicyMain(NamedTuple):
+    """Guard CLI arguments and the three-project report infrastructure."""
+
+    argv_strings: _MainValidator1
+    argv_length: _MainValidator1
+    nonempty_arguments: _MainValidator1
+    argument_length: _MainValidator1
+    no_literal_nul: Callable[[_R75BoundMainEnsure], bool | str]
+    no_whitespace_arguments: _PolicyValidator25
+    string_arguments: _PolicyValidator25
+    repository_exists: _PolicyValidator2
+    project_inventory: _PolicyValidator2
+    unique_projects: _PolicyValidator2
+    absolute_root: _PolicyValidator2
+    project_directories: _PolicyValidator2
 
 
 _DEAL_ARGS_20: Final[
     tuple[
+        _MainValidator1, _MainValidator1, _MainValidator1, _MainValidator1,
         Callable[[_R75BoundMainEnsure], bool | str], _PolicyValidator25,
         _PolicyValidator25, _PolicyValidator2, _PolicyValidator2,
         _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
     ]
 ] = (
-    # r75_check_main_ensure_08
+    # argv_strings
+    (
+        lambda _: _['argv'] is None
+        or (
+            isinstance(cast(object, _['argv']), list)
+            and all(
+                (
+                    isinstance(cast(object, arg), str)
+                    and '\x00' not in arg
+                    for arg in _['argv']
+                ),
+            )
+        )
+    ),
+    # argv_length
+    lambda _: _['argv'] is None or len(_['argv']) <= 128,
+    # nonempty_arguments
+    (
+        lambda _: _['argv'] is None
+        or all(bool(arg) for arg in _['argv'])
+    ),
+    # argument_length
+    (
+        lambda _: _['argv'] is None
+        or all(len(arg) <= 4096 for arg in _['argv'])
+    ),
+    # no_literal_nul
     (
         lambda _: _['argv'] is None
         or all('\\x00' not in arg for arg in _['argv'])
     ),
-    # r75_check_main_pre_10
+    # no_whitespace_arguments
     (
         lambda _: _['argv'] is None
         or not any(arg.isspace() for arg in _['argv'])
     ),
-    # r75_check_main_pre_11
+    # string_arguments
     (
         lambda _: _['argv'] is None
         or all(isinstance(cast(object, arg), str) for arg in _['argv'])
     ),
-    # Closed CLI frame checks remain independent of the supplied argument list.
-    # r77_main_frame_01
-    (lambda _: ROOT.is_dir()),
-    # r77_main_frame_02
+    # repository_exists
+    lambda _: ROOT.is_dir(),
+    # project_inventory
     (
         lambda _: isinstance(cast(object, PROJECTS), tuple)
         and len(PROJECTS) == 3
     ),
-    # r77_main_frame_03
-    (lambda _: len(set(PROJECTS)) == len(PROJECTS)),
-    # r77_main_frame_04
-    (lambda _: ROOT.is_absolute()),
-    # r77_main_frame_05
+    # unique_projects
+    lambda _: len(set(PROJECTS)) == len(PROJECTS),
+    # absolute_root
+    lambda _: ROOT.is_absolute(),
+    # project_directories
     (
         lambda _: all(
             (
@@ -3339,12 +3332,12 @@ _DEAL_POLICY_CAMPAIGN_ARGS: Final[DealPolicyCampaignArguments] = (
 )
 
 
-@deal.pre(_DEAL_POLICY_19.pre_01)
-@deal.pre(_DEAL_POLICY_19.pre_04)
-@deal.pre(_DEAL_POLICY_19.pre_05)
-@deal.pre(_DEAL_POLICY_19.pre_06)
-@deal.pre(_DEAL_POLICY_20.r75_check_main_pre_10)
-@deal.pre(_DEAL_POLICY_20.r75_check_main_pre_11)
+@deal.pre(_DEAL_POLICY_20.argv_strings)
+@deal.pre(_DEAL_POLICY_20.argv_length)
+@deal.pre(_DEAL_POLICY_20.nonempty_arguments)
+@deal.pre(_DEAL_POLICY_20.argument_length)
+@deal.pre(_DEAL_POLICY_20.no_whitespace_arguments)
+@deal.pre(_DEAL_POLICY_20.string_arguments)
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.trials)
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.chunk)
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.workers)
@@ -3481,7 +3474,7 @@ _CampaignGraphEnsure = Callable[
 
 
 class DealPolicyCampaignGraph(NamedTuple):
-    """Bind the requested graph to its exact sampling configuration."""
+    """Bind sampling configuration to its lazy terminal task graph."""
 
     trials: _CampaignGraphPre
     chunk: _CampaignGraphPre
@@ -3493,63 +3486,6 @@ class DealPolicyCampaignGraph(NamedTuple):
     seed_catalog: _CampaignGraphPre
     source: _CampaignGraphPre
     project_count: _CampaignGraphPre
-
-
-_DEAL_ARGS_CAMPAIGN_GRAPH: Final[
-    tuple[
-        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
-        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
-        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
-        _CampaignGraphPre,
-    ]
-] = (
-    # trials
-    lambda config, args: config['trials'] == args.trials,
-    # chunk
-    lambda config, args: (
-        config['chunk'] == min(args.chunk, args.trials)
-    ),
-    # replicates
-    lambda config, args: (
-        config['replicates'] == args.replicates == len(config['seeds'])
-    ),
-    # seed_prefix
-    lambda config, args: (
-        config['seeds'] == list(SEEDS[:args.replicates])
-    ),
-    # engine
-    lambda config, args: (
-        args.engine == config['engine']
-        and args.engine in ('blocks', 'arrays')
-    ),
-    # scheduler
-    lambda config, args: (
-        args.scheduler == config['scheduler']
-    ),
-    # workers
-    lambda config, args: args.workers == config['workers'],
-    # seed_catalog
-    lambda config, args: valid_seed_values(
-        config['seeds'], offset=2300,
-    ),
-    # source
-    lambda config, args: (
-        config['seed_source']['sha256'] == _SEED_CATALOG.sha256
-    ),
-    # project_count
-    lambda config, args: len(PROJECTS) == 3,
-)
-
-
-_DEAL_POLICY_CAMPAIGN_GRAPH: Final[DealPolicyCampaignGraph] = (
-    DealPolicyCampaignGraph(*_DEAL_ARGS_CAMPAIGN_GRAPH)
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignTerminals:
-    """Protect the lazy terminal graph and reported task lower bound."""
-
     terminal_count: _CampaignGraphEnsure
     terminal_types: _CampaignGraphEnsure
     task_type: _CampaignGraphEnsure
@@ -3557,22 +3493,95 @@ class DealPolicyCampaignTerminals:
     unique_projects: _CampaignGraphPre
 
 
-_DEAL_POLICY_CAMPAIGN_TERMINALS: Final[DealPolicyCampaignTerminals] = (
-    DealPolicyCampaignTerminals(
-        terminal_count=lambda config, args, result: (
+_DEAL_ARGS_CAMPAIGN_GRAPH: Final[
+    tuple[
+        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
+        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
+        _CampaignGraphPre, _CampaignGraphPre, _CampaignGraphPre,
+        _CampaignGraphPre, _CampaignGraphEnsure, _CampaignGraphEnsure,
+        _CampaignGraphEnsure, _CampaignGraphEnsure, _CampaignGraphPre,
+    ]
+] = (
+    # trials
+    lambda config, args: config['trials'] == args.trials,
+    # chunk
+    (
+        lambda config, args: (
+            config['chunk'] == min(args.chunk, args.trials)
+        )
+    ),
+    # replicates
+    (
+        lambda config, args: (
+            config['replicates'] == args.replicates == len(config['seeds'])
+        )
+    ),
+    # seed_prefix
+    (
+        lambda config, args: (
+            config['seeds'] == list(SEEDS[:args.replicates])
+        )
+    ),
+    # engine
+    (
+        lambda config, args: (
+            args.engine == config['engine']
+            and args.engine in ('blocks', 'arrays')
+        )
+    ),
+    # scheduler
+    (
+        lambda config, args: (
+            args.scheduler == config['scheduler']
+        )
+    ),
+    # workers
+    lambda config, args: args.workers == config['workers'],
+    # seed_catalog
+    (
+        lambda config, args: valid_seed_values(
+            config['seeds'], offset=2300,
+        )
+    ),
+    # source
+    (
+        lambda config, args: (
+            config['seed_source']['sha256'] == _SEED_CATALOG.sha256
+        )
+    ),
+    # project_count
+    lambda config, args: len(PROJECTS) == 3,
+    # terminal_count
+    (
+        lambda config, args, result: (
             len(result[0]) == len(PROJECTS)
-        ),
-        terminal_types=lambda config, args, result: all(
+        )
+    ),
+    # terminal_types
+    (
+        lambda config, args, result: all(
             isinstance(cast(object, item), Delayed) for item in result[0]
-        ),
-        task_type=lambda config, args, result: exact_python_int(result[1]),
-        task_bound=lambda config, args, result: (
+        )
+    ),
+    # task_type
+    lambda config, args, result: exact_python_int(result[1]),
+    # task_bound
+    (
+        lambda config, args, result: (
             result[1] >= len(result[0]) + 1
-        ),
-        unique_projects=lambda config, args: (
+        )
+    ),
+    # unique_projects
+    (
+        lambda config, args: (
             len(set(PROJECTS)) == len(PROJECTS)
-        ),
-    )
+        )
+    ),
+)
+
+
+_DEAL_POLICY_CAMPAIGN_GRAPH: Final[DealPolicyCampaignGraph] = (
+    DealPolicyCampaignGraph(*_DEAL_ARGS_CAMPAIGN_GRAPH)
 )
 
 
@@ -3586,11 +3595,11 @@ _DEAL_POLICY_CAMPAIGN_TERMINALS: Final[DealPolicyCampaignTerminals] = (
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.seed_catalog)
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.source)
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.project_count)
-@deal.pre(_DEAL_POLICY_CAMPAIGN_TERMINALS.unique_projects)
-@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.terminal_count)
-@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.terminal_types)
-@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.task_type)
-@deal.ensure(_DEAL_POLICY_CAMPAIGN_TERMINALS.task_bound)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.unique_projects)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH.terminal_count)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH.terminal_types)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH.task_type)
+@deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH.task_bound)
 def _campaign_graph(
     config: SimulationConfig, args: _SimulationArguments,
 ) -> _CampaignGraph:
@@ -3657,7 +3666,7 @@ _CampaignExecutionPre = Callable[
 
 
 class DealPolicyCampaignExecution(NamedTuple):
-    """Validate the resource and observation domain at scheduler entry."""
+    """Check scheduler resources, numerical bounds and diagnostic options."""
 
     terminal: Callable[[_SimulationArguments, object], bool | str]
     scheduler: _CampaignExecutionPre
@@ -3671,6 +3680,9 @@ class DealPolicyCampaignExecution(NamedTuple):
     array_limit: _CampaignExecutionPre
     replicates: _CampaignExecutionPre
     result_type: Callable[[_SimulationArguments, Delayed, object], bool | str]
+    memory: _CampaignExecutionPre
+    dashboard: _CampaignExecutionPre
+    performance: _CampaignExecutionPre
 
 
 _DEAL_ARGS_CAMPAIGN_EXEC: Final[
@@ -3681,72 +3693,75 @@ _DEAL_ARGS_CAMPAIGN_EXEC: Final[
         _CampaignExecutionPre, _CampaignExecutionPre, _CampaignExecutionPre,
         _CampaignExecutionPre,
         Callable[[_SimulationArguments, Delayed, object], bool | str],
+        _CampaignExecutionPre, _CampaignExecutionPre, _CampaignExecutionPre,
     ]
 ] = (
     # terminal
     lambda args, terminal: isinstance(terminal, Delayed),
     # scheduler
-    lambda args, terminal: args.scheduler in (
-        'processes', 'distributed', 'single-threaded',
+    (
+        lambda args, terminal: args.scheduler in (
+            'processes', 'distributed', 'single-threaded',
+        )
     ),
     # workers
     lambda args, terminal: 1 <= args.workers <= 32,
     # real_run
     lambda args, terminal: not args.plan,
     # options
-    lambda args, terminal: (
-        args.scheduler == 'distributed'
-        or not (args.dashboard_address or args.performance_report)
+    (
+        lambda args, terminal: (
+            args.scheduler == 'distributed'
+            or not (args.dashboard_address or args.performance_report)
+        )
     ),
     # trials
     lambda args, terminal: 2 <= args.trials <= 100_000_000,
     # chunk
     lambda args, terminal: 1 <= args.chunk <= 2_000_000,
     # blocks
-    lambda args, terminal: (
-        (args.trials + args.chunk - 1) // args.chunk <= 1024
+    (
+        lambda args, terminal: (
+            (args.trials + args.chunk - 1) // args.chunk <= 1024
+        )
     ),
     # engine
     lambda args, terminal: args.engine in ('blocks', 'arrays'),
     # array_limit
-    lambda args, terminal: (
-        args.engine != 'arrays' or args.trials <= 1_000_000
+    (
+        lambda args, terminal: (
+            args.engine != 'arrays' or args.trials <= 1_000_000
+        )
     ),
     # replicates
     lambda args, terminal: 1 <= args.replicates <= len(SEEDS),
     # result_type
     lambda args, terminal, result: isinstance(result, dict),
+    # memory
+    (
+        lambda args, terminal: isinstance(
+            cast(object, args.memory_limit), str,
+        )
+    ),
+    # dashboard
+    (
+        lambda args, terminal: (
+            args.dashboard_address is None
+            or isinstance(cast(object, args.dashboard_address), str)
+        )
+    ),
+    # performance
+    (
+        lambda args, terminal: (
+            args.performance_report is None
+            or isinstance(cast(object, args.performance_report), str)
+        )
+    ),
 )
 
 
 _DEAL_POLICY_CAMPAIGN_EXEC: Final[DealPolicyCampaignExecution] = (
     DealPolicyCampaignExecution(*_DEAL_ARGS_CAMPAIGN_EXEC)
-)
-
-
-@dataclass(frozen=True, slots=True)
-class DealPolicyCampaignDiagnostics:
-    """Check resource-option shapes without forcing diagnostic rendering."""
-
-    memory: _CampaignExecutionPre
-    dashboard: _CampaignExecutionPre
-    performance: _CampaignExecutionPre
-
-
-_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS: Final[DealPolicyCampaignDiagnostics] = (
-    DealPolicyCampaignDiagnostics(
-        memory=lambda args, terminal: isinstance(
-            cast(object, args.memory_limit), str,
-        ),
-        dashboard=lambda args, terminal: (
-            args.dashboard_address is None
-            or isinstance(cast(object, args.dashboard_address), str)
-        ),
-        performance=lambda args, terminal: (
-            args.performance_report is None
-            or isinstance(cast(object, args.performance_report), str)
-        ),
-    )
 )
 
 
@@ -3761,9 +3776,9 @@ _DEAL_POLICY_CAMPAIGN_DIAGNOSTICS: Final[DealPolicyCampaignDiagnostics] = (
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.engine)
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.array_limit)
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.replicates)
-@deal.pre(_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS.memory)
-@deal.pre(_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS.dashboard)
-@deal.pre(_DEAL_POLICY_CAMPAIGN_DIAGNOSTICS.performance)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.memory)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.dashboard)
+@deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.performance)
 # Deal infers the initially None local at the return, not the scheduler
 # assignments. Preserve the exact result class as a runtime ensure.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_EXEC.result_type)
@@ -3907,26 +3922,26 @@ def _compute_campaign_manifest(
     return cast(object, record)
 
 
-@deal.pre(_DEAL_POLICY_19.pre_01)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_01)
+@deal.pre(_DEAL_POLICY_20.argv_strings)
+@deal.pre(_DEAL_POLICY_20.repository_exists)
 @deal.post(_DEAL_POLICY_18.post_03)
-@deal.pre(_DEAL_POLICY_19.pre_04)
-@deal.pre(_DEAL_POLICY_19.pre_05)
-@deal.pre(_DEAL_POLICY_19.pre_06)
+@deal.pre(_DEAL_POLICY_20.argv_length)
+@deal.pre(_DEAL_POLICY_20.nonempty_arguments)
+@deal.pre(_DEAL_POLICY_20.argument_length)
 @deal.post(_DEAL_POLICY_18.post_07)
-@deal.ensure(_DEAL_POLICY_20.r75_check_main_ensure_08)
+@deal.ensure(_DEAL_POLICY_20.no_literal_nul)
 @deal.post(_DEAL_POLICY_18.post_09)
-@deal.pre(_DEAL_POLICY_20.r75_check_main_pre_10)
-@deal.pre(_DEAL_POLICY_20.r75_check_main_pre_11)
+@deal.pre(_DEAL_POLICY_20.no_whitespace_arguments)
+@deal.pre(_DEAL_POLICY_20.string_arguments)
 # Dask may synthesize worker exceptions; @deal.raises would mask the cause
 # with RaisesContractError. Keep explicit domain and result contracts.
 # Do not apply @deal.has to the *outer* Dask scheduler entrypoint: its
 # socket monkeypatch breaks ssl.SSLSocket when Dask imports distributed.
 # Contracted inner data/report operations retain their own effect scopes.
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_02)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_03)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_04)
-@deal.pre(_DEAL_POLICY_20.r77_main_frame_05)
+@deal.pre(_DEAL_POLICY_20.project_inventory)
+@deal.pre(_DEAL_POLICY_20.unique_projects)
+@deal.pre(_DEAL_POLICY_20.absolute_root)
+@deal.pre(_DEAL_POLICY_20.project_directories)
 def main(argv: list[str] | None = None) -> int:
     """Execute one shared graph for all three report projects.
 

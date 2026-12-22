@@ -20,7 +20,21 @@ from unittest.mock import ANY, patch
 import deal
 import pytest
 from conftest import (
+    AGENT_POLICY_PATH,
+    CONFTEST_PATH,
+    CONTRACT_AUDITOR_PATH,
+    CONTRACT_NEGATIVE_PATH,
+    CONTRACT_WORKFLOW_PATH,
+    COVERAGE_TEST_PATH,
+    DEV_REQUIREMENTS_PATH,
+    DIVISION_PROBE_PATH,
+    NUMERIC_LIBRARY_PATH,
+    PROVENANCE_SOURCE_PATH,
     ROOT,
+    SIMULATION_SOURCE_PATH,
+    STATIC_LINT_PATH,
+    STATIC_LINT_TEST_PATH,
+    STATISTICS_LIBRARY_PATH,
     load_script,
     protected_history_intact,
     reference_inputs_intact,
@@ -91,21 +105,6 @@ class DealPolicyLintTestGuards(NamedTuple):
     pre_provenance_source: _PolicyValidator1
     pre_protected_history: _PolicyValidator1
     post_returns_none: _PolicyValidator1
-    closed_protected_history_intact: Callable[[], bool]
-    closed_check_contract_coverage_py: Callable[[], bool]
-    closed_verification_check_static_lint_py: Callable[[], bool]
-    closed_contract_negative_control_py: Callable[[], bool]
-    closed_nonzero_division_lint_probe_py: Callable[[], bool]
-    closed_tests_test_static_lint_contracts_py: Callable[[], bool]
-    closed_tests_test_contract_coverage_py: Callable[[], bool]
-    closed_tests_conftest_py: Callable[[], bool]
-    closed_python_contracts_yml: Callable[[], bool]
-    closed_agents_md: Callable[[], bool]
-    closed_requirements_dev_txt: Callable[[], bool]
-    closed_library_python_numeric_py: Callable[[], bool]
-    closed_library_python_statistics_py: Callable[[], bool]
-    closed_reporting_simulate_py: Callable[[], bool]
-    closed_reporting_provenance_py: Callable[[], bool]
 
 
 _DEAL_ARGS_TEST_GUARDS: Final[
@@ -116,11 +115,6 @@ _DEAL_ARGS_TEST_GUARDS: Final[
         _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
         _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
         _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
     ]
 ] = (
     # post_protected_history
@@ -128,99 +122,37 @@ _DEAL_ARGS_TEST_GUARDS: Final[
     # post_reference_inputs
     lambda result: reference_inputs_intact(),
     # pre_coverage_checker
-    lambda _: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
+    lambda _: CONTRACT_AUDITOR_PATH.is_file(),
     # pre_lint_checker
-    lambda _: ROOT.joinpath(
-        'verification', 'check_static_lint.py',
-    ).is_file(),
+    lambda _: STATIC_LINT_PATH.is_file(),
     # pre_negative_fixture
-    lambda _: ROOT.joinpath(
-        'tests', 'fixtures', 'contract_negative_control.py',
-    ).is_file(),
+    lambda _: CONTRACT_NEGATIVE_PATH.is_file(),
     # pre_division_fixture
-    lambda _: ROOT.joinpath(
-        'tests', 'fixtures', 'nonzero_division_lint_probe.py',
-    ).is_file(),
+    lambda _: DIVISION_PROBE_PATH.is_file(),
     # pre_lint_tests
-    lambda _: ROOT.joinpath(
-        'tests', 'test_static_lint_contracts.py',
-    ).is_file(),
+    lambda _: STATIC_LINT_TEST_PATH.is_file(),
     # pre_coverage_tests
-    lambda _: ROOT.joinpath(
-        'tests', 'test_contract_coverage.py',
-    ).is_file(),
+    lambda _: COVERAGE_TEST_PATH.is_file(),
     # pre_conftest
-    lambda _: ROOT.joinpath('tests', 'conftest.py').is_file(),
+    lambda _: CONFTEST_PATH.is_file(),
     # pre_contract_workflow
-    lambda _: ROOT.joinpath(
-        '.github', 'workflows', 'python-contracts.yml',
-    ).is_file(),
+    lambda _: CONTRACT_WORKFLOW_PATH.is_file(),
     # pre_agent_policy
-    lambda _: ROOT.joinpath('AGENTS.md').is_file(),
+    lambda _: AGENT_POLICY_PATH.is_file(),
     # pre_dev_requirements
-    lambda _: ROOT.joinpath(
-        'requirements-dev.txt',
-    ).is_file(),
+    lambda _: DEV_REQUIREMENTS_PATH.is_file(),
     # pre_numeric_library
-    lambda _: ROOT.joinpath(
-        'library', 'python', 'numeric.py',
-    ).is_file(),
+    lambda _: NUMERIC_LIBRARY_PATH.is_file(),
     # pre_statistics_library
-    lambda _: ROOT.joinpath(
-        'library', 'python', 'statistics.py',
-    ).is_file(),
+    lambda _: STATISTICS_LIBRARY_PATH.is_file(),
     # pre_simulation_source
-    lambda _: ROOT.joinpath(
-        'reporting', 'simulate.py',
-    ).is_file(),
+    lambda _: SIMULATION_SOURCE_PATH.is_file(),
     # pre_provenance_source
-    lambda _: ROOT.joinpath(
-        'reporting', 'provenance.py',
-    ).is_file(),
+    lambda _: PROVENANCE_SOURCE_PATH.is_file(),
     # pre_protected_history
     lambda _: protected_history_intact(),
     # post_returns_none
     lambda result: result is None,
-    # closed_protected_history_intact
-    lambda: protected_history_intact(),
-    # closed_check_contract_coverage_py
-    lambda: ROOT.joinpath(
-        'verification', 'check_contract_coverage.py',
-    ).is_file(),
-    # closed_verification_check_static_lint_py
-    lambda: ROOT.joinpath('verification', 'check_static_lint.py').is_file(),
-    # closed_contract_negative_control_py
-    lambda: ROOT.joinpath(
-        'tests', 'fixtures', 'contract_negative_control.py',
-    ).is_file(),
-    # closed_nonzero_division_lint_probe_py
-    lambda: ROOT.joinpath(
-        'tests', 'fixtures', 'nonzero_division_lint_probe.py',
-    ).is_file(),
-    # closed_tests_test_static_lint_contracts_py
-    lambda: ROOT.joinpath('tests', 'test_static_lint_contracts.py').is_file(),
-    # closed_tests_test_contract_coverage_py
-    lambda: ROOT.joinpath('tests', 'test_contract_coverage.py').is_file(),
-    # closed_tests_conftest_py
-    lambda: ROOT.joinpath('tests', 'conftest.py').is_file(),
-    # closed_python_contracts_yml
-    lambda: ROOT.joinpath(
-        '.github', 'workflows', 'python-contracts.yml',
-    ).is_file(),
-    # closed_agents_md
-    lambda: ROOT.joinpath('AGENTS.md').is_file(),
-    # closed_requirements_dev_txt
-    lambda: ROOT.joinpath('requirements-dev.txt').is_file(),
-    # closed_library_python_numeric_py
-    lambda: ROOT.joinpath('library', 'python', 'numeric.py').is_file(),
-    # closed_library_python_statistics_py
-    lambda: ROOT.joinpath('library', 'python', 'statistics.py').is_file(),
-    # closed_reporting_simulate_py
-    lambda: ROOT.joinpath('reporting', 'simulate.py').is_file(),
-    # closed_reporting_provenance_py
-    lambda: ROOT.joinpath('reporting', 'provenance.py').is_file(),
 )
 
 
@@ -263,7 +195,7 @@ _DEAL_POLICY_LINT_BEHAVIOR: Final[DealPolicyLintBehavior] = (
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
 @pytest.fixture(name='lint_checker', scope='module')
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_protected_history_intact)
+@deal.pre(protected_history_intact)
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
 # Dynamic imports are checked on actual runtime returns, as in conftest.
@@ -272,36 +204,20 @@ _DEAL_POLICY_LINT_BEHAVIOR: Final[DealPolicyLintBehavior] = (
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_check_contract_coverage_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_verification_check_static_lint_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_contract_negative_control_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_nonzero_division_lint_probe_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_tests_test_static_lint_contracts_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_tests_test_contract_coverage_py,
-)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_tests_conftest_py)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_python_contracts_yml,
-)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_agents_md)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_requirements_dev_txt)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_library_python_numeric_py)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_library_python_statistics_py,
-)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_reporting_simulate_py)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_reporting_provenance_py)
+@deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+@deal.pre(STATIC_LINT_PATH.is_file)
+@deal.pre(CONTRACT_NEGATIVE_PATH.is_file)
+@deal.pre(DIVISION_PROBE_PATH.is_file)
+@deal.pre(STATIC_LINT_TEST_PATH.is_file)
+@deal.pre(COVERAGE_TEST_PATH.is_file)
+@deal.pre(CONFTEST_PATH.is_file)
+@deal.pre(CONTRACT_WORKFLOW_PATH.is_file)
+@deal.pre(AGENT_POLICY_PATH.is_file)
+@deal.pre(DEV_REQUIREMENTS_PATH.is_file)
+@deal.pre(NUMERIC_LIBRARY_PATH.is_file)
+@deal.pre(STATISTICS_LIBRARY_PATH.is_file)
+@deal.pre(SIMULATION_SOURCE_PATH.is_file)
+@deal.pre(PROVENANCE_SOURCE_PATH.is_file)
 def _lint_checker_fixture() -> LintChecker:
     """Import the maintained Deal static-lint verification utility into pytest.
 
@@ -340,7 +256,7 @@ def _lint_checker_fixture() -> LintChecker:
 
 
 @pytest.fixture(name='division_probe', scope='module')
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_protected_history_intact)
+@deal.pre(protected_history_intact)
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
 # Use the same runtime module-interface obligation as the lint fixture.
@@ -348,36 +264,20 @@ def _lint_checker_fixture() -> LintChecker:
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_check_contract_coverage_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_verification_check_static_lint_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_contract_negative_control_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_nonzero_division_lint_probe_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_tests_test_static_lint_contracts_py,
-)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_tests_test_contract_coverage_py,
-)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_tests_conftest_py)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_python_contracts_yml,
-)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_agents_md)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_requirements_dev_txt)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_library_python_numeric_py)
-@deal.pre(
-    _DEAL_POLICY_TEST_GUARDS.closed_library_python_statistics_py,
-)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_reporting_simulate_py)
-@deal.pre(_DEAL_POLICY_TEST_GUARDS.closed_reporting_provenance_py)
+@deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+@deal.pre(STATIC_LINT_PATH.is_file)
+@deal.pre(CONTRACT_NEGATIVE_PATH.is_file)
+@deal.pre(DIVISION_PROBE_PATH.is_file)
+@deal.pre(STATIC_LINT_TEST_PATH.is_file)
+@deal.pre(COVERAGE_TEST_PATH.is_file)
+@deal.pre(CONFTEST_PATH.is_file)
+@deal.pre(CONTRACT_WORKFLOW_PATH.is_file)
+@deal.pre(AGENT_POLICY_PATH.is_file)
+@deal.pre(DEV_REQUIREMENTS_PATH.is_file)
+@deal.pre(NUMERIC_LIBRARY_PATH.is_file)
+@deal.pre(STATISTICS_LIBRARY_PATH.is_file)
+@deal.pre(SIMULATION_SOURCE_PATH.is_file)
+@deal.pre(PROVENANCE_SOURCE_PATH.is_file)
 def _division_probe_fixture() -> DivisionProbe:
     """Import the positive contracted-division control into pytest.
 

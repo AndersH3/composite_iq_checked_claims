@@ -27,6 +27,7 @@ import numpy as np
 import pytest
 from conftest import (
     ROOT,
+    SIMULATION_SOURCE_PATH,
     protected_history_intact,
     reference_inputs_intact,
     scalar_approx,
@@ -70,6 +71,19 @@ type _PolicyValidator1 = Callable[[object], bool]
 type _PolicyValidator2 = Callable[[object], bool | str]
 
 
+# Fixed repository paths used by zero-argument filesystem guards.
+# Only paths are bound here; each Deal call still checks the
+# current filesystem state through the bound pathlib method.
+_BLOCK_SOURCE_PATH: Final[Path] = ROOT.joinpath(
+    'reporting',
+    'block_simulations.py',
+)
+_ASSET_SOURCE_PATH: Final[Path] = ROOT.joinpath(
+    'reporting',
+    'assets.py',
+)
+
+
 # Reusable, explicitly typed value predicates. The short precondition
 # parameter receives Deal's bound-argument mapping, but no field is used;
 # object is therefore the precise accepted supertype. The postconditions
@@ -97,12 +111,7 @@ class DealPolicyMomentMeta(NamedTuple):
     check_moment_meta_post_05: Callable[
         [dict[str, str | int | float]], bool | str,
     ]
-    closed_protected_history_intact: Callable[[], bool]
-    closed_reference_inputs_intact: Callable[[], bool]
     closed_three_projects: Callable[[], bool]
-    closed_reporting_block_simulations_py: Callable[[], bool]
-    closed_reporting_simulate_py: Callable[[], bool]
-    closed_reporting_assets_py: Callable[[], bool]
     closed_statistics_moment_result_callable: Callable[[], bool]
     closed_statistics_event_result_callable: Callable[[], bool]
     closed_statistics_pool_rows_callable: Callable[[], bool]
@@ -118,9 +127,7 @@ _DEAL_ARGS_01: Final[
         _PolicyValidator1, _PolicyValidator1, _PolicyValidator2,
         Callable[[dict[str, str | int | float]], bool | str],
         Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool],
+        Callable[[], bool], Callable[[], bool],
     ]
 ] = (
     # guard_post_protected_history
@@ -139,7 +146,7 @@ _DEAL_ARGS_01: Final[
     ),
     # guard_pre_reporting_simulate_py_file
     (
-        lambda _: ROOT.joinpath('reporting', 'simulate.py').is_file()
+        lambda _: SIMULATION_SOURCE_PATH.is_file()
     ),
     # guard_pre_reporting_assets_py_file
     (
@@ -179,18 +186,8 @@ _DEAL_ARGS_01: Final[
     (
         lambda result: result['n_samples'] == 3 and result['n'] == 2
     ),
-    # closed_protected_history_intact
-    lambda: protected_history_intact(),
-    # closed_reference_inputs_intact
-    lambda: reference_inputs_intact(),
     # closed_three_projects
     lambda: len({HOEFLIN, TOWERS, SEQUENTIAL}) == 3,
-    # closed_reporting_block_simulations_py
-    lambda: ROOT.joinpath('reporting', 'block_simulations.py').is_file(),
-    # closed_reporting_simulate_py
-    lambda: ROOT.joinpath('reporting', 'simulate.py').is_file(),
-    # closed_reporting_assets_py
-    lambda: ROOT.joinpath('reporting', 'assets.py').is_file(),
     # closed_statistics_moment_result_callable
     lambda: callable(statistics.moment_result),
     # closed_statistics_event_result_callable
@@ -208,8 +205,8 @@ _DEAL_POLICY_01: Final[DealPolicyMomentMeta] = (
 
 
 @pytest.fixture(name='moment_meta')
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.post(_DEAL_POLICY_01.check_moment_meta_post_04)
 @deal.post(_DEAL_POLICY_01.check_moment_meta_post_05)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
@@ -218,9 +215,9 @@ _DEAL_POLICY_01: Final[DealPolicyMomentMeta] = (
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_block_simulations_py)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_simulate_py)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_assets_py)
+@deal.pre(_BLOCK_SOURCE_PATH.is_file)
+@deal.pre(SIMULATION_SOURCE_PATH.is_file)
+@deal.pre(_ASSET_SOURCE_PATH.is_file)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_moment_result_callable)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_event_result_callable)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_pool_rows_callable)
@@ -313,8 +310,8 @@ _DEAL_POLICY_02: Final[DealPolicyDaskMetadataAndDomains] = (
 
 
 @pytest.fixture(name='event_meta')
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.post(_DEAL_POLICY_02.event_fixture_post_04)
 @deal.post(_DEAL_POLICY_02.event_fixture_post_05)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
@@ -323,9 +320,9 @@ _DEAL_POLICY_02: Final[DealPolicyDaskMetadataAndDomains] = (
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_block_simulations_py)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_simulate_py)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_assets_py)
+@deal.pre(_BLOCK_SOURCE_PATH.is_file)
+@deal.pre(SIMULATION_SOURCE_PATH.is_file)
+@deal.pre(_ASSET_SOURCE_PATH.is_file)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_moment_result_callable)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_event_result_callable)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_pool_rows_callable)
@@ -1353,8 +1350,8 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
 
 
 @pytest.fixture(name='small_config')
-@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
-@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(protected_history_intact)
+@deal.pre(reference_inputs_intact)
 @deal.post(_DEAL_POLICY_02.small_graph_post_04)
 @deal.post(_DEAL_POLICY_02.small_graph_post_05)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
@@ -1363,9 +1360,9 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_block_simulations_py)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_simulate_py)
-@deal.pre(_DEAL_POLICY_01.closed_reporting_assets_py)
+@deal.pre(_BLOCK_SOURCE_PATH.is_file)
+@deal.pre(SIMULATION_SOURCE_PATH.is_file)
+@deal.pre(_ASSET_SOURCE_PATH.is_file)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_moment_result_callable)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_event_result_callable)
 @deal.pre(_DEAL_POLICY_01.closed_statistics_pool_rows_callable)
