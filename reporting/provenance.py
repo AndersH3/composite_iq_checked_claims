@@ -352,7 +352,8 @@ def executable_path(name: str) -> Path:
     if found is None:
         raise FileNotFoundError(f'Executable not found on PATH: {name}')
     selected = Path(found)
-    return selected.parent.resolve() / selected.name
+    # Join a path component explicitly; no arithmetic division is involved.
+    return selected.parent.resolve().joinpath(selected.name)
 
 
 # Both document-only and simulation-only builds select the same engine and

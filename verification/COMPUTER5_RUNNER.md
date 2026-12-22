@@ -154,6 +154,18 @@ account sudo. The VM, runner and actual
 job execution must be confirmed on computer5; this document does not
 claim that they are installed.
 
+## Disk-space warning on an immutable host
+
+An immutable ComposeFS root can report zero writable space even when the
+runner account's writable filesystem has ample capacity. Check the actual
+work, temporary and evidence paths (`df -hT "$HOME" /tmp
+"$HOME/Git/actions-runner"`) rather than attempting to modify the immutable
+root. A true shortage on the writable volume must still be resolved before
+starting another job. This diagnostic does not make host registration safe;
+use the isolated guest described above. The three Python jobs use a pinned
+Node.js 24-compatible checkout v5 revision, retaining read-only token
+permissions and `persist-credentials: false`.
+
 ## Required native baseline and evidence
 
 The full-native job uses isolated pinned Python environments and runs
