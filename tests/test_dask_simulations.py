@@ -397,6 +397,39 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     _CHECK.assertNotEqual(pooled['variance'], scalar_approx((1.0 + 8.0) / 2))
     _CHECK.assertEqual(pooled['mse'], scalar_approx((3 * 0.2 + 2 * 0.7) / 5))
     _CHECK.assertEqual([first, second], untouched)
+
+
+@deal.pre(
+    _DEAL_POLICY_03.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_03.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_03.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_moment_pool_preserves_seed_order_and_legacy_record_schema(
+    moment_meta: dict[str, str | int | float],
+) -> None:
+    """Check legacy normalization and exact pooled seed order."""
+    first = statistics.moment_result(moment_meta, -1.0, 1.0, 0.2)
+    second_meta = dict(moment_meta, n_samples=2, replicate=1, seed=17)
+    second = statistics.moment_result(second_meta, 5.0, 8.0, 0.7)
+    pooled = statistics.pool_rows(HOEFLIN, [first, second])[0]
     # Seed ordering is independent of the supplied replicate order.
     reversed_pool = statistics.pool_rows(HOEFLIN, [second, first])[0]
     _CHECK.assertTrue(reversed_pool['seeds'] == pooled['seeds'] == [11, 17])
@@ -429,6 +462,10 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
 # test_pool_rejects_duplicate_or_incompatible_replicates; input and
 # result types mirror its signature.
 # Preserve the complete original lambda and its runtime argument names.
+# The shared fixture returns the checked, ordered tuple of resolved rows.
+type _MomentGraphRows = tuple[dict[str, object], ...]
+
+
 class DealPolicyDaskTestDomains(NamedTuple):
     """Retain the distinct domain predicates for Dask regression scenarios."""
 
@@ -444,7 +481,6 @@ class DealPolicyDaskTestDomains(NamedTuple):
     csv_schema_pre: Callable[
         [object, int | None | tuple[str, ...]], bool | str,
     ]
-    lazy_moments_pre: Callable[[GraphConfig, str, Path], bool | str]
     towers_pairs_pre: Callable[
         [object, Path, list[dict[str, object]]], bool | str,
     ]
@@ -454,6 +490,18 @@ class DealPolicyDaskTestDomains(NamedTuple):
         bool | str,
     ]
 
+    moment_graph_project: Callable[[GraphConfig, str], bool]
+    moment_graph_result: Callable[[object], bool]
+    moment_graph_count: Callable[
+        [GraphConfig, str, _MomentGraphRows], bool,
+    ]
+    moment_graph_samples: Callable[
+        [GraphConfig, str, _MomentGraphRows], bool,
+    ]
+    moment_report_project: Callable[
+        [GraphConfig, str, Path, _MomentGraphRows], bool,
+    ]
+
 
 _DEAL_ARGS_TEST_DOMAINS: Final[
     tuple[
@@ -461,13 +509,17 @@ _DEAL_ARGS_TEST_DOMAINS: Final[
         Callable[[dict[str, str | int | float], str, float], bool | str],
         Callable[[dict[str, str | int | float], object], bool | str],
         Callable[[object, int | None | tuple[str, ...]], bool | str],
-        Callable[[GraphConfig, str, Path], bool | str],
         Callable[[object, Path, list[dict[str, object]]], bool | str],
         Callable[[GraphConfig, object], bool | str],
         Callable[
             [dict[str, str | int | float], dict[str, str | int | float], str],
             bool | str,
         ],
+        Callable[[GraphConfig, str], bool],
+        Callable[[object], bool],
+        Callable[[GraphConfig, str, _MomentGraphRows], bool],
+        Callable[[GraphConfig, str, _MomentGraphRows], bool],
+        Callable[[GraphConfig, str, Path, _MomentGraphRows], bool],
     ]
 ] = (
     # duplicate_replicates_pre
@@ -493,9 +545,6 @@ _DEAL_ARGS_TEST_DOMAINS: Final[
     # csv_schema_pre
     lambda tmp_path, invalid_key: isinstance(tmp_path, Path)
     and tmp_path.is_dir(),
-    # lazy_moments_pre
-    lambda small_config, project, tmp_path: project
-    in {HOEFLIN, SEQUENTIAL},
     # towers_pairs_pre
     lambda small_config, tmp_path, towers_rows: (
         isinstance(small_config, dict)
@@ -509,6 +558,16 @@ _DEAL_ARGS_TEST_DOMAINS: Final[
     # pooled_corruption_pre
     lambda moment_meta, event_meta, project: project
     in {HOEFLIN, TOWERS},
+    # The fixture retains the original domain; its result boundary checks
+    # the ordered tuple's cardinality and declared sample size.
+    lambda small_config, project: project in {HOEFLIN, SEQUENTIAL},
+    lambda result: isinstance(result, tuple),
+    lambda small_config, project, result:
+    len(result) == (8 if project == HOEFLIN else 24),
+    lambda small_config, project, result:
+    all(row['n_samples'] == small_config['trials'] for row in result),
+    lambda small_config, project, tmp_path, moment_rows:
+    project in {HOEFLIN, SEQUENTIAL},
 )
 
 
@@ -667,10 +726,10 @@ _DEAL_POLICY_04: Final[
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
-def test_conditional_intervals_use_observed_marginal_denominators(
+def test_event_metadata_and_numerical_kernel_agree(
     event_meta: dict[str, str | int | float],
 ) -> None:
-    """Conditioning on A uses 200 successes of A, not all 1,000 trials."""
+    """Preserve event metadata and validate the public numerical kernel."""
     row = statistics.event_result(event_meta, (600, 100, 200, 100))
     # The typed numerical kernel must retain every derived field of the
     # public flat record; metadata remains the caller's responsibility.
@@ -707,6 +766,36 @@ def test_conditional_intervals_use_observed_marginal_denominators(
             damaged[field] = invalid
             with pytest.raises(ValueError):
                 statistics.event_result(damaged, (600, 100, 200, 100))
+
+
+@deal.pre(
+    _DEAL_POLICY_04.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_04.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_04.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_conditional_intervals_use_observed_marginal_denominators(
+    event_meta: dict[str, str | int | float],
+) -> None:
+    """Condition on observed marginal counts rather than all trials."""
+    row = statistics.event_result(event_meta, (600, 100, 200, 100))
     _CHECK.assertTrue(row['marginal_a'] == 200 and row['marginal_b'] == 300)
     _CHECK.assertEqual(row['union_count'], 400)
     _CHECK.assertEqual(row['joint'], scalar_approx(0.1))
@@ -769,6 +858,34 @@ def test_conditional_intervals_use_observed_marginal_denominators(
         scalar_approx(reverse.high),
     )
 
+
+@deal.pre(
+    _DEAL_POLICY_04.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_04.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_04.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_conditional_intervals_include_zero_and_full_success(
+    event_meta: dict[str, str | int | float],
+) -> None:
+    """Check Wilson intervals at both nonempty conditioning endpoints."""
     # Zero and full successes with a nonempty conditioning denominator
     # must differ from an undefined conditional with no selected trials.
     no_overlap = statistics.event_result(event_meta, (800, 100, 100, 0))
@@ -972,7 +1089,7 @@ _DEAL_POLICY_06: Final[
 def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     moment_meta: dict[str, str | int | float],
 ) -> None:
-    """Require nested exceedances and reject out-of-domain moment inputs."""
+    """Check normalized moment metadata and exact nested tail counts."""
     # Exact integer bounds must not accept Boolean or overflowing unsigned
     # counts, while ordinary NumPy integral reductions remain admissible.
     expected = statistics.moment_result(
@@ -1001,6 +1118,55 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     _CHECK.assertEqual(annotated['_meta'], before)
     _CHECK.assertEqual(annotated['annotation'], before['annotation'])
     _CHECK.assertEqual(annotated_meta, before)
+    _CHECK.assertEqual(
+        statistics.moment_result(
+            moment_meta,
+            0.0,
+            1.0,
+            counts=(np.int64(2), np.uint64(1), np.int64(0)),
+        ),
+        expected,
+    )
+    for counts in (
+        (1, 2, 0),
+        (2, 1, 2),
+        (4, 0, 0),
+        (True, 0, 0),
+        (cast(object, np.uint64(np.iinfo(np.uint64).max)), 0, 0),
+    ):
+        with pytest.raises((ValueError, deal.PreContractError)):
+            statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
+    with pytest.raises((ValueError, deal.PreContractError)):
+        statistics.moment_result(dict(moment_meta, n_samples=1), 0.0, 1.0)
+
+
+@deal.pre(
+    _DEAL_POLICY_06.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_06.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_06.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_moment_summary_rejects_invalid_scales_and_original_real_domains(
+    moment_meta: dict[str, str | int | float],
+) -> None:
+    """Reject invalid model parameters and out-of-domain real values."""
     # Public summary identity and project-specific scales are independently
     # checked; do not silently coerce text or Boolean theoretical values.
     with pytest.raises((ValueError, deal.PreContractError)):
@@ -1033,26 +1199,6 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     for invalid in (True, '0.0', None, float('inf')):
         with pytest.raises(ValueError):
             moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
-    _CHECK.assertEqual(
-        statistics.moment_result(
-            moment_meta,
-            0.0,
-            1.0,
-            counts=(np.int64(2), np.uint64(1), np.int64(0)),
-        ),
-        expected,
-    )
-    for counts in (
-        (1, 2, 0),
-        (2, 1, 2),
-        (4, 0, 0),
-        (True, 0, 0),
-        (cast(object, np.uint64(np.iinfo(np.uint64).max)), 0, 0),
-    ):
-        with pytest.raises((ValueError, deal.PreContractError)):
-            statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
-    with pytest.raises((ValueError, deal.PreContractError)):
-        statistics.moment_result(dict(moment_meta, n_samples=1), 0.0, 1.0)
 
 
 @deal.pre(
@@ -1350,21 +1496,15 @@ def _small_config_fixture() -> GraphConfig:
     return {'trials': 2000, 'chunk': 500, 'seeds': [20261114]}
 
 
-# Typed predicates for
-# test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale;
-# input and result types mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-
-
-@pytest.mark.parametrize('project', [HOEFLIN, SEQUENTIAL])
+@pytest.fixture(name='moment_rows')
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
-@deal.pre(
-    _DEAL_POLICY_TEST_DOMAINS.lazy_moments_pre,
-)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.moment_graph_project)
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
-@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.post(_DEAL_POLICY_TEST_DOMAINS.moment_graph_result)
+@deal.ensure(_DEAL_POLICY_TEST_DOMAINS.moment_graph_count)
+@deal.ensure(_DEAL_POLICY_TEST_DOMAINS.moment_graph_samples)
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
@@ -1376,16 +1516,11 @@ def _small_config_fixture() -> GraphConfig:
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
-def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
+def _moment_rows_fixture(
     small_config: GraphConfig,
     project: str,
-    tmp_path: Path,
-) -> None:
-    """Check fixed-seed reproducibility and correct whole-vector SD scale.
-
-    Fixed seeds/chunks reproduce rows; whole-vector SDs use the
-    stated scale.
-    """
+) -> _MomentGraphRows:
+    """Run both fixed-seed graphs and check independent numerical bounds."""
     builder = (
         simulate.graph_hoeflin
         if project == HOEFLIN
@@ -1480,217 +1615,272 @@ def test_small_dask_moment_graph_is_lazy_reproducible_and_on_correct_scale(
         _CHECK.assertTrue(
             0.65 < cast(float, variance) / cast(float, theory) < 1.35,
         )
-    if project == HOEFLIN:
-        pooled = assets.public_scalar_rows(
-            statistics.pool_rows(project, list(first)),
+    return first
+
+
+@pytest.mark.parametrize('project', [HOEFLIN])
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.moment_report_project)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_hoeflin_graph_rows_render_correct_report_tables(
+    small_config: GraphConfig,
+    project: str,
+    tmp_path: Path,
+    moment_rows: _MomentGraphRows,
+) -> None:
+    """Check Hoeflin tables and malformed scalar or count rejection."""
+    first = moment_rows
+    pooled = assets.public_scalar_rows(
+        statistics.pool_rows(project, list(first)),
+    )
+    replicas = assets.public_scalar_rows(list(first))
+    before = copy.deepcopy((pooled, replicas, small_config))
+    assets.write_hoeflin_tables(tmp_path, pooled, replicas, small_config)
+    _CHECK.assertEqual(
+        {path.name for path in tmp_path.iterdir()},
+        {
+            'moments.csv',
+            'tails.csv',
+            'moments.tex',
+            'tails.tex',
+            'rare.tex',
+            'replicates.tex',
+        },
+    )
+    _CHECK.assertEqual(
+        tmp_path.joinpath('moments.csv').read_bytes(),
+        tmp_path.joinpath('tails.csv').read_bytes(),
+    )
+    # The shared renderer must explicitly terminate its longtable
+    # head/foot control words, without changing the generated cells.
+    rendered = tmp_path.joinpath('moments.tex').read_text(
+        encoding='utf-8',
+    )
+    _CHECK.assertIn('\\midrule\n\\endfirsthead%\n', rendered)
+    _CHECK.assertIn('\\midrule\n\\endhead%\n', rendered)
+    _CHECK.assertIn('\\bottomrule\n\\endfoot%\n', rendered)
+    with tmp_path.joinpath('moments.csv').open(
+        encoding='utf-8', newline='',
+    ) as stream:
+        records = list(csv.DictReader(stream))
+    _CHECK.assertEqual(
+        [int(row['n']) for row in records],
+        [row['n'] for row in pooled],
+    )
+    _CHECK.assertIn(
+        '\\input{simulation-data/rare.tex}',
+        tmp_path.joinpath('tails.tex').read_text(encoding='utf-8'),
+    )
+    _CHECK.assertEqual((pooled, replicas, small_config), before)
+    # A text-valued number cannot become a reported numerical observation.
+    malformed = copy.deepcopy(pooled)
+    malformed[0]['mean'] = '0.125'
+    scratch = tmp_path.joinpath('invalid-hoeflin')
+    scratch.mkdir()
+    with pytest.raises((TypeError, deal.PreContractError)):
+        assets.write_hoeflin_tables(
+            scratch, malformed, replicas, small_config,
         )
-        replicas = assets.public_scalar_rows(list(first))
-        before = copy.deepcopy((pooled, replicas, small_config))
-        assets.write_hoeflin_tables(tmp_path, pooled, replicas, small_config)
-        _CHECK.assertEqual(
-            {path.name for path in tmp_path.iterdir()},
-            {
-                'moments.csv',
-                'tails.csv',
-                'moments.tex',
-                'tails.tex',
-                'rare.tex',
-                'replicates.tex',
-            },
+    malformed = copy.deepcopy(pooled)
+    malformed[0]['count2'] = 1.5
+    scratch = tmp_path.joinpath('invalid-hoeflin-count')
+    scratch.mkdir()
+    with pytest.raises((TypeError, deal.PreContractError)):
+        assets.write_hoeflin_tables(
+            scratch, malformed, replicas, small_config,
         )
-        _CHECK.assertEqual(
-            tmp_path.joinpath('moments.csv').read_bytes(),
-            tmp_path.joinpath('tails.csv').read_bytes(),
-        )
-        # The shared renderer must explicitly terminate its longtable
-        # head/foot control words, without changing the generated cells.
-        rendered = tmp_path.joinpath('moments.tex').read_text(
-            encoding='utf-8',
-        )
-        _CHECK.assertIn('\\midrule\n\\endfirsthead%\n', rendered)
-        _CHECK.assertIn('\\midrule\n\\endhead%\n', rendered)
-        _CHECK.assertIn('\\bottomrule\n\\endfoot%\n', rendered)
-        with tmp_path.joinpath('moments.csv').open(
-            encoding='utf-8', newline='',
-        ) as stream:
-            records = list(csv.DictReader(stream))
-        _CHECK.assertEqual(
-            [int(row['n']) for row in records],
-            [row['n'] for row in pooled],
-        )
-        _CHECK.assertIn(
-            '\\input{simulation-data/rare.tex}',
-            tmp_path.joinpath('tails.tex').read_text(encoding='utf-8'),
-        )
-        _CHECK.assertEqual((pooled, replicas, small_config), before)
-        # A text-valued number cannot become a reported numerical observation.
-        malformed = copy.deepcopy(pooled)
-        malformed[0]['mean'] = '0.125'
-        scratch = tmp_path.joinpath('invalid-hoeflin')
-        scratch.mkdir()
-        with pytest.raises((TypeError, deal.PreContractError)):
-            assets.write_hoeflin_tables(
-                scratch, malformed, replicas, small_config,
+    _CHECK.assertEqual((pooled, replicas, small_config), before)
+
+
+@pytest.mark.parametrize('project', [SEQUENTIAL])
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+@deal.pre(_DEAL_POLICY_TEST_DOMAINS.moment_report_project)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_sequential_graph_rows_match_laws_and_render_tables(
+    small_config: GraphConfig,
+    project: str,
+    tmp_path: Path,
+    moment_rows: _MomentGraphRows,
+) -> None:
+    """Check sequential law identities, IQ scale and report assets."""
+    first = moment_rows
+    # Each finite or limiting case contributes its two tasks in the
+    # original population/conditional order and with the original seed
+    # offset. This also checks that extracting the task construction
+    # cannot silently drop, duplicate or reorder a mode.
+    _CHECK.assertEqual(
+        [
+            (
+                row['r'],
+                row['k'],
+                row['mode'],
+                row['replicate'],
+                row['seed'],
             )
-        malformed = copy.deepcopy(pooled)
-        malformed[0]['count2'] = 1.5
-        scratch = tmp_path.joinpath('invalid-hoeflin-count')
-        scratch.mkdir()
-        with pytest.raises((TypeError, deal.PreContractError)):
-            assets.write_hoeflin_tables(
-                scratch, malformed, replicas, small_config,
-            )
-        _CHECK.assertEqual((pooled, replicas, small_config), before)
-    if project == SEQUENTIAL:
-        # Each finite or limiting case contributes its two tasks in the
-        # original population/conditional order and with the original seed
-        # offset. This also checks that extracting the task construction
-        # cannot silently drop, duplicate or reorder a mode.
-        _CHECK.assertEqual(
-            [
-                (
-                    row['r'],
-                    row['k'],
-                    row['mode'],
-                    row['replicate'],
-                    row['seed'],
-                )
-                for row in first
-            ],
-            [
-                (
-                    r,
-                    k,
-                    mode + suffix,
-                    1,
-                    small_config['seeds'][0] + 2000 + 100 * r,
-                )
-                for r in (1, 2, 3)
-                for k, suffix in ((1, ''), (2, ''), (10, ''), (0, '_limit'))
-                for mode in ('population', 'conditional')
-            ],
-        )
-        specific = next(
-            row
             for row in first
-            if (row['r'], row['k'], row['mode']) == (2, 10, 'conditional')
+        ],
+        [
+            (
+                r,
+                k,
+                mode + suffix,
+                1,
+                small_config['seeds'][0] + 2000 + 100 * r,
+            )
+            for r in (1, 2, 3)
+            for k, suffix in ((1, ''), (2, ''), (10, ''), (0, '_limit'))
+            for mode in ('population', 'conditional')
+        ],
+    )
+    specific = next(
+        row
+        for row in first
+        if (row['r'], row['k'], row['mode']) == (2, 10, 'conditional')
+    )
+    _CHECK.assertEqual(
+        specific['theory_mean_iq'],
+        scalar_approx(1675 / 12),
+    )
+    theory_sd = specific['theory_sd_iq']
+    _CHECK.assertIsInstance(theory_sd, float)
+    theory_sd = cast(float, theory_sd)
+    _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
+    # Check the observed IQ scale using independent numerical operands.
+    for row in first:
+        mean, variance, se = row['mean'], row['variance'], row['mean_se']
+        sd, low_sd, high_sd = (
+            row['sd_iq'],
+            row['sd_low_iq'],
+            row['sd_high_iq'],
+        )
+        _CHECK.assertIsInstance(mean, float)
+        _CHECK.assertIsInstance(variance, float)
+        _CHECK.assertIsInstance(se, float)
+        _CHECK.assertIsInstance(sd, float)
+        _CHECK.assertIsInstance(low_sd, float)
+        _CHECK.assertIsInstance(high_sd, float)
+        _CHECK.assertEqual(
+            row['mean_iq'], scalar_approx(100 + 15 * cast(float, mean)),
         )
         _CHECK.assertEqual(
-            specific['theory_mean_iq'],
-            scalar_approx(1675 / 12),
+            cast(float, sd) ** 2,
+            scalar_approx(225 * cast(float, variance)),
         )
-        theory_sd = specific['theory_sd_iq']
-        _CHECK.assertIsInstance(theory_sd, float)
-        theory_sd = cast(float, theory_sd)
-        _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
-        # Check the observed IQ scale using independent numerical operands.
-        for row in first:
-            mean, variance, se = row['mean'], row['variance'], row['mean_se']
-            sd, low_sd, high_sd = (
-                row['sd_iq'],
-                row['sd_low_iq'],
-                row['sd_high_iq'],
-            )
-            _CHECK.assertIsInstance(mean, float)
-            _CHECK.assertIsInstance(variance, float)
-            _CHECK.assertIsInstance(se, float)
-            _CHECK.assertIsInstance(sd, float)
-            _CHECK.assertIsInstance(low_sd, float)
-            _CHECK.assertIsInstance(high_sd, float)
+        _CHECK.assertEqual(
+            row['mean_se_iq'], scalar_approx(15 * cast(float, se)),
+        )
+        _CHECK.assertTrue(
+            cast(float, low_sd) <= cast(float, sd) <= cast(float, high_sd),
+        )
+    _CHECK.assertTrue(all(isinstance(row['mode'], str) for row in first))
+    populations = [
+        row
+        for row in first
+        if isinstance(row['mode'], str)
+        and row['mode'].startswith('population')
+    ]
+    _CHECK.assertTrue(
+        all(row['theory_mean_iq'] == 100.0 for row in populations),
+    )
+    # Render the real small Dask result into disposable test assets.
+    # The complete pooled CSV retains all laws; each finite subset
+    # contains only its specified history size and conditioning mode.
+    pooled = assets.public_scalar_rows(
+        statistics.pool_rows(project, list(first)),
+    )
+    replicas = assets.public_scalar_rows(list(first))
+    before = copy.deepcopy((pooled, replicas, small_config))
+    assets.write_sequential_tables(
+        tmp_path, pooled, replicas, small_config,
+    )
+    expected = {
+        'moments.csv',
+        'means.tex',
+        'population-means.tex',
+        'sds.tex',
+        'population-sds.tex',
+        'limits.tex',
+        'replicates.tex',
+    }
+    expected.update(
+        f'{mode}-r{r}.csv'
+        for mode in ('population', 'conditional')
+        for r in (1, 2, 3)
+    )
+    _CHECK.assertEqual(
+        {path.name for path in tmp_path.iterdir()},
+        expected,
+    )
+    with tmp_path.joinpath('moments.csv').open(
+        encoding='utf-8', newline='',
+    ) as stream:
+        _CHECK.assertEqual(len(list(csv.DictReader(stream))), len(pooled))
+    for mode in ('population', 'conditional'):
+        for r in (1, 2, 3):
+            path = tmp_path.joinpath(f'{mode}-r{r}.csv')
+            with path.open(encoding='utf-8', newline='') as stream:
+                records = list(csv.DictReader(stream))
             _CHECK.assertEqual(
-                row['mean_iq'], scalar_approx(100 + 15 * cast(float, mean)),
-            )
-            _CHECK.assertEqual(
-                cast(float, sd) ** 2,
-                scalar_approx(225 * cast(float, variance)),
-            )
-            _CHECK.assertEqual(
-                row['mean_se_iq'], scalar_approx(15 * cast(float, se)),
+                len(records),
+                sum(
+                    (
+                        row['mode'] == mode and row['r'] == r
+                        for row in pooled
+                    ),
+                ),
             )
             _CHECK.assertTrue(
-                cast(float, low_sd) <= cast(float, sd) <= cast(float, high_sd),
+                all(
+                    (
+                        row['mode'] == mode and int(row['r']) == r
+                        for row in records
+                    ),
+                ),
             )
-        _CHECK.assertTrue(all(isinstance(row['mode'], str) for row in first))
-        populations = [
-            row
-            for row in first
-            if isinstance(row['mode'], str)
-            and row['mode'].startswith('population')
-        ]
-        _CHECK.assertTrue(
-            all(row['theory_mean_iq'] == 100.0 for row in populations),
-        )
-        # Render the real small Dask result into disposable test assets.
-        # The complete pooled CSV retains all laws; each finite subset
-        # contains only its specified history size and conditioning mode.
-        pooled = assets.public_scalar_rows(
-            statistics.pool_rows(project, list(first)),
-        )
-        replicas = assets.public_scalar_rows(list(first))
-        before = copy.deepcopy((pooled, replicas, small_config))
+    _CHECK.assertIn(
+        '\\input{simulation-data/population-means.tex}',
+        tmp_path.joinpath('means.tex').read_text(encoding='utf-8'),
+    )
+    _CHECK.assertEqual((pooled, replicas, small_config), before)
+    # Unknown law tags must not silently vanish from the
+    # finite/limit views.
+    malformed = copy.deepcopy(pooled)
+    malformed[0]['mode'] = 'unknown-law'
+    scratch = tmp_path.joinpath('invalid-sequential')
+    scratch.mkdir()
+    with pytest.raises(ValueError, match='maintained law'):
         assets.write_sequential_tables(
-            tmp_path, pooled, replicas, small_config,
+            scratch, malformed, replicas, small_config,
         )
-        expected = {
-            'moments.csv',
-            'means.tex',
-            'population-means.tex',
-            'sds.tex',
-            'population-sds.tex',
-            'limits.tex',
-            'replicates.tex',
-        }
-        expected.update(
-            f'{mode}-r{r}.csv'
-            for mode in ('population', 'conditional')
-            for r in (1, 2, 3)
-        )
-        _CHECK.assertEqual(
-            {path.name for path in tmp_path.iterdir()},
-            expected,
-        )
-        with tmp_path.joinpath('moments.csv').open(
-            encoding='utf-8', newline='',
-        ) as stream:
-            _CHECK.assertEqual(len(list(csv.DictReader(stream))), len(pooled))
-        for mode in ('population', 'conditional'):
-            for r in (1, 2, 3):
-                path = tmp_path.joinpath(f'{mode}-r{r}.csv')
-                with path.open(encoding='utf-8', newline='') as stream:
-                    records = list(csv.DictReader(stream))
-                _CHECK.assertEqual(
-                    len(records),
-                    sum(
-                        (
-                            row['mode'] == mode and row['r'] == r
-                            for row in pooled
-                        ),
-                    ),
-                )
-                _CHECK.assertTrue(
-                    all(
-                        (
-                            row['mode'] == mode and int(row['r']) == r
-                            for row in records
-                        ),
-                    ),
-                )
-        _CHECK.assertIn(
-            '\\input{simulation-data/population-means.tex}',
-            tmp_path.joinpath('means.tex').read_text(encoding='utf-8'),
-        )
-        _CHECK.assertEqual((pooled, replicas, small_config), before)
-        # Unknown law tags must not silently vanish from the
-        # finite/limit views.
-        malformed = copy.deepcopy(pooled)
-        malformed[0]['mode'] = 'unknown-law'
-        scratch = tmp_path.joinpath('invalid-sequential')
-        scratch.mkdir()
-        with pytest.raises(ValueError, match='maintained law'):
-            assets.write_sequential_tables(
-                scratch, malformed, replicas, small_config,
-            )
-        _CHECK.assertEqual((pooled, replicas, small_config), before)
+    _CHECK.assertEqual((pooled, replicas, small_config), before)
 
 
 # Shared exact callable signatures for record fields and tuple slots.

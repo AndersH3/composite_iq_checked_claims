@@ -1833,18 +1833,18 @@ def basic_grid() -> list[GridRow]:
     an exact continuous-tail integration.
     """
     iq = np.arange(1, 199.25, 0.5)
-    z = (iq - 100) * 0.0625
-    x, y = z[:, None], z[None, :]
+    x = ((iq - 100) * 0.0625)[:, None]
+    y = x.T
     density = np.exp(
         np.divide(-(x * x - 2 * RHO * x * y + y * y), 2 * (1 - RHO * RHO)),
     )
     density /= 2 * math.pi * math.sqrt(1 - RHO * RHO)
     # The array is the binary64 grid of Gaussian density weights. Check
     # NumPy's opaque reduction result before normalizing any cell mass.
-    raw_total: object = cast(object, density.sum())
-    if not finite_real(raw_total) or raw_total <= 0:
+    total: object = cast(object, density.sum())
+    if not finite_real(total) or total <= 0:
         raise ValueError('BASIC grid must have positive finite density mass')
-    total = float(raw_total)
+    total = float(total)
     if len(iq) != 397 or density.size != 157609:
         raise ValueError(
             'BASIC grid dimensions do not match the specified loops',
@@ -1856,12 +1856,14 @@ def basic_grid() -> list[GridRow]:
         (164, 0.000030303, 2.6393845e-6),
     ):
         passes = iq >= cutoff
-        raw_joint: object = cast(object, density[np.ix_(passes, passes)].sum())
-        raw_marginal: object = cast(object, density[passes, :].sum())
-        if not finite_real(raw_joint) or not finite_real(raw_marginal):
+        grid_joint: object = cast(
+            object, density[np.ix_(passes, passes)].sum(),
+        )
+        grid_marginal: object = cast(object, density[passes, :].sum())
+        if not finite_real(grid_joint) or not finite_real(grid_marginal):
             raise ValueError('BASIC grid sums must be finite real numbers')
-        grid_joint = float(raw_joint / total)
-        grid_marginal = float(raw_marginal / total)
+        grid_joint = float(grid_joint / total)
+        grid_marginal = float(grid_marginal / total)
         a = (cutoff - 100) * 0.0625
         p = float(norm.sf(a))
         j = joint_tail(a, a)

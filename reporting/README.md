@@ -66,7 +66,10 @@ artifact hashes are recorded in [the campaign evidence](benchmarks/reseed-202612
 [R120 document-only rebuild](benchmarks/r120-lint-document-rebuild.json)
 records the current PDF hashes and one reversible typesetting-only text
 change; the executed campaign evidence and its source digests remain
-historical, not a claim that the refactored Python was rerun.
+historical, not a claim that the refactored Python was rerun. The subsequent
+[R121 document-only rebuild](benchmarks/r121-lint-document-rebuild.json)
+retains those numerical assets and records the refreshed current IQ
+source listing, citation typesetting, and small exact-output regression.
 
 ### Historical measured 40-million-sample run (November 16, 2026)
 

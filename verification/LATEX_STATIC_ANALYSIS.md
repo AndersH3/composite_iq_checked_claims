@@ -515,6 +515,31 @@ Target: zero ChkTeX and zero LaCheck findings. Those analyzers are absent
 in the local environment, so the candidate count is unverified, not
 zero. Native R81 must recheck all original sources and controls.
 
+## R121: the remaining native R81 citation diagnostic
+
+Native R81 validated R120 with one ChkTeX interword-spacing finding
+at line 304 of the Hoeflin analysis and no LaCheck findings. Both
+positive and negative analyzer controls passed; no analyzer execution
+failed. Rephrase the sentence so the unchanged author-year citation
+terminates it, rather than forcing an interword space immediately
+after the citation command. The scientific claim remains unchanged.
+The IQ difference simulation book includes the current R121 source
+listing, with the R117 executed implementation explicitly distinguished.
+
+All eight books were rebuilt with XeLaTeX/latexmk. Total pages remain
+221; 212 page rasters are identical to R120 and nine changed pages
+were visually reviewed (one Hoeflin body page and eight IQ code-listing
+pages). No extracted text block is outside the page. The author
+metadata, required book templates, beginning and final AI disclosures,
+and all eight executed catalog roots in each of the four simulation
+books are retained. The prior formatting-only derivative and all
+numerical assets remain byte-identical to R120. See the
+[R121 document-only rebuild record](../reporting/benchmarks/r121-lint-document-rebuild.json).
+
+The expected strict target is zero ChkTeX and zero LaCheck diagnostics.
+Neither analyzer is available locally: the new ChkTeX count is
+unverified and must be measured by native R82, not assumed clean.
+
 ## Complete AI disclosure
 
 Anders Hellström requested that both LaTeX analyzers be used alongside

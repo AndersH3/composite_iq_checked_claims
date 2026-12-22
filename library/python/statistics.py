@@ -29,7 +29,9 @@ SEQUENTIAL = 'sequential-conditional-means'
 PROJECTS = (HOEFLIN, TOWERS, SEQUENTIAL)
 COMMON = {'project', 'n_samples', 'replicate', 'seed'}
 MOMENT_META = COMMON | {'theory_mean', 'theory_variance'}
-EVENT_META = COMMON | {
+# The ordered reference projection drives graph construction; the same
+# fields form the required event metadata schema, independent of order.
+EVENT_CASE_FIELDS: Final[tuple[str, ...]] = (
     'case_index',
     'label',
     'p_a',
@@ -37,7 +39,8 @@ EVENT_META = COMMON | {
     'theory_joint',
     'cutoff_a',
     'cutoff_b',
-}
+)
+EVENT_META = COMMON | set(EVENT_CASE_FIELDS)
 
 
 class AdmissionRow(TypedDict):
@@ -861,9 +864,9 @@ def moment_result(
         raise ValueError(
             'Moment metadata must identify a complete moment case',
         )
-    n, _, _ = sample_identifiers(meta)
+    n = sample_identifiers(meta)[0]
     estimates = moment_estimates(n, mean, variance, mse, counts, meta)
-    clean = {
+    row: dict[str, object] = {
         key: (
             int(value)
             if not isinstance(value, bool)
@@ -872,11 +875,10 @@ def moment_result(
         )
         for key, value in meta.items()
     }
-    json.dumps(clean, allow_nan=False)
+    json.dumps(row, allow_nan=False)
     # Merge the derived values in their historical order, then apply
     # the project-specific unit transformation without changing metadata.
-    row: dict[str, object] = dict(clean)
-    row.update(_meta=dict(clean), **estimates)
+    row.update(_meta=dict(row), **estimates)
     if meta['project'] == HOEFLIN:
         # Reject nonreal scale parameters before converting them. The
         # normalized metadata remains untouched in the public record.
@@ -934,7 +936,7 @@ def moment_result(
             )
         # The common kernel already validates these model parameters.
         # Narrow their normalized values independently for the IQ transform.
-        mu, v = clean['theory_mean'], clean['theory_variance']
+        mu, v = row['theory_mean'], row['theory_variance']
         if not isinstance(mu, (int, float)) or not isinstance(v, (int, float)):
             raise ValueError(
                 'Sequential theory parameters must be real numbers',
@@ -1588,9 +1590,9 @@ def event_result(
         raise ValueError(
             'Event metadata must identify the complete Towers case',
         )
-    n, _, _ = sample_identifiers(meta)
+    n = sample_identifiers(meta)[0]
     estimates = event_estimates(n, counts, meta)
-    clean = {
+    row: dict[str, object] = {
         key: (
             int(value)
             if not isinstance(value, bool)
@@ -1599,12 +1601,11 @@ def event_result(
         )
         for key, value in meta.items()
     }
-    json.dumps(clean, allow_nan=False)
+    json.dumps(row, allow_nan=False)
     # Metadata can include additional JSON-compatible fields; advertise the
     # heterogeneous mapping rather than claiming a closed TypedDict schema.
-    row: dict[str, object] = dict(clean)
     # Retain the metadata keys, insertion order and flat JSON schema.
-    row.update(_meta=dict(clean), **estimates)
+    row.update(_meta=dict(row), **estimates)
     return row
 
 

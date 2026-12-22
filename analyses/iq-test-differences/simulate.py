@@ -742,15 +742,14 @@ def _iq_block_tasks(
                 raise TypeError(
                     'IQ substream state must be one native uint64',
                 )
-            raw_words: object = cast(object, state.tolist())
-            if not isinstance(raw_words, list):
+            words: object = cast(object, state.tolist())
+            if not isinstance(words, list):
                 raise TypeError('IQ substream state must contain one word')
-            words = cast(Sequence[object], raw_words)
-            if len(words) != 1:
+            if len(cast(Sequence[object], words)) != 1:
                 raise ValueError(
                     'IQ substream state must contain exactly one word',
                 )
-            seed_word = words[0]
+            seed_word = cast(Sequence[object], words)[0]
             if not exact_python_int(seed_word) or not 0 <= seed_word < 2**64:
                 raise TypeError(
                     'IQ substream seed must be an unsigned 64-bit word',

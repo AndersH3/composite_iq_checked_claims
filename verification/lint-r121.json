@@ -1,0 +1,185 @@
+{
+  "schema": "repository-lint-revision-v1",
+  "revision": "R121",
+  "date": "2026-12-22",
+  "researcher": "Anders Hellström",
+  "parent_commit": "f2906be4dcbddc5f64aeef7954360f0940aa8328",
+  "native_r81": {
+    "archive_sha256": "0056b76f5c55f7f5fb752511510d1c826fa993fd17b0cd05e70d1925ff24fbea",
+    "archive_bytes": 116152,
+    "transcript_sha256": "270313ac7c55159b5528591fc53e13587eff7c0720b2f7f3f4f7c6b1b5e1ec0d",
+    "exit_status": 0,
+    "regression_tests_passed": 149,
+    "elapsed_seconds": 493.19,
+    "chktex": 1,
+    "lacheck": 0,
+    "analyzer_execution_errors": 0
+  },
+  "local_r121": {
+    "metrics": {
+      "maintained_flake8": {
+        "native_r81": 0,
+        "local_candidate": 0,
+        "required_maximum": 0,
+        "reduction_percent": null,
+        "target_met": true
+      },
+      "complete_flake8": {
+        "native_r81": 0,
+        "local_candidate": 0,
+        "required_maximum": 0,
+        "reduction_percent": null,
+        "target_met": true
+      },
+      "ruff": {
+        "native_r81": 1,
+        "local_candidate": 1,
+        "required_maximum": 0,
+        "reduction_percent": 0.0,
+        "target_met": false
+      },
+      "prospector_raw": {
+        "native_r81": 511,
+        "local_candidate": 504,
+        "required_maximum": 255,
+        "reduction_percent": 1.37,
+        "target_met": false
+      },
+      "pylint": {
+        "native_r81": 181,
+        "local_candidate": 168,
+        "required_maximum": 90,
+        "reduction_percent": 7.18,
+        "target_met": false
+      },
+      "prospector_coherent": {
+        "native_r81": 82,
+        "local_candidate": 76,
+        "required_maximum": null,
+        "reduction_percent": 7.32,
+        "target_met": null
+      },
+      "bandit": {
+        "native_r81": 3,
+        "local_candidate": 3,
+        "required_maximum": null,
+        "reduction_percent": 0.0,
+        "target_met": null
+      },
+      "vulture": {
+        "native_r81": 123,
+        "local_candidate": 124,
+        "required_maximum": null,
+        "reduction_percent": -0.81,
+        "target_met": null
+      },
+      "annotated_basedpyright": {
+        "native_r81": 3,
+        "local_candidate": 3,
+        "required_maximum": 1,
+        "reduction_percent": 0.0,
+        "target_met": false
+      },
+      "upstream_basedpyright": {
+        "native_r81": 2950,
+        "local_candidate": 3054,
+        "required_maximum": null,
+        "reduction_percent": -3.53,
+        "target_met": null
+      }
+    },
+    "pylint_codes": {
+      "C0302": 14,
+      "C0413": 14,
+      "R0903": 22,
+      "R1716": 3,
+      "W0108": 21,
+      "R0913": 3,
+      "R0917": 3,
+      "C0123": 13,
+      "R0914": 19,
+      "C0103": 4,
+      "C0415": 4,
+      "R0902": 4,
+      "R0124": 2,
+      "R0915": 4,
+      "R1702": 1,
+      "R0916": 1,
+      "R0801": 36
+    },
+    "raw_prospector_codes": {
+      "D213": 200,
+      "D203": 228,
+      "D103": 5,
+      "too-many-lines": 10,
+      "wrong-import-position": 14,
+      "chained-comparison": 2,
+      "unnecessary-lambda": 13,
+      "too-many-arguments": 3,
+      "too-many-positional-arguments": 3,
+      "unidiomatic-typecheck": 10,
+      "too-many-locals": 9,
+      "invalid-name": 3,
+      "import-outside-toplevel": 2,
+      "too-many-nested-blocks": 1,
+      "too-many-boolean-expressions": 1
+    },
+    "coherent_profile_exact_multiset": true,
+    "python_files": 27,
+    "functions": 206,
+    "contracts": 3312,
+    "minimum_contracts": 15,
+    "tests_passed": 154,
+    "strict_mypy_clean": true,
+    "annotated_basedpyright_fixture_diagnostics_only": 3,
+    "deal_lint_complete": true,
+    "pyflakes_clean": true,
+    "shellcheck_all_15_clean": true,
+    "library_and_template_gates_passed": true,
+    "five_metric_objective_met": false,
+    "latex_native_analyzers_not_available": true,
+    "native_R82_pending": true,
+    "raw_upstream_regression": 104,
+    "vulture_regression": "one pytest fixture falsely reported as unused; actual graph tests consume moment_rows through pytest"
+  },
+  "negative_controls_unchanged": true,
+  "source_inventory_preserved": true,
+  "source_changes": [
+    {
+      "path": "analyses/iq-test-differences/simulate.py",
+      "sha256_before": "030ef7d2484824c8c503fbb15f3abd5c4829ae6a38373c78532ee0160f0f0c53",
+      "sha256_after": "31ab88914130aa203e5309f5fb7aa4deea706b92631a69f8a904586468abfb80"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+      "sha256_before": "761616407eab3a1a10bb20e8810faba36b4c5b1cd2b351f81fa77f97833dcca0",
+      "sha256_after": "1a2363f5f9def871f8e46425bc22cdc0bf231a6be04a79f0a2c223754aa8f47a"
+    },
+    {
+      "path": "library/python/statistics.py",
+      "sha256_before": "9fb5cd319b2f119f102d529e35f507ec2e7299f45d7da81b2ce29b8dad85629d",
+      "sha256_after": "b5d0ad79c1380f997b6a6fa04a6f2318bd7f16b460c7775675c7a738bfb4dc0e"
+    },
+    {
+      "path": "reporting/rebuild_proofs.py",
+      "sha256_before": "1fd712af2a6ee44b0e70d42e038cc35412d343926e863460b3aaff2fa8d5516e",
+      "sha256_after": "0779e8b77b5c366d8d0c53a8b1921cdfd7e3c74cf67665941a2713d5007e94e2"
+    },
+    {
+      "path": "reporting/simulate.py",
+      "sha256_before": "f8a03f2bbc9ee09df669a9e3de689bb0c58a6a0a48bd1ece6bb4ff3e07707f68",
+      "sha256_after": "ca6d137726996a8a355dd52e4f34c73731a9311e8b14c274de237b9d1b88a873"
+    },
+    {
+      "path": "tests/test_dask_simulations.py",
+      "sha256_before": "f82dbd79a0fdb6255e7ec67487bee898644e3ea8bf535fe09a3a75133e1bd404",
+      "sha256_after": "42404c61da249883065a63173552fd9b5aa0628b711276effde059d8158e314e"
+    },
+    {
+      "path": "tests/test_static_lint_contracts.py",
+      "sha256_before": "f24823dfe81681ec946989e593ff792bf09101c4f55f6a41b98d8383568890a2",
+      "sha256_after": "8cd4592a72fdb5d4bfd87143a1d1bdbe82f3d5874ffcced1cd290b59be7c1fdc"
+    }
+  ],
+  "document_record": "reporting/benchmarks/r121-lint-document-rebuild.json"
+}

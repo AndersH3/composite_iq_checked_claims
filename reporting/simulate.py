@@ -59,7 +59,12 @@ from library.python.numeric import (
     parse_random_seeds,
     valid_seed_values,
 )
-from library.python.statistics import event_result, moment_result, pool_rows
+from library.python.statistics import (
+    EVENT_CASE_FIELDS,
+    event_result,
+    moment_result,
+    pool_rows,
+)
 from reporting import block_simulations
 from reporting.assets import (
     AssetBuild,
@@ -859,14 +864,15 @@ def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
     Keep the same score, predictor and reduction graph and return a lazy
     moment_result task. Reject invalid public Dask operation results.
     """
-    stream, battery, latent, residual, rare_threshold = request
-    n, replicate, seed = stream
-    count = battery.battery_size
+    # Keep identifiers on the immutable named request; only reused arrays
+    # and model coefficients need local names.
+    battery, latent = request.battery, request.latent
     # Only the scalar coefficients were precomputed. The vector
     # divisions remain lazy Dask elementwise operations.
     mean_score: object = cast(
         object,
-        math.sqrt(0.6) * latent + battery.residual_weight * residual,
+        math.sqrt(0.6) * latent
+        + battery.residual_weight * request.residual,
     )
     if not isinstance(mean_score, da.Array):
         raise TypeError(
@@ -893,10 +899,10 @@ def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
         )
     meta = {
         'project': PROJECTS[0],
-        'replicate': replicate,
-        'seed': seed,
-        'n_samples': n,
-        'n': count,
+        'replicate': request.stream.replicate,
+        'seed': request.stream.seed,
+        'n_samples': request.stream.n,
+        'n': battery.battery_size,
         'theory_mean': 0.0,
         'theory_variance': 1.0,
         'theory_sd': battery.sd,
@@ -905,7 +911,7 @@ def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
     raw_masks = (
         cast(object, composite > 2),
         cast(object, composite > 3),
-        cast(object, composite > rare_threshold),
+        cast(object, composite > request.rare_threshold),
     )
     if not all(isinstance(mask, da.Array) for mask in raw_masks):
         raise TypeError(
@@ -1203,9 +1209,10 @@ def _towers_array_case(request: _TowersArrayInput) -> Delayed:
     Reuse the existing two arrays and their derived seed metadata; return
     a lazy event_result task, never a resolved reference or event count.
     """
-    stream, cases, select, index, x, y = request
-    n, replicate, seed = stream
-    case: object = select(cases, index)
+    # Delayed and callable fields are stored objects, not bound methods.
+    # Literal tuple projection preserves their precise declared types.
+    select = request[2]
+    case: object = select(request[1], request.case_index)
     if not isinstance(case, Delayed):
         raise TypeError('Dask reference case must be a Delayed node')
     # Scalar thresholds remain lazy graph dependencies of every event
@@ -1222,7 +1229,9 @@ def _towers_array_case(request: _TowersArrayInput) -> Delayed:
     b = _SCALAR_ARRAY(cutoff_b)
     if not isinstance(a, da.Array) or not isinstance(b, da.Array):
         raise TypeError('Dask thresholds must be public Array objects')
-    above_a, above_b = cast(object, x > a), cast(object, y > b)
+    above_a, above_b = (
+        cast(object, request.x > a), cast(object, request.y > b),
+    )
     if not isinstance(above_a, da.Array) or not isinstance(
         above_b, da.Array,
     ):
@@ -1250,21 +1259,13 @@ def _towers_array_case(request: _TowersArrayInput) -> Delayed:
     # Dask resolves the nested mapping before event_result executes.
     meta: dict[str, object] = {
         'project': PROJECTS[1],
-        'replicate': replicate,
-        'seed': seed + 1000,
-        'n_samples': n,
+        'replicate': request.stream.replicate,
+        'seed': request.stream.seed + 1000,
+        'n_samples': request.stream.n,
     }
     projections = {
         key: select(case, key)
-        for key in (
-            'case_index',
-            'label',
-            'p_a',
-            'p_b',
-            'theory_joint',
-            'cutoff_a',
-            'cutoff_b',
-        )
+        for key in EVENT_CASE_FIELDS
     }
     if not all(
         isinstance(value, Delayed) for value in projections.values()
@@ -1745,23 +1746,16 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
     case denotes the limit law; finite cases retain the original slicing,
     row reductions and division. Return two lazy moment summaries in order.
     """
-    (
-        stream,
-        initial,
-        case,
-        latent,
-        population_noise,
-        future_noise,
-        posterior,
-    ) = request
-    r = initial.r
+    # The named request already retains the shared noise vectors and stream.
+    case = request.case
+    r = request.initial.r
     k = case.k
     total = r + k
     if k:
         population_slice: object = cast(
-            object, population_noise[:, :total],
+            object, request.population_noise[:, :total],
         )
-        future_slice: object = cast(object, future_noise[:, :k])
+        future_slice: object = cast(object, request.future_noise[:, :k])
         if not isinstance(
             population_slice, da.Array,
         ) or not isinstance(future_slice, da.Array):
@@ -1778,13 +1772,13 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
             )
         population: object = cast(
             object,
-            math.sqrt(0.6) * latent
+            math.sqrt(0.6) * request.latent
             + math.sqrt(0.4) * population_mean,
         )
         conditional_numerator: object = cast(
             object,
             r * STANDARDIZED_INITIAL_SCORE
-            + k * math.sqrt(0.6) * posterior
+            + k * math.sqrt(0.6) * request.posterior
             + math.sqrt(0.4) * future_sum,
         )
         if not isinstance(conditional_numerator, da.Array):
@@ -1796,8 +1790,8 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
             object, da.divide(conditional_numerator, total),
         )
     else:
-        population = cast(object, math.sqrt(0.6) * latent)
-        conditional = cast(object, math.sqrt(0.6) * posterior)
+        population = cast(object, math.sqrt(0.6) * request.latent)
+        conditional = cast(object, math.sqrt(0.6) * request.posterior)
     if not isinstance(population, da.Array) or not isinstance(
         conditional, da.Array,
     ):
@@ -1810,13 +1804,13 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
     return [
         _sequential_mode_task(
             _SequentialModeInput(
-                stream, r, case, 'population', population,
+                request.stream, r, case, 'population', population,
                 0.0, case.population_variance,
             ),
         ),
         _sequential_mode_task(
             _SequentialModeInput(
-                stream, r, case, 'conditional', conditional,
+                request.stream, r, case, 'conditional', conditional,
                 case.mean, case.conditional_variance,
             ),
         ),

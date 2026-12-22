@@ -5726,6 +5726,81 @@ their R80 findings were addressed at the source, but current analyzer
 counts are pending. The complete native R81 suite is required before
 accepting a new measured baseline. See [the R120 audit](lint-r120.json).
 
+## R121: native R81 validation and typed request/schema refactoring
+
+The native R81 validation fully passed at R120 commit
+`f2906be4dcbddc5f64aeef7954360f0940aa8328`: exit status 0,
+8 min 13.19 s, all 149 tests and all mandatory controls passed. The
+uploaded archive SHA-256 is
+`0056b76f5c55f7f5fb752511510d1c826fa993fd17b0cd05e70d1925ff24fbea`.
+The native Flake8 plugin-complete results confirm both zero inventories;
+Ruff, Prospector, Pylint and Bandit exactly match the R120 local counts.
+Native ChkTeX was 1 and LaCheck was 0, with zero execution errors.
+
+| Metric | Native R81 | R121 local candidate | Required maximum | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 0 | 0 | 0 | stays zero |
+| Complete Flake8 | 0 | 0 | 0 | stays zero |
+| Ruff | 1 | 1 | 0 | 0% |
+| Raw Prospector | 511 | 504 | 255 | 1.37% |
+| Pylint | 181 | 168 | 90 | 7.18% |
+| Coherent Prospector | 82 | 76 | supplemental | 7.32% |
+| Bandit | 3 | 3 | supplemental | 0% |
+| Vulture | 123 | 124 | supplemental | −0.81% |
+| Raw upstream BasedPyright | 2,950 | 3,054 | supplemental | −3.53% |
+| Annotated BasedPyright | 3 | 3 | 1 | 0% |
+
+Two of five primary metrics meet their targets; the complete 50%
+objective is **not met**. Pylint too-many-locals falls from 28 to 19
+and too-many-statements from 7 to 4, with one fewer duplicate-code
+finding. Use named immutable Dask request records directly rather than
+recreating positional aliases; retain the precise stored callable and
+Delayed types where the type checker interprets them as descriptors.
+The BASIC grid uses a transposed broadcast view of the same standardized
+grid, and its validated reductions reuse their checked value bindings.
+Use the shared ordered event-case schema for both required metadata
+and lazy projections. Normalize the public metadata dict once, retaining
+the independent archival metadata copy and all original numeric and
+identity validation.
+
+Move repeated graph execution and numerical checks into a contracted
+pytest fixture used by the separately focused Hoeflin and Sequential
+report-table tests, retaining the original two seed/chunk executions
+per project. Separate the event, pooling, moment and native-linter
+regression scenarios; AST statement multisets establish that the
+original assertion and failure-probe bodies remain. Cheap synthetic
+record construction is repeated only to isolate independent oracles.
+In a direct parent/candidate comparison, the 3 BASIC grid rows and 37
+resolved Dask Array graph rows (one catalog root, 2,000 trials, chunks
+of 500, single-threaded scheduler) serialized to identical JSON bytes
+with SHA-256
+`07b18be6a6a3e493fb5a10141b5723aaa641100dad2ede8ecc097cb771388eac`.
+This is a small regression comparison, not a replacement for the
+historical published block-engine experiment.
+
+All 27 Python modules pass strict Mypy; all 154 local regression tests
+pass, 206 documented named functions have 3,312 distinct Deal contracts
+and minimum 15, maintained Deal lint and its exact negative control
+pass, annotated BasedPyright retains precisely the three deliberate
+fixture findings, and full inventory Pyflakes and Flake8 are clean.
+All 15 shell scripts pass ShellCheck and the unchanged library and
+eight book-template gates pass. The added test fixture has one
+Vulture false-positive unused-function diagnostic because pytest
+resolves its named fixture indirectly; no code is excluded. Raw
+upstream BasedPyright increases by 104 diagnostics alongside the
+additional fully contracted test boundaries. It is a separately
+reported regression, not evidence of a decrease in the annotated
+count. The structural docstring conflicts (D203 228 and D213 200)
+still account for 428 raw Prospector findings. The raw/coherent
+diagnostic multiset equality is verified. The audited Ruff S603 and
+Bandit findings remain rather than being hidden.
+
+The [R121 machine-readable audit](lint-r121.json) records both series.
+All eight books were regenerated with the current IQ source listing
+and the revised citation; the [document-only rebuild record](../reporting/benchmarks/r121-lint-document-rebuild.json)
+retains every artifact and executed-source provenance distinction.
+Native R82 validation is pending; no new baseline is accepted yet.
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

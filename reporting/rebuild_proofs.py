@@ -954,10 +954,9 @@ def main(argv: list[str] | None = None) -> int:
         for project, stem, style in BOOK_ROWS
         if not args.simulations_only or style == 'simulation_style'
     )
-    raw_retained: object = delayed(retained_data)()
-    if not isinstance(raw_retained, Delayed):
+    retained: object = delayed(retained_data)()
+    if not isinstance(retained, Delayed):
         raise TypeError('Dask retained-data task must be Delayed')
-    retained = raw_retained
     raw_builds: list[object] = [
         delayed(build_document)(document, retained) for document in documents
     ]
@@ -972,17 +971,17 @@ def main(argv: list[str] | None = None) -> int:
         isinstance(graph, (HighLevelGraph, Mapping)) for graph in graph_parts
     ):
         raise TypeError('Dask document task graphs must be mappings')
-    merge_graphs = cast(Callable[..., object], HighLevelGraph.merge)
-    merged_graph = merge_graphs(*graph_parts)
+    merged_graph = cast(Callable[..., object], HighLevelGraph.merge)(
+        *graph_parts,
+    )
     if not isinstance(merged_graph, HighLevelGraph):
         raise TypeError('Dask graph merge must return a HighLevelGraph')
     graph_tasks = len(merged_graph) + 1
-    raw_terminal: object = delayed(record_revision)(
+    terminal: object = delayed(record_revision)(
         builds, retained, graph_tasks,
     )
-    if not isinstance(raw_terminal, Delayed):
+    if not isinstance(terminal, Delayed):
         raise TypeError('Dask revision task must be Delayed')
-    terminal = raw_terminal
     # Dask's external compute function lacks annotations in the pinned
     # version. Bind the actual scheduler and expose only the one-input,
     # tuple-result calling convention needed by this terminal task.
