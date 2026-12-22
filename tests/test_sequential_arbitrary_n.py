@@ -161,7 +161,7 @@ _DEAL_POLICY_01: Final[
 
 
 @pytest.mark.parametrize(
-    "n,k,a,c,expected",
+    'n,k,a,c,expected',
     [
         (
             1,
@@ -276,7 +276,7 @@ _DEAL_POLICY_01: Final[
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
 @deal.raises(AssertionError, LinAlgError)
-@deal.has("read", "import")
+@deal.has('read', 'import')
 def test_general_n_exact_values_and_gaussian_schur_complement(
     n: int,
     k: int,
@@ -287,16 +287,16 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
     """Check eight exact cases and an independent finite-matrix calculation."""
     _CHECK.assertTrue(admissible_equicorrelation(n, k, a, c))
     observed = equal_initial_scores(n, k, a, c)
-    _CHECK.assertEqual(observed["initial_count"], n)
-    _CHECK.assertEqual(observed["future_count"], k)
-    _CHECK.assertEqual(observed["total_count"], n + k)
+    _CHECK.assertEqual(observed['initial_count'], n)
+    _CHECK.assertEqual(observed['future_count'], k)
+    _CHECK.assertEqual(observed['total_count'], n + k)
     # Explicit literal keys retain the distinct fields of SequentialMoments.
     _CHECK.assertEqual(
         (
-            observed["next_prediction"],
-            observed["inclusive_mean"],
-            observed["population_variance"],
-            observed["conditional_variance"],
+            observed['next_prediction'],
+            observed['inclusive_mean'],
+            observed['population_variance'],
+            observed['conditional_variance'],
         ),
         expected,
     )
@@ -327,16 +327,16 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         )
         _CHECK.assertEqual(
             numerical_mean,
-            scalar_approx(float(observed["inclusive_mean"]), abs=2e-12),
+            scalar_approx(float(observed['inclusive_mean']), abs=2e-12),
         )
         _CHECK.assertEqual(
             numerical_conditional_variance,
-            scalar_approx(float(observed["conditional_variance"]), abs=2e-12),
+            scalar_approx(float(observed['conditional_variance']), abs=2e-12),
         )
     else:
-        _CHECK.assertEqual(observed["next_prediction"], a)
-        _CHECK.assertEqual(observed["inclusive_mean"], a)
-        _CHECK.assertEqual(observed["conditional_variance"], 0)
+        _CHECK.assertEqual(observed['next_prediction'], a)
+        _CHECK.assertEqual(observed['inclusive_mean'], a)
+        _CHECK.assertEqual(observed['conditional_variance'], 0)
 
     # Test rejection of count, value, type and covariance-domain violations.
     # n=5 is deliberately beyond the recorded n=1,2,3 Dask grid.

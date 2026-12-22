@@ -292,7 +292,7 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
 def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     None
 ):
-    """A tenfold sample increase must not create a larger task graph."""
+    """Check the enlarged lazy graph budget and boundary seed handling."""
     config: simulate.PlanConfig = {
         'trials': simulate.DEFAULT_TRIALS,
         'chunk': simulate.DEFAULT_CHUNK,
@@ -329,6 +329,68 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     _CHECK.assertTrue(tasks < 5000, tasks)
     _CHECK.assertLess(tasks, 31254)  # Former recorded 4x1M/50k Dask Array run.
 
+    # These are lazy graph operations: no samples or production assets change.
+    boundary: simulate.GraphConfig = {
+        'trials': 2,
+        'chunk': 2,
+        'seeds': [2**32 - 1001],
+    }
+    _CHECK.assertEqual(len(simulate.graph_towers_blocks(boundary, ref)), 5)
+    with pytest.raises(deal.PreContractError):
+        simulate.graph_towers_blocks(
+            {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 1000]}, ref,
+        )
+    boundary = {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 2301]}
+    _CHECK.assertEqual(len(simulate.graph_sequential_blocks(boundary)), 24)
+    with pytest.raises(deal.PreContractError):
+        simulate.graph_sequential_blocks(
+            {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 2300]},
+        )
+
+    _CHECK.assertEqual(config['trials'] * len(config['seeds']), 40000000)
+    plan = simulate.execution_plan(config, tasks)
+    # Retain the complete configuration and measured lazy graph size.
+    _CHECK.assertIs(plan['config'], config)
+    _CHECK.assertEqual(plan['graph_tasks'], tasks)
+    _CHECK.assertEqual(plan['samples_per_case'], 40000000)
+    _CHECK.assertEqual(plan['expected_rare_events_per_case'], 40.0)
+    _CHECK.assertEqual(plan['blocks_per_replicate'], 10)
+    _CHECK.assertEqual(
+        plan['estimated_gaussian_input_bytes_per_sequential_block'],
+        96000000,
+    )
+
+
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
+@deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+    OSError,
+    NotImplementedError,
+    ImportError,
+)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
+@deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
+@deal.pre(lambda: len(simulate.SEEDS) == 100)
+@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
+@deal.pre(_DEAL_POLICY_01.closed_three_projects)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+def test_model_coefficients_match_independent_scalar_derivations() -> (
+    None
+):
+    """Check ordered model coefficients against independent scalar formulas."""
     # Independently reconstruct the scalar coefficients for every ordered
     # report case. Exact equality protects both graph engines' metadata
     # against rounding or accidental changes to the shared model tables.
@@ -381,6 +443,37 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
                 _CHECK.assertEqual(case.population_variance, 0.6)
                 _CHECK.assertEqual(case.conditional_variance, 0.24 / dr)
 
+
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
+@deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+    OSError,
+    NotImplementedError,
+    ImportError,
+)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
+@deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
+@deal.pre(lambda: len(simulate.SEEDS) == 100)
+@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
+@deal.pre(_DEAL_POLICY_01.closed_three_projects)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+def test_seed_catalog_order_hash_and_parser() -> (
+    None
+):
+    """Check catalog order, root offsets and malformed input rejection."""
     # Verify the ordered catalog and its hash independently from the
     # graph. Preserve the original eight-replicate default workload.
     raw_catalog = RANDOM_SEED_PATH.read_bytes()
@@ -431,6 +524,37 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
         with pytest.raises(ValueError):
             parse_random_seeds(malformed)
 
+
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(lambda: simulate.DEFAULT_REPLICATES == 8)
+@deal.pre(lambda: simulate.DEFAULT_CHUNK >= 250_000)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+    OSError,
+    NotImplementedError,
+    ImportError,
+)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(lambda: simulate.DEFAULT_TRIALS == 5_000_000)
+@deal.pre(lambda: simulate.DEFAULT_CHUNK == 500_000)
+@deal.pre(lambda: len(simulate.SEEDS) == 100)
+@deal.pre(lambda: len(set(simulate.SEEDS)) == 100)
+@deal.pre(_DEAL_POLICY_01.closed_three_projects)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+def test_seed_numeric_boundary_rejects_non_native_integers() -> (
+    None
+):
+    """Reject non-native integers and verify exact offset endpoints."""
     # Independently exercise the exact built-in boundary, including integer
     # subclasses and NumPy scalars that mere isinstance checks could accept.
     class SeedExample(IntEnum):
@@ -460,36 +584,6 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     _CHECK.assertFalse(valid_seed_values([2 ** 32 - 1000], offset=1000))
     _CHECK.assertTrue(valid_seed_values([2 ** 32 - 2301], offset=2300))
     _CHECK.assertFalse(valid_seed_values([2 ** 32 - 2300], offset=2300))
-    # These are lazy graph operations: no samples or production assets change.
-    boundary: simulate.GraphConfig = {
-        'trials': 2,
-        'chunk': 2,
-        'seeds': [2**32 - 1001],
-    }
-    _CHECK.assertEqual(len(simulate.graph_towers_blocks(boundary, ref)), 5)
-    with pytest.raises(deal.PreContractError):
-        simulate.graph_towers_blocks(
-            {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 1000]}, ref,
-        )
-    boundary = {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 2301]}
-    _CHECK.assertEqual(len(simulate.graph_sequential_blocks(boundary)), 24)
-    with pytest.raises(deal.PreContractError):
-        simulate.graph_sequential_blocks(
-            {'trials': 2, 'chunk': 2, 'seeds': [2**32 - 2300]},
-        )
-
-    _CHECK.assertEqual(config['trials'] * len(config['seeds']), 40000000)
-    plan = simulate.execution_plan(config, tasks)
-    # Retain the complete configuration and measured lazy graph size.
-    _CHECK.assertIs(plan['config'], config)
-    _CHECK.assertEqual(plan['graph_tasks'], tasks)
-    _CHECK.assertEqual(plan['samples_per_case'], 40000000)
-    _CHECK.assertEqual(plan['expected_rare_events_per_case'], 40.0)
-    _CHECK.assertEqual(plan['blocks_per_replicate'], 10)
-    _CHECK.assertEqual(
-        plan['estimated_gaussian_input_bytes_per_sequential_block'],
-        96000000,
-    )
 
 
 @deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
@@ -526,7 +620,7 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 @deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
 def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
-    """Small out-of-core graphs retain the models and deterministic seeds."""
+    """Compare seeded block results with independent analytic laws."""
     config: simulate.GraphConfig = {
         'trials': 12000,
         'chunk': 3000,
@@ -636,6 +730,42 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     theory_sd = cast(float, theory_sd)
     _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
 
+
+@deal.pre(_DEAL_POLICY_01.closed_protected_history_intact)
+@deal.pre(_DEAL_POLICY_01.closed_reference_inputs_intact)
+@deal.pre(lambda: simulate.DEFAULT_REPLICATES >= 4)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has('network', 'read', 'import', 'random', 'global', 'syscall')
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+    OSError,
+    NotImplementedError,
+    ImportError,
+)
+@deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(lambda: len(simulate.SEEDS) >= 1)
+@deal.pre(lambda: exact_python_int(simulate.SEEDS[0]))
+@deal.pre(lambda: 0 <= simulate.SEEDS[0] < 2**32)
+@deal.pre(
+    lambda: tuple(simulate.PROJECTS)
+    == (
+        'hoeflin-ferguson',
+        'towers-multiple-test-admissions',
+        'sequential-conditional-means',
+    ),
+)
+@deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+@deal.pre(lambda: simulate.DEFAULT_CHUNK > 0)
+def test_worker_event_finalization_rejects_invalid_individual_blocks() -> None:
+    """Reject corrupt worker cells even when aggregate partitions agree."""
     # A valid final partition is insufficient when an individual worker
     # emits a negative cell or an empty block. Exercise actual worker
     # finalization, with independent small exact-count oracles.
@@ -808,14 +938,9 @@ _DEAL_POLICY_02: Final[
 def test_dry_run_reports_scaling_without_touching_published_results(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Check dry-run budgets, diagnostic preflight and scheduler boundaries.
-
-    A missing optional visualization package must not launch a campaign
-    or overwrite its manifest. The mock makes this independent of whether
-    Bokeh happens to be installed in the testing environment. Simulated
-    synchronous client returns exercise manifest checks without starting
-    any workers or executing a publication task.
-    """
+    """Check dry-run budgets and all catalog roots without publication."""
+    manifest = simulate.ROOT.joinpath('reporting', 'run.json')
+    original_manifest = manifest.read_bytes()
     _CHECK.assertEqual(
         simulate.main(
             [
@@ -876,7 +1001,77 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         simulate.main(['--plan', '--replicates', '101'])
     _CHECK.assertEqual(invalid_replicates.value.code, 2)
     _CHECK.assertIn('invalid choice', capsys.readouterr().err)
+    _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
 
+
+@deal.pre(
+    _DEAL_POLICY_02.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has(
+    'network',
+    'read',
+    'write',
+    'stdout',
+    'stderr',
+    'time',
+    'import',
+    'syscall',
+    'random',
+    'global',
+)
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+    OSError,
+    ImportError,
+    RuntimeError,
+    JSONDecodeError,
+    NotImplementedError,
+    csv.Error,
+    SubprocessError,
+    CalledProcessError,
+    TimeoutExpired,
+    SystemExit,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_09,
+)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(
+    _DEAL_POLICY_02.pre_10,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_11,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_12,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_13,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_14,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_15,
+)
+def test_cli_rejects_invalid_tasks_and_optional_diagnostics(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Reject invalid factories, scalar references and missing diagnostics."""
     # Both explicit diagnostics options require the same optional import
     # before graph construction. Keep the manifest byte-for-byte unchanged.
     manifest = simulate.ROOT.joinpath('reporting', 'run.json')
@@ -988,6 +1183,77 @@ def test_dry_run_reports_scaling_without_touching_published_results(
         _CHECK.assertEqual(plan_config['scheduler'], 'distributed')
     _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
 
+
+@deal.pre(
+    _DEAL_POLICY_02.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.post_returns_none)
+@deal.post(_DEAL_POLICY_01.post_protected_history)
+@deal.post(_DEAL_POLICY_01.post_reference_inputs)
+@deal.has(
+    'network',
+    'read',
+    'write',
+    'stdout',
+    'stderr',
+    'time',
+    'import',
+    'syscall',
+    'random',
+    'global',
+)
+@deal.raises(
+    AssertionError,
+    ValueError,
+    TypeError,
+    OverflowError,
+    KeyError,
+    ZeroDivisionError,
+    OSError,
+    ImportError,
+    RuntimeError,
+    JSONDecodeError,
+    NotImplementedError,
+    csv.Error,
+    SubprocessError,
+    CalledProcessError,
+    TimeoutExpired,
+    SystemExit,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_09,
+)
+# Check the independent seed, model and block-budget assumptions.
+@deal.pre(
+    _DEAL_POLICY_02.pre_10,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_11,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_12,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_13,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_14,
+)
+@deal.pre(
+    _DEAL_POLICY_02.pre_15,
+)
+def test_distributed_scheduler_validates_handles_and_lifecycle(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Check distributed handle types and ordered diagnostic context exits."""
+    manifest = simulate.ROOT.joinpath('reporting', 'run.json')
+    original_manifest = manifest.read_bytes()
     # Use the actual public Future and LocalCluster classes as the
     # nominal mock specifications. Patch the Dask reexported constructor,
     # not the canonical distributed class used for runtime validation.

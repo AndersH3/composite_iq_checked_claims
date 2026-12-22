@@ -3,6 +3,9 @@
 # Pylint 3.3.8 supports the existing Astroid 3.3.11 pin.
 pylint==3.3.8
 flake8==7.3.0
+# Native computer10 R80 already ran both of these Flake8 plugins.
+flake8-commas==4.0.0
+flake8-quotes==3.4.0
 pyflakes==3.4.0
 bandit==1.9.4
 vulture==2.16

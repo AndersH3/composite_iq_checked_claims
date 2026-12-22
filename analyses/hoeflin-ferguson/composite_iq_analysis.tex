@@ -227,7 +227,7 @@ Thus the model-based 99.9999th-percentile threshold is
   \label{eq:threshold}
 \end{equation}
 The quantile can be reproduced in R with
-\texttt{qnorm(1e-6, lower.tail = FALSE)}; the official documentation defines
+\verb|qnorm(1e-6, lower.tail = FALSE)|; the official documentation defines
 the normal quantile function and its upper-tail option \citep{rnormal}.
 The event-equivalence proof is in \cref{hfpr:thresholds}; exact
 expressions and numerical-error propagation are in \cref{hfpr:numerics}.
@@ -301,7 +301,7 @@ Correlations in a selected high-scoring sample need not equal correlations
 in the population used to standardize the tests. Selection can change score
 variances and relationships. The appropriate treatment depends on the
 selection mechanism and the information available about the unrestricted
-population; there is no universal adjustment. \citet{sackett2000} explain
+population; there is no universal adjustment. \citet{sackett2000}\ explain
 why range-restriction corrections depend on those details. A small selected
 sample cannot directly establish a one-in-a-million population frequency.
 \Cref{hfpr:selection} proves these logical limitations by explicit
@@ -394,7 +394,7 @@ The accompanying script \texttt{scripts/verify\_calculations.py} recalculates
 the normal quantile, checks the table against \texttt{data/thresholds.csv}
 and the numerical entries in this source, and verifies the worked examples.
 It uses the upper-tail probability directly through
-\texttt{scipy.stats.norm.isf(1e-6)}. The mathematical results do not depend
+\verb|scipy.stats.norm.isf(1e-6)|. The mathematical results do not depend
 on the choice of software.
 These checks reproduce numerical approximations; they do not certify a
 real-arithmetic enclosure for \(q\) or independently prove the accuracy

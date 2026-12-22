@@ -1212,19 +1212,13 @@ def valid_admissions(rows: object) -> bool:
     joint/union relations.
     Reject inconsistent conditional admissions or nonfinite numerical evidence.
     """
-    if not isinstance(rows, (list, tuple)):
+    # The shared schema validator checks the concrete row container,
+    # dictionary keys and finite scalar cells before narrowing the sequence.
+    if not valid_fields_rows(rows, ADMISSION_FIELDS) or len(rows) != len(
+        CASES,
+    ):
         return False
-    # A checked list/tuple is a sequence of opaque objects. Field validation
-    # below establishes the exact string keys before any cell is accessed.
-    checked_rows = cast(Sequence[object], rows)
-    if not valid_fields_rows(checked_rows, ADMISSION_FIELDS) or len(
-        checked_rows,
-    ) != len(CASES):
-        return False
-    for candidate, (label, p_a, p_b) in zip(checked_rows, CASES, strict=True):
-        if not isinstance(candidate, dict):
-            return False
-        row = cast(Mapping[str, object], candidate)
+    for row, (label, p_a, p_b) in zip(rows, CASES, strict=True):
         if row['case'] != label or row['p_a'] != p_a or row['p_b'] != p_b:
             return False
         # Keep external cells typed as objects until finite_real narrows

@@ -485,6 +485,36 @@ Publish the eight rebuilt PDFs with their source changes. Computer10
 R79 must run the full mandatory native suite with its unmodified
 controls to establish the next actual counts. No experiment was rerun.
 
+## R120: remediation of the native R80 document diagnostics
+
+The complete native R80 validation of R119 commit
+`4c6696028bf8458c498b9b544c2a08be06ed6316` succeeded with 9 ChkTeX
+diagnostics, 1 LaCheck diagnostic, zero analyzer execution errors, and
+passing clean/negative controls. The R120 changes address every reported
+location: explicit sentence spacing following acronyms, interword
+spacing after a citation, literal code examples marked as verbatim,
+quotation punctuation, and TikZ picture termination at a line break.
+The sequential generated prose fragment now uses `IQ\@.`; its
+shared generator emits the same format. Inverting the single replacement
+reproduces the original fragment byte for byte. All numeric observations,
+root seeds and original manifest hashes are preserved.
+
+All eight books were rebuilt using XeLaTeX and latexmk. Their 221 pages
+retain the original page counts and metadata author Anders Hellström;
+all eight book template gates pass, including initial AI disclosures
+and complete final appendices. All four simulation PDFs contain the
+eight executed catalog roots. The raster inspection compared all pages:
+210 are pixel-identical; 11 changed pages were reviewed (eight covers
+with the title spacing change and three body pages). No extracted text
+blocks are outside the page. The [R120 document-only rebuild record](../reporting/benchmarks/r120-lint-document-rebuild.json)
+contains the eight before/after PDF hashes, the retained input hashes,
+and the exact reversible formatting derivation. No simulation was
+rerun during this lint-only cycle.
+
+Target: zero ChkTeX and zero LaCheck findings. Those analyzers are absent
+in the local environment, so the candidate count is unverified, not
+zero. Native R81 must recheck all original sources and controls.
+
 ## Complete AI disclosure
 
 Anders Hellström requested that both LaTeX analyzers be used alongside

@@ -2243,16 +2243,20 @@ def _pool_case_group(project: str, group: _PoolingGroup) -> dict[str, object]:
             ]
         else:
             parts.append(_replicate_moments(row, size))
-    total = sum(size for size, _, _ in identifiers)
-    meta.update(n_samples=total, replicate=0, seed=0)
+    meta.update(
+        n_samples=sum(size for size, _, _ in identifiers),
+        replicate=0, seed=0,
+    )
     if project == TOWERS:
         pooled = event_result(meta, tuple(event_totals))
     else:
         pooled = _pool_moment_group(meta, parts)
     # Report seed order follows exact replicate indices, not input order.
-    ordered = sorted(identifiers, key=lambda identity: identity[1])
     pooled.update(
-        replicates=len(group), seeds=[seed for _, _, seed in ordered],
+        replicates=len(group),
+        seeds=[seed for _, _, seed in sorted(
+            identifiers, key=lambda identity: identity[1],
+        )],
     )
     return pooled
 
@@ -2456,7 +2460,7 @@ def pool_rows(
                 or not isinstance(k, numbers.Integral)
             ):
                 raise ValueError(
-                    'Invalid sequential case identity'
+                    'Invalid sequential case identity',
                 )
             if (
                 int(r) < 1

@@ -624,14 +624,7 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
 def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
-    """Reject duplicate Deal contracts despite formatting differences.
-
-    Reject duplicate AST-equivalent Deal contracts despite formatting
-    differences.
-
-    Repeated equivalent predicates or import aliases do not increase coverage.
-    Only distinct proof obligations can satisfy the mandatory lower bound.
-    """
+    """Reject equivalent contracts despite incidental syntax changes."""
     path = tmp_path / 'duplicates.py'
     path.write_text(
         'import deal\nimport deal as contracts\n'
@@ -686,6 +679,31 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     _CHECK.assertEqual(named_row['duplicate_contract_count'], 2)
     _CHECK.assertEqual(named_report['duplicated'], [named_row])
 
+
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+@deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+@deal.has('read', 'write', 'import')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+@deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+def test_grouped_policy_duplicates_and_identity_boundaries(
+    coverage_checker: CoverageChecker, tmp_path: Path,
+) -> None:
+    """Reject unknown policy members and preserve async identity checks."""
     # Separately named fields still carry the original lambda obligation.
     # A frozen typed policy must not manufacture distinct contracts.
     grouped = tmp_path / 'grouped_lambda_duplicates.py'

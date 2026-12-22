@@ -5660,6 +5660,72 @@ simulation data, original manifests and all published PDFs are unchanged.
 See the [R119 corrective audit](lint-r119.json). Run the next complete
 computer10 validation as native R80, preserving the failed R79 archive.
 
+## R120: computer10 R80 validation and native-plugin lint remediation
+
+Native R80 fully validated commit
+`4c6696028bf8458c498b9b544c2a08be06ed6316` with exit status 0 in
+8 min 13.40 s. The supplied archive SHA-256 is
+`2795db65cdd2ff9e07d47acb8de798e0d41a488392f689df3b92e225d52700c3`.
+All 141 regression tests and required positive/negative gates passed.
+The actual native Flake8 result was **16**, not the plugin-incomplete
+earlier local estimate of zero: 15 Q000 findings and one C812 finding,
+all in maintained code. Native Flake8 7.3.0 included flake8-commas 4.0.0
+and flake8-quotes 3.4.0. R120 pins those exact already-active native
+plugin versions to make future local environments comparable; no native
+rule or source denominator is changed.
+
+| Metric | Native R80 | R120 local candidate | Required maximum | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Maintained Flake8 | 16 | 0 | 8 | 100% |
+| Complete Flake8 | 16 | 0 | 8 | 100% |
+| Ruff | 1 | 1 | 0 | 0% |
+| Raw Prospector | 518 | 511 | 259 | 1.35% |
+| Pylint | 189 | 181 | 94 | 4.23% |
+| Coherent Prospector (supplemental) | 87 | 82 | 43 | 5.75% |
+| Bandit (supplemental) | 3 | 3 | 1 | 0% |
+
+The candidate satisfies two of the five primary reduction targets, not
+all five. The 16 native style findings were fixed with AST-preserving
+quote and trailing-comma edits; the complete inventory is locally clean
+with both native plugins. Remove identity aliases at checked Dask
+boundaries without removing the runtime class checks, retain exact
+arithmetic order and streamline case-schema validation by using
+the existing checked TypeGuard. Divide eight independent regression
+scenarios out of overloaded tests without removing any existing test
+assertions or boundary probes. The test-splitting audit checks a
+multiset of original statement ASTs; the CLI split also adds explicit
+manifest-preservation assertions for separate phases. Each new test
+retains the original distinct frame and infrastructure obligations.
+The local result is 199 documented named functions with 3,201 distinct
+Deal contracts, minimum 15, and 149 passing tests. Strict Mypy is clean
+on all 27 modules, Pyflakes is clean, annotated BasedPyright contains
+only the same three deliberate fixture findings, and the maintained
+Deal lint and exact negative-control gate passes. Library and book
+template checks and all 15 ShellCheck checks pass.
+
+The raw Prospector docstring contradictions account for 431 findings
+in native R80 (D203 228 plus D213 203), and 429 in the candidate. With
+the current documented class and multiline docstring inventory,
+eliminating every noncontradictory finding would still exceed the
+raw target of 259. The coherent profile removes exactly those two
+incompatible codes; the local raw/coherent diagnostic multiset
+equivalence is verified. Ruff S603 and three Bandit findings refer to
+the existing audited native subprocess boundary; no unchecked external
+execution is introduced or hidden. Raw upstream BasedPyright in
+native R80 was 2,841 and Vulture was 123; these are not claimed as
+remeasured for R120. No source exclusion, rule suppression, fixture
+change or contract weakening was used.
+
+All eight books are regenerated; see the separate
+[document-only rebuild](../reporting/benchmarks/r120-lint-document-rebuild.json).
+The original executed seed catalog, CSV/JSON numerical evidence and
+campaign manifests remain unchanged. The one generated prose fragment
+has an exact byte-reversible sentence-spacing derivation. Native
+ChkTeX/LaCheck are not installed in the local analysis environment;
+their R80 findings were addressed at the source, but current analyzer
+counts are pending. The complete native R81 suite is required before
+accepting a new measured baseline. See [the R120 audit](lint-r120.json).
+
 ## Complete AI disclosure
 
 The source integration, version selection and staged enforcement policy were AI-assisted at the request of Anders Hellström. The analyzers provide overlapping, imperfect static evidence; no program-correctness, security, or empirical model certification follows from their results. Runtime and independent Rocq verification remain separate.

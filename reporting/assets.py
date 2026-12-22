@@ -2347,8 +2347,7 @@ def _asset_diagnostics(
             if not finite_real(error):
                 raise TypeError('Mean-error diagnostic requires a finite real')
             errors.append(abs(float(error)))
-    max_mean = max(pooled_errors)
-    max_event = max(pooled_errors + replica_errors)
+    error_maxima = (max(pooled_errors), max(pooled_errors + replica_errors))
     ratios: list[float] = []
     variance_ratios: list[float] = []
     for row in pooled:
@@ -2367,7 +2366,7 @@ def _asset_diagnostics(
                 variance_ratios.append(
                     abs(float(variance) / float(target_variance) - 1),
                 )
-    return _AssetDiagnostics(max_mean, max_event, ratios, variance_ratios)
+    return _AssetDiagnostics(*error_maxima, ratios, variance_ratios)
 
 
 # Shared exact callable signatures for record fields and tuple slots.
@@ -2713,7 +2712,8 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
             + (
                 ' Monte Carlo standard errors. This small '
                 'centre-estimation discrepancy is distinct from the '
-                'limiting outcome SD of approximately 7.35 IQ. The largest '
+                'limiting outcome SD of approximately 7.35 IQ\\@. '
+                'The largest '
                 'relative SD discrepancy over all laws is '
             )
             + format_number(100 * max(ratios, default=0), 4)

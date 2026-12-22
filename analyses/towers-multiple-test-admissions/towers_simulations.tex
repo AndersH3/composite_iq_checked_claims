@@ -229,7 +229,8 @@ test subsumes another or that their errors behave in this way empirically.
 \addplot+[only marks,mark=x,black] table[x=case_index,y=theory_joint,col sep=comma]{simulation-data/events.csv};
 \addlegendentry{Gaussian target}
 \end{axis}
-\end{tikzpicture}\hfill
+\end{tikzpicture}%
+\hfill%
 \begin{tikzpicture}
 \begin{axis}[
  width=0.48\textwidth,height=5.6cm,

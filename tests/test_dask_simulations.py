@@ -972,7 +972,7 @@ _DEAL_POLICY_06: Final[
 def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     moment_meta: dict[str, str | int | float],
 ) -> None:
-    """Require nested exceedances at increasingly extreme thresholds."""
+    """Require nested exceedances and reject out-of-domain moment inputs."""
     # Exact integer bounds must not accept Boolean or overflowing unsigned
     # counts, while ordinary NumPy integral reductions remain admissible.
     expected = statistics.moment_result(
@@ -1053,6 +1053,35 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
             statistics.moment_result(moment_meta, 0.0, 1.0, counts=counts)
     with pytest.raises((ValueError, deal.PreContractError)):
         statistics.moment_result(dict(moment_meta, n_samples=1), 0.0, 1.0)
+
+
+@deal.pre(
+    _DEAL_POLICY_06.pre_01,
+)
+@deal.pre(
+    _DEAL_POLICY_06.pre_02,
+)
+@deal.pre(
+    _DEAL_POLICY_06.pre_03,
+)
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+@deal.has('network', 'read')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_moment_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_sample_identifier_native_and_numpy_integral_domains(
+    moment_meta: dict[str, str | int | float],
+) -> None:
+    """Preserve exact stream identifiers and reject invalid metadata."""
     # The statistical boundary accepts NumPy Integral inputs, unlike the
     # serialized report count boundary, and preserves large IDs exactly.
     metadata: dict[str, object] = dict(

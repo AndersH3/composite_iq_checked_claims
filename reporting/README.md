@@ -62,7 +62,11 @@ threads. These are not 1.88 billion independent experiments because
 shared draws couple many cases. All eight XeLaTeX books were rebuilt
 from these newly generated assets, without changing the statistical
 models or selecting roots based on results. Execution times, source and
-artifact hashes are recorded in [the campaign evidence](benchmarks/reseed-20261221.json).
+artifact hashes are recorded in [the campaign evidence](benchmarks/reseed-20261221.json). The later
+[R120 document-only rebuild](benchmarks/r120-lint-document-rebuild.json)
+records the current PDF hashes and one reversible typesetting-only text
+change; the executed campaign evidence and its source digests remain
+historical, not a claim that the refactored Python was rerun.
 
 ### Historical measured 40-million-sample run (November 16, 2026)
 

@@ -879,19 +879,18 @@ def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
         raise TypeError(
             'Dask estimate numerator must be a public Array object',
         )
-    raw_composite: object = cast(
+    composite: object = cast(
         object, da.divide(mean_score, battery.sd),
     )
-    raw_estimate: object = cast(
+    estimate: object = cast(
         object, da.divide(estimate_numerator, battery.variance),
     )
-    if not isinstance(raw_composite, da.Array) or not isinstance(
-        raw_estimate, da.Array,
+    if not isinstance(composite, da.Array) or not isinstance(
+        estimate, da.Array,
     ):
         raise TypeError(
             'Dask vector division must return public Array objects',
         )
-    composite, estimate = raw_composite, raw_estimate
     meta = {
         'project': PROJECTS[0],
         'replicate': replicate,
@@ -1206,10 +1205,9 @@ def _towers_array_case(request: _TowersArrayInput) -> Delayed:
     """
     stream, cases, select, index, x, y = request
     n, replicate, seed = stream
-    raw_case: object = select(cases, index)
-    if not isinstance(raw_case, Delayed):
+    case: object = select(cases, index)
+    if not isinstance(case, Delayed):
         raise TypeError('Dask reference case must be a Delayed node')
-    case = raw_case
     # Scalar thresholds remain lazy graph dependencies of every event
     # classification; reading/integrating references is a Dask task.
     cutoff_a: object = select(case, 'cutoff_a')
@@ -1410,10 +1408,9 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     select: Callable[[Delayed, str | int], object] = delayed(
         getitem, pure=True,
     )
-    raw_cases: object = select(reference, 'cases')
-    if not isinstance(raw_cases, Delayed):
+    cases: object = select(reference, 'cases')
+    if not isinstance(cases, Delayed):
         raise TypeError('Dask reference cases must be a Delayed node')
-    cases = raw_cases
     for replicate, seed in enumerate(config['seeds'], 1):
         generator = _NEW_GENERATOR(seed + 1000)
         if not isinstance(generator, _NormalGenerator) or not callable(
@@ -1430,12 +1427,11 @@ def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
             )
         # This fixed coefficient is computed on the driver; the correlated
         # pair itself remains a lazy array built from the original draws.
-        raw_y: object = cast(
+        y: object = cast(
             object, 0.7 * x + math.sqrt(1 - 0.7**2) * independent,
         )
-        if not isinstance(raw_y, da.Array):
+        if not isinstance(y, da.Array):
             raise TypeError('Dask correlation must return a public Array')
-        y = raw_y
         stream = _ArrayReplicate(n, replicate, seed)
         for index in range(5):
             rows.append(
@@ -1780,7 +1776,7 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
             raise TypeError(
                 'Dask row reductions must be public Array objects',
             )
-        raw_population: object = cast(
+        population: object = cast(
             object,
             math.sqrt(0.6) * latent
             + math.sqrt(0.4) * population_mean,
@@ -1796,19 +1792,18 @@ def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
                 'Dask conditional numerator must be a public '
                 'Array object',
             )
-        raw_conditional: object = cast(
+        conditional: object = cast(
             object, da.divide(conditional_numerator, total),
         )
     else:
-        raw_population = cast(object, math.sqrt(0.6) * latent)
-        raw_conditional = cast(object, math.sqrt(0.6) * posterior)
-    if not isinstance(raw_population, da.Array) or not isinstance(
-        raw_conditional, da.Array,
+        population = cast(object, math.sqrt(0.6) * latent)
+        conditional = cast(object, math.sqrt(0.6) * posterior)
+    if not isinstance(population, da.Array) or not isinstance(
+        conditional, da.Array,
     ):
         raise TypeError(
             'Dask sequential scores must be public Array objects',
         )
-    population, conditional = raw_population, raw_conditional
     # These two laws are fixed, not an open-ended list of cases. Construct
     # the two lazy tasks explicitly, in the original population/conditional
     # order. The cardinality is visible to the static linter as well as Deal.
@@ -2364,17 +2359,15 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     sizes = block_sizes(config['trials'], config['chunk'])
     for replicate, seed in enumerate(config['seeds'], 1):
         for initial in SEQUENTIAL_MODEL_COEFFICIENTS:
-            r = initial.r
-            block_seed = seed + 2000 + 100 * r
+            block_seed = seed + 2000 + 100 * initial.r
             raw_blocks: list[object] = [
-                delayed(sequential_block)(block_seed, index, size, r)
+                delayed(sequential_block)(block_seed, index, size, initial.r)
                 for index, size in enumerate(sizes)
             ]
             if not all(isinstance(item, Delayed) for item in raw_blocks):
                 raise TypeError('Dask block graph must contain Delayed nodes')
             blocks = cast(list[Delayed], raw_blocks)
             for case in initial.cases:
-                k = case.k
                 for mode, mean, variance in (
                     ('population', 0.0, case.population_variance),
                     ('conditional', case.mean, case.conditional_variance),
@@ -2384,14 +2377,14 @@ def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
                         'replicate': replicate,
                         'seed': block_seed,
                         'n_samples': config['trials'],
-                        'r': r,
-                        'k': k,
-                        'mode': mode + ('_limit' if k == 0 else ''),
+                        'r': initial.r,
+                        'k': case.k,
+                        'mode': mode + ('_limit' if case.k == 0 else ''),
                         'theory_mean': mean,
                         'theory_variance': variance,
                     }
                     raw_row: object = delayed(finish_moment)(
-                        meta, blocks, (k, mode),
+                        meta, blocks, (case.k, mode),
                     )
                     if not isinstance(raw_row, Delayed):
                         raise TypeError('Dask summary must be a Delayed node')

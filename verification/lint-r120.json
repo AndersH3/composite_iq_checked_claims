@@ -1,0 +1,174 @@
+{
+  "schema": "repository-lint-revision-v1",
+  "revision": "R120",
+  "date": "2026-12-22",
+  "researcher": "Anders Hellström",
+  "parent_commit": "4c6696028bf8458c498b9b544c2a08be06ed6316",
+  "native_r80": {
+    "archive_sha256": "2795db65cdd2ff9e07d47acb8de798e0d41a488392f689df3b92e225d52700c3",
+    "archive_bytes": 118159,
+    "transcript_sha256": "81d5ece6002e0783d049997c5621f3b0302fecb3f7733bd44d7c5840bfe5d9c0",
+    "exit_status": 0,
+    "regression_tests_passed": 141,
+    "elapsed_seconds": 493.4,
+    "upstream_basedpyright": 2841,
+    "annotated_basedpyright": 3,
+    "vulture": 123,
+    "chktex": 9,
+    "lacheck": 1,
+    "flake8_native_plugins": [
+      "flake8-commas==4.0.0",
+      "flake8-quotes==3.4.0"
+    ]
+  },
+  "local_r120": {
+    "metrics": {
+      "maintained_flake8": {
+        "native_r80": 16,
+        "local_candidate": 0,
+        "required_maximum": 8,
+        "reduction_percent": 100.0,
+        "target_met": true
+      },
+      "full_flake8": {
+        "native_r80": 16,
+        "local_candidate": 0,
+        "required_maximum": 8,
+        "reduction_percent": 100.0,
+        "target_met": true
+      },
+      "ruff": {
+        "native_r80": 1,
+        "local_candidate": 1,
+        "required_maximum": 0,
+        "reduction_percent": 0.0,
+        "target_met": false
+      },
+      "prospector_raw": {
+        "native_r80": 518,
+        "local_candidate": 511,
+        "required_maximum": 259,
+        "reduction_percent": 1.35,
+        "target_met": false
+      },
+      "pylint": {
+        "native_r80": 189,
+        "local_candidate": 181,
+        "required_maximum": 94,
+        "reduction_percent": 4.23,
+        "target_met": false
+      },
+      "prospector_coherent": {
+        "native_r80": 87,
+        "local_candidate": 82,
+        "required_maximum": 43,
+        "reduction_percent": 5.75,
+        "target_met": false
+      },
+      "bandit": {
+        "native_r80": 3,
+        "local_candidate": 3,
+        "required_maximum": 1,
+        "reduction_percent": 0.0,
+        "target_met": false
+      }
+    },
+    "python_files": 27,
+    "functions": 199,
+    "contracts": 3201,
+    "minimum_contracts": 15,
+    "tests_passed": 149,
+    "strict_mypy_clean": true,
+    "annotated_basedpyright_fixture_diagnostics_only": 3,
+    "deal_lint_complete": true,
+    "pyflakes_clean": true,
+    "shellcheck_all_15_clean": true,
+    "library_and_template_gates_passed": true,
+    "pylint_codes": {
+      "C0302": 14,
+      "C0413": 14,
+      "R0903": 22,
+      "R1716": 3,
+      "W0108": 21,
+      "R0913": 3,
+      "R0917": 3,
+      "R0914": 28,
+      "C0123": 13,
+      "C0103": 4,
+      "C0415": 4,
+      "R0902": 4,
+      "R0124": 2,
+      "R0915": 7,
+      "R1702": 1,
+      "R0916": 1,
+      "R0801": 37
+    },
+    "raw_prospector_codes": {
+      "D213": 201,
+      "D203": 228,
+      "D103": 5,
+      "too-many-lines": 10,
+      "wrong-import-position": 14,
+      "chained-comparison": 2,
+      "unnecessary-lambda": 13,
+      "too-many-arguments": 3,
+      "too-many-positional-arguments": 3,
+      "too-many-locals": 15,
+      "unidiomatic-typecheck": 10,
+      "invalid-name": 3,
+      "import-outside-toplevel": 2,
+      "too-many-nested-blocks": 1,
+      "too-many-boolean-expressions": 1
+    },
+    "coherent_profile_exact_multiset": true,
+    "five_metric_objective_met": false,
+    "latex_native_analyzers_not_available": true,
+    "native_R81_pending": true
+  },
+  "source_inventory_preserved": true,
+  "negative_controls_unchanged": true,
+  "source_changes": [
+    {
+      "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+      "before_sha256": "1f29e060c05dca73a8716bb29c359ec695e32b7adc295f2015c8e07679d4c435",
+      "after_sha256": "761616407eab3a1a10bb20e8810faba36b4c5b1cd2b351f81fa77f97833dcca0"
+    },
+    {
+      "path": "library/python/statistics.py",
+      "before_sha256": "9cae9b37bcc982950dc8afcb3520c9fc90ebf7c24476c54c3fe41d8f5a1b9022",
+      "after_sha256": "9fb5cd319b2f119f102d529e35f507ec2e7299f45d7da81b2ce29b8dad85629d"
+    },
+    {
+      "path": "reporting/assets.py",
+      "before_sha256": "1b9e92522641c261ac17bb46c31e9eb9c7b76c69940ca77eb475e778a0a6ab12",
+      "after_sha256": "3c2ebec0a858d79b372b741eefbfd6e62a4d59871de36d9187c4828b973b1133"
+    },
+    {
+      "path": "reporting/simulate.py",
+      "before_sha256": "487aec88fba316cffe2f89f72091379b678947d8b2954568a806277be3e9fc6d",
+      "after_sha256": "f8a03f2bbc9ee09df669a9e3de689bb0c58a6a0a48bd1ece6bb4ff3e07707f68"
+    },
+    {
+      "path": "tests/test_contract_coverage.py",
+      "before_sha256": "8fc0e7823574baab1955e9f842f506da1e047f30d76c41c029179dcb39d9ebe7",
+      "after_sha256": "5a0ce6a487e9ae9a526e3f9130d35be63a42411193fc71c2752e8f790578efe8"
+    },
+    {
+      "path": "tests/test_dask_block_scale.py",
+      "before_sha256": "ad7e90788b56170c9551f0c468c950a11fab0c9ccdafbcd482b8ec64318db4cb",
+      "after_sha256": "7bc86f71c95f8ff18227a42328c20bf9e70599cc45ab5664d2c372a57e1f2921"
+    },
+    {
+      "path": "tests/test_dask_simulations.py",
+      "before_sha256": "3e45437201c48ec34664fb9daf18b3e77cc11e96fa50ae41eb1b8215c0620f89",
+      "after_sha256": "f82dbd79a0fdb6255e7ec67487bee898644e3ea8bf535fe09a3a75133e1bd404"
+    },
+    {
+      "path": "tests/test_sequential_arbitrary_n.py",
+      "before_sha256": "393c512601f849aab66abbec2660795c01c47d1a2c0492484da560474c074ae3",
+      "after_sha256": "e79baa53cb258eb531e0556dc1ce716686b9ea1a51503f15ab625a8c6749d806"
+    }
+  ],
+  "document_record": "reporting/benchmarks/r120-lint-document-rebuild.json",
+  "interpretation": "R80 native Flake8 includes 16 findings, all in maintained code. Earlier local estimates omitted the two plugins. R120 pins their already-measured native versions and corrects all 16 exact locations. The raw docstyle contradictory pairs alone contribute 429 findings in the candidate; no rules are suppressed or source omitted. Remaining audited subprocess finding is retained. No 50% reduction is claimed across all categories. Full native R81 must confirm the candidate and exact controls."
+}
