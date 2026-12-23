@@ -1,10 +1,11 @@
 name: Python contracts, static analysis and Dask tests
 
-# Only the owner-controlled working branch queues automatic validation.
+# Only the exact owner-controlled working and review draft branches queue
+# automatic validation. The draft does not promote the working branch.
 # Never add a pull_request or pull_request_target trigger to this runner.
 on:
   push:
-    branches: [refactor/repository-wide-20261128]
+    branches: [refactor/repository-wide-20261128, draft/refactor-r86-inventory-splits-20261223]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   python:
-    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/refactor/repository-wide-20261128' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && (github.ref == 'refs/heads/refactor/repository-wide-20261128' || github.ref == 'refs/heads/draft/refactor-r86-inventory-splits-20261223') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: [computer5-iq]
     timeout-minutes: 90
     steps:
@@ -110,7 +111,7 @@ jobs:
   # Independent, cross-version full-source Deal lint; all files and the
   # exact DEL012 negative control must pass under Python 3.12 as well.
   static-lint-python312:
-    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/refactor/repository-wide-20261128' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && (github.ref == 'refs/heads/refactor/repository-wide-20261128' || github.ref == 'refs/heads/draft/refactor-r86-inventory-splits-20261223') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: [computer5-iq]
     timeout-minutes: 45
     steps:
@@ -134,7 +135,7 @@ jobs:
         run: python verification/check_static_lint.py
 
   extended-static-analysis:
-    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/refactor/repository-wide-20261128' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && (github.ref == 'refs/heads/refactor/repository-wide-20261128' || github.ref == 'refs/heads/draft/refactor-r86-inventory-splits-20261223') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: [computer5-iq]
     timeout-minutes: 90
     steps:
@@ -194,6 +195,15 @@ jobs:
           gzip -t "$run.tar.gz"
           printf 'Local native evidence: %s.tar.gz\n' "$run"
           exit "$status"
+
+      - name: Calibrate the already accepted R83 on computer5 if absent
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/calibrate_computer5_baseline.sh
+          bash scripts/calibrate_computer5_baseline.sh \
+            "$HOME/validation-logs/repository-refactor-20261128" \
+            "$PWD/.venv/bin/python" "$PWD/.venv-prospector/bin/python"
 
       - name: Enforce actionable 50 percent gate against accepted baseline
         shell: bash

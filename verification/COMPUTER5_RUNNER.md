@@ -6,8 +6,11 @@ Researcher/requester: Anders Hellström. AI-assisted implementation.
 
 The working branch routes all three Python validation jobs exclusively to
 the custom runner label `computer5-iq`. They run automatically only for
-pushes to the owner-controlled `refactor/repository-wide-20261128` branch;
-there is no pull-request trigger or GitHub-hosted fallback. They retain
+pushes to the exact owner-controlled `refactor/repository-wide-20261128`
+and `draft/refactor-r86-inventory-splits-20261223` branches; there is no
+pull-request trigger or GitHub-hosted fallback. Use computer5's completed
+runner evidence before requesting any manual computer10 validation.
+A draft run is not a promotion of the working branch. They retain
 native diagnostic evidence on the guest disk, with neither Actions
 artifact uploads nor Actions dependency caches. Other workflows in this
 branch are manual-only and use the separate unprovisioned label
@@ -256,3 +259,19 @@ Do not redefine the metric for subsequent cycles or suppress analyzers
 to obtain a pass. The accepted baseline remains unchanged on a failed
 percentage gate. This is separate from the mandatory correctness and
 negative-control gates, which still must pass without exception.
+
+
+## Runner-first validation (2026-12-23)
+
+The extended analysis job first runs the candidate's complete mandatory
+checks. If computer5 has no accepted baseline directory, it measures
+the previously accepted R83 commit
+`0775549c1cb8fc7bccd7ec741ffca12999f27347` in a disposable detached
+worktree using the same two installed analysis environments. The native
+evidence and its archive are retained on computer5. Only a successful
+R83 calibration is registered as the accepted baseline; existing
+baseline evidence is never overwritten, and a failed candidate never
+becomes a baseline. The unchanged comparator then checks exact source
+inventory, dependencies, raw results, controls, and 50% actionable targets.
+Computer10 remains an independent verification machine, not the first
+test of a new draft. No GitHub-hosted job or artifact storage is introduced.
