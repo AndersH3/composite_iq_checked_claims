@@ -888,5 +888,455 @@
     "code": "unidiomatic-typecheck",
     "anchor": "type(rare_threshold) is float",
     "reason": "The seeded rare-event worker requires the exact native float threshold before checking finiteness and domain; isinstance would broaden this runtime contract."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/hoeflin-ferguson/scripts/verify_calculations.py",
+    "blob": "f9cab164fd863c722fcc4a53a00e69b614de369b",
+    "line": 45,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_VerifierArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/iq-test-differences/simulate.py",
+    "blob": "e9cd8ac96b6647aeb92cf3c5e810b40fd36bb5ec",
+    "line": 61,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_IQArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "f7c0f7723ec8b83553f069a08f8bdb45ed381149",
+    "line": 78,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_VerifierArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "f7c0f7723ec8b83553f069a08f8bdb45ed381149",
+    "line": 852,
+    "column": 36,
+    "code": "C0123",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "f7c0f7723ec8b83553f069a08f8bdb45ed381149",
+    "line": 1046,
+    "column": 23,
+    "code": "C0123",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 43,
+    "column": 59,
+    "code": "C0123",
+    "anchor": "type(value) is int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 45,
+    "column": 12,
+    "code": "C0123",
+    "anchor": "type(value) is not int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 48,
+    "column": 12,
+    "code": "C0123",
+    "anchor": "type(value) is not int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 51,
+    "column": 12,
+    "code": "C0123",
+    "anchor": "type(value) is not int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 65,
+    "column": 11,
+    "code": "C0123",
+    "anchor": "type(value) is int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 151,
+    "column": 11,
+    "code": "C0123",
+    "anchor": "type(value) is int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/sequential.py",
+    "blob": "b2468f5077a7a3f32ba00770939e3d9b788b63e2",
+    "line": 272,
+    "column": 16,
+    "code": "C0123",
+    "anchor": "type(result[key]) is Fraction",
+    "reason": "The exact rational arithmetic boundary and its independent tests require native Fraction results/inputs, rather than admitting subclasses with overloaded operations."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/block_simulations.py",
+    "blob": "a83c93216ba6eb4b9b131ae27da15b8ca43ad183",
+    "line": 171,
+    "column": 56,
+    "code": "C0123",
+    "anchor": "type(rare_threshold) is float",
+    "reason": "The seeded rare-event worker requires the exact native float threshold before checking finiteness and domain; isinstance would broaden this runtime contract."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/rebuild_proofs.py",
+    "blob": "81ed3d815953f40c93b5be6eda2337a9f729ab05",
+    "line": 63,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_RebuildArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "69b0771b98a82ec6ca1e384f1b6778edda3dce39",
+    "line": 262,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "69b0771b98a82ec6ca1e384f1b6778edda3dce39",
+    "line": 274,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_SimulationArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/conftest.py",
+    "blob": "58fd698d4701d58be220f2c0748ccb403584d359",
+    "line": 29,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "HoeflinNumbers",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/conftest.py",
+    "blob": "58fd698d4701d58be220f2c0748ccb403584d359",
+    "line": 50,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "TowersNumbers",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/conftest.py",
+    "blob": "58fd698d4701d58be220f2c0748ccb403584d359",
+    "line": 85,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "CoverageChecker",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/test_sequential_arbitrary_n.py",
+    "blob": "dc7420d9e808384a93178febcbb59157d23990cd",
+    "line": 84,
+    "column": 37,
+    "code": "C0123",
+    "anchor": "type(a) is Fraction",
+    "reason": "The exact rational arithmetic boundary and its independent tests require native Fraction results/inputs, rather than admitting subclasses with overloaded operations."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/test_sequential_arbitrary_n.py",
+    "blob": "dc7420d9e808384a93178febcbb59157d23990cd",
+    "line": 87,
+    "column": 37,
+    "code": "C0123",
+    "anchor": "type(c) is Fraction",
+    "reason": "The exact rational arithmetic boundary and its independent tests require native Fraction results/inputs, rather than admitting subclasses with overloaded operations."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/test_sequential_arbitrary_n.py",
+    "blob": "dc7420d9e808384a93178febcbb59157d23990cd",
+    "line": 135,
+    "column": 13,
+    "code": "C0123",
+    "anchor": "type(value) is Fraction",
+    "reason": "The exact rational arithmetic boundary and its independent tests require native Fraction results/inputs, rather than admitting subclasses with overloaded operations."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/test_static_lint_contracts.py",
+    "blob": "a9f410e8670ba6466e345e2c24b01b80dbfab69d",
+    "line": 52,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "LintChecker",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/test_static_lint_contracts.py",
+    "blob": "a9f410e8670ba6466e345e2c24b01b80dbfab69d",
+    "line": 68,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "DivisionProbe",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "e78ba0fd93635e3b8aa2a62d92af83d8c1d62334",
+    "line": 61,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 29,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_LineEndpoint",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 36,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_ColumnEndpoint",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 238,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "SourceNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 250,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_AttributeNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 258,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NameNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 266,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_ValueNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 273,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_CallNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 281,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_BodyNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 288,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_TupleNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_lint_compat.py",
+    "blob": "2a7d6e240aff6307f59f6f65c96e978a01700a17",
+    "line": 295,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_KeywordNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "f7c0f7723ec8b83553f069a08f8bdb45ed381149",
+    "line": 852,
+    "column": 36,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "f7c0f7723ec8b83553f069a08f8bdb45ed381149",
+    "line": 1046,
+    "column": 23,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 43,
+    "column": 59,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(value) is int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 45,
+    "column": 12,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(value) is not int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 48,
+    "column": 12,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(value) is not int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 51,
+    "column": 12,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(value) is not int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 65,
+    "column": 11,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(value) is int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/numeric.py",
+    "blob": "e26d291e5b9dc7cd24d440d6ae79ada8288ce26c",
+    "line": 151,
+    "column": 11,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(value) is int",
+    "reason": "The explicit exact built-in integer contract rejects bool, integer subclasses and spoofed class attributes; isinstance would broaden the accepted family."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/sequential.py",
+    "blob": "b2468f5077a7a3f32ba00770939e3d9b788b63e2",
+    "line": 272,
+    "column": 16,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(result[key]) is Fraction",
+    "reason": "The exact rational arithmetic boundary and its independent tests require native Fraction results/inputs, rather than admitting subclasses with overloaded operations."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "reporting/block_simulations.py",
+    "blob": "a83c93216ba6eb4b9b131ae27da15b8ca43ad183",
+    "line": 171,
+    "column": 56,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(rare_threshold) is float",
+    "reason": "The seeded rare-event worker requires the exact native float threshold before checking finiteness and domain; isinstance would broaden this runtime contract."
   }
 ]

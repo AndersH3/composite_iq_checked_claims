@@ -282,6 +282,10 @@ _DEAL_POLICY_01_COLLECTION: Final[
 
 # Runtime class checks widen the inspected value to object; no schema
 # or narrower type is asserted, and Deal still evaluates isinstance.
+# Contract: Before call: (_PROTECTED_HASHES is truthy (nonempty or nonzero);
+#   and for every (path, digest) in _PROTECTED_HASHES, (path is an instance of
+#   Path; and path is an absolute path; and path lies within ROOT; and digest
+#   is an instance of str; and the number of items in digest equals 64)).
 @deal.pre(
     lambda: bool(_PROTECTED_HASHES)
     and all(
@@ -293,36 +297,56 @@ _DEAL_POLICY_01_COLLECTION: Final[
         for path, digest in _PROTECTED_HASHES
     ),
 )
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_01.r72_check_protected_history_intact_post_02)
+# Contract: Input/output relation: if result is truthy, then for every (path,
+#   digest) in _PROTECTED_HASHES, (path is an existing file; and
+#   hashlib.sha256(path.read_bytes()).hexdigest() equals digest).
 @deal.ensure(
     _DEAL_POLICY_01_COLLECTION.r72_check_protected_history_intact_ensure_03,
 )
+# Contract: Allow only these declared Deal effects: read.
 @deal.has('read')
+# Contract: No exception may escape this callable.
 @deal.raises()
 # The compound precondition already checks this snapshot's nonemptiness,
 # containment and digest length; do not count those propositions twice.
 # Retain the independent cross-snapshot and infrastructure checks.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: _REFERENCE_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
+# Contract: Before call: the number of items in {path for path, _ in
+#   _PROTECTED_HASHES} equals the number of items in _PROTECTED_HASHES.
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
 )
+# Contract: Before call: for every (path, _) in _REFERENCE_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _REFERENCE_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: RUN_MANIFEST_PATH is an existing file.
 @deal.pre(RUN_MANIFEST_PATH.is_file)
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(HOEFLIN_THRESHOLDS_PATH.is_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(TOWERS_ADMISSIONS_PATH.is_file)
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(STATIC_LINT_PATH.is_file)
 def protected_history_intact() -> bool:
     """Observe the immutable-input frame at test entry and return."""
@@ -363,6 +387,10 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
 )
 
 
+# Contract: Before call: (_REFERENCE_HASHES is truthy (nonempty or nonzero);
+#   and for every (path, digest) in _REFERENCE_HASHES, (path is an instance of
+#   Path; and path is an absolute path; and path lies within ROOT; and digest
+#   is an instance of str; and the number of items in digest equals 64)).
 @deal.pre(
     lambda: bool(_REFERENCE_HASHES)
     and all(
@@ -374,34 +402,54 @@ _DEAL_POLICY_02: Final[DealPolicyReferenceInputsIntact] = (
         for path, digest in _REFERENCE_HASHES
     ),
 )
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_01.r72_check_protected_history_intact_post_02)
+# Contract: Input/output relation: if result is truthy, then for every (path,
+#   digest) in _REFERENCE_HASHES, (path is an existing file; and
+#   hashlib.sha256(path.read_bytes()).hexdigest() equals digest).
 @deal.ensure(_DEAL_POLICY_02.ensure_03)
+# Contract: Allow only these declared Deal effects: read.
 @deal.has('read')
+# Contract: No exception may escape this callable.
 @deal.raises()
 # The compound precondition already checks this snapshot's nonemptiness,
 # containment and digest length; do not count those propositions twice.
 # Retain the independent cross-snapshot and infrastructure checks.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: _PROTECTED_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+# Contract: Before call: the number of items in {path for path, _ in
+#   _PROTECTED_HASHES} equals the number of items in _PROTECTED_HASHES.
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
 )
+# Contract: Before call: for every (path, _) in _PROTECTED_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _PROTECTED_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: RUN_MANIFEST_PATH is an existing file.
 @deal.pre(RUN_MANIFEST_PATH.is_file)
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(HOEFLIN_THRESHOLDS_PATH.is_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(TOWERS_ADMISSIONS_PATH.is_file)
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(STATIC_LINT_PATH.is_file)
 def reference_inputs_intact() -> bool:
     """Observe the separate frame protecting published tables and reports."""
@@ -476,47 +524,80 @@ _DEAL_POLICY_03: Final[DealPolicyImportedTestFixtures] = (
 )
 
 
+# Contract: Before call: (name is an instance of str; and name is a valid
+#   identifier; and relative is an instance of str; and the resolved path of
+#   ROOT / relative lies within ROOT; and ROOT / relative is an existing file;
+#   and relative ends with '.py').
 @deal.pre(_DEAL_POLICY_03.script_loader_pre_01)
+# Contract: Input/output relation: (result is an instance of ModuleType; and
+#   result.__name__ equals name; and result.__file__ is an instance of str; and
+#   the resolved path of Path(result.__file__) equals the resolved path of ROOT
+#   / relative).
 @deal.ensure(_DEAL_POLICY_03.script_loader_ensure_02)
+# Contract: Input/output relation: sys.modules.get(name) is identical to
+#   result.
 @deal.ensure(_DEAL_POLICY_03.script_loader_ensure_03)
+# Contract: Permit only these exception types to escape: OSError, ImportError,
+#   SyntaxError, ValueError.
 @deal.raises(OSError, ImportError, SyntaxError, ValueError)
+# Contract: Allow only these declared Deal effects: read, write, import,
+#   global.
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: _PROTECTED_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_inventory_present)
+# Contract: Before call: _REFERENCE_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inventory_present)
+# Contract: Before call: the number of items in {path for path, _ in
+#   _PROTECTED_HASHES} equals the number of items in _PROTECTED_HASHES.
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
 )
+# Contract: Before call: for every (path, _) in _PROTECTED_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _PROTECTED_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (path, _) in _REFERENCE_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _REFERENCE_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: RUN_MANIFEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_run_json_file)
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_analyses_hoefli__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.guard_pre_towers_admission_csv_file,
 )
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_verification_ch_contract_coverage_py_file)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_verification_check_static_lint_py_file)
 def load_script(name: str, relative: str) -> ModuleType:
     """Load an analysis module from its canonical repository source path.
@@ -538,45 +619,71 @@ def load_script(name: str, relative: str) -> ModuleType:
 
 
 @pytest.fixture(autouse=True)
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Input/output relation: the protected historical artifacts remain
+#   intact.
 @deal.ensure(_DEAL_POLICY_03.fixture_history)
+# Contract: Input/output relation: the reference input files retain their
+#   recorded integrity.
 @deal.ensure(_DEAL_POLICY_03.fixture_reference)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: global, stderr, read.
 @deal.has('global', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: _PROTECTED_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+# Contract: Before call: _REFERENCE_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
+# Contract: Before call: the number of items in {path for path, _ in
+#   _PROTECTED_HASHES} equals the number of items in _PROTECTED_HASHES.
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
 )
+# Contract: Before call: for every (path, _) in _PROTECTED_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _PROTECTED_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (path, _) in _REFERENCE_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _REFERENCE_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: RUN_MANIFEST_PATH is an existing file.
 @deal.pre(RUN_MANIFEST_PATH.is_file)
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(HOEFLIN_THRESHOLDS_PATH.is_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(TOWERS_ADMISSIONS_PATH.is_file)
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(STATIC_LINT_PATH.is_file)
 def contracts_enabled() -> None:
     """Activate real Deal runtime contract checks for the pytest session.
@@ -590,45 +697,74 @@ def contracts_enabled() -> None:
 
 
 @pytest.fixture(scope='session')
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Input/output relation: the protected historical artifacts remain
+#   intact.
 @deal.ensure(_DEAL_POLICY_03.fixture_history)
+# Contract: Input/output relation: the reference input files retain their
+#   recorded integrity.
 @deal.ensure(_DEAL_POLICY_03.fixture_reference)
+# Contract: Input/output relation: (result is an instance of HoeflinNumbers;
+#   and result.variance_factor is callable; and result.thresholds is callable;
+#   and result is an instance of ModuleType).
 @deal.ensure(_DEAL_POLICY_03.hoeflin_fixture_ensure_05)
+# Contract: Allow only these declared Deal effects: read, write, import,
+#   global.
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: _PROTECTED_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+# Contract: Before call: _REFERENCE_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
+# Contract: Before call: the number of items in {path for path, _ in
+#   _PROTECTED_HASHES} equals the number of items in _PROTECTED_HASHES.
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
 )
+# Contract: Before call: for every (path, _) in _PROTECTED_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _PROTECTED_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (path, _) in _REFERENCE_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _REFERENCE_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: RUN_MANIFEST_PATH is an existing file.
 @deal.pre(RUN_MANIFEST_PATH.is_file)
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(HOEFLIN_THRESHOLDS_PATH.is_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(TOWERS_ADMISSIONS_PATH.is_file)
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(STATIC_LINT_PATH.is_file)
 def hoeflin() -> HoeflinNumbers:
     """Provide the isolated Hoeflin calculation module for tests.
@@ -670,45 +806,74 @@ def hoeflin() -> HoeflinNumbers:
 
 
 @pytest.fixture(scope='session')
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Input/output relation: the protected historical artifacts remain
+#   intact.
 @deal.ensure(_DEAL_POLICY_03.fixture_history)
+# Contract: Input/output relation: the reference input files retain their
+#   recorded integrity.
 @deal.ensure(_DEAL_POLICY_03.fixture_reference)
+# Contract: Input/output relation: (result is an instance of TowersNumbers; and
+#   result.joint_tail is callable; and result.admission_rows is callable; and
+#   result is an instance of ModuleType).
 @deal.ensure(_DEAL_POLICY_03.towers_fixture_ensure_05)
+# Contract: Allow only these declared Deal effects: read, write, import,
+#   global.
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: _PROTECTED_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+# Contract: Before call: _REFERENCE_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
+# Contract: Before call: the number of items in {path for path, _ in
+#   _PROTECTED_HASHES} equals the number of items in _PROTECTED_HASHES.
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
 )
+# Contract: Before call: for every (path, _) in _PROTECTED_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _PROTECTED_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (path, _) in _REFERENCE_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _REFERENCE_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: RUN_MANIFEST_PATH is an existing file.
 @deal.pre(RUN_MANIFEST_PATH.is_file)
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(HOEFLIN_THRESHOLDS_PATH.is_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(TOWERS_ADMISSIONS_PATH.is_file)
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(STATIC_LINT_PATH.is_file)
 def towers() -> TowersNumbers:
     """Provide the isolated Towers admission reference implementation to tests.
@@ -753,45 +918,74 @@ def towers() -> TowersNumbers:
 
 
 @pytest.fixture(scope='session')
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Input/output relation: the protected historical artifacts remain
+#   intact.
 @deal.ensure(_DEAL_POLICY_03.fixture_history)
+# Contract: Input/output relation: the reference input files retain their
+#   recorded integrity.
 @deal.ensure(_DEAL_POLICY_03.fixture_reference)
+# Contract: Input/output relation: (result is an instance of CoverageChecker;
+#   and result.audit_file is callable; and result.python_files is callable; and
+#   result is an instance of ModuleType).
 @deal.ensure(_DEAL_POLICY_03.coverage_fixture_ensure_05)
+# Contract: Allow only these declared Deal effects: read, write, import,
+#   global.
 @deal.has('read', 'write', 'import', 'global')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: _PROTECTED_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_protected_inventory_present)
+# Contract: Before call: _REFERENCE_HASHES is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.closed_reference_inventory_present)
+# Contract: Before call: the number of items in {path for path, _ in
+#   _PROTECTED_HASHES} equals the number of items in _PROTECTED_HASHES.
 @deal.pre(
     lambda *args, **kwargs: len({path for path, _ in _PROTECTED_HASHES})
     == len(_PROTECTED_HASHES),
 )
+# Contract: Before call: for every (path, _) in _PROTECTED_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _PROTECTED_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _PROTECTED_HASHES
     ),
 )
+# Contract: Before call: for every (path, _) in _REFERENCE_HASHES, path lies
+#   within ROOT.
 @deal.pre(
     lambda *args, **kwargs: all(
         path.is_relative_to(ROOT) for path, _ in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: for every (_, digest) in _REFERENCE_HASHES, the number
+#   of items in digest equals 64.
 @deal.pre(
     lambda *args, **kwargs: all(
         len(digest) == 64 for _, digest in _REFERENCE_HASHES
     ),
 )
+# Contract: Before call: RUN_MANIFEST_PATH is an existing file.
 @deal.pre(RUN_MANIFEST_PATH.is_file)
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(HOEFLIN_THRESHOLDS_PATH.is_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(TOWERS_ADMISSIONS_PATH.is_file)
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(CONTRACT_AUDITOR_PATH.is_file)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(STATIC_LINT_PATH.is_file)
 def coverage_checker() -> CoverageChecker:
     """Provide the exact repository-wide Deal contract auditor to pytest.

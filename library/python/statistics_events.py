@@ -130,22 +130,49 @@ _DEAL_POLICY_07_COLLECTION: Final[
 )
 
 
+# Contract: Before call: both has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_07.pre_01)
+# Contract: Before call: selected has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_07.pre_02)
+# Contract: Before call: both is at least 0.
 @deal.pre(_DEAL_POLICY_07.pre_03)
+# Contract: Before call: both is at most selected.
 @deal.pre(_DEAL_POLICY_07.pre_04)
+# Contract: On return: the _EVENT_SHAPE.interval predicate accepts the value.
 @deal.post(_EVENT_SHAPE.interval)
+# Contract: Input/output relation: if selected equals 0, then result equals
+#   (None, None, None).
 @deal.ensure(_DEAL_POLICY_07.ensure_01)
+# Contract: Input/output relation: if selected differs from 0, then result[0]
+#   equals both / selected.
 @deal.ensure(_DEAL_POLICY_07.ensure_02)
+# Contract: Input/output relation: if selected differs from 0, then for every
+#   value in result, value is an instance of float.
 @deal.ensure(_DEAL_POLICY_07_COLLECTION.ensure_03)
 # Bounds must independently establish defined endpoints before comparing
 # them. A prior decorator cannot narrow the result inside this validator.
+# Contract: Input/output relation: if selected differs from 0, then (result[1]
+#   is not identical to None; and result[0] is not identical to None; and
+#   result[1] lies in [0, result[0]]).
 @deal.ensure(_DEAL_POLICY_07.ensure_04)
+# Contract: Input/output relation: if selected differs from 0, then (result[0]
+#   is not identical to None; and result[2] is not identical to None; and
+#   result[2] lies in [result[0], 1]).
 @deal.ensure(_DEAL_POLICY_07.ensure_05)
+# Contract: Input/output relation: if selected differs from 0, then both
+#   differs from 0 or result[1] equals 0.
 @deal.ensure(_DEAL_POLICY_07.ensure_06)
+# Contract: Input/output relation: if selected differs from 0, then both
+#   differs from selected or result[2] equals 1.
 @deal.ensure(_DEAL_POLICY_07.ensure_07)
+# Contract: Input/output relation: if selected differs from 0, then both
+#   differs from 0 or (result[2] is not identical to None; and result[2] is
+#   greater than 0).
 @deal.ensure(_DEAL_POLICY_07.ensure_08)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def conditional_wilson(
     both: int, selected: int,
@@ -296,24 +323,62 @@ class DealPolicyEventEstimates(NamedTuple):
 _DEAL_POLICY_08: Final[DealPolicyEventEstimates] = DealPolicyEventEstimates()
 
 
+# Contract: Before call: (n has the exact built-in integer type; and n is at
+#   least 2).
 @deal.pre(_DEAL_POLICY_08.pre_01)
+# Contract: Before call: (counts is an instance of (tuple, list); and the
+#   number of items in counts equals 4).
 @deal.pre(_DEAL_POLICY_08.pre_02)
+# Contract: Before call: meta is an instance of dict.
 @deal.pre(_DEAL_POLICY_08.pre_03)
+# Contract: Before call: {'p_a', 'p_b', 'theory_joint'} is at most the keys of
+#   meta.
 @deal.pre(_DEAL_POLICY_08.pre_04)
+# Contract: Input/output relation: result['neither'] + result['a_only'] +
+#   result['b_only'] + result['both'] equals n.
 @deal.ensure(_DEAL_POLICY_08.ensure_01)
+# Contract: On return: min(result['neither'], result['a_only'],
+#   result['b_only'], result['both']) is at least 0.
 @deal.post(_DEAL_POLICY_08.post_01)
+# Contract: On return: result['marginal_a'] equals result['a_only'] +
+#   result['both'].
 @deal.post(_DEAL_POLICY_08.post_02)
+# Contract: On return: result['marginal_b'] equals result['b_only'] +
+#   result['both'].
 @deal.post(_DEAL_POLICY_08.post_03)
+# Contract: On return: result['union_count'] equals result['a_only'] +
+#   result['b_only'] + result['both'].
 @deal.post(_DEAL_POLICY_08.post_04)
+# Contract: Input/output relation: result['joint'] equals result['both'] / n.
 @deal.ensure(_DEAL_POLICY_08.ensure_02)
+# Contract: Input/output relation: result['union'] equals result['union_count']
+#   / n.
 @deal.ensure(_DEAL_POLICY_08.ensure_03)
+# Contract: On return: 0 is at most result['joint_low']; and
+#   result['joint_low'] is at most result['joint']; and result['joint'] is at
+#   most result['joint_high']; and result['joint_high'] is at most 1.
 @deal.post(_DEAL_POLICY_08.post_05)
+# Contract: On return: 0 is at most result['union_low']; and
+#   result['union_low'] is at most result['union']; and result['union'] is at
+#   most result['union_high']; and result['union_high'] is at most 1.
 @deal.post(_DEAL_POLICY_08.post_06)
+# Contract: On return: 0 is at most result['exact_joint_low']; and
+#   result['exact_joint_low'] is at most result['joint']; and result['joint']
+#   is at most result['exact_joint_high']; and result['exact_joint_high'] is at
+#   most 1.
 @deal.post(_DEAL_POLICY_08.post_07)
+# Contract: On return: if result['marginal_a'] equals 0, then
+#   result['conditional_b_given_a'] is identical to None.
 @deal.post(_DEAL_POLICY_08.post_08)
+# Contract: On return: if result['marginal_b'] equals 0, then
+#   result['conditional_a_given_b'] is identical to None.
 @deal.post(_DEAL_POLICY_08.post_09)
+# Contract: On return: result['mean_error_se'] is at least 0.
 @deal.post(_DEAL_POLICY_08.post_10)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def event_estimates(
     n: int,
@@ -543,20 +608,57 @@ _DEAL_POLICY_09_COLLECTION: Final[DealPolicyEventResultCollectionChecks] = (
 )
 
 
+# Contract: Before call: (meta is an instance of dict; and the keys of meta is
+#   at least EVENT_META).
 @deal.pre(_DEAL_POLICY_09.pre_01)
+# Contract: Before call: meta['project'] equals TOWERS.
 @deal.pre(_DEAL_POLICY_09.pre_02)
+# Contract: Before call: (counts is an instance of (tuple, list); and the
+#   number of items in counts equals 4).
 @deal.pre(_DEAL_POLICY_09.pre_03)
+# Contract: On return: the _EVENT_SHAPE.metadata predicate accepts the value.
 @deal.post(_EVENT_SHAPE.metadata)
+# Contract: Input/output relation: the sum of (int(count) for count in counts)
+#   equals result['n_samples'].
 @deal.ensure(_DEAL_POLICY_09_COLLECTION.ensure_01)
+# Contract: Input/output relation: (result['neither'], result['a_only'],
+#   result['b_only'], result['both']) equals tuple(counts).
 @deal.ensure(_DEAL_POLICY_09.ensure_02)
+# Contract: Input/output relation: result['joint'] equals int(counts[3]) /
+#   sample_identifiers(meta)[0].
 @deal.ensure(_DEAL_POLICY_09.ensure_03)
+# Contract: On return: (result['joint_low'] is an instance of float; and
+#   result['joint'] is an instance of float; and result['joint_high'] is an
+#   instance of float; and 0 is at most result['joint_low']; and
+#   result['joint_low'] is at most result['joint']; and result['joint'] is at
+#   most result['joint_high']; and result['joint_high'] is at most 1).
 @deal.post(_DEAL_POLICY_09.post_02)
+# Contract: On return: (result['union_low'] is an instance of float; and
+#   result['union'] is an instance of float; and result['union_high'] is an
+#   instance of float; and 0 is at most result['union_low']; and
+#   result['union_low'] is at most result['union']; and result['union'] is at
+#   most result['union_high']; and result['union_high'] is at most 1).
 @deal.post(_DEAL_POLICY_09.post_03)
+# Contract: Input/output relation: result['conditional_b_given_a'] equals
+#   int(counts[3]) / (int(counts[1]) + int(counts[3])) if int(counts[1]) +
+#   int(counts[3]) else None.
 @deal.ensure(_DEAL_POLICY_09.ensure_04)
+# Contract: Input/output relation: result['conditional_a_given_b'] equals
+#   int(counts[3]) / (int(counts[2]) + int(counts[3])) if int(counts[2]) +
+#   int(counts[3]) else None.
 @deal.ensure(_DEAL_POLICY_09.ensure_05)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: On return: (result['a_only'] has the exact built-in integer type;
+#   and result['both'] has the exact built-in integer type; and
+#   result['marginal_a'] equals result['a_only'] + result['both']).
 @deal.post(_DEAL_POLICY_09.post_04)
+# Contract: On return: (result['b_only'] has the exact built-in integer type;
+#   and result['both'] has the exact built-in integer type; and
+#   result['marginal_b'] equals result['b_only'] + result['both']).
 @deal.post(_DEAL_POLICY_09.post_05)
 def event_result(
     meta: Mapping[str, object],

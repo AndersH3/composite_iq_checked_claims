@@ -66,6 +66,57 @@ run_check() {
 
 # Full reports are retained even where existing debt is not yet a gate.
 # Pylint's fatal (1) and usage (32) bits always fail the run.
+# Contract documentation belongs at the actual callable boundary. Require
+# an explanatory marker immediately above every maintained Deal decorator,
+# including policy member and deliberate negative-control decorators.
+# Syntax inspection alone cannot establish that an explanation is accurate.
+comment_bootstrap='import ast
+import sys
+from pathlib import Path
+kinds = {"pre", "post", "ensure", "raises", "reason", "has", "pure",
+         "safe", "inv", "example", "chain"}
+missing = []
+count = 0
+for filename in sys.argv[1:]:
+    path = Path(filename)
+    source = path.read_text(encoding="utf-8")
+    lines = source.splitlines()
+    tree = ast.parse(source, filename=filename)
+    aliases = {
+        item.asname or item.name
+        for top in tree.body if isinstance(top, ast.Import)
+        for item in top.names if item.name == "deal"
+    }
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for decorator in node.decorator_list:
+            target = decorator.func if isinstance(decorator, ast.Call) else decorator
+            if not (
+                isinstance(target, ast.Attribute)
+                and isinstance(target.value, ast.Name)
+                and target.value.id in aliases
+                and target.attr in kinds
+            ):
+                continue
+            count += 1
+            index = decorator.lineno - 2
+            continuation = []
+            while index >= 0 and lines[index].lstrip().startswith("#   "):
+                continuation.append(lines[index].lstrip().removeprefix("#   "))
+                index -= 1
+            marker = lines[index].lstrip() if index >= 0 else ""
+            explanation = " ".join(
+                [marker.removeprefix("# Contract: "), *reversed(continuation)]
+            )
+            if not marker.startswith("# Contract: ") or len(explanation.split()) < 5:
+                missing.append(f"{filename}:{decorator.lineno}: {node.name}")
+for issue in missing:
+    print(f"Missing substantive Deal decorator comment: {issue}")
+print(f"Documented Deal decorators: {count - len(missing)}/{count}")
+raise SystemExit(not count or bool(missing))'
+run_check deal-decorator-comments gate 1 "$python" -c "$comment_bootstrap" "${files[@]}"
+
 run_check pylint baseline pylint "$python" -m pylint --reports=y --score=y --persistent=n "${files[@]}"
 # Deal registers a Flake8 AST plugin through package entry points. Apply
 # the same already-tested location repair as the standalone Deal audit.

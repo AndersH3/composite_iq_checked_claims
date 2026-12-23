@@ -160,20 +160,54 @@ class DealPolicyFormatNumber(NamedTuple):
 _DEAL_POLICY_03: Final[DealPolicyFormatNumber] = DealPolicyFormatNumber()
 
 
+# Contract: Before call: if bound args['value'] is not identical to None, then
+#   (bound args['value'] is an instance of (int, float); and bound
+#   args['value'] is not an instance of bool).
 @deal.pre(_DEAL_POLICY_03.numeric_value)
+# Contract: Before call: if bound args['value'] is not identical to None, then
+#   (bound args['value'] equals bound args['value']; and the absolute value of
+#   bound args['value'] is less than 1e+300).
 @deal.pre(_DEAL_POLICY_03.bounded_finite_value)
+# Contract: Before call: (bound args['digits'] has the exact built-in integer
+#   type; and bound args['digits'] lies in [0, 12]).
 @deal.pre(_DEAL_POLICY_03.digit_budget)
+# Contract: On return: (result is an instance of str; and result is truthy
+#   (nonempty or nonzero)).
 @deal.post(_DEAL_POLICY_03.nonempty_text)
+# Contract: On return: ('\n' does not belong to result; and '&' does not belong
+#   to result; and '%' does not belong to result).
 @deal.post(_DEAL_POLICY_03.no_tex_separators)
+# Contract: Input/output relation: if bound args['value'] is identical to None,
+#   then bound args['result'] equals '---'.
 @deal.ensure(_DEAL_POLICY_03.missing_sentinel)
+# Contract: Input/output relation: if bound args['value'] is not identical to
+#   None, then (bound args['result'] starts with '$'; and bound args['result']
+#   ends with '$').
 @deal.ensure(_DEAL_POLICY_03.math_delimiters)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: On return: '\r' does not belong to result.
 @deal.post(_DEAL_POLICY_03.no_carriage_return)
+# Contract: On return: '\x00' does not belong to result.
 @deal.post(_DEAL_POLICY_03.no_nul)
+# Contract: On return: if result differs from '---', then (result starts with
+#   '$'; and result ends with '$').
 @deal.post(_DEAL_POLICY_03.sentinel_or_math)
+# Contract: Input/output relation: if bound args['value'] is not identical to
+#   None, then bound args['value'] is not an instance of int or bound
+#   args['result'] equals f"${bound args['value']}$".
 @deal.ensure(_DEAL_POLICY_03.exact_integer)
+# Contract: Input/output relation: if bound args['value'] is not identical to
+#   None, then bound args['value'] equals 0 or bound args['result'] differs
+#   from '$0$'.
 @deal.ensure(_DEAL_POLICY_03.nonzero_display)
+# Contract: Input/output relation: if bound args['value'] is not identical to
+#   None, then bound args['value'] is an instance of int or bound args['value']
+#   equals 0.0 or the absolute value of bound args['value'] is less than 0.001
+#   or the absolute value of bound args['value'] is at least 10000000.0 or
+#   '\\times10^{' does not belong to bound args['result'].
 @deal.ensure(_DEAL_POLICY_03.ordinary_decimal)
 def format_number(value: int | float | None, digits: int = 6) -> str:
     """Render finite scalars with explicit missing values and TeX-safe powers.
@@ -296,20 +330,48 @@ _DEAL_POLICY_04_COLLECTION: Final[DealPolicyWriteCsvCollectionChecks] = (
 )
 
 
+# Contract: Before call: (path is an instance of Path; and path.suffix equals
+#   '.csv').
 @deal.pre(_DEAL_POLICY_04.pre_01)
+# Contract: Before call: (rows is an instance of list; and rows is truthy
+#   (nonempty or nonzero); and for every row in rows, (row is an instance of
+#   dict; and row is truthy (nonempty or nonzero))).
 @deal.pre(_DEAL_POLICY_04_COLLECTION.pre_02)
+# Contract: Before call: for every row in rows, then key in row, (key is an
+#   instance of str; and key is truthy).
 @deal.pre(_DEAL_POLICY_04_COLLECTION.pre_03)
+# Contract: Before call: for every row in rows, the keys of row equals the keys
+#   of rows[0].
 @deal.pre(_DEAL_POLICY_04_COLLECTION.pre_04)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_04.post_01)
+# Contract: Input/output relation: (path is an existing file; and
+#   path.stat().st_size is greater than 0).
 @deal.ensure(_DEAL_POLICY_04.ensure_01)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, csv.Error.
 @deal.raises(OSError, ValueError, TypeError, csv.Error)
+# Contract: Allow only these declared Deal effects: network, write, read.
 @deal.has('network', 'write', 'read')
+# Contract: Before call: path.parent is an existing directory.
 @deal.pre(_DEAL_POLICY_04.pre_05)
+# Contract: Before call: it is not the case that path is an existing directory.
 @deal.pre(_DEAL_POLICY_04.pre_06)
+# Contract: Before call: for every row in rows, then key in row, '\x00' does
+#   not belong to key.
 @deal.pre(_DEAL_POLICY_04_COLLECTION.pre_07)
+# Contract: Input/output relation: path.read_text(encoding='utf-8') ends with
+#   '\n'.
 @deal.ensure(_DEAL_POLICY_04.ensure_02)
+# Contract: Input/output relation: path.read_text(encoding='utf-8').count('\n')
+#   is at least len(rows) + 1.
 @deal.ensure(_DEAL_POLICY_04.ensure_03)
+# Contract: Input/output relation: the number of items in list(csv.DictReader(p
+#   ath.read_text(encoding='utf-8').splitlines(keepends=True))) equals the
+#   number of items in rows.
 @deal.ensure(_DEAL_POLICY_04.ensure_04)
+# Contract: Input/output relation: next(csv.reader(path.read_text(encoding='utf
+#   -8').splitlines(keepends=True))) equals list(rows[0]).
 @deal.ensure(_DEAL_POLICY_04.ensure_05)
 def write_csv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
     """Delegate quoting, column order and missing-cell serialization to csv."""
@@ -438,20 +500,51 @@ _DEAL_POLICY_05_COLLECTION: Final[DealPolicyWriteTableCollectionChecks] = (
 )
 
 
+# Contract: Before call: (path is an instance of Path; and path.suffix equals
+#   '.tex').
 @deal.pre(_DEAL_POLICY_05.pre_01)
+# Contract: Before call: (headers is an instance of list; and headers is truthy
+#   (nonempty or nonzero); and for every value in headers, (value is an
+#   instance of str; and value is truthy)).
 @deal.pre(_DEAL_POLICY_05_COLLECTION.pre_02)
+# Contract: Before call: (rows is an instance of list; and rows is truthy
+#   (nonempty or nonzero); and for every row in rows, (row is an instance of
+#   list; and the number of items in row equals the number of items in
+#   headers)).
 @deal.pre(_DEAL_POLICY_05_COLLECTION.pre_03)
+# Contract: Before call: for every row in rows, then value in row, (value is an
+#   instance of str; and '\n' does not belong to value).
 @deal.pre(_DEAL_POLICY_05_COLLECTION.pre_04)
+# Contract: Before call: (title is an instance of str; and title is truthy
+#   (nonempty or nonzero); and '\n' does not belong to title).
 @deal.pre(_DEAL_POLICY_05.pre_05)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_04.post_01)
+# Contract: Input/output relation: (path is an existing file; and
+#   path.read_text(encoding='utf-8').count('\\toprule') equals 1; and
+#   path.read_text(encoding='utf-8').count('\\bottomrule') equals 1).
 @deal.ensure(_DEAL_POLICY_05.ensure_01)
+# Contract: Permit only these exception types to escape: OSError.
 @deal.raises(OSError)
+# Contract: Allow only these declared Deal effects: network, write, read.
 @deal.has('network', 'write', 'read')
+# Contract: Input/output relation: '\\begin{longtable}' belongs to
+#   path.read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_05.ensure_02)
+# Contract: Input/output relation: '\\end{longtable}' belongs to
+#   path.read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_05.ensure_03)
+# Contract: Input/output relation:
+#   path.read_text(encoding='utf-8').count('\\midrule') is at least 2.
 @deal.ensure(_DEAL_POLICY_05.ensure_04)
+# Contract: Input/output relation:
+#   path.read_text(encoding='utf-8').count('\\endfirsthead') equals 1.
 @deal.ensure(_DEAL_POLICY_05.ensure_05)
+# Contract: Input/output relation:
+#   path.read_text(encoding='utf-8').count('\\endhead') equals 1.
 @deal.ensure(_DEAL_POLICY_05.ensure_06)
+# Contract: Input/output relation: for every header in headers, header belongs
+#   to path.read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_05_COLLECTION.ensure_07)
 def write_table(
     path: Path, headers: list[str], rows: list[list[str]], title: str,
@@ -613,20 +706,48 @@ _DEAL_POLICY_06_PROJECTION_AND_FRAME: Final[
 )
 
 
+# Contract: Before call: rows is an instance of list.
 @deal.pre(_DEAL_POLICY_06.pre_01)
+# Contract: Before call: for every row in rows, row is an instance of dict.
 @deal.pre(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.pre_02)
+# Contract: Before call: for every row in rows, then key in row, key is an
+#   instance of str.
 @deal.pre(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.pre_03)
+# Contract: On return: result is an instance of list.
 @deal.post(_DEAL_POLICY_06.post_01)
+# Contract: Input/output relation: the number of items in result equals the
+#   number of items in rows.
 @deal.ensure(_DEAL_POLICY_06.ensure_01)
+# Contract: On return: for every row in result, row is an instance of dict.
 @deal.post(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.post_02)
+# Contract: On return: for every row in result, then key in row, it is not the
+#   case that key starts with '_'.
 @deal.post(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.post_03)
+# Contract: On return: for every row in result, then value in the values of
+#   row, if value is not identical to None, then value is an instance of (str,
+#   int, float, bool).
 @deal.post(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.post_04)
+# Contract: Input/output relation: for every (index, row) in enumerate(result),
+#   then (key, value) in the key/value pairs of row, (key belongs to
+#   rows[index]; and value is identical to rows[index][key]).
 @deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_02)
+# Contract: Input/output relation: for every (index, row) in enumerate(rows),
+#   then (key, value) in the key/value pairs of row satisfying (it is not the
+#   case that key starts with '_'; and if value is not identical to None, then
+#   value is an instance of (str, int, float, bool)), key belongs to
+#   result[index].
 @deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_03)
+# Contract: Input/output relation: for every (index, row) in enumerate(result),
+#   list(row) equals [key for key in rows[index] if key in row].
 @deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_04)
+# Contract: Input/output relation: result is not identical to rows.
 @deal.ensure(_DEAL_POLICY_06.ensure_05)
+# Contract: Input/output relation: for every (index, row) in enumerate(result),
+#   row is not identical to rows[index].
 @deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_06)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def public_scalar_rows(
     rows: Sequence[Mapping[str, object]],
@@ -726,20 +847,41 @@ _DEAL_POLICY_07_COLLECTION: Final[DealPolicyNumericFieldsCollectionChecks] = (
 )
 
 
+# Contract: Before call: row is an instance of dict.
 @deal.pre(_DEAL_POLICY_07.pre_01)
+# Contract: Before call: keys is an instance of tuple.
 @deal.pre(_DEAL_POLICY_07.pre_02)
+# Contract: Before call: keys is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_07.pre_03)
+# Contract: Before call: for every key in keys, key is an instance of str.
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_04)
+# Contract: Before call: for every key in keys, key is truthy (nonempty or
+#   nonzero).
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_05)
+# Contract: Before call: the number of items in the set of keys equals the
+#   number of items in keys.
 @deal.pre(_DEAL_POLICY_07.pre_06)
+# Contract: Before call: for every key in keys, it is not the case that key
+#   starts with '_'.
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_07)
+# Contract: Before call: for every key in keys, key belongs to row.
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_08)
+# Contract: Before call: for every key in keys, row[key] is finite and
+#   real-valued.
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_09)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_07.post_01)
+# Contract: Input/output relation: tuple(result) equals keys.
 @deal.ensure(_DEAL_POLICY_07.ensure_01)
+# Contract: Input/output relation: result is not identical to row.
 @deal.ensure(_DEAL_POLICY_07.ensure_02)
+# Contract: Input/output relation: for every key in keys, result[key] is
+#   identical to row[key].
 @deal.ensure(_DEAL_POLICY_07_COLLECTION.ensure_03)
+# Contract: Permit only these exception types to escape: KeyError, TypeError,
+#   ValueError.
 @deal.raises(KeyError, TypeError, ValueError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def numeric_fields(
     row: Mapping[str, object],
@@ -824,20 +966,42 @@ _DEAL_POLICY_08: Final[DealPolicyCountFields] = DealPolicyCountFields(
 )
 
 
+# Contract: Before call: row is an instance of dict.
 @deal.pre(_DEAL_POLICY_07.pre_01)
+# Contract: Before call: keys is an instance of tuple.
 @deal.pre(_DEAL_POLICY_08.pre_02)
+# Contract: Before call: keys is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_07.pre_03)
+# Contract: Before call: for every key in keys, key is an instance of str.
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_04)
+# Contract: Before call: for every key in keys, key is truthy (nonempty or
+#   nonzero).
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_05)
+# Contract: Before call: the number of items in the set of keys equals the
+#   number of items in keys.
 @deal.pre(_DEAL_POLICY_07.pre_06)
+# Contract: Before call: for every key in keys, it is not the case that key
+#   starts with '_'.
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_07)
+# Contract: Before call: for every key in keys, key belongs to row.
 @deal.pre(_DEAL_POLICY_07_COLLECTION.pre_08)
+# Contract: Before call: for every key in keys, row[key] has the exact built-in
+#   integer type.
 @deal.pre(_DEAL_POLICY_08.pre_09)
+# Contract: Before call: for every value in (row[key] for key in keys), (value
+#   has the exact built-in integer type; and value is at least 0).
 @deal.pre(_DEAL_POLICY_08.pre_10)
+# Contract: Input/output relation: tuple(result) equals keys.
 @deal.ensure(_DEAL_POLICY_08.ensure_01)
+# Contract: Input/output relation: result is not identical to row.
 @deal.ensure(_DEAL_POLICY_08.ensure_02)
+# Contract: Input/output relation: for every key in keys, result[key] is
+#   identical to row[key].
 @deal.ensure(_DEAL_POLICY_08.ensure_03)
+# Contract: Permit only these exception types to escape: KeyError, TypeError,
+#   ValueError.
 @deal.raises(KeyError, TypeError, ValueError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def count_fields(
     row: Mapping[str, object],

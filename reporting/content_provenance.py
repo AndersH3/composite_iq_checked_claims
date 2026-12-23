@@ -103,20 +103,37 @@ _DEAL_POLICY_01: Final[DealPolicyDigest] = (
 )
 
 
+# Contract: Before call: path is an instance of Path.
 @deal.pre(_DEAL_POLICY_01.pre_01)
+# Contract: Before call: path is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_02)
+# Contract: Before call: it is not the case that path is an existing directory.
 @deal.pre(_DEAL_POLICY_01.pre_03)
+# Contract: Before call: path.stat().st_size is less than 1 << 31.
 @deal.pre(_DEAL_POLICY_01.pre_04)
+# Contract: Before call: path.stat().st_size is at least 0.
 @deal.pre(_DEAL_POLICY_01.pre_05)
+# Contract: Before call: path must exist on the filesystem.
 @deal.pre(_DEAL_POLICY_01.pre_06)
+# Contract: Before call: path.name is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_01.pre_07)
+# Contract: Before call: the resolved path of path is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_08)
+# Contract: Permit only these exception types to escape: OSError, ValueError.
 @deal.raises(OSError, ValueError)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
+# Contract: On return: result is an instance of str.
 @deal.post(_DEAL_POLICY_01.post_11)
+# Contract: On return: if result is truthy, then the number of items in result
+#   equals 64.
 @deal.post(_DEAL_POLICY_01.post_12)
+# Contract: On return: result contains only ASCII characters.
 @deal.post(_DEAL_POLICY_01.post_13)
+# Contract: On return: result equals result.lower().
 @deal.post(_DEAL_POLICY_01.post_14)
+# Contract: On return: for every character in result, character belongs to
+#   '0123456789abcdef'.
 @deal.post(_DEAL_POLICY_01.post_15)
 def digest(path: Path) -> str:
     """Return the SHA-256 of file bytes without inferring source version."""
@@ -226,20 +243,43 @@ _DEAL_POLICY_02: Final[DealPolicyDump] = (
 )
 
 
+# Contract: Before call: path is an instance of Path.
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: Before call: path.suffix equals '.json'.
 @deal.pre(_DEAL_POLICY_02.pre_02)
+# Contract: Before call: path.parent is an existing directory.
 @deal.pre(_DEAL_POLICY_02.pre_03)
+# Contract: Before call: value is an instance of dict.
 @deal.pre(_DEAL_POLICY_02.pre_04)
+# Contract: Before call: for every key in value, (key is an instance of str;
+#   and key is truthy).
 @deal.pre(_DEAL_POLICY_02.pre_05)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_02.post_06)
+# Contract: Input/output relation: (path is an existing file; and
+#   path.stat().st_size is greater than 2).
 @deal.ensure(_DEAL_POLICY_02.ensure_07)
+# Contract: Input/output relation: path.read_text(encoding='utf-8') ends with
+#   '\n'.
 @deal.ensure(_DEAL_POLICY_02.ensure_08)
+# Contract: Input/output relation: json.loads(path.read_text(encoding='utf-8'))
+#   equals value.
 @deal.ensure(_DEAL_POLICY_02.ensure_09)
+# Contract: Permit only these exception types to escape: OSError, TypeError,
+#   ValueError.
 @deal.raises(OSError, TypeError, ValueError)
+# Contract: Allow only these declared Deal effects: network, read, write.
 @deal.has('network', 'read', 'write')
+# Contract: Input/output relation: path.read_text(encoding='utf-8') equals
+#   json.dumps(value, indent=2, allow_nan=False) + '\n'.
 @deal.ensure(_DEAL_POLICY_02.ensure_12)
+# Contract: Input/output relation: path.read_bytes() starts with b'{'.
 @deal.ensure(_DEAL_POLICY_02.ensure_13)
+# Contract: Input/output relation: path.stat().st_size equals the number of
+#   items in path.read_text(encoding='utf-8').encode('utf-8').
 @deal.ensure(_DEAL_POLICY_02.ensure_14)
+# Contract: Input/output relation: path.read_text(encoding='utf-8').lstrip()
+#   starts with '{'.
 @deal.ensure(_DEAL_POLICY_02.ensure_15)
 def dump(path: Path, value: Mapping[str, object]) -> None:
     """Write one UTF-8 JSON record; verification uses the parsed exact payload.

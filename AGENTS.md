@@ -8,6 +8,16 @@ Every named Python function, including Python/Dask entry points, test helpers, a
 
 Every maintained `.py` file must begin with a substantive module docstring explaining its purpose, including tests, fixtures, package entry points and import facades. Every named Python function, including nested helpers and Dask tasks, must have function-specific documentation describing its behavior, domain assumptions, side effects and failure cases where relevant. The AST-based CI gate requires a purpose header and at least six words of function documentation as an objective minimum; reviewers must still check substance, accuracy and the adequacy of explanatory comments. Do not insert filler to satisfy the syntax check.
 
+Every Deal decorator must have an immediately preceding explanatory
+`# Contract:` comment describing its actual purpose at the callable boundary,
+including when a named policy predicate is used (e.g. `@deal.pre(_DEAL_POLICY_01.pre_01)`).
+Explain the input restriction, return property, input/output relationship,
+permitted exception, or allowed effect, including relevant bounds, fields,
+and tolerances. Do not merely restate the numbered identifier. Use
+`#   ` continuation lines for longer explanations. The native analysis suite
+checks presence and nonempty substance at every recognized decorator;
+semantic accuracy remains a reviewer responsibility.
+
 All tracked shell scripts must pass `shellcheck --severity=warning` **before** they are run. Maintain this ordering in GitHub Actions and local tooling; an unchecked script must not be executed.
 
 Use existing maintained standard-library, NumPy/SciPy and Dask functions rather than implementing parallel summation, random sampling, probability or matrix libraries. Keep Dask random seeds, chunk sizes, scheduler configuration, model parameters and exact source/data revisions explicit. Do not claim that random draws are independent merely because the generator takes separate seeds. Preserve reproducible numerical tables and distinguish analytical formulas, empirical data and Monte Carlo estimates.

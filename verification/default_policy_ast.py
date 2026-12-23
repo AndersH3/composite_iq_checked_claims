@@ -142,20 +142,50 @@ _DEAL_POLICY_DEFAULT_SOURCE: Final[DealPolicyDefaultSource] = (
 )
 
 
+# Contract: Before call: record is an instance of ast.stmt.
 @deal.pre(_DEAL_POLICY_DEFAULT_SOURCE.pre_record)
+# Contract: Before call: binding is an instance of ast.stmt.
 @deal.pre(_DEAL_POLICY_DEFAULT_SOURCE.pre_binding)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_DEFAULT_SOURCE.result_mapping)
+# Contract: On return: for every name in result, name is a valid identifier.
 @deal.post(_DEAL_POLICY_DEFAULT_SOURCE.field_names)
+# Contract: On return: for every name in result, it is not the case that name
+#   starts with '_'.
 @deal.post(_DEAL_POLICY_DEFAULT_SOURCE.public_fields)
+# Contract: On return: for every item in the values of result, item is an
+#   instance of ast.Lambda.
 @deal.post(_DEAL_POLICY_DEFAULT_SOURCE.lambda_values)
+# Contract: On return: the number of items in {id(item) for item in
+#   result.values()} equals the number of items in result.
 @deal.post(_DEAL_POLICY_DEFAULT_SOURCE.unique_nodes)
+# Contract: On return: the result is truthy (nonempty or nonzero).
 @deal.post(bool)
+# Contract: Input/output relation: (record is an instance of ast.ClassDef; and
+#   tuple(result) equals tuple((item.target.id for item in record.body if
+#   isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)))).
 @deal.ensure(_DEAL_POLICY_DEFAULT_SOURCE.ordered_fields)
+# Contract: Input/output relation: (record is an instance of ast.ClassDef; and
+#   for every item in record.body satisfying item is an instance of
+#   ast.AnnAssign, (item.target is an instance of ast.Name; and
+#   result.get(item.target.id) is identical to item.value)).
 @deal.ensure(_DEAL_POLICY_DEFAULT_SOURCE.original_nodes)
+# Contract: Input/output relation: (record is an instance of ast.ClassDef; and
+#   the number of items in record.body equals len(result) + 1).
 @deal.ensure(_DEAL_POLICY_DEFAULT_SOURCE.complete_schema)
+# Contract: Input/output relation: (binding is an instance of ast.AnnAssign;
+#   and binding.value is an instance of ast.Call; and it is not the case that
+#   binding.value.args is truthy; and it is not the case that
+#   binding.value.keywords is truthy).
 @deal.ensure(_DEAL_POLICY_DEFAULT_SOURCE.no_overrides)
+# Contract: Input/output relation: (record is an instance of ast.ClassDef; and
+#   binding is an instance of ast.AnnAssign; and binding.value is an instance
+#   of ast.Call; and binding.value.func is an instance of ast.Name; and
+#   binding.value.func.id equals record.name).
 @deal.ensure(_DEAL_POLICY_DEFAULT_SOURCE.constructor_matches)
+# Contract: Permit only these exception types to escape: ValueError, TypeError.
 @deal.raises(ValueError, TypeError)
+# Contract: Allow only these declared Deal effects: import.
 @deal.has('import')
 def default_policy_members(
     record: ast.stmt,

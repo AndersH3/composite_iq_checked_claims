@@ -155,24 +155,51 @@ _DEAL_POLICY_COV_01: Final[DealPolicyIsContractCombined] = (
 )
 
 
+# Contract: Before call: node is an instance of ast.expr.
 @deal.pre(_DEAL_POLICY_COV_01.pre_01)
+# Contract: Before call: aliases is an instance of set.
 @deal.pre(_DEAL_POLICY_COV_01.pre_02)
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_COV_01.post_03)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 # Protect against distinct ways to spoof a Deal decorator in Python AST:
 # bare names, constants, non-attribute call targets and nested attributes.
 # The positive implication separately protects an explicitly imported
 # direct Deal attribute from being overlooked by a later AST refactor.
+# Contract: Input/output relation: if node is an instance of ast.Name, then
+#   result is identical to False.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_06)
+# Contract: Input/output relation: if node is an instance of ast.Constant, then
+#   result is identical to False.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_07)
+# Contract: Input/output relation: if node is an instance of ast.Call, then
+#   node.func is an instance of ast.Attribute or result is identical to False.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_08)
+# Contract: Input/output relation: if node is an instance of ast.Attribute,
+#   then node.value is an instance of ast.Name or result is identical to False.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_09)
+# Contract: Input/output relation: if (node is an instance of ast.Attribute;
+#   and node.value is an instance of ast.Name; and node.value.id belongs to
+#   aliases; and node.attr belongs to CONTRACTS), then result is identical to
+#   True.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_10)
+# Contract: Input/output relation: if node is an instance of ast.Subscript,
+#   then it is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_11)
+# Contract: Input/output relation: if node is an instance of ast.BinOp, then it
+#   is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_12)
+# Contract: Input/output relation: if node is an instance of ast.Compare, then
+#   it is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_13)
+# Contract: Input/output relation: if node is an instance of ast.Lambda, then
+#   it is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_14)
+# Contract: Input/output relation: if node is an instance of ast.Dict, then it
+#   is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_COV_01.ensure_15)
 def is_contract(node: ast.expr, aliases: set[str]) -> bool:
     """Identify only AST decorators actually imported from the Deal module.
@@ -317,20 +344,46 @@ _DEAL_POLICY_COV_03: Final[DealPolicyAuditFunctionCombined] = (
 )
 
 
+# Contract: Before call: node is an instance of (ast.FunctionDef,
+#   ast.AsyncFunctionDef).
 @deal.pre(_DEAL_POLICY_COV_03.pre_01)
+# Contract: Before call: node.lineno is greater than 0.
 @deal.pre(_DEAL_POLICY_COV_03.pre_02)
+# Contract: Before call: (aliases is an instance of set; and for every a in
+#   aliases, a is an instance of str).
 @deal.pre(_DEAL_POLICY_COV_03.pre_03)
+# Contract: Before call: for every d in node.decorator_list, d is an instance
+#   of ast.expr.
 @deal.pre(_DEAL_POLICY_COV_03.pre_04)
+# Contract: On return: the set of result equals {'name', 'line', 'documented',
+#   'contract_count', 'distinct_contract_count', 'duplicate_contract_count'}.
 @deal.post(_DEAL_POLICY_COV_03.post_05)
+# Contract: Input/output relation: result['name'] equals node.name.
 @deal.ensure(_DEAL_POLICY_COV_03.ensure_06)
+# Contract: Input/output relation: result['line'] equals node.lineno.
 @deal.ensure(_DEAL_POLICY_COV_03.ensure_07)
+# Contract: Input/output relation: result['documented'] equals
+#   len((ast.get_docstring(node) or '').split()) >= 6.
 @deal.ensure(_DEAL_POLICY_COV_03.ensure_08)
+# Contract: Input/output relation: result['contract_count'] equals the sum of
+#   (is_contract(d, aliases) for d in node.decorator_list).
 @deal.ensure(_DEAL_POLICY_COV_03.ensure_09)
+# Contract: On return: result['distinct_contract_count'] lies in [0,
+#   result['contract_count']].
 @deal.post(_DEAL_POLICY_COV_03.post_10)
+# Contract: On return: if result['contract_count'] differs from 0, then
+#   result['distinct_contract_count'] is greater than 0.
 @deal.post(_DEAL_POLICY_COV_03.post_11)
+# Contract: On return: result['duplicate_contract_count'] equals
+#   result['contract_count'] - result['distinct_contract_count'].
 @deal.post(_DEAL_POLICY_COV_03.post_12)
+# Contract: On return: for every key in ('contract_count',
+#   'distinct_contract_count', 'duplicate_contract_count'), result[key] has the
+#   exact built-in integer type.
 @deal.post(_DEAL_POLICY_COV_03.post_13)
+# Contract: Permit only these exception types to escape: ValueError, TypeError.
 @deal.raises(ValueError, TypeError)
+# Contract: Allow only these declared Deal effects: import.
 @deal.has('import')
 def audit_function(
     node: ast.FunctionDef | ast.AsyncFunctionDef, aliases: set[str],
@@ -600,22 +653,64 @@ _DEAL_POLICY_COV_05: Final[DealPolicyPolicyMembersCombined] = (
 )
 
 
+# Contract: Before call: statement is an instance of ast.AnnAssign.
 @deal.pre(_DEAL_POLICY_COV_05.pre_node)
+# Contract: Before call: (statement.target is an instance of ast.Name; and
+#   statement.target.id starts with '_DEAL_POLICY_').
 @deal.pre(_DEAL_POLICY_COV_05.pre_target)
+# Contract: Before call: (statement.annotation is an instance of ast.Subscript;
+#   and statement.annotation.value is an instance of ast.Name; and
+#   statement.annotation.value.id equals 'Final').
 @deal.pre(_DEAL_POLICY_COV_05.pre_final)
+# Contract: Before call: (statement.annotation is an instance of ast.Subscript;
+#   and statement.annotation.slice is an instance of ast.Name; and
+#   statement.annotation.slice.id starts with 'DealPolicy').
 @deal.pre(_DEAL_POLICY_COV_05.pre_type)
+# Contract: Before call: (statement.value is an instance of ast.Call; and
+#   statement.value.func is an instance of ast.Name; and statement.annotation
+#   is an instance of ast.Subscript; and statement.annotation.slice is an
+#   instance of ast.Name; and statement.value.func.id equals
+#   statement.annotation.slice.id).
 @deal.pre(_DEAL_POLICY_COV_05.pre_constructor)
+# Contract: Before call: (statement.value is an instance of ast.Call; and it is
+#   not the case that statement.value.args is truthy).
 @deal.pre(_DEAL_POLICY_COV_05.pre_keywords_only)
+# Contract: Before call: (statement.value is an instance of ast.Call; and
+#   statement.value.keywords is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_COV_05.pre_nonempty)
+# Contract: Before call: (statement.value is an instance of ast.Call; and for
+#   every kw in statement.value.keywords, (kw.arg is not identical to None; and
+#   kw.arg is a valid identifier; and it is not the case that kw.arg starts
+#   with '_')).
 @deal.pre(_DEAL_POLICY_COV_05.pre_field_names)
+# Contract: Before call: (statement.value is an instance of ast.Call; and the
+#   number of items in {kw.arg for kw in statement.value.keywords} equals the
+#   number of items in statement.value.keywords).
 @deal.pre(_DEAL_POLICY_COV_05.pre_distinct_fields)
+# Contract: Before call: (statement.value is an instance of ast.Call; and for
+#   every kw in statement.value.keywords, kw.value is an instance of
+#   ast.Lambda).
 @deal.pre(_DEAL_POLICY_COV_05.pre_lambdas)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_COV_05.post_mapping)
+# Contract: On return: for every value in the values of result, value is an
+#   instance of ast.Lambda.
 @deal.post(_DEAL_POLICY_COV_05.post_values)
+# Contract: Input/output relation: (statement.value is an instance of ast.Call;
+#   and tuple(result) equals tuple((kw.arg for kw in
+#   statement.value.keywords))).
 @deal.ensure(_DEAL_POLICY_COV_05.ensure_order)
+# Contract: Input/output relation: (statement.value is an instance of ast.Call;
+#   and for every kw in statement.value.keywords, (kw.arg is not identical to
+#   None; and result.get(kw.arg) is identical to kw.value)).
 @deal.ensure(_DEAL_POLICY_COV_05.ensure_identity)
+# Contract: Input/output relation: (statement.value is an instance of ast.Call;
+#   and the number of items in result equals the number of items in
+#   statement.value.keywords).
 @deal.ensure(_DEAL_POLICY_COV_05.ensure_count)
+# Contract: Permit only these exception types to escape: ValueError, TypeError.
 @deal.raises(ValueError, TypeError)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 def policy_members(statement: ast.AnnAssign) -> dict[str, ast.Lambda]:
     """Extract the exact lambdas from a canonical immutable policy binding.
@@ -786,20 +881,52 @@ _DEAL_POLICY_TUPLE_AUDIT: Final[DealPolicyTuplePolicyMembersCombined] = (
 )
 
 
+# Contract: Before call: for every node in (record, arguments, binding), node
+#   is an instance of ast.stmt.
 @deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_nodes)
+# Contract: Before call: record is an instance of ast.ClassDef.
 @deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_record)
+# Contract: Before call: arguments is an instance of ast.AnnAssign.
 @deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_arguments)
+# Contract: Before call: binding is an instance of ast.AnnAssign.
 @deal.pre(_DEAL_POLICY_TUPLE_AUDIT.pre_binding)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_mapping)
+# Contract: On return: for every name in result, (name is a valid identifier;
+#   and it is not the case that name starts with '_').
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_names)
+# Contract: On return: the number of items in {id(node) for node in
+#   result.values()} equals the number of items in result.
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_unique)
+# Contract: On return: the result is truthy (nonempty or nonzero).
 @deal.post(bool)
+# Contract: On return: for every node in the values of result, node is an
+#   instance of ast.Lambda.
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_values)
+# Contract: Input/output relation: (record is an instance of ast.ClassDef; and
+#   tuple(result) equals tuple((field.target.id for field in record.body if
+#   isinstance(field, ast.AnnAssign) and isinstance(field.target, ast.Name)))).
 @deal.ensure(_DEAL_POLICY_TUPLE_AUDIT.ensure_fields)
+# Contract: Input/output relation: (arguments is an instance of ast.AnnAssign;
+#   and arguments.value is an instance of ast.Tuple; and the number of items in
+#   arguments.value.elts equals the number of items in result).
 @deal.ensure(_DEAL_POLICY_TUPLE_AUDIT.ensure_length)
+# Contract: Input/output relation: (arguments is an instance of ast.AnnAssign;
+#   and arguments.value is an instance of ast.Tuple; and for every (left,
+#   right) in zip(result.values(), arguments.value.elts, strict=True), left is
+#   identical to right).
 @deal.ensure(_DEAL_POLICY_TUPLE_AUDIT.ensure_identity)
+# Contract: Input/output relation: (record is an instance of ast.ClassDef; and
+#   arguments is an instance of ast.AnnAssign; and arguments.annotation is an
+#   instance of ast.Subscript; and arguments.annotation.slice is an instance of
+#   ast.Subscript; and arguments.annotation.slice.slice is an instance of
+#   ast.Tuple; and tuple((ast.dump(field.annotation) for field in record.body
+#   if isinstance(field, ast.AnnAssign))) equals tuple((ast.dump(item) for item
+#   in arguments.annotation.slice.slice.elts))).
 @deal.ensure(_DEAL_POLICY_TUPLE_AUDIT.ensure_annotations)
+# Contract: Permit only these exception types to escape: ValueError, TypeError.
 @deal.raises(ValueError, TypeError)
+# Contract: Allow only these declared Deal effects: import.
 @deal.has('import')
 def tuple_policy_members(
     record: ast.stmt, arguments: ast.stmt, binding: ast.stmt,

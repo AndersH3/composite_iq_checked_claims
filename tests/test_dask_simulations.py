@@ -169,22 +169,42 @@ _DEAL_POLICY_01: Final[DealPolicyMomentMeta] = DealPolicyMomentMeta()
 
 
 @pytest.fixture(name='moment_meta')
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['project'] equals HOEFLIN).
 @deal.post(_DEAL_POLICY_01.check_moment_meta_post_04)
+# Contract: On return: (result['n_samples'] equals 3; and result['n'] equals
+#   2).
 @deal.post(_DEAL_POLICY_01.check_moment_meta_post_05)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Contract: Before call: _BLOCK_SOURCE_PATH is an existing file.
 @deal.pre(_BLOCK_SOURCE_PATH.is_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(SIMULATION_SOURCE_PATH.is_file)
+# Contract: Before call: _ASSET_SOURCE_PATH is an existing file.
 @deal.pre(_ASSET_SOURCE_PATH.is_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.closed_assets_write_assets_callable)
 def _moment_meta_fixture() -> dict[str, str | int | float]:
     """Supply standardized-composite metadata independently of simulation."""
@@ -244,22 +264,42 @@ _DEAL_POLICY_02: Final[DealPolicyDaskMetadataAndDomains] = (
 
 
 @pytest.fixture(name='event_meta')
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['project'] equals TOWERS).
 @deal.post(_DEAL_POLICY_02.event_fixture_post_04)
+# Contract: On return: (result['n_samples'] equals 1000; and result['p_a']
+#   differs from result['p_b']).
 @deal.post(_DEAL_POLICY_02.event_fixture_post_05)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Contract: Before call: _BLOCK_SOURCE_PATH is an existing file.
 @deal.pre(_BLOCK_SOURCE_PATH.is_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(SIMULATION_SOURCE_PATH.is_file)
+# Contract: Before call: _ASSET_SOURCE_PATH is an existing file.
 @deal.pre(_ASSET_SOURCE_PATH.is_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.closed_assets_write_assets_callable)
 def _event_meta_fixture() -> dict[str, str | int | float]:
     """Use unequal marginals to reveal denominator substitutions."""
@@ -278,24 +318,46 @@ def _event_meta_fixture() -> dict[str, str | int | float]:
     }
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (moment_meta is an instance of dict; and
+#   cast(Mapping[object, object], moment_meta)['n_samples'] equals 3).
 @deal.pre(
     _DEAL_POLICY_02.moment_pool_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   global, import, syscall.
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_moment_pool_matches_combined_sample_not_average_of_variances(
     moment_meta: dict[str, str | int | float],
@@ -351,24 +413,46 @@ def test_moment_pool_matches_combined_sample_not_average_of_variances(
     _CHECK.assertEqual([first, second], untouched)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (moment_meta is an instance of dict; and
+#   cast(Mapping[object, object], moment_meta)['n_samples'] equals 3).
 @deal.pre(
     _DEAL_POLICY_02.moment_pool_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   global, import, syscall.
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_moment_pool_preserves_seed_order_and_legacy_record_schema(
     moment_meta: dict[str, str | int | float],
@@ -550,22 +634,44 @@ _DEAL_POLICY_TEST_DOMAINS_COLLECTION: Final[
         'one_size',
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: damage belongs to {'duplicate', 'duplicate_seed',
+#   'boolean_replicate', 'negative_seed', 'theory', 'project', 'zero_size',
+#   'one_size'}.
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.duplicate_replicates_pre)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_pool_rejects_duplicate_or_incompatible_replicates(
     moment_meta: dict[str, str | int | float],
@@ -605,22 +711,42 @@ def test_pool_rejects_duplicate_or_incompatible_replicates(
 @pytest.mark.parametrize(
     'field,value', [('mean', float('nan')), ('variance', -0.1), ('mse', -0.1)],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: field belongs to {'mean', 'variance', 'mse'}.
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.invalid_moments_pre)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_invalid_moments_are_rejected(
     moment_meta: dict[str, str | int | float],
@@ -639,24 +765,46 @@ def test_invalid_moments_are_rejected(
         )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (event_meta is an instance of dict; and
+#   cast(Mapping[object, object], event_meta)['n_samples'] equals 1000).
 @deal.pre(
     _DEAL_POLICY_02.conditional_interval_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   global, import, syscall.
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_event_metadata_and_numerical_kernel_agree(
     event_meta: dict[str, str | int | float],
@@ -700,24 +848,46 @@ def test_event_metadata_and_numerical_kernel_agree(
                 statistics.event_result(damaged, (600, 100, 200, 100))
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (event_meta is an instance of dict; and
+#   cast(Mapping[object, object], event_meta)['n_samples'] equals 1000).
 @deal.pre(
     _DEAL_POLICY_02.conditional_interval_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   global, import, syscall.
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_conditional_intervals_use_observed_marginal_denominators(
     event_meta: dict[str, str | int | float],
@@ -787,24 +957,46 @@ def test_conditional_intervals_use_observed_marginal_denominators(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (event_meta is an instance of dict; and
+#   cast(Mapping[object, object], event_meta)['n_samples'] equals 1000).
 @deal.pre(
     _DEAL_POLICY_02.conditional_interval_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   global, import, syscall.
 @deal.has('network', 'read', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_conditional_intervals_include_zero_and_full_success(
     event_meta: dict[str, str | int | float],
@@ -843,22 +1035,43 @@ def test_conditional_intervals_include_zero_and_full_success(
         (600, 100, 200, True),
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (counts is an instance of tuple; and the number of
+#   items in counts equals 4).
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.event_partition_pre)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_event_partition_corruption_is_rejected(
     event_meta: dict[str, str | int | float],
@@ -873,24 +1086,46 @@ def test_event_partition_corruption_is_rejected(
         statistics.event_result(event_meta, counts)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (event_meta is an instance of dict; and
+#   event_meta['n_samples'] has the exact built-in integer type; and
+#   event_meta['n_samples'] is at least 2).
 @deal.pre(
     _DEAL_POLICY_02.zero_event_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
     event_meta: dict[str, str | int | float],
@@ -934,24 +1169,45 @@ def test_zero_events_retain_upper_uncertainty_and_undefined_conditionals(
         _CHECK.assertTrue(row[direction + '_high'] is None)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (moment_meta is an instance of dict; and
+#   cast(Mapping[object, object], moment_meta)['n_samples'] equals 3).
 @deal.pre(
     _DEAL_POLICY_02.moment_pool_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     moment_meta: dict[str, str | int | float],
@@ -1007,24 +1263,45 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
         statistics.moment_result(dict(moment_meta, n_samples=1), 0.0, 1.0)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (moment_meta is an instance of dict; and
+#   cast(Mapping[object, object], moment_meta)['n_samples'] equals 3).
 @deal.pre(
     _DEAL_POLICY_02.moment_pool_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_moment_summary_rejects_invalid_scales_and_original_real_domains(
     moment_meta: dict[str, str | int | float],
@@ -1064,24 +1341,45 @@ def test_moment_summary_rejects_invalid_scales_and_original_real_domains(
             moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (moment_meta is an instance of dict; and
+#   cast(Mapping[object, object], moment_meta)['n_samples'] equals 3).
 @deal.pre(
     _DEAL_POLICY_02.moment_pool_pre_03,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_sample_identifier_native_and_numpy_integral_domains(
     moment_meta: dict[str, str | int | float],
@@ -1122,24 +1420,44 @@ def test_sample_identifier_native_and_numpy_integral_domains(
 
 
 @pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: value is an instance of float.
 @deal.pre(
     _DEAL_POLICY_02.nonfinite_display_pre_04,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
     value: float,
@@ -1156,24 +1474,45 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
 
 
 @pytest.mark.parametrize('invalid_key', [1, None, ('column',)])
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (tmp_path is an instance of Path; and tmp_path is an
+#   existing directory).
 @deal.pre(
     _DEAL_POLICY_TEST_DOMAINS.csv_schema_pre,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write.
 @deal.has('network', 'read', 'write')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     tmp_path: Path,
@@ -1285,22 +1624,42 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
 
 
 @pytest.fixture(name='small_config')
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['trials'] equals 2000).
 @deal.post(_DEAL_POLICY_02.small_graph_post_04)
+# Contract: On return: (result['chunk'] equals 500; and the number of items in
+#   result['seeds'] equals 1).
 @deal.post(_DEAL_POLICY_02.small_graph_post_05)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Contract: Before call: _BLOCK_SOURCE_PATH is an existing file.
 @deal.pre(_BLOCK_SOURCE_PATH.is_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(SIMULATION_SOURCE_PATH.is_file)
+# Contract: Before call: _ASSET_SOURCE_PATH is an existing file.
 @deal.pre(_ASSET_SOURCE_PATH.is_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.closed_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.closed_assets_write_assets_callable)
 def _small_config_fixture() -> GraphConfig:
     """Retain multiple blocks while making the numerical smoke tests cheap."""
@@ -1308,24 +1667,49 @@ def _small_config_fixture() -> GraphConfig:
 
 
 @pytest.fixture(name='moment_rows')
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: project belongs to {HOEFLIN, SEQUENTIAL}.
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.moment_graph_project)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is an instance of tuple.
 @deal.post(_DEAL_POLICY_TEST_DOMAINS.moment_graph_result)
+# Contract: Input/output relation: the number of items in result equals 8 if
+#   project == HOEFLIN else 24.
 @deal.ensure(_DEAL_POLICY_TEST_DOMAINS.moment_graph_count)
+# Contract: Input/output relation: for every row in result, row['n_samples']
+#   equals small_config['trials'].
 @deal.ensure(_DEAL_POLICY_TEST_DOMAINS_COLLECTION.moment_graph_samples)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def _moment_rows_fixture(
     small_config: GraphConfig,
@@ -1430,22 +1814,43 @@ def _moment_rows_fixture(
 
 
 @pytest.mark.parametrize('project', [HOEFLIN])
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: project belongs to {HOEFLIN, SEQUENTIAL}.
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.moment_report_project)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_hoeflin_graph_rows_render_correct_report_tables(
     small_config: GraphConfig,
@@ -1518,22 +1923,43 @@ def test_hoeflin_graph_rows_render_correct_report_tables(
 
 
 @pytest.mark.parametrize('project', [SEQUENTIAL])
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: project belongs to {HOEFLIN, SEQUENTIAL}.
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.moment_report_project)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_sequential_graph_rows_match_laws_and_render_tables(
     small_config: GraphConfig,
@@ -1823,28 +2249,59 @@ _DEAL_POLICY_09_COUNTS: Final[DealPolicyTowersRowsCounts] = (
 
 
 @pytest.fixture(name='towers_rows')
+# Contract: Before call: small_config is an instance of dict.
 @deal.pre(_DEAL_POLICY_09.pre_02)
+# Contract: Before call: {'trials', 'chunk', 'seeds'} is at most the keys of
+#   small_config.
 @deal.pre(_DEAL_POLICY_09.pre_03)
+# Contract: Before call: small_config['trials'] equals 2000.
 @deal.pre(_DEAL_POLICY_09.pre_04)
+# Contract: Before call: small_config['chunk'] lies in (0,
+#   small_config['trials']].
 @deal.pre(_DEAL_POLICY_09.pre_05)
+# Contract: Before call: the number of items in small_config['seeds'] equals 1.
 @deal.pre(_DEAL_POLICY_09.pre_06)
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_09.pre_07)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_09.pre_08)
 # Deal's static evaluator treats the dynamically populated graph as [].
 # The explicit runtime checks below reject empty or incomplete results
 # unconditionally (including when Python assertions are disabled).
+# Contract: On return: (result is an instance of list; and if result is truthy,
+#   then the number of items in result equals 5).
 @deal.post(_DEAL_POLICY_09.post_09)
+# Contract: On return: for every row in result, row is an instance of dict.
 @deal.post(_DEAL_POLICY_09_CASE_AND_SEED_IDENTITY.post_10)
+# Contract: On return: if result is truthy, then {row['case_index'] for row in
+#   result} equals {1, 2, 3, 4, 5}.
 @deal.post(_DEAL_POLICY_09_CASE_AND_SEED_IDENTITY.post_11)
+# Contract: On return: for every row in result, row['project'] equals TOWERS.
 @deal.post(_DEAL_POLICY_09_CASE_AND_SEED_IDENTITY.post_12)
+# Contract: Input/output relation: for every row in result, row['n_samples']
+#   equals small_config['trials'].
 @deal.ensure(_DEAL_POLICY_09_CASE_AND_SEED_IDENTITY.ensure_13)
+# Contract: On return: for every row in result, row['replicate'] equals 1.
 @deal.post(_DEAL_POLICY_09_CASE_AND_SEED_IDENTITY.post_14)
+# Contract: Input/output relation: for every row in result, row['seed'] equals
+#   small_config['seeds'][0] + 1000.
 @deal.ensure(_DEAL_POLICY_09_CASE_AND_SEED_IDENTITY.ensure_15)
 # Separate exact integer representation from partition conservation.
+# Contract: On return: for every row in result, then key in ('neither',
+#   'a_only', 'b_only', 'both'), row[key] has the exact built-in integer type.
 @deal.post(_DEAL_POLICY_09_COUNTS.post_16)
+# Contract: On return: for every row in result, the sum of (value for value in
+#   (row['neither'], row['a_only'], row['b_only'], row['both']) if
+#   isinstance(value, int)) equals row['n_samples'].
 @deal.post(_DEAL_POLICY_09_COUNTS.post_17)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
     """Resolve the five Towers reference-engine cases once for runtime tests.
@@ -1910,22 +2367,44 @@ def _towers_rows_fixture(small_config: GraphConfig) -> list[dict[str, object]]:
 # Preserve the complete original lambda and its runtime argument names.
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (small_config is an instance of dict; and
+#   cast(Mapping[object, object], small_config)['trials'] equals 2000).
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.towers_graph_config)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_towers_graph_rejects_malformed_lazy_projection(
     small_config: GraphConfig,
@@ -1972,22 +2451,44 @@ def test_towers_graph_rejects_malformed_lazy_projection(
     _CHECK.assertEqual(broken_select.call_count, 11)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (small_config is an instance of dict; and
+#   cast(Mapping[object, object], small_config)['trials'] equals 2000).
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.towers_count_config)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     small_config: GraphConfig,
@@ -2027,24 +2528,46 @@ def test_small_towers_graph_counts_every_pair_once_in_all_five_cases(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (small_config is an instance of dict; and
+#   cast(Mapping[object, object], small_config)['trials'] equals 2000).
 @deal.pre(
     _DEAL_POLICY_TEST_DOMAINS.towers_pairs_pre,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_towers_publication_matches_exact_event_assets(
     small_config: GraphConfig,
@@ -2186,22 +2709,44 @@ def test_towers_publication_matches_exact_event_assets(
 @pytest.mark.parametrize(
     'change', [{'trials': 1}, {'chunk': 0}, {'seeds': [1, 1]}],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: (change is an instance of dict; and the number of
+#   items in change equals 1).
 @deal.pre(_DEAL_POLICY_TEST_DOMAINS.invalid_domains_pre)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   random, global, import, syscall.
 @deal.has('network', 'read', 'write', 'random', 'global', 'import', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_invalid_dask_simulation_domains_are_rejected(
     small_config: GraphConfig,
@@ -2225,24 +2770,44 @@ def test_invalid_dask_simulation_domains_are_rejected(
 
 
 @pytest.mark.parametrize('project', [HOEFLIN, TOWERS])
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: project belongs to {HOEFLIN, TOWERS}.
 @deal.pre(
     _DEAL_POLICY_TEST_DOMAINS.pooled_corruption_pre,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
 @deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
 def test_pool_rejects_individual_corruption_even_if_aggregate_counts_cancel(
     moment_meta: dict[str, str | int | float],
@@ -2353,20 +2918,43 @@ _DEAL_POLICY_10: Final[DealPolicyTestHoeflinRetainedRareCountRange] = (
 )
 
 
+# Contract: Before call: tmp_path is an instance of Path.
 @deal.pre(_DEAL_POLICY_10.pre_01)
+# Contract: Before call: tmp_path is an existing directory.
 @deal.pre(_DEAL_POLICY_10.pre_02)
+# Contract: Before call: it is not the case that at least one item in
+#   tmp_path.iterdir() is truthy.
 @deal.pre(_DEAL_POLICY_10.pre_03)
+# Contract: Before call: it is not the case that tmp_path lies within ROOT.
 @deal.pre(_DEAL_POLICY_10.pre_04)
+# Contract: Before call: assets.ROOT equals ROOT.
 @deal.pre(_DEAL_POLICY_01.guard_pre_asset_root_matches)
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Before call: ROOT.joinpath('analyses', HOEFLIN, 'simulation-data',
+#   'summary.json') is an existing file.
 @deal.pre(_DEAL_POLICY_10.pre_08)
+# Contract: Before call: ROOT.joinpath('analyses', HOEFLIN, 'simulation-data',
+#   'moments.csv') is an existing file.
 @deal.pre(_DEAL_POLICY_10.pre_09)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   global.
 @deal.has('network', 'read', 'write', 'global')
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: Input/output relation: tmp_path.joinpath('analyses', HOEFLIN,
+#   'simulation-data', 'results-discussion.tex') is an existing file.
 @deal.ensure(_DEAL_POLICY_10.ensure_14)
+# Contract: Input/output relation: tmp_path.joinpath('analyses', HOEFLIN,
+#   'simulation-data', 'macros.tex') is an existing file.
 @deal.ensure(_DEAL_POLICY_10.ensure_15)
 def test_hoeflin_retained_rare_count_range(
     tmp_path: Path,

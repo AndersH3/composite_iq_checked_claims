@@ -48,24 +48,40 @@ _DEAL_POLICY_IDENTITY: Final[DealPolicyProbabilityIdentity] = (
 )
 
 
+# Contract: Before call: value lies in [0.0, 1.0].
 @deal.pre(_DEAL_POLICY_IDENTITY.pre_01)
+# Contract: On return: result lies in [0.0, 1.0].
 @deal.post(_DEAL_POLICY_IDENTITY.post_02)
+# Contract: Input/output relation: result equals value.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_03)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: No exception may escape this callable.
 @deal.raises()
 # These are genuine identity/probability properties of the positive
 # fixture. Keep the deliberately failing negative_probability untouched:
 # the static-lint gate requires exactly one DEL012 diagnostic from it.
+# Contract: Before call: the exact runtime type of value belongs to (int,
+#   float).
 @deal.pre(_DEAL_POLICY_IDENTITY.pre_04)
+# Contract: On return: result is an instance of (int, float).
 @deal.post(_DEAL_POLICY_IDENTITY.post_05)
+# Contract: Input/output relation: value == 0 equals result == 0.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_06)
+# Contract: Input/output relation: value == 1 equals result == 1.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_07)
+# Contract: Input/output relation: value < 0.5 equals result < 0.5.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_08)
 # Deliberate control semantics and numerical boundary properties.
+# Contract: Input/output relation: result is at least 0.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_09)
+# Contract: Input/output relation: result is at most 1.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_10)
+# Contract: Input/output relation: result equals result.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_11)
+# Contract: Input/output relation: result - value equals 0.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_12)
+# Contract: Input/output relation: value <= 0.5 equals result <= 0.5.
 @deal.ensure(_DEAL_POLICY_IDENTITY.ensure_13)
 def probability_identity(value: float) -> float:
     (
@@ -118,21 +134,36 @@ _DEAL_POLICY_NEGATIVE: Final[DealPolicyNegativeProbability] = (
 )
 
 
+# Contract: On return: result is at least 0.
 @deal.post(lambda result: result >= 0)
+# Contract: On return: result is an instance of int.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_02)
+# Contract: On return: result is at most 1.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_03)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Deliberate control semantics and numerical boundary properties.
+# Contract: On return: result equals -1.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_04)
+# Contract: On return: result is less than 0.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_05)
+# Contract: On return: result differs from 0.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_06)
+# Contract: On return: result is at most -1.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_07)
+# Contract: On return: result is at least -1.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_08)
+# Contract: On return: result + 1 equals 0.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_09)
+# Contract: On return: -result equals 1.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_10)
+# Contract: On return: result belongs to (-1,).
 @deal.post(_DEAL_POLICY_NEGATIVE.post_11)
+# Contract: On return: the absolute value of result equals 1.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_12)
+# Contract: On return: result % 2 equals 1.
 @deal.post(_DEAL_POLICY_NEGATIVE.post_13)
 def negative_probability() -> int:
     (

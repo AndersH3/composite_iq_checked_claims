@@ -92,20 +92,51 @@ _DEAL_POLICY_INTEGER_REJECT: Final[DealPolicyExactIntegerRejection] = (
 )
 
 
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_INTEGER_ACCEPT.result_type)
+# Contract: Input/output relation: if result is truthy, then the exact runtime
+#   type of value is identical to int.
 @deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.accepted_class)
+# Contract: Input/output relation: if the exact runtime type of value is
+#   identical to int, then value is at least 0 or result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.negative)
+# Contract: Input/output relation: if the exact runtime type of value is
+#   identical to int, then value differs from 0 or result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.zero)
+# Contract: Input/output relation: if the exact runtime type of value is
+#   identical to int, then value is at most 0 or result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_ACCEPT.positive)
+# Contract: Input/output relation: if value is an instance of bool, then it is
+#   not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.boolean)
+# Contract: Input/output relation: if the exact runtime type of value is a
+#   subclass of int, then the exact runtime type of value is identical to int
+#   or value is an instance of bool or it is not the case that result is
+#   truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.int_subclass)
+# Contract: Input/output relation: if the exact runtime type of value is a
+#   subclass of float, then it is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.floating)
+# Contract: Input/output relation: if the exact runtime type of value is a
+#   subclass of complex, then it is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.complex_scalar)
+# Contract: Input/output relation: if the exact runtime type of value is a
+#   subclass of str, then it is not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.text)
+# Contract: Input/output relation: if the exact runtime type of value is a
+#   subclass of (bytes, bytearray), then it is not the case that result is
+#   truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.binary)
+# Contract: Input/output relation: if the exact runtime type of value is a
+#   subclass of (tuple, list, dict, set, frozenset), then it is not the case
+#   that result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.container)
+# Contract: Input/output relation: if value is identical to None, then it is
+#   not the case that result is truthy.
 @deal.ensure(_DEAL_POLICY_INTEGER_REJECT.missing)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 def exact_python_int(value: object) -> TypeGuard[int]:
     """Recognize exactly Python's built-in integer type without coercion.
@@ -186,28 +217,58 @@ class DealPolicyFiniteReal(NamedTuple):
 _DEAL_POLICY_01: Final[DealPolicyFiniteReal] = DealPolicyFiniteReal()
 
 
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_INTEGER_ACCEPT.result_type)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Input/output relation: if result is truthy, then (value is an
+#   instance of (int, float); and value is not an instance of bool).
 @deal.ensure(_DEAL_POLICY_01.ensure_04)
 # A successful result implies a numeric input; check this locally rather
 # than depending on another decorator to narrow an arbitrary object.
+# Contract: Input/output relation: if result is truthy, then (value is an
+#   instance of (int, float); and value lies in (-math.inf, math.inf)).
 @deal.ensure(_DEAL_POLICY_01.ensure_05)
 # Explicitly guard each non-finite input category, including the Boolean
 # subclass of int, without strengthening finite numeric input preconditions.
+# Contract: Input/output relation: if value is an instance of bool, then result
+#   is identical to False.
 @deal.ensure(_DEAL_POLICY_01.ensure_06)
+# Contract: Input/output relation: (value is an instance of (int, float); or
+#   result is identical to False).
 @deal.ensure(_DEAL_POLICY_01.ensure_07)
+# Contract: Input/output relation: if value is an instance of float, then it is
+#   not the case that math.isnan(value) succeeds (returns a truthy value) or
+#   result is identical to False.
 @deal.ensure(_DEAL_POLICY_01.ensure_08)
+# Contract: Input/output relation: if value is an instance of float, then value
+#   differs from math.inf or result is identical to False.
 @deal.ensure(_DEAL_POLICY_01.ensure_09)
+# Contract: Input/output relation: if value is an instance of float, then value
+#   differs from -math.inf or result is identical to False.
 @deal.ensure(_DEAL_POLICY_01.ensure_10)
 # A finite float is accepted exactly; numeric integer boundaries are
 # independently specified so Python's float-conversion overflow cannot
 # silently turn a large integer into a valid report observation.
+# Contract: Input/output relation: if value is an instance of float, then
+#   result is identical to math.isfinite(value).
 @deal.ensure(_DEAL_POLICY_01.ensure_11)
+# Contract: Input/output relation: if (value is an instance of int; and value
+#   is not an instance of bool; and value.bit_length() is at most 1023), then
+#   result is identical to True.
 @deal.ensure(_DEAL_POLICY_01.ensure_12)
+# Contract: Input/output relation: if (value is an instance of int; and value
+#   is not an instance of bool; and value.bit_length() is at least 1026), then
+#   result is identical to False.
 @deal.ensure(_DEAL_POLICY_01.ensure_13)
 # Distinct unsupported input families must never be coerced into a real.
+# Contract: Input/output relation: if value is an instance of complex, then
+#   result is identical to False.
 @deal.ensure(_DEAL_POLICY_01.ensure_14)
+# Contract: Input/output relation: if value is an instance of (str, bytes,
+#   bytearray), then result is identical to False.
 @deal.ensure(_DEAL_POLICY_01.ensure_15)
 def finite_real(value: object) -> TypeGuard[int | float]:
     """Recognize finite Python reals in the numerical working range.
@@ -402,24 +463,61 @@ _DEAL_POLICY_03_REJECTED_CLASSES: Final[
 )
 
 
+# Contract: Before call: bound args['seeds'] is an instance of Collection.
 @deal.pre(_DEAL_POLICY_03.seed_collection)
+# Contract: Before call: bound args['offset'] has the exact built-in integer
+#   type.
 @deal.pre(_DEAL_POLICY_03.integer_offset)
+# Contract: Before call: bound args['offset'] lies in [0, 2 ** 32).
 @deal.pre(_DEAL_POLICY_03.offset_range)
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_03.boolean_result)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 # Deal supplies result by keyword; the required keyword-only parameter
 # retains omitted, positional and keyword offset call styles.
 # Acceptance and rejection domains are checked independently; empty
 # collections are vacuously valid here (replicate count is a graph rule).
+# Contract: Input/output relation: if the number of items in bound
+#   args['seeds'] equals 0, then bound args['result'] is identical to True.
 @deal.ensure(_DEAL_POLICY_03.empty_accepted)
+# Contract: Input/output relation: if the number of items in bound
+#   args['seeds'] differs from 0, then it is not the case that for every seed
+#   in bound args['seeds'], (seed has the exact built-in integer type; and seed
+#   lies in [0, 2 ** 32 - bound args['offset'])) or bound args['result'] is
+#   identical to True.
 @deal.ensure(_DEAL_POLICY_03_ACCEPTANCE_AND_RANGE.valid_family_accepted)
+# Contract: Input/output relation: if for at least one seed in bound
+#   args['seeds'], seed is an instance of bool, then bound args['result'] is
+#   identical to False.
 @deal.ensure(_DEAL_POLICY_03_REJECTED_CLASSES.bool_rejected)
+# Contract: Input/output relation: if for at least one seed in bound
+#   args['seeds'], seed is an instance of float, then bound args['result'] is
+#   identical to False.
 @deal.ensure(_DEAL_POLICY_03_REJECTED_CLASSES.float_rejected)
+# Contract: Input/output relation: if for at least one seed in bound
+#   args['seeds'], (seed is an instance of int; and the exact runtime type of
+#   seed does not belong to (int, bool)), then bound args['result'] is
+#   identical to False.
 @deal.ensure(_DEAL_POLICY_03_REJECTED_CLASSES.subclass_rejected)
+# Contract: Input/output relation: if for at least one seed in bound
+#   args['seeds'], seed is an instance of (str, bytes, bytearray), then bound
+#   args['result'] is identical to False.
 @deal.ensure(_DEAL_POLICY_03_REJECTED_CLASSES.text_rejected)
+# Contract: Input/output relation: if for at least one seed in bound
+#   args['seeds'], seed is not an instance of (int, float, str, bytes,
+#   bytearray), then bound args['result'] is identical to False.
 @deal.ensure(_DEAL_POLICY_03_REJECTED_CLASSES.other_rejected)
+# Contract: Input/output relation: if for at least one seed in bound
+#   args['seeds'], (seed has the exact built-in integer type; and seed is less
+#   than 0), then bound args['result'] is identical to False.
 @deal.ensure(_DEAL_POLICY_03_ACCEPTANCE_AND_RANGE.negative_rejected)
+# Contract: Input/output relation: if for at least one seed in bound
+#   args['seeds'], (seed has the exact built-in integer type; and seed is at
+#   least 2 ** 32 - bound args['offset']), then bound args['result'] is
+#   identical to False.
 @deal.ensure(_DEAL_POLICY_03_ACCEPTANCE_AND_RANGE.overflow_rejected)
 def valid_seed_values(seeds: Collection[object], offset: int = 0) -> bool:
     """Check whether all base and shifted seeds fit the worker's uint32 domain.
@@ -537,20 +635,43 @@ _DEAL_POLICY_04_COLLECTION: Final[
 )
 
 
+# Contract: Before call: raw is an instance of bytes.
 @deal.pre(_DEAL_POLICY_04.input)
+# Contract: On return: result is an instance of RandomSeedCatalog.
 @deal.post(_DEAL_POLICY_04.record)
+# Contract: On return: the number of items in result.seeds equals
+#   RANDOM_SEED_COUNT.
 @deal.post(_DEAL_POLICY_04.seed_count)
+# Contract: On return: for every seed in result.seeds, seed has the exact
+#   built-in integer type.
 @deal.post(_DEAL_POLICY_04_COLLECTION.integer)
+# Contract: On return: the number of items in the set of result.seeds equals
+#   the number of items in result.seeds.
 @deal.post(_DEAL_POLICY_04.unique)
+# Contract: On return: for every seed in result.seeds, seed is at least 0.
 @deal.post(_DEAL_POLICY_04_COLLECTION.lower)
+# Contract: On return: for every seed in result.seeds, seed is less than 2 **
+#   32 - _MAX_SEED_OFFSET.
 @deal.post(_DEAL_POLICY_04_COLLECTION.upper)
+# Contract: On return: the number of items in result.sha256 equals 64.
 @deal.post(_DEAL_POLICY_04.hash_width)
+# Contract: On return: for every digit in result.sha256, digit belongs to
+#   '0123456789abcdef'.
 @deal.post(_DEAL_POLICY_04_COLLECTION.hash_digits)
+# Contract: Input/output relation: raw contains only ASCII characters.
 @deal.ensure(_DEAL_POLICY_04.ascii)
+# Contract: Input/output relation: raw.decode('ascii').splitlines()[0] equals
+#   RANDOM_SEED_HEADER.
 @deal.ensure(_DEAL_POLICY_04.header)
+# Contract: Input/output relation: result.seeds equals tuple((int(token) for
+#   token in ' '.join(raw.decode('ascii').splitlines()[1:]).split())).
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.order)
+# Contract: Input/output relation: result.sha256 equals
+#   hashlib.sha256(raw).hexdigest().
 @deal.ensure(_DEAL_POLICY_04.content_hash)
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def parse_random_seeds(raw: bytes) -> RandomSeedCatalog:
     """Validate the supplied random.org text and preserve its ordered seeds.

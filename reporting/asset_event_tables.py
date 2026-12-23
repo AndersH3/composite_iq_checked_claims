@@ -195,26 +195,59 @@ _DEAL_POLICY_10_COLLECTION: Final[
 )
 
 
+# Contract: Before call: directory is an instance of Path.
 @deal.pre(_DEAL_POLICY_10.pre_01)
+# Contract: Before call: directory is an existing directory.
 @deal.pre(_DEAL_POLICY_10.pre_02)
+# Contract: Before call: pooled is an instance of list.
 @deal.pre(_DEAL_POLICY_10.pre_03)
+# Contract: Before call: pooled is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_10.pre_04)
+# Contract: Before call: for every row in pooled, row is an instance of dict.
 @deal.pre(_DEAL_POLICY_10_COLLECTION.pre_05)
+# Contract: Before call: replicas is an instance of list.
 @deal.pre(_DEAL_POLICY_10.pre_06)
+# Contract: Before call: replicas is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_10.pre_07)
+# Contract: Before call: for every row in replicas, row is an instance of dict.
 @deal.pre(_DEAL_POLICY_10_COLLECTION.pre_08)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, KeyError, csv.Error, OverflowError.
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
+# Contract: Allow only these declared Deal effects: network, write, read.
 @deal.has('network', 'write', 'read')
+# Contract: Input/output relation: directory.joinpath('events.csv') is an
+#   existing file.
 @deal.ensure(_DEAL_POLICY_10.ensure_01)
+# Contract: Input/output relation: for every name in ('events', 'joint',
+#   'union', 'conditionals', 'reverse-conditionals', 'replicates',
+#   'calibration', 'phi', 'rare-event'), directory.joinpath(name + '.tex') is
+#   an existing file.
 @deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_02)
+# Contract: Input/output relation: for every name in ('joint', 'union',
+#   'rare-event'), '\\input{simulation-data/' + name + '.tex}' belongs to
+#   directory.joinpath('events.tex').read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_03)
+# Contract: Input/output relation:
+#   '\\input{simulation-data/reverse-conditionals.tex}' belongs to
+#   directory.joinpath('conditionals.tex').read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_10.ensure_04)
+# Contract: Input/output relation: (result is an instance of tuple; and the
+#   number of items in result equals 4).
 @deal.ensure(_DEAL_POLICY_10.ensure_05)
+# Contract: Input/output relation: (result[0] belongs to pooled; and
+#   result[0]['label'] belongs to {'Calibrated', 'OR2'}).
 @deal.ensure(_DEAL_POLICY_10.ensure_06)
+# Contract: Input/output relation: (result[1] belongs to pooled; and
+#   result[1]['label'] equals 'Rare').
 @deal.ensure(_DEAL_POLICY_10.ensure_07)
+# Contract: Input/output relation: result[2] equals min((count_fields(row,
+#   ('both',))['both'] for row in replicas if row['label'] == 'Rare')).
 @deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_08)
+# Contract: Input/output relation: result[3] equals max((count_fields(row,
+#   ('both',))['both'] for row in replicas if row['label'] == 'Rare')).
 @deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_09)
 def write_towers_tables(
     directory: Path,

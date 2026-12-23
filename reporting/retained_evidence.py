@@ -157,20 +157,48 @@ _DEAL_POLICY_01_COLLECTION: Final[DealPolicyRetainedDataCollectionChecks] = (
 )
 
 
+# Contract: Before call: CAMPAIGN is an existing file.
 @deal.pre(CAMPAIGN.is_file)
+# Contract: Before call: (ROOT is an existing directory; and
+#   ROOT.joinpath('analyses') is an existing directory).
 @deal.pre(lambda: ROOT.is_dir() and ROOT.joinpath('analyses').is_dir())
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['verified'] is identical to True).
 @deal.post(_DEAL_POLICY_01.post_03)
+# Contract: On return: (result['inputs'] is an instance of list; and the number
+#   of items in result['inputs'] is at least 20).
 @deal.post(_DEAL_POLICY_01.post_04)
+# Contract: On return: for every row in result['inputs'], '/simulation-data/'
+#   belongs to row['path'].
 @deal.post(_DEAL_POLICY_01_COLLECTION.post_05)
+# Contract: On return: for every row in result['inputs'], the number of items
+#   in row['sha256'] equals 64.
 @deal.post(_DEAL_POLICY_01_COLLECTION.post_06)
+# Contract: On return: the number of items in {row['path'] for row in
+#   result['inputs']} equals the number of items in result['inputs'].
 @deal.post(_DEAL_POLICY_01_COLLECTION.post_07)
+# Contract: On return: result['run_schema'] equals
+#   'dask-simulation-reports-v1'.
 @deal.post(_DEAL_POLICY_01.post_08)
+# Contract: Input/output relation: result['campaign_sha256'] equals
+#   digest(CAMPAIGN).
 @deal.ensure(_DEAL_POLICY_01.ensure_09)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, KeyError, JSONDecodeError.
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
+# Contract: On return: for every row in result['inputs'], row['path'] starts
+#   with 'analyses/'.
 @deal.post(_DEAL_POLICY_01_COLLECTION.post_12)
+# Contract: On return: for every row in result['inputs'], row['path'] ends with
+#   ('.csv', '.tex', '.json').
 @deal.post(_DEAL_POLICY_01_COLLECTION.post_13)
+# Contract: On return: for every row in result['inputs'], the set of row equals
+#   {'path', 'sha256'}.
 @deal.post(_DEAL_POLICY_01_COLLECTION.post_14)
+# Contract: On return: for every row in result['inputs'], for every character
+#   in row['sha256'], character belongs to '0123456789abcdef'.
 @deal.post(_DEAL_POLICY_01_COLLECTION.post_15)
 def retained_data() -> RetainedData:
     """Snapshot current Python/Dask data without calling a native simulator.

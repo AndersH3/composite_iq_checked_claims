@@ -24,7 +24,7 @@ from conftest import (
     protected_history_intact,
     reference_inputs_intact,
 )
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from scipy.stats import norm
 
@@ -146,30 +146,51 @@ _DEAL_POLICY_01: Final[DealPolicyTestVarianceRejectsInvalidDomain] = (
         (3, True),
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_variance_rejects_invalid_domain(
     hoeflin: ModuleType,
@@ -194,30 +215,51 @@ def test_variance_rejects_invalid_domain(
 
 
 @pytest.mark.parametrize('quantile', [-1.0, 10.1, math.nan, math.inf, True])
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_threshold_rejects_invalid_quantile(
     hoeflin: HoeflinNumbers,
@@ -238,30 +280,51 @@ def test_threshold_rejects_invalid_quantile(
 
 @PROPERTY
 @given(n=st.integers(1, 1_000_000), rho=UNIT)
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_variance_between_independent_and_identical_limits(
     hoeflin: HoeflinNumbers,
@@ -292,30 +355,51 @@ def test_variance_between_independent_and_identical_limits(
 
 @PROPERTY
 @given(n=st.integers(1, 500_000), extra=st.integers(1, 500_000), rho=UNIT)
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_more_tests_reduce_required_mean_at_fixed_correlation(
     hoeflin: HoeflinNumbers,
@@ -340,30 +424,51 @@ def test_more_tests_reduce_required_mean_at_fixed_correlation(
 @given(
     rho=UNIT, quantile=st.floats(0, 10, allow_nan=False, allow_infinity=False),
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_one_test_is_unaffected_by_intertest_correlation(
     hoeflin: HoeflinNumbers,
@@ -386,30 +491,51 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_corrected_hundred_test_threshold_and_stored_table(
     hoeflin: HoeflinNumbers,
@@ -441,30 +567,51 @@ def test_corrected_hundred_test_threshold_and_stored_table(
         (True, 0.2, 0),
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_union_rejects_impossible_probabilities(
     towers: TowersNumbers,
@@ -493,30 +640,51 @@ def test_union_rejects_impossible_probabilities(
         (False, 0.2),
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_conditional_rejects_invalid_domain(
     towers: TowersNumbers,
@@ -534,30 +702,51 @@ def test_conditional_rejects_invalid_domain(
 
 @PROPERTY
 @given(a=st.sets(st.integers(0, 15)), b=st.sets(st.integers(0, 15)))
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_union_matches_independent_finite_set_counting(
     towers: TowersNumbers,
@@ -591,30 +780,51 @@ def test_union_matches_independent_finite_set_counting(
         (True, 1, 0.7),
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_joint_tail_rejects_invalid_domain(
     towers: TowersNumbers,
@@ -637,30 +847,51 @@ def test_joint_tail_rejects_invalid_domain(
     a=st.floats(0, 4, allow_nan=False, allow_infinity=False),
     b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_independent_gaussian_tail_factorizes(
     towers: TowersNumbers,
@@ -688,30 +919,55 @@ def test_independent_gaussian_tail_factorizes(
     b=st.floats(0, 4, allow_nan=False, allow_infinity=False),
     rho=st.floats(-0.5, 0.8, allow_nan=False, allow_infinity=False),
 )
+# Native R86 exposed QUADPACK warnings at the nearly zero rho boundary.
+# Test the reported positive case and its negative counterpart explicitly.
+@example(a=0.0, b=0.328125, rho=2.998520040214315e-307)
+@example(a=0.0, b=0.328125, rho=-2.998520040214315e-307)
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_joint_tail_is_symmetric_and_bounded(
     towers: TowersNumbers,
@@ -739,30 +995,51 @@ def test_joint_tail_is_symmetric_and_bounded(
         (0.02, 0.001, 0.0006585888039150674),
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_admission_reference_overlaps(
     towers: TowersNumbers,
@@ -788,30 +1065,51 @@ def test_admission_reference_overlaps(
 # Preserve the complete original lambda and its runtime argument names.
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_higher_correlation_increases_mixed_overlap(
     towers: TowersNumbers,
@@ -831,30 +1129,51 @@ def test_higher_correlation_increases_mixed_overlap(
 # Preserve the complete original lambda and its runtime argument names.
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read.
 @deal.has('stdout', 'stderr', 'read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_towers_reference_csvs(
     towers: TowersNumbers,
@@ -969,32 +1288,54 @@ def test_towers_reference_csvs(
 
 
 @pytest.mark.parametrize('kernel', ['variance', 'conditional'])
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: stdout, stderr, read,
+#   write, import, global, random, time.
 @deal.has(
     'stdout', 'stderr', 'read', 'write', 'import', 'global', 'random', 'time',
 )
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_deal_generated_contract_cases(
     hoeflin: HoeflinNumbers,
@@ -1059,30 +1400,51 @@ def test_deal_generated_contract_cases(
         (10**500, False),
     ],
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: read.
 @deal.has('read')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_legacy_finite_number_guards_reject_invalid_types(
     hoeflin: HoeflinNumbers,
@@ -1095,33 +1457,61 @@ def test_legacy_finite_number_guards_reject_invalid_types(
     _CHECK.assertIs(towers.finite_real(value), expected)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, global,
+#   import.
 @deal.has('read', 'write', 'global', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'README.md') is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferguson_readme_md_file)
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'composite_iq_analysis.tex') is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file)
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson', 'data')
+#   is an existing directory.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferguson_data_directory)
 def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     hoeflin: HoeflinNumbers,
@@ -1161,30 +1551,51 @@ def test_legacy_hoeflin_csv_writer_retains_exact_twelve_digit_rows(
     _CHECK.assertEqual(len(stored), len(rows) + 1)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, import.
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: ROOT.joinpath('analyses', 'hoeflin-ferguson',
+#   'scripts', 'verify_calculations.py') is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_analyses_hoeflin_ferg_rify_calculations_py_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'scripts', 'verify_calculations.py') is
+#   an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_verifier_py_file,
 )
+# Contract: Before call: HOEFLIN_THRESHOLDS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_analyses_hoeflin_ferg__data_thresholds_csv_file)
+# Contract: Before call: TOWERS_ADMISSIONS_PATH is an existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_admission_csv_file,
 )
+# Contract: Before call: ROOT.joinpath('analyses',
+#   'towers-multiple-test-admissions', 'data', 'followup_grid.csv') is an
+#   existing file.
 @deal.pre(
     _DEAL_POLICY_01.pre_towers_followup_grid_csv_file,
 )
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_library_python_numeric_py_file)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_tests_conftest_py_file)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_01.pre_requirements_dev_txt_file)
+# Contract: Before call: PROPERTY.max_examples equals 40.
 @deal.pre(_DEAL_POLICY_01.pre_property_example_budget)
+# Contract: Before call: PROPERTY.derandomize is identical to True.
 @deal.pre(_DEAL_POLICY_01.pre_property_deterministic)
 def test_legacy_towers_csv_writer_preserves_quoted_rows_and_field_order(
     towers: TowersNumbers,

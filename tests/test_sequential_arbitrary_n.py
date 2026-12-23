@@ -219,41 +219,65 @@ _DEAL_POLICY_01_COLLECTION: Final[
         ),
     ],
 )
+# Contract: Before call: (n has the exact built-in integer type; and n is at
+#   least 1).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_02,
 )
+# Contract: Before call: (k has the exact built-in integer type; and k is at
+#   least 1).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_03,
 )
+# Contract: Before call: the exact runtime type of a is identical to Fraction.
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_04,
 )
+# Contract: Before call: the exact runtime type of c is identical to Fraction.
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_05,
 )
+# Contract: Before call: c lies in [-Fraction(1, n + k - 1), 1].
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_06,
 )
+# Contract: Before call: (expected is an instance of tuple; and the number of
+#   items in expected equals 4).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_07,
 )
+# Contract: Before call: for every value in expected, the exact runtime type of
+#   value is identical to Fraction.
 @deal.pre(
     _DEAL_POLICY_01_COLLECTION.schur_complement_pre_08,
 )
+# Contract: Before call: (expected[2] is at least 0; and expected[3] is at
+#   least 0).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_09,
 )
+# Contract: Before call: expected[3] is at most expected[2].
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_10,
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Input/output relation: result is identical to None.
 @deal.ensure(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_ensure_13,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: Permit only these exception types to escape: AssertionError,
+#   LinAlgError.
 @deal.raises(AssertionError, LinAlgError)
+# Contract: Allow only these declared Deal effects: read, import.
 @deal.has('read', 'import')
 def test_general_n_exact_values_and_gaussian_schur_complement(
     n: int,
@@ -326,41 +350,65 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         ),
     )],
 )
+# Contract: Before call: (n has the exact built-in integer type; and n is at
+#   least 1).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_02,
 )
+# Contract: Before call: (k has the exact built-in integer type; and k is at
+#   least 1).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_03,
 )
+# Contract: Before call: the exact runtime type of a is identical to Fraction.
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_04,
 )
+# Contract: Before call: the exact runtime type of c is identical to Fraction.
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_05,
 )
+# Contract: Before call: c lies in [-Fraction(1, n + k - 1), 1].
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_06,
 )
+# Contract: Before call: (expected is an instance of tuple; and the number of
+#   items in expected equals 4).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_07,
 )
+# Contract: Before call: for every value in expected, the exact runtime type of
+#   value is identical to Fraction.
 @deal.pre(
     _DEAL_POLICY_01_COLLECTION.schur_complement_pre_08,
 )
+# Contract: Before call: (expected[2] is at least 0; and expected[3] is at
+#   least 0).
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_09,
 )
+# Contract: Before call: expected[3] is at most expected[2].
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_10,
 )
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: Input/output relation: result is identical to None.
 @deal.ensure(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_ensure_13,
 )
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: Permit only these exception types to escape: AssertionError,
+#   LinAlgError.
 @deal.raises(AssertionError, LinAlgError)
+# Contract: Allow only these declared Deal effects: read, import.
 @deal.has('read', 'import')
 def test_general_n_exact_singular_boundaries_and_invalid_domains(
     n: int,

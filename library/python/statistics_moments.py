@@ -101,20 +101,42 @@ _DEAL_POLICY_02: Final[DealPolicySequentialIqFields] = (
 )
 
 
+# Contract: Before call: (n has the exact built-in integer type; and n is at
+#   least 2).
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: Before call: mean is finite.
 @deal.pre(_DEAL_POLICY_02.pre_02)
+# Contract: Before call: mu is finite.
 @deal.pre(_DEAL_POLICY_02.pre_03)
+# Contract: Before call: (variance is finite; and variance is at least 0).
 @deal.pre(_DEAL_POLICY_02.pre_04)
+# Contract: Before call: (v is finite; and v is at least 0).
 @deal.pre(_DEAL_POLICY_02.pre_05)
+# Contract: Before call: (se is finite; and se is at least 0).
 @deal.pre(_DEAL_POLICY_02.pre_06)
+# Contract: Input/output relation: result['mean_iq'] equals 100 + 15 * mean.
 @deal.ensure(_DEAL_POLICY_02.ensure_01)
+# Contract: Input/output relation: result['theory_mean_iq'] equals 100 + 15 *
+#   mu.
 @deal.ensure(_DEAL_POLICY_02.ensure_02)
+# Contract: Input/output relation: result['sd_iq'] equals 15 *
+#   math.sqrt(variance).
 @deal.ensure(_DEAL_POLICY_02.ensure_03)
+# Contract: Input/output relation: result['theory_sd_iq'] equals 15 *
+#   math.sqrt(v).
 @deal.ensure(_DEAL_POLICY_02.ensure_04)
+# Contract: Input/output relation: result['mean_se_iq'] equals 15 * se.
 @deal.ensure(_DEAL_POLICY_02.ensure_05)
+# Contract: On return: result['sd_low_iq'] lies in [0, result['sd_high_iq']].
 @deal.post(_DEAL_POLICY_02.post_01)
+# Contract: Input/output relation: if variance equals 0, then
+#   result['sd_low_iq'] equals result['sd_high_iq']; and result['sd_high_iq']
+#   equals 0.
 @deal.ensure(_DEAL_POLICY_02.ensure_06)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def sequential_iq_fields(
     n: int, mean: float, mu: float, variance: float, v: float, se: float,
@@ -277,23 +299,54 @@ class DealPolicyMomentEstimates(NamedTuple):
 _DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = DealPolicyMomentEstimates()
 
 
+# Contract: Before call: (n has the exact built-in integer type; and n is at
+#   least 2).
 @deal.pre(_DEAL_POLICY_03.pre_01)
+# Contract: Before call: (counts is an instance of (tuple, list); and the
+#   number of items in counts equals 3).
 @deal.pre(_DEAL_POLICY_03.pre_02)
+# Contract: Before call: (meta is an instance of dict; and {'theory_mean',
+#   'theory_variance'} is at most the keys of meta).
 @deal.pre(_DEAL_POLICY_03.pre_03)
+# Contract: Input/output relation: (result['count2'], result['count3'],
+#   result['count_rare']) equals tuple(counts).
 @deal.ensure(_DEAL_POLICY_03.ensure_01)
+# Contract: Input/output relation: 0 is at most result['count_rare']; and
+#   result['count_rare'] is at most result['count3']; and result['count3'] is
+#   at most result['count2']; and result['count2'] is at most n.
 @deal.ensure(_DEAL_POLICY_03.ensure_02)
+# Contract: Input/output relation: result['rate2'] equals result['count2'] / n.
 @deal.ensure(_DEAL_POLICY_03.ensure_03)
+# Contract: Input/output relation: result['rate3'] equals result['count3'] / n.
 @deal.ensure(_DEAL_POLICY_03.ensure_04)
+# Contract: Input/output relation: result['rate_rare'] equals
+#   result['count_rare'] / n.
 @deal.ensure(_DEAL_POLICY_03.ensure_05)
+# Contract: On return: result['mean'] is finite.
 @deal.post(_DEAL_POLICY_03.post_01)
+# Contract: On return: (result['variance'] is finite; and result['variance'] is
+#   at least 0).
 @deal.post(_DEAL_POLICY_03.post_02)
+# Contract: On return: (result['mse'] is finite; and result['mse'] is at least
+#   0).
 @deal.post(_DEAL_POLICY_03.post_03)
+# Contract: On return: result['observed_sd'] equals
+#   math.sqrt(result['variance']).
 @deal.post(_DEAL_POLICY_03.post_04)
+# Contract: On return: result['mean_se'] is at least 0.
 @deal.post(_DEAL_POLICY_03.post_05)
+# Contract: On return: result['mean_error_se'] is at least 0.
 @deal.post(_DEAL_POLICY_03.post_06)
+# Contract: On return: 0 is at most result['rare_low']; and result['rare_low']
+#   is at most result['rate_rare']; and result['rate_rare'] is at most
+#   result['rare_high']; and result['rare_high'] is at most 1.
 @deal.post(_DEAL_POLICY_03.post_07)
+# Contract: On return: result['theory_rate_rare'] equals 1e-06.
 @deal.post(_DEAL_POLICY_03.post_08)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def moment_estimates(
     n: int,
@@ -572,20 +625,59 @@ _DEAL_POLICY_06_COLLECTION: Final[DealPolicyMomentResultCollectionChecks] = (
 )
 
 
+# Contract: Before call: bound args['meta'] is an instance of dict.
 @deal.pre(_DEAL_POLICY_06.metadata_mapping)
+# Contract: Before call: (the keys of bound args['meta'] is at least
+#   MOMENT_META; and bound args['meta']['project'] belongs to (HOEFLIN,
+#   SEQUENTIAL)).
 @deal.pre(_DEAL_POLICY_06.moment_project)
+# Contract: Before call: (bound args['counts'] is an instance of (list, tuple);
+#   and the number of items in bound args['counts'] equals 3).
 @deal.pre(_DEAL_POLICY_06.triple_counts)
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['_meta'] is an instance of dict).
 @deal.post(_DEAL_POLICY_04.post_04)
+# Contract: Input/output relation: for every (key, value) in the key/value
+#   pairs of bound args['meta'], bound args['result'][key] equals value.
 @deal.ensure(_DEAL_POLICY_06_COLLECTION.metadata_preserved)
+# Contract: Input/output relation: for every (key, value) in (('mean', bound
+#   args['mean']), ('variance', bound args['variance']), ('mse', bound
+#   args['mse'])), (value is an instance of numbers.Real; and bound
+#   args['result'][key] equals float(value)).
 @deal.ensure(_DEAL_POLICY_06_COLLECTION.numeric_observations)
+# Contract: Input/output relation: (bound args['result']['count2'], bound
+#   args['result']['count3'], bound args['result']['count_rare']) equals
+#   tuple(bound args['counts']).
 @deal.ensure(_DEAL_POLICY_06.counts_preserved)
+# Contract: On return: for every value in (result['variance'], result['mse'],
+#   result['mean_error_se']), (value is an instance of float; and value is at
+#   least 0).
 @deal.post(_DEAL_POLICY_04.post_08)
+# Contract: On return: (result['rare_low'] is an instance of float; and
+#   result['rate_rare'] is an instance of float; and result['rare_high'] is an
+#   instance of float; and 0 is at most result['rare_low']; and
+#   result['rare_low'] is at most result['rate_rare']; and result['rate_rare']
+#   is at most result['rare_high']; and result['rare_high'] is at most 1).
 @deal.post(_DEAL_POLICY_04.post_09)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: On return: (result['rate2'] is an instance of float; and
+#   result['rate2'] lies in [0, 1]).
 @deal.post(_DEAL_POLICY_04.post_12)
+# Contract: On return: (result['rate3'] is an instance of float; and
+#   result['rate3'] lies in [0, 1]).
 @deal.post(_DEAL_POLICY_04.post_13)
+# Contract: On return: (result['count2'] has the exact built-in integer type;
+#   and result['count3'] has the exact built-in integer type; and
+#   result['count_rare'] has the exact built-in integer type; and
+#   result['count2'] is at least result['count3']; and result['count3'] is at
+#   least result['count_rare']).
 @deal.post(_DEAL_POLICY_04.post_14)
+# Contract: On return: (result['n_samples'] has the exact built-in integer
+#   type; and result['n_samples'] is at least 2).
 @deal.post(_DEAL_POLICY_04.post_15)
 def moment_result(
     meta: Mapping[str, object],

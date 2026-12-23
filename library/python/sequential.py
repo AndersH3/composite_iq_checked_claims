@@ -108,23 +108,50 @@ _DEAL_POLICY_01: Final[DealPolicyAdmissibleEquicorrelation] = (
 )
 
 
+# Contract: Before call: (n has the exact built-in integer type; and n is at
+#   least 1).
 @deal.pre(_DEAL_POLICY_01.pre_01)
+# Contract: Before call: (k has the exact built-in integer type; and k is at
+#   least 1).
 @deal.pre(_DEAL_POLICY_01.pre_02)
+# Contract: Before call: (n has the exact built-in integer type; and k has the
+#   exact built-in integer type; and n + k is at most 1000000).
 @deal.pre(_DEAL_POLICY_01.pre_03)
+# Contract: Before call: the exact runtime type of a belongs to (Fraction,
+#   int).
 @deal.pre(_DEAL_POLICY_01.pre_04)
+# Contract: Before call: the exact runtime type of c belongs to (Fraction,
+#   int).
 @deal.pre(_DEAL_POLICY_01.pre_05)
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_01.post_01)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 # Seven disjoint correlation regions partition the exact rational domain.
 # The two endpoints deliberately remain admissible, including the full
 # covariance's singular negative boundary and the diagonal support at one.
+# Contract: Input/output relation: (c is at least -Fraction(1, n + k - 1); or
+#   result is identical to False).
 @deal.ensure(_DEAL_POLICY_01.ensure_01)
+# Contract: Input/output relation: if c equals -Fraction(1, n + k - 1), then
+#   result is identical to True.
 @deal.ensure(_DEAL_POLICY_01.ensure_02)
+# Contract: Input/output relation: if c lies in (-Fraction(1, n + k - 1), 0),
+#   then result is identical to True.
 @deal.ensure(_DEAL_POLICY_01.ensure_03)
+# Contract: Input/output relation: if c equals 0, then result is identical to
+#   True.
 @deal.ensure(_DEAL_POLICY_01.ensure_04)
+# Contract: Input/output relation: if c lies in (0, 1), then result is
+#   identical to True.
 @deal.ensure(_DEAL_POLICY_01.ensure_05)
+# Contract: Input/output relation: if c equals 1, then result is identical to
+#   True.
 @deal.ensure(_DEAL_POLICY_01.ensure_06)
+# Contract: Input/output relation: (c is at most 1; or result is identical to
+#   False).
 @deal.ensure(_DEAL_POLICY_01.ensure_07)
 def admissible_equicorrelation(
     n: int,
@@ -255,25 +282,65 @@ _DEAL_POLICY_02_COLLECTION: Final[
 )
 
 
+# Contract: Before call: (n has the exact built-in integer type; and n is at
+#   least 1).
 @deal.pre(_DEAL_POLICY_01.pre_01)
+# Contract: Before call: (k has the exact built-in integer type; and k is at
+#   least 1).
 @deal.pre(_DEAL_POLICY_01.pre_02)
+# Contract: Before call: (n has the exact built-in integer type; and k has the
+#   exact built-in integer type; and n + k is at most 1000000).
 @deal.pre(_DEAL_POLICY_01.pre_03)
+# Contract: Before call: the exact runtime type of a belongs to (Fraction,
+#   int).
 @deal.pre(_DEAL_POLICY_01.pre_04)
+# Contract: Before call: the exact runtime type of c belongs to (Fraction,
+#   int).
 @deal.pre(_DEAL_POLICY_01.pre_05)
+# Contract: Before call: admissible_equicorrelation accepts the supplied
+#   value(s).
 @deal.pre(admissible_equicorrelation)
+# Contract: Input/output relation: the set of result equals {'initial_count',
+#   'future_count', 'total_count', 'next_prediction', 'inclusive_mean',
+#   'population_variance', 'conditional_variance'}.
 @deal.ensure(_DEAL_POLICY_02.ensure_01)
+# Contract: Input/output relation: (result['initial_count'] equals n; and
+#   result['future_count'] equals k; and result['total_count'] equals n + k).
 @deal.ensure(_DEAL_POLICY_02.ensure_02)
+# Contract: Input/output relation: for every key in ('next_prediction',
+#   'inclusive_mean', 'population_variance', 'conditional_variance'), the exact
+#   runtime type of result[key] is identical to Fraction.
 @deal.ensure(_DEAL_POLICY_02_COLLECTION.ensure_03)
+# Contract: Input/output relation: result['next_prediction'] * (1 + (n - 1) *
+#   c) equals n * c * a.
 @deal.ensure(_DEAL_POLICY_02.ensure_04)
+# Contract: Input/output relation: result['inclusive_mean'] * (n + k) equals n
+#   * a + k * result['next_prediction'].
 @deal.ensure(_DEAL_POLICY_02.ensure_05)
+# Contract: Input/output relation: result['inclusive_mean'] * (n + k) * (1 + (n
+#   - 1) * c) equals n * (1 + (n + k - 1) * c) * a.
 @deal.ensure(_DEAL_POLICY_02.ensure_06)
+# Contract: Input/output relation: result['population_variance'] * (n + k)
+#   equals 1 + (n + k - 1) * c.
 @deal.ensure(_DEAL_POLICY_02.ensure_07)
+# Contract: Input/output relation: result['conditional_variance'] * (n + k) **
+#   2 * (1 + (n - 1) * c) equals k * (1 - c) * (1 + (n + k - 1) * c).
 @deal.ensure(_DEAL_POLICY_02.ensure_08)
+# Contract: Input/output relation: result['conditional_variance'] lies in [0,
+#   result['population_variance']].
 @deal.ensure(_DEAL_POLICY_02.ensure_09)
+# Contract: Input/output relation: if c equals 1, then
+#   result['conditional_variance'] equals 0.
 @deal.ensure(_DEAL_POLICY_02.ensure_10)
+# Contract: Input/output relation: if c equals 0, then
+#   result['next_prediction'] equals 0.
 @deal.ensure(_DEAL_POLICY_02.ensure_11)
+# Contract: Input/output relation: result['inclusive_mean'] - a equals
+#   Fraction(k, n + k) * (result['next_prediction'] - a).
 @deal.ensure(_DEAL_POLICY_02.ensure_12)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 def equal_initial_scores(
     n: int, k: int, a: Fraction | int, c: Fraction | int,

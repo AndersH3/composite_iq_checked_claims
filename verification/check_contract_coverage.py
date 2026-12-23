@@ -200,22 +200,52 @@ _DEAL_POLICY_COV_08: Final[DealPolicyAuditFileCombined] = (
 )
 
 
+# Contract: Before call: path is an instance of Path.
 @deal.pre(_DEAL_POLICY_COV_08.pre_01)
+# Contract: Before call: path.suffix equals '.py'.
 @deal.pre(_DEAL_POLICY_COV_08.pre_02)
+# Contract: On return: (result['function_count'] is at least 0; and
+#   result['missing'] is an instance of list; and result['imports_deal'] is an
+#   instance of bool; and result['contract_count'] is at least 0).
 @deal.post(_DEAL_POLICY_COV_08.post_03)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   SyntaxError, TypeError.
 @deal.raises(OSError, ValueError, SyntaxError, TypeError)
+# Contract: Allow only these declared Deal effects: read, import.
 @deal.has('read', 'import')
 # These invariants protect the audit's quantitative claims rather than merely
 # checking that its dictionary happens to have the expected field types.
+# Contract: On return: result['function_count'] equals the number of items in
+#   result['function_contracts'].
 @deal.post(_DEAL_POLICY_COV_08.post_06)
+# Contract: On return: result['contract_count'] equals the sum of
+#   (row['contract_count'] for row in result['function_contracts']).
 @deal.post(_DEAL_POLICY_COV_08.post_07)
+# Contract: On return: result['minimum_contracts'] equals MINIMUM_CONTRACTS.
 @deal.post(_DEAL_POLICY_COV_08.post_08)
+# Contract: On return: the number of items in result['missing'] is at most the
+#   number of items in result['insufficient'].
 @deal.post(_DEAL_POLICY_COV_08.post_09)
+# Contract: On return: the number of items in result['duplicated'] is at most
+#   result['function_count'].
 @deal.post(_DEAL_POLICY_COV_08.post_10)
+# Contract: On return: result['file_distinct_contract_count'] equals the sum of
+#   (row['distinct_contract_count'] for row in result['function_contracts']).
 @deal.post(_DEAL_POLICY_COV_08.post_11)
+# Contract: On return: result['insufficient_file'] equals
+#   result['function_count'] > 0 and result['file_distinct_contract_count'] <
+#   MINIMUM_FILE_CONTRACTS.
 @deal.post(_DEAL_POLICY_COV_08.post_12)
+# Contract: On return: for every row in result['function_contracts'],
+#   row['line'] is greater than 0.
 @deal.post(_DEAL_POLICY_COV_08.post_13)
+# Contract: On return: for every row in result['function_contracts'],
+#   row['contract_count'] is at least row['distinct_contract_count']; and
+#   row['distinct_contract_count'] is at least 0.
 @deal.post(_DEAL_POLICY_COV_08.post_14)
+# Contract: On return: the number of items in result['insufficient'] equals the
+#   sum of (row['distinct_contract_count'] < MINIMUM_CONTRACTS for row in
+#   result['function_contracts']).
 @deal.post(_DEAL_POLICY_COV_08.post_15)
 def audit_file(path: Path) -> FileAudit:
     """Audit every named function in a Python module using its parsed AST.
@@ -449,26 +479,51 @@ _DEAL_POLICY_COV_10: Final[DealPolicyPythonFilesCombined] = (
 )
 
 
+# Contract: Before call: root is an instance of Path.
 @deal.pre(_DEAL_POLICY_COV_10.pre_01)
+# Contract: Before call: root is an existing directory.
 @deal.pre(_DEAL_POLICY_COV_10.pre_02)
+# Contract: On return: (result is an instance of list; and the number of items
+#   in result is greater than 0; and the number of items in result equals the
+#   number of items in the set of result; and for every p in result, p.suffix
+#   equals '.py').
 @deal.post(_DEAL_POLICY_COV_10.post_03)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, TypeError, ValueError, SubprocessError.
 @deal.raises(
     OSError, FileNotFoundError, TypeError, ValueError,
     SubprocessError,
 )
+# Contract: Allow only these declared Deal effects: read, syscall.
 @deal.has('read', 'syscall')
 # Enumerated code must be repository-relative, regular, non-symlink
 # Python source and deterministic. A malicious or stale Git index must
 # not silently introduce outside paths or missing files into the audit.
+# Contract: On return: result equals the sorted items of result.
 @deal.post(_DEAL_POLICY_COV_10.post_06)
+# Contract: Input/output relation: for every path in result, path lies within
+#   root.
 @deal.ensure(_DEAL_POLICY_COV_10.ensure_07)
+# Contract: On return: for every path in result, path is an existing file.
 @deal.post(_DEAL_POLICY_COV_10.post_08)
+# Contract: On return: for every path in result, it is not the case that path
+#   is a symbolic link.
 @deal.post(_DEAL_POLICY_COV_10.post_09)
+# Contract: Input/output relation: for every path in result, '..' does not
+#   belong to path.relative_to(root).parts.
 @deal.ensure(_DEAL_POLICY_COV_10.ensure_10)
+# Contract: Before call: root is an absolute path.
 @deal.pre(_DEAL_POLICY_COV_10.pre_11)
+# Contract: On return: for every path in result, path is an absolute path.
 @deal.post(_DEAL_POLICY_COV_10.post_12)
+# Contract: Input/output relation: for every path in result, the resolved path
+#   of path lies within the resolved path of root.
 @deal.ensure(_DEAL_POLICY_COV_10.ensure_13)
+# Contract: On return: for every path in result, path.parent is an existing
+#   directory.
 @deal.post(_DEAL_POLICY_COV_10.post_14)
+# Contract: On return: for every path in result, the resolved path of path is
+#   an existing file.
 @deal.post(_DEAL_POLICY_COV_10.post_15)
 def python_files(root: Path) -> list[Path]:
     """Enumerate every relevant tracked Python file within the repository root.
@@ -532,6 +587,8 @@ _TEST_DIRECTORY: Final[Path] = ROOT.joinpath('tests')
 _AGENT_POLICY_PATH: Final[Path] = ROOT.joinpath('AGENTS.md')
 
 
+# Contract: Permit only these exception types to escape: SystemExit, OSError,
+#   FileNotFoundError, ValueError, SyntaxError, TypeError, SubprocessError.
 @deal.raises(
     SystemExit,
     OSError,
@@ -541,34 +598,56 @@ _AGENT_POLICY_PATH: Final[Path] = ROOT.joinpath('AGENTS.md')
     TypeError,
     SubprocessError,
 )
+# Contract: Allow only these declared Deal effects: read, stdout, stderr,
+#   syscall, import.
 @deal.has('read', 'stdout', 'stderr', 'syscall', 'import')
+# Contract: Before call: sys.argv is an instance of list.
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+# Contract: Before call: for every argument in sys.argv, argument is an
+#   instance of str.
 @deal.pre(
     lambda: all(
         isinstance(cast(object, argument), str) for argument in sys.argv
     ),
 )
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: (MINIMUM_CONTRACTS is an instance of int; and
+#   MINIMUM_CONTRACTS is at least 15).
 @deal.pre(
     lambda: isinstance(cast(object, MINIMUM_CONTRACTS), int)
     and MINIMUM_CONTRACTS >= 15,
 )
+# Contract: Before call: (MINIMUM_FILE_CONTRACTS is an instance of int; and
+#   MINIMUM_FILE_CONTRACTS is at least MINIMUM_CONTRACTS).
 @deal.pre(
     lambda: isinstance(cast(object, MINIMUM_FILE_CONTRACTS), int)
     and MINIMUM_FILE_CONTRACTS >= MINIMUM_CONTRACTS,
 )
+# Contract: Before call: (TARGET_CONTRACTS is an instance of int; and
+#   TARGET_CONTRACTS is at least MINIMUM_CONTRACTS).
 @deal.pre(
     lambda: isinstance(cast(object, TARGET_CONTRACTS), int)
     and TARGET_CONTRACTS >= MINIMUM_CONTRACTS,
 )
+# Contract: Before call: {'pre', 'post', 'ensure', 'raises', 'has'} is at most
+#   CONTRACTS.
 @deal.pre(lambda: {'pre', 'post', 'ensure', 'raises', 'has'} <= CONTRACTS)
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: _CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_CONTRACT_AUDITOR_PATH.is_file)
+# Contract: Before call: _TEST_DIRECTORY is an existing directory.
 @deal.pre(_TEST_DIRECTORY.is_dir)
+# Contract: Before call: _AGENT_POLICY_PATH is an existing file.
 @deal.pre(_AGENT_POLICY_PATH.is_file)
+# Contract: Before call: (sys.argv is truthy (nonempty or nonzero); and
+#   sys.argv[0] is an instance of str).
 @deal.pre(
     lambda: bool(sys.argv) and isinstance(cast(object, sys.argv[0]), str),
 )
+# Contract: Before call: {'pre', 'post', 'ensure', 'raises', 'reason', 'has',
+#   'pure', 'safe', 'inv', 'example', 'chain'} is at least CONTRACTS.
 @deal.pre(
     lambda: {
         'pre',

@@ -211,23 +211,48 @@ _DEAL_POLICY_01_COLLECTION: Final[DealPolicyVarianceFactorCollectionChecks] = (
 )
 
 
+# Contract: Before call: (n is an instance of int; and n is not an instance of
+#   bool; and n lies in [1, 1000000]; and rho is finite and real-valued; and
+#   rho lies in [0, 1]).
 @deal.pre(_DEAL_POLICY_01.check_variance_factor_pre_01)
+# Contract: On return: (result is finite and real-valued; and result lies in
+#   (0, 1]).
 @deal.post(_DEAL_POLICY_01.check_variance_factor_post_01)
+# Contract: Input/output relation: n * result agrees numerically with 1 + (n -
+#   1) * rho (rel_tol=8e-15, abs_tol=1e-15).
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_01)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Independently specify no correlation, perfect correlation, singleton basis,
 # and the two lower variance bounds implied by the equicorrelation model.
+# Contract: Input/output relation: if rho equals 0, then result agrees
+#   numerically with 1 / n (rel_tol=0, abs_tol=2e-15).
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_02)
+# Contract: Input/output relation: if rho equals 1, then result agrees
+#   numerically with 1 (rel_tol=0, abs_tol=2e-15).
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_03)
+# Contract: Input/output relation: if n equals 1, then result agrees
+#   numerically with 1 (rel_tol=0, abs_tol=2e-15).
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_04)
+# Contract: Input/output relation: result + 2e-15 is at least rho.
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_05)
+# Contract: Input/output relation: result + 2e-15 is at least 1 / n.
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_06)
 # Independent algebraic, extremal-domain and table-integrity laws.
+# Contract: Input/output relation: result is at least (1 - rho) / n.
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_07)
+# Contract: Input/output relation: result is at most rho + 1 / n.
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_08)
+# Contract: Input/output relation: result agrees numerically with (rho * (n -
+#   1) + 1) / n (rel_tol=2e-14, abs_tol=2e-15).
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_09)
+# Contract: Input/output relation: result agrees numerically with (1 - rho) / n
+#   + rho (rel_tol=0, abs_tol=2e-15).
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_10)
+# Contract: Input/output relation: result - rho agrees numerically with (1 -
+#   rho) / n (rel_tol=2e-12, abs_tol=2e-15).
 @deal.ensure(_DEAL_POLICY_01.check_variance_factor_ensure_11)
 def variance_factor(n: int, rho: float) -> float:
     """Compute equally weighted mean variance for nonnegative correlation.
@@ -316,23 +341,50 @@ class DealPolicyMeanThreshold(NamedTuple):
 _DEAL_POLICY_02: Final[DealPolicyMeanThreshold] = DealPolicyMeanThreshold()
 
 
+# Contract: Before call: (n is an instance of int; and n is not an instance of
+#   bool; and n lies in [1, 1000000]; and rho is finite and real-valued; and
+#   rho lies in [0, 1]; and quantile is finite and real-valued; and quantile
+#   lies in [0, 10]).
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: On return: (result is finite and real-valued; and result is at
+#   least 0).
 @deal.post(_DEAL_POLICY_02.post_01)
+# Contract: Input/output relation: result is at most quantile.
 @deal.ensure(_DEAL_POLICY_02.ensure_01)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: No exception may escape this callable.
 @deal.raises()
 # The component threshold must reduce correctly at zero, singleton, perfect
 # and zero correlation, and never undershoot the independent-score bound.
+# Contract: Input/output relation: if quantile equals 0, then result equals 0.
 @deal.ensure(_DEAL_POLICY_02.ensure_02)
+# Contract: Input/output relation: if n equals 1, then result agrees
+#   numerically with quantile (rel_tol=0, abs_tol=2e-14).
 @deal.ensure(_DEAL_POLICY_02.ensure_03)
+# Contract: Input/output relation: if rho equals 1, then result agrees
+#   numerically with quantile (rel_tol=0, abs_tol=2e-14).
 @deal.ensure(_DEAL_POLICY_02.ensure_04)
+# Contract: Input/output relation: if rho equals 0, then result agrees
+#   numerically with quantile / math.sqrt(n) (rel_tol=5e-15, abs_tol=2e-14).
 @deal.ensure(_DEAL_POLICY_02.ensure_05)
+# Contract: Input/output relation: result + 2e-14 is at least quantile /
+#   math.sqrt(n).
 @deal.ensure(_DEAL_POLICY_02.ensure_06)
 # Independent algebraic, extremal-domain and table-integrity laws.
+# Contract: Input/output relation: result + 2e-14 is at least quantile *
+#   math.sqrt(rho).
 @deal.ensure(_DEAL_POLICY_02.ensure_07)
+# Contract: Input/output relation: result ** 2 agrees numerically with quantile
+#   ** 2 * variance_factor(n, rho) (rel_tol=2e-13, abs_tol=1e-12).
 @deal.ensure(_DEAL_POLICY_02.ensure_08)
+# Contract: Input/output relation: result is at most quantile + 2e-14.
 @deal.ensure(_DEAL_POLICY_02.ensure_09)
+# Contract: Input/output relation: if quantile differs from 0, then result /
+#   quantile lies in [0, 1 + 1e-13].
 @deal.ensure(_DEAL_POLICY_02.ensure_10)
+# Contract: Input/output relation: result agrees numerically with quantile *
+#   math.sqrt((1 + (n - 1) * rho) / n) (rel_tol=2e-13, abs_tol=2e-13).
 @deal.ensure(_DEAL_POLICY_02.ensure_11)
 def mean_threshold(n: int, rho: float, quantile: float) -> float:
     """Convert a positive composite quantile to a required component mean."""
@@ -408,23 +460,48 @@ class DealPolicyPositiveRatio(NamedTuple):
 _DEAL_POLICY_03: Final[DealPolicyPositiveRatio] = DealPolicyPositiveRatio()
 
 
+# Contract: Before call: numerator is finite and real-valued.
 @deal.pre(_DEAL_POLICY_03.pre_01)
+# Contract: Before call: (the absolute value of numerator is at most 1e+100;
+#   and denominator is finite and real-valued; and denominator lies in [1e-100,
+#   1e+100]).
 @deal.pre(_DEAL_POLICY_03.pre_02)
+# Contract: On return: the result is finite and real-valued.
 @deal.post(finite_real)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Check exact zero and unit denominators, quotient sign preservation
 # and numerical recovery of the numerator on the declared finite domain.
+# Contract: Input/output relation: if numerator equals 0, then result equals 0.
 @deal.ensure(_DEAL_POLICY_03.ensure_01)
+# Contract: Input/output relation: if denominator equals 1, then result equals
+#   numerator.
 @deal.ensure(_DEAL_POLICY_03.ensure_02)
+# Contract: Input/output relation: (numerator is at most 0; or result is at
+#   least 0).
 @deal.ensure(_DEAL_POLICY_03.ensure_03)
+# Contract: Input/output relation: (numerator is at least 0; or result is at
+#   most 0).
 @deal.ensure(_DEAL_POLICY_03.ensure_04)
+# Contract: Input/output relation: result * denominator agrees numerically with
+#   numerator (rel_tol=8e-15, abs_tol=1e-15).
 @deal.ensure(_DEAL_POLICY_03.ensure_05)
 # Independent algebraic, extremal-domain and table-integrity laws.
+# Contract: Input/output relation: result lies in [-1e+201, 1e+201].
 @deal.ensure(_DEAL_POLICY_03.ensure_06)
+# Contract: Input/output relation: abs(result) * denominator agrees numerically
+#   with the absolute value of numerator (rel_tol=1e-12, abs_tol=1e-15).
 @deal.ensure(_DEAL_POLICY_03.ensure_07)
+# Contract: Input/output relation: if result differs from 0, then
+#   math.copysign(1, result) equals math.copysign(1, numerator).
 @deal.ensure(_DEAL_POLICY_03.ensure_08)
+# Contract: Input/output relation: result agrees numerically with numerator /
+#   denominator (rel_tol=0, abs_tol=0).
 @deal.ensure(_DEAL_POLICY_03.ensure_09)
+# Contract: Input/output relation: (denominator is at most 1; or the absolute
+#   value of result is at most abs(numerator) + 1e-12).
 @deal.ensure(_DEAL_POLICY_03.ensure_10)
 def _positive_ratio(numerator: float, denominator: float) -> float:
     """A finite scalar quotient on the documented numerical working range."""
@@ -694,24 +771,83 @@ _DEAL_POLICY_04_SCORES: Final[DealPolicyValidRowsScores] = (
 )
 
 
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_04.post_01)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Every implication narrows its own arbitrary object before inspecting it.
 # A false result still accepts malformed inputs; a true result must satisfy
 # the same individual schema and arithmetic obligations as before.
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and the number of items in rows equals
+#   len(COUNTS) + 1).
 @deal.ensure(_DEAL_POLICY_04.ensure_01)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (list, tuple); and the number of items in row equals 3); and
+#   [cast(Sequence[object], row)[0] for row in cast(Sequence[object], rows)]
+#   equals [str(n) for n in COUNTS] + ['infinity']).
 @deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_02)
+# Contract: Input/output relation: if result is truthy, then rows is an
+#   instance of (list, tuple).
 @deal.ensure(_DEAL_POLICY_04.ensure_03)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (tuple, list); and the number of items in row equals 3)).
 @deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_04)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (tuple, list); and the number of items in row equals 3; and
+#   cast(Sequence[object], row)[1] is finite and real-valued; and
+#   cast(Sequence[object], row)[2] is finite and real-valued)).
 @deal.ensure(_DEAL_POLICY_04_SCORES.ensure_05)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (tuple, list); and the number of items in row equals 3; and (z :=
+#   cast(Sequence[object], row)[1]) is finite and real-valued; and z is at
+#   least 0)).
 @deal.ensure(_DEAL_POLICY_04_SCORES.ensure_06)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (tuple, list); and the number of items in row equals 3; and (z :=
+#   cast(Sequence[object], row)[1]) is finite and real-valued; and (score :=
+#   cast(Sequence[object], row)[2]) is finite and real-valued; and score agrees
+#   numerically with 100 + 16 * z (rel_tol=0, abs_tol=1e-12))).
 @deal.ensure(_DEAL_POLICY_04_SCORES.ensure_07)
 # Retain independent endpoint, uniqueness, and affine-scale assertions.
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and rows is truthy (nonempty or nonzero); and
+#   (row := cast(Sequence[object], rows)[0]) is an instance of (tuple, list);
+#   and the number of items in row equals 3; and cast(Sequence[object], row)[0]
+#   equals the string form of COUNTS[0]).
 @deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_08)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and rows is truthy (nonempty or nonzero); and
+#   (row := cast(Sequence[object], rows)[-1]) is an instance of (tuple, list);
+#   and the number of items in row equals 3; and cast(Sequence[object], row)[0]
+#   equals 'infinity').
 @deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_09)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (tuple, list); and the number of items in row equals 3; and
+#   cast(Sequence[object], row)[0] is an instance of str); and the number of
+#   items in {cast(Sequence[object], row)[0] for row in cast(Sequence[object],
+#   rows)} equals the number of items in rows).
 @deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_10)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (tuple, list); and the number of items in row equals 3; and (score :=
+#   cast(Sequence[object], row)[2]) is finite and real-valued; and score is at
+#   least 100)).
 @deal.ensure(_DEAL_POLICY_04_SCORES.ensure_11)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of (tuple, list); and the number of items in row equals 3; and (z :=
+#   cast(Sequence[object], row)[1]) is finite and real-valued; and (score :=
+#   cast(Sequence[object], row)[2]) is finite and real-valued; and score is at
+#   least 16 * z)).
 @deal.ensure(_DEAL_POLICY_04_SCORES.ensure_12)
 def valid_rows(rows: object) -> bool:
     """Validate Hoeflin reference-table structure and numerical domain.
@@ -839,14 +975,23 @@ _DEAL_POLICY_05_COLLECTION: Final[DealPolicyThresholdsCollectionChecks] = (
 )
 
 
+# Contract: On return: result is an instance of list.
 @deal.post(_DEAL_POLICY_05.post_01)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Before call: (COUNTS is truthy (nonempty or nonzero); and the
+#   number of items in COUNTS equals the number of items in the set of COUNTS;
+#   and for every n in COUNTS, (n has the exact built-in integer type; and n
+#   lies in [1, 1000000])).
 @deal.pre(
     lambda: bool(COUNTS)
     and len(COUNTS) == len(set(COUNTS))
     and all(exact_python_int(n) and 1 <= n <= 1_000_000 for n in COUNTS),
 )
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in [0,
+#   1]; and Q is finite and real-valued; and Q lies in (0, 10]).
 @deal.pre(
     lambda: finite_real(RHO)
     and 0 <= RHO <= 1
@@ -855,18 +1000,39 @@ _DEAL_POLICY_05_COLLECTION: Final[DealPolicyThresholdsCollectionChecks] = (
 )
 # Every threshold-table entry preserves the expected label, independent
 # positive-scale bounds and exact IQ = 100 + 16 z conversion.
+# Contract: On return: if result is truthy, then the number of items in result
+#   equals len(COUNTS) + 1.
 @deal.post(_DEAL_POLICY_05.post_02)
+# Contract: On return: for every row in result, (row is an instance of tuple;
+#   and the number of items in row equals 3).
 @deal.post(_DEAL_POLICY_05_COLLECTION.post_03)
+# Contract: On return: for every row in result, row[1] lies in [0, Q + 2e-14].
 @deal.post(_DEAL_POLICY_05_COLLECTION.post_04)
+# Contract: On return: for every row in result, the absolute value of row[2] -
+#   (100 + 16 * row[1]) is at most 1e-12.
 @deal.post(_DEAL_POLICY_05_COLLECTION.post_05)
 # The nonnegative power is equivalent to sqrt(RHO) at the guarded
 # covariance-domain boundary; it avoids a Deal 4.24.6 AST compiler bug.
+# Contract: On return: if result is truthy, then the absolute value of
+#   result[-1][1] - Q * math.sqrt(RHO) is at most max(1e-14, 2e-14 *
+#   max(abs(result[-1][1]), abs(Q * math.sqrt(RHO)))).
 @deal.post(_DEAL_POLICY_05.post_06)
 # Independent algebraic, extremal-domain and table-integrity laws.
+# Contract: On return: if result is truthy, then [row[0] for row in result]
+#   equals [str(n) for n in COUNTS] + ['infinity'].
 @deal.post(_DEAL_POLICY_05_COLLECTION.post_07)
+# Contract: On return: for every i in range(len(result) - 1), result[i][1] +
+#   1e-14 is at least result[i + 1][1].
 @deal.post(_DEAL_POLICY_05_COLLECTION.post_08)
+# Contract: On return: for every i in range(len(result) - 1), result[i][2] +
+#   1e-12 is at least result[i + 1][2].
 @deal.post(_DEAL_POLICY_05_COLLECTION.post_09)
+# Contract: On return: if result is truthy, then the absolute value of
+#   result[0][1] - Q is at most max(1e-12, 1e-12 * max(abs(result[0][1]),
+#   abs(Q))).
 @deal.post(_DEAL_POLICY_05.post_10)
+# Contract: On return: if result is truthy, then result[-1][2] equals 100 + 16
+#   * result[-1][1].
 @deal.post(_DEAL_POLICY_05.post_11)
 def thresholds() -> list[tuple[str, float, float]]:
     """Calculate each finite-composite threshold and the infinite-size limit.
@@ -918,21 +1084,41 @@ _DEAL_POLICY_06: Final[DealPolicyCheckClose] = DealPolicyCheckClose(
 )
 
 
+# Contract: Before call: (actual is finite and real-valued; and expected is
+#   finite and real-valued; and label is an instance of str).
 @deal.pre(_DEAL_POLICY_06.pre_01)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Permit ValueError only when it is not the case that actual agrees
+#   numerically with expected (rel_tol=0, abs_tol=1e-09).
 @deal.reason(ValueError, _DEAL_POLICY_06.reason)
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: COUNTS[0] equals 1.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_begin_one)
+# Contract: Before call: COUNTS[-1] equals 1000.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_end_thousand)
+# Contract: Before call: the number of items in COUNTS equals 8.
 @deal.pre(_DEAL_POLICY_01.guard_pre_eight_counts)
+# Contract: Before call: tuple(sorted(COUNTS)) equals COUNTS.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_sorted)
+# Contract: Before call: the number of items in the set of COUNTS equals the
+#   number of items in COUNTS.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_unique)
+# Contract: Before call: for every n in COUNTS, (n has the exact built-in
+#   integer type; and n is at least 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_counts_positive_integers)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in [0,
+#   1]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_unit_interval)
+# Contract: Before call: (Q is finite and real-valued; and Q lies in (0, 10]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_quantile_in_domain)
 def check_close(actual: float, expected: float, label: str) -> None:
     """Reject any reference number outside the fixed verification tolerance.
@@ -999,25 +1185,50 @@ _DEAL_POLICY_07: Final[DealPolicyWriteCsv] = DealPolicyWriteCsv(
 )
 
 
+# Contract: Before call: valid_rows accepts the supplied value(s).
 @deal.pre(valid_rows)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write.
 @deal.has('read', 'write')
+# Contract: Permit only these exception types to escape: OSError, csv.Error.
 @deal.raises(OSError, csv.Error)
+# Contract: Input/output relation: CSV_PATH is an existing file.
 @deal.ensure(_DEAL_POLICY_07.ensure_01)
 # Preserve the actual on-disk source table: exact column names,
 # complete row count, source labels, and the declared twelve-decimal
 # formatting of each separately calculated z and IQ-score field.
 # Since this is a writer, these properties are checked after I/O.
+# Contract: Input/output relation:
+#   CSV_PATH.read_text(encoding='utf-8').splitlines()[0] equals
+#   ','.join(FIELDS).
 @deal.ensure(_DEAL_POLICY_07.ensure_02)
+# Contract: Input/output relation: the number of items in
+#   CSV_PATH.read_text(encoding='utf-8').splitlines() equals len(rows) + 1.
 @deal.ensure(_DEAL_POLICY_07.ensure_03)
+# Contract: Input/output relation: [line.split(',')[0] for line in
+#   CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] equals [name for
+#   name, _, _ in rows].
 @deal.ensure(_DEAL_POLICY_07.ensure_04)
+# Contract: Input/output relation: [line.split(',')[1] for line in
+#   CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] equals [f'{z:.12f}'
+#   for _, z, _ in rows].
 @deal.ensure(_DEAL_POLICY_07.ensure_05)
+# Contract: Input/output relation: [line.split(',')[2] for line in
+#   CSV_PATH.read_text(encoding='utf-8').splitlines()[1:]] equals
+#   [f'{score:.12f}' for _, _, score in rows].
 @deal.ensure(_DEAL_POLICY_07.ensure_06)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: FIELDS equals ('tests', 'mean_z', 'mean_score_sd16').
 @deal.pre(_DEAL_POLICY_01.guard_pre_fields_exact)
+# Contract: Before call: the number of items in FIELDS equals 3.
 @deal.pre(_DEAL_POLICY_01.guard_pre_three_fields)
+# Contract: Before call: the number of items in the set of FIELDS equals the
+#   number of items in FIELDS.
 @deal.pre(_DEAL_POLICY_01.guard_pre_fields_unique)
+# Contract: Before call: CSV_PATH.suffix equals '.csv'.
 @deal.pre(_DEAL_POLICY_01.guard_pre_csv_suffix)
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
 def write_csv(rows: list[tuple[str, float, float]]) -> None:
     """Publish validated Hoeflin threshold rows in canonical CSV order.
@@ -1059,21 +1270,41 @@ _DEAL_POLICY_VERIFIER_OUTPUTS: Final[DealPolicyVerifierOutputs] = (
 )
 
 
+# Contract: Before call: valid_rows accepts the supplied value(s).
 @deal.pre(valid_rows)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: read.
 @deal.has('read')
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   csv.Error.
 @deal.raises(OSError, ValueError, csv.Error)
+# Contract: Input/output relation: rows satisfies the Hoeflin row and score
+#   schema.
 @deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.csv_ensure)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: COUNTS[0] equals 1.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_begin_one)
+# Contract: Before call: COUNTS[-1] equals 1000.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_end_thousand)
+# Contract: Before call: the number of items in COUNTS equals 8.
 @deal.pre(_DEAL_POLICY_01.guard_pre_eight_counts)
+# Contract: Before call: tuple(sorted(COUNTS)) equals COUNTS.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_sorted)
+# Contract: Before call: the number of items in the set of COUNTS equals the
+#   number of items in COUNTS.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_unique)
+# Contract: Before call: for every n in COUNTS, (n has the exact built-in
+#   integer type; and n is at least 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_counts_positive_integers)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in [0,
+#   1]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_unit_interval)
+# Contract: Before call: (Q is finite and real-valued; and Q lies in (0, 10]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_quantile_in_domain)
 def verify_csv(rows: list[tuple[str, float, float]]) -> None:
     """Check that the published Hoeflin CSV reproduces the expected rows.
@@ -1110,21 +1341,40 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
 # and return types; each binding is evaluated only when Deal calls it.
 
 
+# Contract: Before call: valid_rows accepts the supplied value(s).
 @deal.pre(valid_rows)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: read, stdout.
 @deal.has('read', 'stdout')
+# Contract: Permit only these exception types to escape: OSError, ValueError.
 @deal.raises(OSError, ValueError)
+# Contract: Input/output relation: rows satisfies the Hoeflin row and score
+#   schema.
 @deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.csv_ensure)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: COUNTS[0] equals 1.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_begin_one)
+# Contract: Before call: COUNTS[-1] equals 1000.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_end_thousand)
+# Contract: Before call: the number of items in COUNTS equals 8.
 @deal.pre(_DEAL_POLICY_01.guard_pre_eight_counts)
+# Contract: Before call: tuple(sorted(COUNTS)) equals COUNTS.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_sorted)
+# Contract: Before call: the number of items in the set of COUNTS equals the
+#   number of items in COUNTS.
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_unique)
+# Contract: Before call: for every n in COUNTS, (n has the exact built-in
+#   integer type; and n is at least 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_counts_positive_integers)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in [0,
+#   1]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_unit_interval)
+# Contract: Before call: (Q is finite and real-valued; and Q lies in (0, 10]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_quantile_in_domain)
 def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
     """Cross-check displayed XeLaTeX constants with computed results.
@@ -1173,21 +1423,42 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 # and return types; each binding is evaluated only when Deal calls it.
 
 
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Input/output relation: Q agrees numerically with 4.753424308822899
+#   (rel_tol=0, abs_tol=1e-09).
 @deal.ensure(_DEAL_POLICY_VERIFIER_OUTPUTS.examples_ensure)
+# Contract: Before call: (Q is finite and real-valued; and Q lies in (0, 10]).
 @deal.pre(_DEAL_POLICY_01.closed_finite_q_domain)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in (0,
+#   1)).
 @deal.pre(lambda: finite_real(RHO) and 0 < RHO < 1)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: COUNTS[0] equals 1.
 @deal.pre(_DEAL_POLICY_01.closed_first_count)
+# Contract: Before call: COUNTS[-1] equals 1000.
 @deal.pre(_DEAL_POLICY_01.closed_last_count)
+# Contract: Before call: the number of items in COUNTS equals 8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_counts)
+# Contract: Before call: tuple(sorted(COUNTS)) equals COUNTS.
 @deal.pre(_DEAL_POLICY_01.closed_counts_ordered)
+# Contract: Before call: the number of items in the set of COUNTS equals the
+#   number of items in COUNTS.
 @deal.pre(_DEAL_POLICY_01.closed_counts_distinct)
+# Contract: Before call: for every n in COUNTS, (n has the exact built-in
+#   integer type; and n is at least 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.closed_counts_positive_exact_integers)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in [0,
+#   1]).
 @deal.pre(_DEAL_POLICY_01.closed_rho_unit_domain)
+# Contract: Before call: (the number of items in FIELDS equals 3; and the
+#   number of items in the set of FIELDS equals 3).
 @deal.pre(lambda: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
 def verify_examples() -> None:
     """Verify Gaussian quantile and finite-composite regression examples.
@@ -1235,25 +1506,46 @@ def verify_examples() -> None:
     )
 
 
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, stdout,
+#   stderr, syscall.
 @deal.has('read', 'write', 'stdout', 'stderr', 'syscall')
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   csv.Error, SystemExit.
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
+# Contract: Before call: sys.argv is an instance of list.
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+# Contract: Before call: for every argument in sys.argv, argument is an
+#   instance of str.
 @deal.pre(
     lambda: all(
         isinstance(cast(object, argument), str) for argument in sys.argv
     ),
 )
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: COUNTS[0] equals 1.
 @deal.pre(_DEAL_POLICY_01.closed_first_count)
+# Contract: Before call: COUNTS[-1] equals 1000.
 @deal.pre(_DEAL_POLICY_01.closed_last_count)
+# Contract: Before call: the number of items in COUNTS equals 8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_counts)
+# Contract: Before call: tuple(sorted(COUNTS)) equals COUNTS.
 @deal.pre(_DEAL_POLICY_01.closed_counts_ordered)
+# Contract: Before call: the number of items in the set of COUNTS equals the
+#   number of items in COUNTS.
 @deal.pre(_DEAL_POLICY_01.closed_counts_distinct)
+# Contract: Before call: for every n in COUNTS, (n has the exact built-in
+#   integer type; and n is at least 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.closed_counts_positive_exact_integers)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in [0,
+#   1]).
 @deal.pre(_DEAL_POLICY_01.closed_rho_unit_domain)
+# Contract: Before call: (Q is finite and real-valued; and Q lies in (0, 10]).
 @deal.pre(_DEAL_POLICY_01.closed_finite_q_domain)
 def main() -> None:
     """Run the reference verifier and optional deterministic CSV updates.

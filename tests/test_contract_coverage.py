@@ -95,25 +95,45 @@ _DEAL_POLICY_TEST_GUARDS: Final[DealPolicyCoverageTestGuards] = (
 )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, stdout,
+#   stderr, import.
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_coverage_finds_a_missing_function_contract(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -142,25 +162,45 @@ def test_coverage_finds_a_missing_function_contract(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, stdout,
+#   stderr, import.
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_comments_and_strings_are_not_counted_as_contracts(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -190,25 +230,45 @@ def unchecked(value):
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, stdout,
+#   stderr, import.
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -275,25 +335,45 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, stdout,
+#   stderr, import.
 @deal.has('read', 'write', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_coverage_checks_nested_functions(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -323,25 +403,45 @@ def test_coverage_checks_nested_functions(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, syscall, time,
+#   stdout, stderr, import.
 @deal.has('read', 'syscall', 'time', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_every_repository_python_function_has_a_real_contract(
     coverage_checker: CoverageChecker,
@@ -465,25 +565,44 @@ def test_every_repository_python_function_has_a_real_contract(
 
 
 @pytest.mark.parametrize('count', (0, 1, 5, 10, 14, 15, 16, 17))
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, import.
 @deal.has('read', 'write', 'import')
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
     coverage_checker: CoverageChecker, tmp_path: Path, count: int,
@@ -528,25 +647,44 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, import.
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_aggregate_contracts_never_mask_below_minimum_functions(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -577,25 +715,44 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
         _CHECK.assertIs(report['insufficient_file'], last == 7)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, import.
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -656,25 +813,44 @@ def test_duplicate_aliases_and_whitespace_do_not_meet_the_floor(
     _CHECK.assertEqual(named_report['duplicated'], [named_row])
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, import.
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_grouped_policy_duplicates_and_identity_boundaries(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -740,25 +916,45 @@ def test_grouped_policy_duplicates_and_identity_boundaries(
     _CHECK.assertEqual(boundary_report['insufficient'], [boundary_row])
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, syscall, time,
+#   stdout, stderr, import.
 @deal.has('read', 'syscall', 'time', 'stdout', 'stderr', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_empty_python_inventory_cannot_establish_coverage(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -773,25 +969,44 @@ def test_empty_python_inventory_cannot_establish_coverage(
         coverage_checker.python_files(tmp_path)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, syscall.
 @deal.has('read', 'write', 'syscall')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 def test_python_source_enumeration_rejects_ignored_and_outside_files(
     coverage_checker: CoverageChecker, tmp_path: Path,
@@ -817,25 +1032,44 @@ def test_python_source_enumeration_rejects_ignored_and_outside_files(
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_reference_inputs)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TEST_GUARDS.post_returns_none)
+# Contract: Allow only these declared Deal effects: read, write, import.
 @deal.has('read', 'write', 'import')
 # Independently guard source ownership, input integrity and required
 # test infrastructure.
+# Contract: Before call: CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_checker)
+# Contract: Before call: STATIC_LINT_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_lint_checker)
+# Contract: Before call: CONTRACT_NEGATIVE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_negative_fixture)
+# Contract: Before call: DIVISION_PROBE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_division_fixture)
+# Contract: Before call: COVERAGE_TEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_coverage_tests)
+# Contract: Before call: CONFTEST_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_conftest)
+# Contract: Before call: CONTRACT_WORKFLOW_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_contract_workflow)
+# Contract: Before call: AGENT_POLICY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_agent_policy)
+# Contract: Before call: DEV_REQUIREMENTS_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_dev_requirements)
+# Contract: Before call: NUMERIC_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_numeric_library)
+# Contract: Before call: STATISTICS_LIBRARY_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
+# Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
 @pytest.mark.parametrize('defaulted', [False, True])
 def test_tuple_policy_preserves_lambda_identity(

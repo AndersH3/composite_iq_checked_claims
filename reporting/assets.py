@@ -216,22 +216,61 @@ _DEAL_POLICY_12_ERROR_EXTREMA: Final[
 )
 
 
+# Contract: Before call: pooled is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_12.pooled)
+# Contract: Before call: replicas is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_12.replicas)
+# Contract: Before call: for every row in pooled, then key in row, it is not
+#   the case that key starts with '_'.
 @deal.pre(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.pooled_keys)
+# Contract: Before call: for every row in replicas, then key in row, it is not
+#   the case that key starts with '_'.
 @deal.pre(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.replica_keys)
+# Contract: On return: result is an instance of _AssetDiagnostics.
 @deal.post(_DEAL_POLICY_12.type)
+# Contract: On return: (result.max_mean is finite and real-valued; and
+#   result.max_mean is at least 0).
 @deal.post(_DEAL_POLICY_12.mean)
+# Contract: On return: (result.max_event is finite and real-valued; and
+#   result.max_event is at least result.max_mean).
 @deal.post(_DEAL_POLICY_12.event)
+# Contract: On return: for every value in result.sd_ratios, value is at least
+#   0.
 @deal.post(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.sd)
+# Contract: On return: for every value in result.variance_ratios, value is at
+#   least 0.
 @deal.post(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.variance)
+# Contract: Input/output relation: the number of items in result.sd_ratios
+#   equals the sum of (finite_real(value) and value > 0 for value in
+#   (row.get('theory_sd_iq', 0) for row in pooled)).
 @deal.ensure(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.sd_count)
+# Contract: Input/output relation: the number of items in
+#   result.variance_ratios equals the sum of (finite_real(value) and value > 0
+#   for value in (row.get('theory_variance', 1) for row in pooled if 'variance'
+#   in row)).
 @deal.ensure(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.variance_count)
+# Contract: Input/output relation: for every value in (row.get('mean_error_se',
+#   0) for row in pooled), (value is finite and real-valued; and the absolute
+#   value of float(value) is at most result.max_mean).
 @deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.pooled_bound)
+# Contract: Input/output relation: for at least one value in
+#   (row.get('mean_error_se', 0) for row in pooled), (value is finite and
+#   real-valued; and the absolute value of float(value) equals
+#   result.max_mean).
 @deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.pooled_attained)
+# Contract: Input/output relation: for every value in (row.get('mean_error_se',
+#   0) for row in replicas), (value is finite and real-valued; and the absolute
+#   value of float(value) is at most result.max_event).
 @deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.replica_bound)
+# Contract: Input/output relation: if result.max_event differs from
+#   result.max_mean, then for at least one value in (row.get('mean_error_se',
+#   0) for row in replicas), (value is finite and real-valued; and the absolute
+#   value of float(value) equals result.max_event).
 @deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.event_attained)
+# Contract: Permit only these exception types to escape: TypeError, ValueError,
+#   KeyError, OverflowError.
 @deal.raises(TypeError, ValueError, KeyError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def _asset_diagnostics(
     pooled: list[ScalarRow], replicas: list[ScalarRow],
@@ -392,25 +431,62 @@ _DEAL_POLICY_13_COLLECTION: Final[DealPolicyWriteAssetsCollectionChecks] = (
 )
 
 
+# Contract: Before call: (project is an instance of str; and project belongs to
+#   PROJECTS).
 @deal.pre(_DEAL_POLICY_13.pre_01)
+# Contract: Before call: (data is an instance of dict; and {'pooled',
+#   'replicates', 'config'} is at most the keys of data).
 @deal.pre(_DEAL_POLICY_13.pre_02)
+# Contract: Before call: for every rows in (data['pooled'],
+#   data['replicates']), (rows is an instance of list; and rows is truthy
+#   (nonempty or nonzero); and for every row in rows, row is an instance of
+#   dict).
 @deal.pre(_DEAL_POLICY_13_COLLECTION.pre_03)
+# Contract: Before call: (data['config'] is an instance of dict; and for every
+#   value in (data['config']['trials'], data['config']['replicates'],
+#   data['config']['chunk']), (value has the exact built-in integer type; and
+#   value is greater than 0)).
 @deal.pre(_DEAL_POLICY_13_COLLECTION.pre_04)
+# Contract: On return: (result is an instance of dict; and the set of the keys
+#   of result equals {'project', 'directory', 'files', 'n_rows',
+#   'n_replicates'}).
 @deal.post(_DEAL_POLICY_13.post_01)
+# Contract: Input/output relation: (result['project'] equals project; and
+#   result['n_rows'] equals the number of items in data['pooled']; and
+#   result['n_replicates'] equals the number of items in data['replicates']).
 @deal.ensure(_DEAL_POLICY_13.ensure_01)
+# Contract: Input/output relation: Path(result['directory']) equals
+#   ROOT.joinpath('analyses', project, 'simulation-data').
 @deal.ensure(_DEAL_POLICY_13.ensure_02)
+# Contract: On return: (result['files'] is truthy (nonempty or nonzero); and
+#   the number of items in result['files'] equals the number of items in the
+#   set of result['files']; and for every path in result['files'], Path(path)
+#   is an existing file).
 @deal.post(_DEAL_POLICY_13_COLLECTION.post_02)
 # Formatting can overflow when converting out-of-domain numeric fields.
 # Keep the public writer aligned with its project-specific helpers and
 # the enclosing simulation publication task, which already allows this.
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, KeyError, csv.Error, OverflowError.
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
+# Contract: Allow only these declared Deal effects: network, write, read.
 @deal.has('network', 'write', 'read')
+# Contract: Input/output relation: the number of items in result['files'] is at
+#   least 3.
 @deal.ensure(_DEAL_POLICY_13.ensure_03)
+# Contract: Input/output relation: for every path in result['files'],
+#   Path(path) lies within Path(result['directory']).
 @deal.ensure(_DEAL_POLICY_13_COLLECTION.ensure_04)
+# Contract: Input/output relation: for at least one path in result['files'],
+#   Path(path).name equals 'summary.json'.
 @deal.ensure(_DEAL_POLICY_13_COLLECTION.ensure_05)
+# Contract: Input/output relation: for every path in result['files'],
+#   Path(path).suffix belongs to {'.csv', '.tex', '.json'}.
 @deal.ensure(_DEAL_POLICY_13_COLLECTION.ensure_06)
+# Contract: Input/output relation: (result['n_rows'] is greater than 0; and
+#   result['n_replicates'] is greater than 0).
 @deal.ensure(_DEAL_POLICY_13.ensure_07)
 def write_assets(project: str, data: AssetData) -> AssetBuild:
     """Create the report's CSV/TeX/JSON assets from the Dask terminal record.

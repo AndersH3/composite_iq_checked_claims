@@ -249,20 +249,52 @@ _DEAL_POLICY_01: Final[DealPolicyHoeflinBlock] = (
 )
 
 
+# Contract: Before call: (seed has the exact built-in integer type; and seed
+#   lies in [0, 2 ** 32)).
 @deal.pre(_DEAL_POLICY_01.pre_01)
+# Contract: Before call: (block_index has the exact built-in integer type; and
+#   block_index is at least 0).
 @deal.pre(_DEAL_POLICY_01.pre_02)
+# Contract: Before call: (size has the exact built-in integer type; and size
+#   lies in [1, 2000000]).
 @deal.pre(_DEAL_POLICY_01.pre_03)
+# Contract: Before call: (the exact runtime type of rare_threshold is identical
+#   to float; and rare_threshold is finite; and rare_threshold is greater than
+#   3).
 @deal.pre(_DEAL_POLICY_01.pre_04)
+# Contract: Input/output relation: (result is an instance of dict; and the set
+#   of result equals the set of COUNTS).
 @deal.ensure(_DEAL_POLICY_01.ensure_01)
+# Contract: Input/output relation: for every row in the values of result,
+#   (row['n'] has the exact built-in integer type; and row['n'] equals size).
 @deal.ensure(_DEAL_POLICY_01.ensure_02)
+# Contract: On return: for every row in the values of result, (row['m2'] is at
+#   least 0; and row['mse_sum'] is at least 0).
 @deal.post(_DEAL_POLICY_01.post_01)
+# Contract: On return: for every row in the values of result, row['counts'][0]
+#   is at least row['counts'][1]; and row['counts'][1] is at least
+#   row['counts'][2]; and row['counts'][2] is at least 0.
 @deal.post(_DEAL_POLICY_01.post_02)
+# Contract: Input/output relation: for every row in the values of result,
+#   row['counts'][0] is at most size.
 @deal.ensure(_DEAL_POLICY_01.ensure_03)
+# Contract: On return: for every row in the values of result, row['mean'] is
+#   finite.
 @deal.post(_DEAL_POLICY_01.post_03)
+# Contract: On return: for every row in the values of result, row['m2'] is
+#   finite.
 @deal.post(_DEAL_POLICY_01.post_04)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, ZeroDivisionError.
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError)
+# Contract: Allow only these declared Deal effects: network, random, import.
 @deal.has('network', 'random', 'import')
+# Contract: On return: for every row in the values of result, (the number of
+#   items in row['counts'] equals 3; and for every count in row['counts'],
+#   count has the exact built-in integer type).
 @deal.post(_DEAL_POLICY_01.post_05)
+# Contract: On return: for every row in the values of result, row['mse_sum'] is
+#   finite.
 @deal.post(_DEAL_POLICY_01.post_06)
 def hoeflin_block(
     seed: int, block_index: int, size: int, rare_threshold: float,
@@ -426,22 +458,52 @@ _DEAL_POLICY_02: Final[DealPolicyTowersBlock] = (
 )
 
 
+# Contract: Before call: (seed has the exact built-in integer type; and seed
+#   lies in [0, 2 ** 32)).
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: Before call: (block_index has the exact built-in integer type; and
+#   block_index is at least 0).
 @deal.pre(_DEAL_POLICY_02.pre_02)
+# Contract: Before call: (size has the exact built-in integer type; and size
+#   lies in [1, 2000000]).
 @deal.pre(_DEAL_POLICY_02.pre_03)
+# Contract: Before call: (reference is an instance of dict; and
+#   cast(Mapping[object, object], reference).get('project') equals
+#   'towers-multiple-test-admissions').
 @deal.pre(_DEAL_POLICY_02.pre_04)
+# Contract: Before call: the number of items in reference['cases'] equals 5.
 @deal.pre(_DEAL_POLICY_02.pre_05)
+# Contract: Before call: for every case in reference['cases'], (case['p_a']
+#   lies in (0, 1); and case['p_b'] lies in (0, 1)).
 @deal.pre(_DEAL_POLICY_02.pre_06)
 # Match the actual reference case enumeration, including its one-based
 # indexing, rather than relying on a static inference of the accumulator.
+# Contract: Input/output relation: (result is an instance of dict; and the set
+#   of result equals {1, 2, 3, 4, 5}).
 @deal.ensure(_DEAL_POLICY_02.ensure_01)
+# Contract: On return: for every counts in the values of result, the number of
+#   items in counts equals 4.
 @deal.post(_DEAL_POLICY_02.post_01)
+# Contract: Input/output relation: for every counts in the values of result,
+#   the sum of counts equals size.
 @deal.ensure(_DEAL_POLICY_02.ensure_02)
+# Contract: On return: for every counts in the values of result, for every
+#   count in counts, (count has the exact built-in integer type; and count is
+#   at least 0).
 @deal.post(_DEAL_POLICY_02.post_02)
+# Contract: Input/output relation: the number of items in result equals the
+#   number of items in reference['cases'].
 @deal.ensure(_DEAL_POLICY_02.ensure_03)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, KeyError.
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
+# Contract: Allow only these declared Deal effects: network, random, import.
 @deal.has('network', 'random', 'import')
+# Contract: Before call: for every case in reference['cases'],
+#   float(case['cutoff_a']) is finite.
 @deal.pre(_DEAL_POLICY_02.pre_07)
+# Contract: Before call: for every case in reference['cases'],
+#   float(case['cutoff_b']) is finite.
 @deal.pre(_DEAL_POLICY_02.pre_08)
 def towers_block(
     seed: int, block_index: int, size: int, reference: ReferenceData,
@@ -611,22 +673,51 @@ _DEAL_POLICY_03: Final[DealPolicySequentialBlock] = (
 )
 
 
+# Contract: Before call: (seed has the exact built-in integer type; and seed
+#   lies in [0, 2 ** 32)).
 @deal.pre(_DEAL_POLICY_03.pre_01)
+# Contract: Before call: (block_index has the exact built-in integer type; and
+#   block_index is at least 0).
 @deal.pre(_DEAL_POLICY_03.pre_02)
+# Contract: Before call: (size has the exact built-in integer type; and size
+#   lies in [1, 2000000]).
 @deal.pre(_DEAL_POLICY_03.pre_03)
+# Contract: Before call: (r has the exact built-in integer type; and r belongs
+#   to (1, 2, 3)).
 @deal.pre(_DEAL_POLICY_03.pre_04)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_03.post_01)
 # Preserve the complete finite/limit case set in a runtime ensure, as
 # for the other two loop-populated dictionaries (R23 lint limitation).
+# Contract: Input/output relation: the set of result equals {(k, mode) for k in
+#   (1, 2, 10, 0) for mode in ('population', 'conditional')}.
 @deal.ensure(_DEAL_POLICY_03.ensure_01)
+# Contract: Input/output relation: for every row in the values of result,
+#   (row['n'] has the exact built-in integer type; and row['n'] equals size).
 @deal.ensure(_DEAL_POLICY_03.ensure_02)
+# Contract: On return: for every row in the values of result, (row['m2'] is at
+#   least 0; and row['mse_sum'] equals 0).
 @deal.post(_DEAL_POLICY_03.post_02)
+# Contract: On return: for every row in the values of result, row['counts']
+#   equals (0, 0, 0).
 @deal.post(_DEAL_POLICY_03.post_03)
+# Contract: On return: for every row in the values of result, row['mean'] is
+#   finite.
 @deal.post(_DEAL_POLICY_03.post_04)
+# Contract: On return: for every row in the values of result, (row['counts'] is
+#   an instance of tuple; and for every count in row['counts'], count has the
+#   exact built-in integer type).
 @deal.post(_DEAL_POLICY_03.post_05)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, ZeroDivisionError.
 @deal.raises(ValueError, TypeError, OverflowError, ZeroDivisionError)
+# Contract: Allow only these declared Deal effects: network, random, import.
 @deal.has('network', 'random', 'import')
+# Contract: On return: for every row in the values of result, the set of row
+#   equals {'n', 'mean', 'm2', 'mse_sum', 'counts'}.
 @deal.post(_DEAL_POLICY_03.post_06)
+# Contract: On return: for every row in the values of result, row['m2'] is
+#   finite.
 @deal.post(_DEAL_POLICY_03.post_07)
 def sequential_block(
     seed: int, block_index: int, size: int, r: int,
@@ -924,20 +1015,57 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = (
 )
 
 
+# Contract: Before call: (meta is an instance of dict; and {'n_samples',
+#   'project', 'theory_mean', 'theory_variance'} is at most the keys of meta).
 @deal.pre(_DEAL_POLICY_04.r78_finish_moment_pre_01)
+# Contract: Before call: (parts is an instance of list; and parts is truthy
+#   (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_04.r78_finish_moment_pre_02)
+# Contract: Before call: for every block in parts, (block is an instance of
+#   dict; and key belongs to block).
 @deal.pre(_DEAL_POLICY_04.r78_finish_moment_pre_03)
+# Contract: Before call: (meta['n_samples'] has the exact built-in integer
+#   type; and meta['n_samples'] is at least 2).
 @deal.pre(_DEAL_POLICY_04.r78_finish_moment_pre_04)
+# Contract: Before call: (meta['theory_variance'] is an instance of (int,
+#   float); and meta['theory_variance'] is not an instance of bool; and
+#   meta['theory_variance'] is at least 0).
 @deal.pre(_DEAL_POLICY_04.r78_finish_moment_pre_05)
+# Contract: Before call: (for every block in parts, key belongs to block; and
+#   the sum of (row['n'] for block in parts for case_key, row in block.items()
+#   if case_key == key) equals meta['n_samples']).
 @deal.pre(_DEAL_POLICY_04.r86_finish_moment_pre_count)
+# Contract: Input/output relation: (result is an instance of dict; and
+#   cast(Mapping[object, object], result)['n_samples'] equals
+#   meta['n_samples']).
 @deal.ensure(_DEAL_POLICY_04.r78_finish_moment_ensure_06)
+# Contract: Input/output relation: for every value in (result['variance'],
+#   result['mse']), (value is an instance of float; and value is at least 0).
 @deal.ensure(_DEAL_POLICY_04.r78_finish_moment_ensure_07)
+# Contract: Input/output relation: (result['count2'] has the exact built-in
+#   integer type; and result['count3'] has the exact built-in integer type; and
+#   result['count_rare'] has the exact built-in integer type; and
+#   result['count2'] is at least result['count3']; and result['count3'] is at
+#   least result['count_rare']; and result['count_rare'] is at least 0).
 @deal.ensure(_DEAL_POLICY_04.r78_finish_moment_ensure_08)
+# Contract: Input/output relation: for every value in (result['mean_se'],
+#   result['mean_error_se']), (value is an instance of float; and value is at
+#   least 0).
 @deal.ensure(_DEAL_POLICY_04.r78_finish_moment_ensure_09)
+# Contract: Input/output relation: for every value in (result['mean'],
+#   result['variance']), (value is an instance of float; and value is finite).
 @deal.ensure(_DEAL_POLICY_04.r78_finish_moment_ensure_10)
+# Contract: Input/output relation: for every field in ('replicate', 'seed',
+#   'project'), result[field] equals meta[field].
 @deal.ensure(_DEAL_POLICY_04.r78_finish_moment_ensure_11)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, KeyError, ZeroDivisionError.
 @deal.raises(ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: Input/output relation: (for every block in parts, key belongs to
+#   block; and result['count_rare'] equals the sum of (row['counts'][2] for
+#   block in parts for case_key, row in block.items() if case_key == key)).
 @deal.ensure(_DEAL_POLICY_04.r86_finish_moment_ensure_rare)
 def finish_moment[MomentKey: (int, tuple[int, str])](
     meta: Mapping[str, object],
@@ -1156,20 +1284,57 @@ _DEAL_POLICY_05: Final[DealPolicyFinishEvent] = (
 )
 
 
+# Contract: Before call: (meta is an instance of dict; and {'n_samples',
+#   'project', 'seed', 'replicate'} is at most the keys of meta).
 @deal.pre(_DEAL_POLICY_05.pre_01)
+# Contract: Before call: meta['project'] equals
+#   'towers-multiple-test-admissions'.
 @deal.pre(_DEAL_POLICY_05.pre_02)
+# Contract: Before call: (parts is an instance of list; and parts is truthy
+#   (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_05.pre_03)
+# Contract: Before call: (index has the exact built-in integer type; and index
+#   lies in [1, 5]).
 @deal.pre(_DEAL_POLICY_05.pre_04)
+# Contract: Before call: (reference is an instance of dict; and
+#   cast(Mapping[object, object], reference)['project'] equals
+#   meta['project']).
 @deal.pre(_DEAL_POLICY_05.pre_05)
+# Contract: Before call: (the number of items in reference['cases'] equals 5;
+#   and for every block in parts, index belongs to block).
 @deal.pre(_DEAL_POLICY_05.pre_06)
+# Contract: Before call: the sum of (sum((int(count) for count in
+#   block[index])) for block in parts) equals meta['n_samples'].
 @deal.pre(_DEAL_POLICY_05.pre_07)
+# Contract: Input/output relation: (result is an instance of dict; and
+#   cast(Mapping[object, object], result)['case_index'] equals index).
 @deal.ensure(_DEAL_POLICY_05.ensure_01)
+# Contract: Input/output relation: result['n_samples'] equals
+#   meta['n_samples'].
 @deal.ensure(_DEAL_POLICY_05.ensure_02)
+# Contract: Input/output relation: for every (j, field) in
+#   enumerate(('neither', 'a_only', 'b_only', 'both')), result[field] equals
+#   the sum of (block[index][j] for block in parts).
 @deal.ensure(_DEAL_POLICY_05.ensure_03)
+# Contract: Input/output relation: (result['replicate'] equals
+#   meta['replicate']; and result['seed'] equals meta['seed']).
 @deal.ensure(_DEAL_POLICY_05.ensure_04)
+# Contract: Input/output relation: (result['joint'] is an instance of float;
+#   and result['union'] is an instance of float; and 0 is at most
+#   result['joint']; and result['joint'] is at most result['union']; and
+#   result['union'] is at most 1).
 @deal.ensure(_DEAL_POLICY_05.ensure_05)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, KeyError.
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: Input/output relation: (result['joint_low'] is an instance of
+#   float; and result['joint'] is an instance of float; and
+#   result['joint_high'] is an instance of float; and 0 is at most
+#   result['joint_low']; and result['joint_low'] is at most result['joint'];
+#   and result['joint'] is at most result['joint_high']; and
+#   result['joint_high'] is at most 1).
 @deal.ensure(_DEAL_POLICY_05.ensure_06)
 def finish_event(
     meta: Mapping[str, object],

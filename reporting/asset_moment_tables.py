@@ -181,25 +181,53 @@ _DEAL_POLICY_09_COLLECTION: Final[
 )
 
 
+# Contract: Before call: directory is an instance of Path.
 @deal.pre(_DEAL_POLICY_09.pre_01)
+# Contract: Before call: directory is an existing directory.
 @deal.pre(_DEAL_POLICY_09.pre_02)
+# Contract: Before call: pooled is an instance of list.
 @deal.pre(_DEAL_POLICY_09.pre_03)
+# Contract: Before call: pooled is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_09.pre_04)
+# Contract: Before call: for every row in pooled, row is an instance of dict.
 @deal.pre(_DEAL_POLICY_09_COLLECTION.pre_05)
+# Contract: Before call: replicas is an instance of list.
 @deal.pre(_DEAL_POLICY_09.pre_06)
+# Contract: Before call: replicas is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_09.pre_07)
+# Contract: Before call: for every row in replicas, row is an instance of dict.
 @deal.pre(_DEAL_POLICY_09_COLLECTION.pre_08)
+# Contract: Before call: (config is an instance of dict; and 'seeds' belongs to
+#   config).
 @deal.pre(_DEAL_POLICY_09.pre_09)
+# Contract: Before call: (config['seeds'] is an instance of (list, tuple); and
+#   config['seeds'] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_09.pre_10)
+# Contract: On return: the _PUBLICATION.no_payload predicate accepts the value.
 @deal.post(_PUBLICATION.no_payload)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, KeyError, csv.Error, OverflowError.
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
+# Contract: Allow only these declared Deal effects: network, write, read.
 @deal.has('network', 'write', 'read')
+# Contract: Input/output relation: directory.joinpath('moments.csv') is an
+#   existing file.
 @deal.ensure(_DEAL_POLICY_09.ensure_01)
+# Contract: Input/output relation: directory.joinpath('tails.csv') is an
+#   existing file.
 @deal.ensure(_DEAL_POLICY_09.ensure_02)
+# Contract: Input/output relation: for every name in ('moments', 'tails',
+#   'rare', 'replicates'), directory.joinpath(name + '.tex') is an existing
+#   file.
 @deal.ensure(_DEAL_POLICY_09_COLLECTION.ensure_03)
+# Contract: Input/output relation:
+#   directory.joinpath('moments.csv').read_bytes() equals
+#   directory.joinpath('tails.csv').read_bytes().
 @deal.ensure(_DEAL_POLICY_09.ensure_04)
+# Contract: Input/output relation: '\\input{simulation-data/rare.tex}' belongs
+#   to directory.joinpath('tails.tex').read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_09.ensure_05)
 def write_hoeflin_tables(
     directory: Path,
@@ -458,25 +486,55 @@ _DEAL_POLICY_11: Final[DealPolicyWriteSequentialTables] = (
 )
 
 
+# Contract: Before call: directory is an instance of Path.
 @deal.pre(_DEAL_POLICY_09.pre_01)
+# Contract: Before call: directory is an existing directory.
 @deal.pre(_DEAL_POLICY_09.pre_02)
+# Contract: Before call: pooled is an instance of list.
 @deal.pre(_DEAL_POLICY_11.pre_03)
+# Contract: Before call: pooled is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_09.pre_04)
+# Contract: Before call: for every row in pooled, row is an instance of dict.
 @deal.pre(_DEAL_POLICY_09_COLLECTION.pre_05)
+# Contract: Before call: replicas is an instance of list.
 @deal.pre(_DEAL_POLICY_11.pre_06)
+# Contract: Before call: replicas is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_09.pre_07)
+# Contract: Before call: for every row in replicas, row is an instance of dict.
 @deal.pre(_DEAL_POLICY_09_COLLECTION.pre_08)
+# Contract: Before call: (config is an instance of dict; and 'seeds' belongs to
+#   config).
 @deal.pre(_DEAL_POLICY_09.pre_09)
+# Contract: Before call: (config['seeds'] is an instance of (list, tuple); and
+#   config['seeds'] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_09.pre_10)
+# Contract: On return: the _PUBLICATION.no_payload predicate accepts the value.
 @deal.post(_PUBLICATION.no_payload)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, KeyError, csv.Error, OverflowError.
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
+# Contract: Allow only these declared Deal effects: network, write, read.
 @deal.has('network', 'write', 'read')
+# Contract: Input/output relation: directory.joinpath('moments.csv') is an
+#   existing file.
 @deal.ensure(_DEAL_POLICY_09.ensure_01)
+# Contract: Input/output relation: for every mode in ('population',
+#   'conditional'), then r in (1, 2, 3), directory.joinpath(f'{mode}-r{r}.csv')
+#   is an existing file.
 @deal.ensure(_DEAL_POLICY_11.ensure_02)
+# Contract: Input/output relation: for every name in ('means',
+#   'population-means', 'sds', 'population-sds', 'limits', 'replicates'),
+#   directory.joinpath(name + '.tex') is an existing file.
 @deal.ensure(_DEAL_POLICY_11.ensure_03)
+# Contract: Input/output relation:
+#   '\\input{simulation-data/population-means.tex}' belongs to
+#   directory.joinpath('means.tex').read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_11.ensure_04)
+# Contract: Input/output relation:
+#   '\\input{simulation-data/population-sds.tex}' belongs to
+#   directory.joinpath('sds.tex').read_text(encoding='utf-8').
 @deal.ensure(_DEAL_POLICY_11.ensure_05)
 def write_sequential_tables(
     directory: Path,

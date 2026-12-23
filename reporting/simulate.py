@@ -428,20 +428,38 @@ _DEAL_POLICY_01: Final[DealPolicyCheckedReferenceJoint] = (
 )
 
 
+# Contract: Before call: joint_tail is callable.
 @deal.pre(_DEAL_POLICY_01.callable)
+# Contract: Before call: a is finite and real-valued.
 @deal.pre(_DEAL_POLICY_01.finite_a)
+# Contract: Before call: b is finite and real-valued.
 @deal.pre(_DEAL_POLICY_01.finite_b)
+# Contract: Before call: rho is finite and real-valued.
 @deal.pre(_DEAL_POLICY_01.finite_rho)
+# Contract: Before call: a lies in [-8, 8].
 @deal.pre(_DEAL_POLICY_01.domain_a)
+# Contract: Before call: b lies in [-8, 8].
 @deal.pre(_DEAL_POLICY_01.domain_b)
+# Contract: Before call: rho lies in [-0.95, 0.95].
 @deal.pre(_DEAL_POLICY_01.domain_rho)
+# Contract: On return: (result is an instance of (int, float); and result is
+#   not an instance of bool).
 @deal.post(_DEAL_POLICY_01.real)
+# Contract: On return: the math.isfinite predicate accepts the value.
 @deal.post(math.isfinite)
+# Contract: On return: result is at least 0.
 @deal.post(_DEAL_POLICY_01.nonnegative)
+# Contract: On return: result is at most 1 + 5e-14.
 @deal.post(_DEAL_POLICY_01.probability)
+# Contract: Input/output relation: max(0, float(stats.norm.sf(a)) +
+#   float(stats.norm.sf(b)) - 1) - 5e-14 is at most result.
 @deal.ensure(_DEAL_POLICY_01.lower)
+# Contract: Input/output relation: result is at most
+#   min(float(stats.norm.sf(a)), float(stats.norm.sf(b))) + 5e-14.
 @deal.ensure(_DEAL_POLICY_01.upper)
+# Contract: Permit only these exception types to escape: TypeError, ValueError.
 @deal.raises(TypeError, ValueError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def checked_reference_joint(
     joint_tail: _ReferenceJoint, a: float, b: float, rho: float,
@@ -577,20 +595,48 @@ _DEAL_POLICY_02_COLLECTION: Final[DealPolicyReferenceDataCollectionChecks] = (
 )
 
 
+# Contract: Before call: project belongs to PROJECTS.
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: On return: (result is an instance of dict; and the set of the keys
+#   of result equals {'project', 'sources', 'cases'}).
 @deal.post(_DEAL_POLICY_02.post_02)
+# Contract: On return: (result['cases'] is an instance of list; and
+#   result['sources'] is an instance of list).
 @deal.post(_DEAL_POLICY_02.post_03)
+# Contract: On return: the number of items in result['cases'] equals 5 if
+#   result['project'] == PROJECTS[1] else 0.
 @deal.post(_DEAL_POLICY_02.post_04)
+# Contract: On return: the number of items in result['sources'] equals 1 if
+#   result['project'] == PROJECTS[1] else 0.
 @deal.post(_DEAL_POLICY_02.post_05)
+# Contract: Input/output relation: result['project'] equals project.
 @deal.ensure(_DEAL_POLICY_02.ensure_06)
+# Contract: On return: for every row in result['sources'], the number of items
+#   in row['sha256'] equals 64.
 @deal.post(_DEAL_POLICY_02_COLLECTION.post_07)
+# Contract: On return: for every row in result['sources'], (row['path'] is an
+#   instance of str; and it is not the case that row['path'] starts with '/').
 @deal.post(_DEAL_POLICY_02_COLLECTION.post_08)
+# Contract: On return: the number of items in {row['path'] for row in
+#   result['sources']} equals the number of items in result['sources'].
 @deal.post(_DEAL_POLICY_02_COLLECTION.post_09)
+# Contract: On return: the number of items in {row['case_index'] for row in
+#   result['cases']} equals the number of items in result['cases'].
 @deal.post(_DEAL_POLICY_02_COLLECTION.post_10)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, ImportError.
 @deal.raises(OSError, ValueError, TypeError, ImportError)
+# Contract: Allow only these declared Deal effects: network, read, import.
 @deal.has('network', 'read', 'import')
+# Contract: On return: for every case in result['cases'], (case['p_a'] lies in
+#   (0, 1); and case['p_b'] lies in (0, 1)).
 @deal.post(_DEAL_POLICY_02_COLLECTION.post_13)
+# Contract: On return: for every case in result['cases'], (case['case_index']
+#   has the exact built-in integer type; and case['case_index'] lies in [1,
+#   5]).
 @deal.post(_DEAL_POLICY_02_COLLECTION.post_14)
+# Contract: On return: for every source in result['sources'], source['path']
+#   ends with '.py'.
 @deal.post(_DEAL_POLICY_02_COLLECTION.post_15)
 def reference_data(project: str) -> ReferenceData:
     """Compute numerical reference cases without importing a retired simulator.
@@ -767,22 +813,47 @@ _DEAL_POLICY_03: Final[DealPolicyHoeflinArrayCase] = (
 )
 
 
+# Contract: Before call: request.stream.n lies in [2, 1000000].
 @deal.pre(_DEAL_POLICY_03.pre_trials)
+# Contract: Before call: request.stream.replicate lies in [1, the number of
+#   items in SEEDS].
 @deal.pre(_DEAL_POLICY_03.pre_replicate)
+# Contract: Before call: (request.stream.seed,) satisfies the seed inventory
+#   domain.
 @deal.pre(_DEAL_POLICY_03.pre_seed)
+# Contract: Before call: request.battery.battery_size belongs to COUNTS.
 @deal.pre(_DEAL_POLICY_03.pre_battery)
+# Contract: Before call: request.battery.variance equals 0.6 + 0.4 /
+#   request.battery.battery_size.
 @deal.pre(_DEAL_POLICY_03.pre_variance)
+# Contract: Before call: request.battery.residual_weight equals math.sqrt(0.4 /
+#   request.battery.battery_size).
 @deal.pre(_DEAL_POLICY_03.pre_weight)
+# Contract: Before call: request.battery.sd equals
+#   math.sqrt(request.battery.variance).
 @deal.pre(_DEAL_POLICY_03.pre_sd)
+# Contract: Before call: request.battery.mse equals 1 - 0.6 /
+#   request.battery.variance.
 @deal.pre(_DEAL_POLICY_03.pre_mse)
+# Contract: Before call: request.latent.shape equals (request.stream.n,).
 @deal.pre(_DEAL_POLICY_03.pre_latent)
+# Contract: Before call: request.residual.shape equals (request.stream.n,).
 @deal.pre(_DEAL_POLICY_03.pre_residual)
+# Contract: Before call: request.rare_threshold.shape equals ().
 @deal.pre(_DEAL_POLICY_03.pre_threshold)
+# Contract: On return: result is an instance of Delayed.
 @deal.post(_DEAL_POLICY_03.post_delayed)
+# Contract: On return: result.key is an instance of str.
 @deal.post(_DEAL_POLICY_03.post_key_type)
+# Contract: On return: result.key is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_03.post_key_nonempty)
+# Contract: On return: result.dask is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_03.post_graph)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, NotImplementedError.
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random.
 @deal.has('network', 'read', 'import', 'random')
 def _hoeflin_array_case(request: _HoeflinArrayInput) -> Delayed:
     """Construct one Hoeflin battery summary without drawing new samples.
@@ -960,20 +1031,49 @@ _DEAL_POLICY_04_COLLECTION: Final[DealPolicyGraphHoeflinCollectionChecks] = (
 )
 
 
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds'} is at most the keys of config).
 @deal.pre(_DEAL_POLICY_04.pre_01)
+# Contract: Before call: (config['trials'] has the exact built-in integer type;
+#   and config['trials'] lies in [2, 1000000]).
 @deal.pre(_DEAL_POLICY_04.pre_02)
+# Contract: Before call: (config['chunk'] has the exact built-in integer type;
+#   and config['chunk'] lies in [1, config['trials']]).
 @deal.pre(_DEAL_POLICY_04.pre_03)
+# Contract: Before call: the number of items in the set of config['seeds']
+#   equals the number of items in config['seeds'].
 @deal.pre(_DEAL_POLICY_04.pre_04)
+# Contract: Input/output relation: (result is an instance of list; and result
+#   is truthy (nonempty or nonzero); and for every item in result, item is an
+#   instance of Delayed).
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_05)
+# Contract: Input/output relation: the number of items in result equals
+#   len(config['seeds']) * len(COUNTS).
 @deal.ensure(_DEAL_POLICY_04.ensure_06)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random.
 @deal.has('network', 'read', 'import', 'random')
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, NotImplementedError.
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+# Contract: Before call: config['seeds'] satisfies the seed inventory domain.
 @deal.pre(_DEAL_POLICY_04.pre_09)
+# Contract: Before call: the number of items in config['seeds'] lies in [1, the
+#   number of items in SEEDS].
 @deal.pre(_DEAL_POLICY_04.pre_10)
+# Contract: Input/output relation: for every row in result, (row.key is an
+#   instance of str; and row.key is truthy (nonempty or nonzero)).
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_11)
+# Contract: Input/output relation: the number of items in {row.key for row in
+#   result} equals the number of items in result.
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_12)
+# Contract: Input/output relation: for every row in result, row.dask is truthy
+#   (nonempty or nonzero).
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_13)
+# Contract: Input/output relation: len(result) % len(COUNTS) equals 0.
 @deal.ensure(_DEAL_POLICY_04.ensure_14)
+# Contract: Input/output relation: the number of items in result is at least
+#   the number of items in COUNTS.
 @deal.ensure(_DEAL_POLICY_04.ensure_15)
 def graph_hoeflin(config: GraphConfig) -> list[Delayed]:
     """Construct the exact Gaussian aggregate law with common random numbers.
@@ -1090,21 +1190,42 @@ _DEAL_POLICY_05_COLLECTION: Final[
 )
 
 
+# Contract: Before call: request.stream.n lies in [2, 1000000].
 @deal.pre(_DEAL_POLICY_05.pre_trials)
+# Contract: Before call: request.stream.replicate lies in [1, the number of
+#   items in SEEDS].
 @deal.pre(_DEAL_POLICY_05.pre_replicate)
+# Contract: Before call: (request.stream.seed,) satisfies the seed inventory
+#   domain.
 @deal.pre(_DEAL_POLICY_05.pre_seed)
+# Contract: Before call: request.case_index lies in [0, 5).
 @deal.pre(_DEAL_POLICY_05.pre_index)
+# Contract: Before call: request[1].dask is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_05.pre_cases)
+# Contract: Before call: ((key := cast(object, request[1].key)) is an instance
+#   of str; and key is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_05_COLLECTION.pre_case_key)
+# Contract: Before call: request.x.chunks equals request.y.chunks.
 @deal.pre(_DEAL_POLICY_05.pre_case_graph)
+# Contract: Before call: request.select is callable.
 @deal.pre(_DEAL_POLICY_05.pre_select)
+# Contract: Before call: request.x.shape equals (request.stream.n,).
 @deal.pre(_DEAL_POLICY_05.pre_first)
+# Contract: Before call: request.y.shape equals (request.stream.n,).
 @deal.pre(_DEAL_POLICY_05.pre_second)
+# Contract: On return: result is an instance of Delayed.
 @deal.post(_DEAL_POLICY_03.post_delayed)
+# Contract: On return: result.key is an instance of str.
 @deal.post(_DEAL_POLICY_03.post_key_type)
+# Contract: On return: result.key is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_03.post_key_nonempty)
+# Contract: On return: result.dask is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_03.post_graph)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, NotImplementedError.
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random.
 @deal.has('network', 'read', 'import', 'random')
 def _towers_array_case(request: _TowersArrayInput) -> Delayed:
     """Construct one disjoint event partition for a shared correlated pair.
@@ -1276,20 +1397,47 @@ _DEAL_POLICY_06_COLLECTION: Final[DealPolicyGraphTowersCollectionChecks] = (
 )
 
 
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds'} is at most the keys of config).
 @deal.pre(_DEAL_POLICY_06.pre_01)
+# Contract: Before call: (config['trials'] has the exact built-in integer type;
+#   and config['trials'] lies in [2, 1000000]).
 @deal.pre(_DEAL_POLICY_06.pre_02)
+# Contract: Before call: (config['chunk'] has the exact built-in integer type;
+#   and config['chunk'] lies in [1, config['trials']]).
 @deal.pre(_DEAL_POLICY_06.pre_03)
+# Contract: Before call: (config['seeds'] is truthy (nonempty or nonzero); and
+#   the number of items in the set of config['seeds'] equals the number of
+#   items in config['seeds']).
 @deal.pre(_DEAL_POLICY_06.pre_04)
+# Contract: Before call: reference is an instance of Delayed.
 @deal.pre(_DEAL_POLICY_06.pre_05)
+# Contract: Input/output relation: (result is an instance of list; and for
+#   every item in result, item is an instance of Delayed).
 @deal.ensure(_DEAL_POLICY_06_COLLECTION.ensure_06)
+# Contract: Input/output relation: the number of items in result equals 5 *
+#   len(config['seeds']).
 @deal.ensure(_DEAL_POLICY_06.ensure_07)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, NotImplementedError.
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random.
 @deal.has('network', 'read', 'import', 'random')
+# Contract: Before call: config['seeds'] satisfies the seed inventory domain.
 @deal.pre(_DEAL_POLICY_06.pre_10)
+# Contract: Before call: the number of items in config['seeds'] lies in [1, the
+#   number of items in SEEDS].
 @deal.pre(_DEAL_POLICY_06.pre_11)
+# Contract: Input/output relation: for every row in result, (row.key is an
+#   instance of str; and row.key is truthy (nonempty or nonzero)).
 @deal.ensure(_DEAL_POLICY_06_COLLECTION.ensure_12)
+# Contract: Input/output relation: the number of items in {row.key for row in
+#   result} equals the number of items in result.
 @deal.ensure(_DEAL_POLICY_06_COLLECTION.ensure_13)
+# Contract: Input/output relation: len(result) % 5 equals 0.
 @deal.ensure(_DEAL_POLICY_06.ensure_14)
+# Contract: Input/output relation: result is truthy (nonempty or nonzero).
 @deal.ensure(_DEAL_POLICY_06.ensure_15)
 def graph_towers(config: GraphConfig, reference: Delayed) -> list[Delayed]:
     """Count disjoint event cells on shared correlated Dask random arrays."""
@@ -1403,21 +1551,45 @@ _DEAL_POLICY_07: Final[DealPolicySequentialModeTask] = (
 )
 
 
+# Contract: Before call: request.stream.n lies in [2, 1000000].
 @deal.pre(_DEAL_POLICY_07.trials)
+# Contract: Before call: request.stream.replicate lies in [1, the number of
+#   items in SEEDS].
 @deal.pre(_DEAL_POLICY_07.replicate)
+# Contract: Before call: (request.stream.seed,) satisfies the seed inventory
+#   domain.
 @deal.pre(_DEAL_POLICY_07.seed)
+# Contract: Before call: request.r belongs to (1, 2, 3).
 @deal.pre(_DEAL_POLICY_07.initial)
+# Contract: Before call: request.case.k belongs to (1, 2, 10, 0).
 @deal.pre(_DEAL_POLICY_07.future)
+# Contract: Before call: request.mode belongs to ('population', 'conditional').
 @deal.pre(_DEAL_POLICY_07.label)
+# Contract: Before call: request.mean equals 0.0 if request.mode ==
+#   'population' else request.case.mean.
 @deal.pre(_DEAL_POLICY_07.mean)
+# Contract: Before call: request.variance equals
+#   request.case.population_variance if request.mode == 'population' else
+#   request.case.conditional_variance.
 @deal.pre(_DEAL_POLICY_07.variance)
+# Contract: Before call: request.mean is finite.
 @deal.pre(_DEAL_POLICY_07.mean_finite)
+# Contract: Before call: request.variance lies in (0, 1].
 @deal.pre(_DEAL_POLICY_07.variance_domain)
+# Contract: Before call: request.values.shape equals (request.stream.n,).
 @deal.pre(_DEAL_POLICY_07.array_shape)
+# Contract: On return: result is an instance of Delayed.
 @deal.post(_DEAL_POLICY_03.post_delayed)
+# Contract: On return: (result.key is an instance of str; and result.key is
+#   truthy (nonempty or nonzero)).
 @deal.post(_DEAL_POLICY_07.return_key)
+# Contract: On return: result.dask is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_03.post_graph)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, NotImplementedError.
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random.
 @deal.has('network', 'read', 'import', 'random')
 def _sequential_mode_task(request: _SequentialModeInput) -> Delayed:
     """Build exactly one moment task for the specified sequential law.
@@ -1566,25 +1738,56 @@ _DEAL_POLICY_08_COLLECTION: Final[
 )
 
 
+# Contract: Before call: request.stream.n lies in [2, 1000000].
 @deal.pre(_DEAL_POLICY_08.pre_trials)
+# Contract: Before call: request.stream.replicate lies in [1, the number of
+#   items in SEEDS].
 @deal.pre(_DEAL_POLICY_08.pre_replicate)
+# Contract: Before call: (request.stream.seed,) satisfies the seed inventory
+#   domain.
 @deal.pre(_DEAL_POLICY_08.pre_seed)
+# Contract: Before call: request.initial.r belongs to (1, 2, 3).
 @deal.pre(_DEAL_POLICY_08.pre_initial)
+# Contract: Before call: request.case belongs to request.initial.cases.
 @deal.pre(_DEAL_POLICY_08.pre_case)
+# Contract: Before call: request.case.k belongs to (1, 2, 10, 0).
 @deal.pre(_DEAL_POLICY_08.pre_future)
+# Contract: Before call: request.case.mean is finite.
 @deal.pre(_DEAL_POLICY_08.pre_mean)
+# Contract: Before call: request.case.population_variance lies in (0, 1].
 @deal.pre(_DEAL_POLICY_08.pre_population_variance)
+# Contract: Before call: request.case.conditional_variance lies in (0,
+#   request.case.population_variance].
 @deal.pre(_DEAL_POLICY_08.pre_conditional_variance)
+# Contract: Before call: request.latent.shape equals (request.stream.n,).
 @deal.pre(_DEAL_POLICY_08.pre_latent)
+# Contract: Before call: request.population_noise.shape equals
+#   (request.stream.n, request.initial.r + 10).
 @deal.pre(_DEAL_POLICY_08.pre_population_noise)
+# Contract: Before call: request.future_noise.shape equals (request.stream.n,
+#   10).
 @deal.pre(_DEAL_POLICY_08.pre_future_noise)
+# Contract: Before call: request.posterior.shape equals (request.stream.n,).
 @deal.pre(_DEAL_POLICY_08.pre_posterior)
+# Contract: On return: (result is an instance of list; and for every row in
+#   result, row is an instance of Delayed).
 @deal.post(_DEAL_POLICY_08_COLLECTION.post_rows)
+# Contract: On return: the number of items in result equals 2.
 @deal.post(_DEAL_POLICY_08.post_paired)
+# Contract: On return: for every row in result, (row.key is an instance of str;
+#   and row.key is truthy (nonempty or nonzero)).
 @deal.post(_DEAL_POLICY_08_COLLECTION.post_key)
+# Contract: On return: the number of items in {row.key for row in result}
+#   equals 2.
 @deal.post(_DEAL_POLICY_08_COLLECTION.post_distinct)
+# Contract: On return: for every row in result, row.dask is truthy (nonempty or
+#   nonzero).
 @deal.post(_DEAL_POLICY_08_COLLECTION.post_graph)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, NotImplementedError.
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random.
 @deal.has('network', 'read', 'import', 'random')
 def _sequential_array_case(request: _SequentialArrayInput) -> list[Delayed]:
     """Construct the population and conditional tasks for one future count.
@@ -1702,20 +1905,48 @@ _DEAL_POLICY_09: Final[DealPolicyGraphSequential] = DealPolicyGraphSequential(
 )
 
 
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds'} is at most the keys of config).
 @deal.pre(_DEAL_POLICY_04.pre_01)
+# Contract: Before call: (config['trials'] has the exact built-in integer type;
+#   and config['trials'] lies in [2, 1000000]).
 @deal.pre(_DEAL_POLICY_04.pre_02)
+# Contract: Before call: (config['chunk'] has the exact built-in integer type;
+#   and config['chunk'] lies in [1, config['trials']]).
 @deal.pre(_DEAL_POLICY_04.pre_03)
+# Contract: Before call: (config['seeds'] is truthy (nonempty or nonzero); and
+#   the number of items in the set of config['seeds'] equals the number of
+#   items in config['seeds']).
 @deal.pre(_DEAL_POLICY_09.pre_04)
+# Contract: Input/output relation: (result is an instance of list; and for
+#   every item in result, item is an instance of Delayed).
 @deal.ensure(_DEAL_POLICY_09.ensure_05)
+# Contract: Input/output relation: the number of items in result equals 24 *
+#   len(config['seeds']).
 @deal.ensure(_DEAL_POLICY_09.ensure_06)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, NotImplementedError.
 @deal.raises(ValueError, TypeError, OverflowError, NotImplementedError)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random.
 @deal.has('network', 'read', 'import', 'random')
+# Contract: Before call: config['seeds'] satisfies the seed inventory domain.
 @deal.pre(_DEAL_POLICY_04.pre_09)
+# Contract: Before call: the number of items in config['seeds'] lies in [1, the
+#   number of items in SEEDS].
 @deal.pre(_DEAL_POLICY_04.pre_10)
+# Contract: Input/output relation: for every row in result, (row.key is an
+#   instance of str; and row.key is truthy (nonempty or nonzero)).
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_11)
+# Contract: Input/output relation: the number of items in {row.key for row in
+#   result} equals the number of items in result.
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_12)
+# Contract: Input/output relation: len(result) % 24 equals 0.
 @deal.ensure(_DEAL_POLICY_09.ensure_13)
+# Contract: Input/output relation: result is truthy (nonempty or nonzero).
 @deal.ensure(_DEAL_POLICY_09.ensure_14)
+# Contract: Input/output relation: the number of items in result is at least
+#   24.
 @deal.ensure(_DEAL_POLICY_09.ensure_15)
 def graph_sequential(config: GraphConfig) -> list[Delayed]:
     """Generate full finite test/future vectors, plus limiting latent laws.
@@ -1852,20 +2083,44 @@ _DEAL_POLICY_10_COLLECTION: Final[DealPolicyBlockSizesCollectionChecks] = (
 )
 
 
+# Contract: Before call: (trials has the exact built-in integer type; and
+#   trials lies in [2, 100000000]).
 @deal.pre(_DEAL_POLICY_10.pre_01)
+# Contract: Before call: (chunk has the exact built-in integer type; and chunk
+#   lies in [1, 2000000]).
 @deal.pre(_DEAL_POLICY_10.pre_02)
+# Contract: Before call: (trials + chunk - 1) // chunk is at most 1024.
 @deal.pre(_DEAL_POLICY_10.pre_03)
+# Contract: On return: (result is an instance of list; and result is truthy
+#   (nonempty or nonzero)).
 @deal.post(_DEAL_POLICY_10.post_04)
+# Contract: On return: for every value in result, (value has the exact built-in
+#   integer type; and value is at least 1).
 @deal.post(_DEAL_POLICY_10_COLLECTION.post_05)
+# Contract: Input/output relation: the sum of result equals trials.
 @deal.ensure(_DEAL_POLICY_10.ensure_06)
+# Contract: Input/output relation: max(result) is at most chunk.
 @deal.ensure(_DEAL_POLICY_10.ensure_07)
+# Contract: Input/output relation: the number of items in result equals (trials
+#   + chunk - 1) // chunk.
 @deal.ensure(_DEAL_POLICY_10.ensure_08)
+# Contract: Input/output relation: for every value in result[:-1], value equals
+#   chunk.
 @deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_09)
+# Contract: Input/output relation: result[-1] equals trials - chunk *
+#   (len(result) - 1).
 @deal.ensure(_DEAL_POLICY_10.ensure_10)
+# Contract: Input/output relation: for every value in result, value is at most
+#   trials.
 @deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_11)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: Input/output relation: the number of items in result lies in [1,
+#   1024].
 @deal.ensure(_DEAL_POLICY_10.ensure_14)
+# Contract: Input/output relation: result[-1] lies in [1, min(trials, chunk)].
 @deal.ensure(_DEAL_POLICY_10.ensure_15)
 def block_sizes(trials: int, chunk: int) -> list[int]:
     """Partition a single replicate into bounded-size, ordered sample blocks.
@@ -1927,16 +2182,37 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
 )
 
 
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds'} is at most the keys of config).
 @deal.pre(_DEAL_POLICY_04.pre_01)
+# Contract: Before call: (config['trials'] has the exact built-in integer type;
+#   and config['trials'] lies in [2, 100000000]).
 @deal.pre(_DEAL_POLICY_11.pre_02)
+# Contract: Before call: (config['chunk'] has the exact built-in integer type;
+#   and config['chunk'] lies in [1, 2000000]).
 @deal.pre(_DEAL_POLICY_11.pre_03)
+# Contract: Before call: (config['seeds'] is truthy (nonempty or nonzero); and
+#   the number of items in the set of config['seeds'] equals the number of
+#   items in config['seeds']).
 @deal.pre(_DEAL_POLICY_09.pre_04)
+# Contract: Before call: config['seeds'] satisfies the seed inventory domain.
 @deal.pre(_DEAL_POLICY_04.pre_09)
+# Contract: Before call: (config['trials'] + config['chunk'] - 1) //
+#   config['chunk'] is at most 1024.
 @deal.pre(_DEAL_POLICY_11.pre_06)
+# Contract: Input/output relation: (result is an instance of list; and the
+#   number of items in result equals len(config['seeds']) * len(COUNTS)).
 @deal.ensure(_DEAL_POLICY_11.ensure_07)
+# Contract: Input/output relation: for every row in result, row is an instance
+#   of Delayed.
 @deal.ensure(_DEAL_POLICY_11.ensure_08)
+# Contract: Input/output relation: the number of items in {row.key for row in
+#   result} equals the number of items in result.
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_12)
+# Contract: Input/output relation: for every row in result, row.key is truthy.
 @deal.ensure(_DEAL_POLICY_11.ensure_10)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, ZeroDivisionError, KeyError, NotImplementedError.
 @deal.raises(
     ValueError,
     TypeError,
@@ -1945,9 +2221,15 @@ _DEAL_POLICY_11: Final[DealPolicyGraphHoeflinBlocks] = (
     KeyError,
     NotImplementedError,
 )
+# Contract: Allow only these declared Deal effects: network, import.
 @deal.has('network', 'import')
+# Contract: Input/output relation: the number of items in result is at least
+#   the number of items in COUNTS.
 @deal.ensure(_DEAL_POLICY_04.ensure_15)
+# Contract: Input/output relation: for every row in result, row.key is an
+#   instance of str.
 @deal.ensure(_DEAL_POLICY_11.ensure_14)
+# Contract: Input/output relation: len(result) % len(COUNTS) equals 0.
 @deal.ensure(_DEAL_POLICY_04.ensure_14)
 def graph_hoeflin_blocks(config: GraphConfig) -> list[Delayed]:
     """Create one Dask task per common-random-number block and replicate.
@@ -2056,23 +2338,49 @@ _DEAL_POLICY_12_COLLECTION: Final[
 )
 
 
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds'} is at most the keys of config).
 @deal.pre(_DEAL_POLICY_06.pre_01)
+# Contract: Before call: reference is an instance of Delayed.
 @deal.pre(_DEAL_POLICY_12.pre_02)
+# Contract: Before call: (config['trials'] has the exact built-in integer type;
+#   and config['trials'] lies in [2, 100000000]).
 @deal.pre(_DEAL_POLICY_12.pre_03)
+# Contract: Before call: (config['chunk'] has the exact built-in integer type;
+#   and config['chunk'] lies in [1, 2000000]).
 @deal.pre(_DEAL_POLICY_12.pre_04)
+# Contract: Before call: (config['seeds'] is truthy (nonempty or nonzero); and
+#   the number of items in the set of config['seeds'] equals the number of
+#   items in config['seeds']).
 @deal.pre(_DEAL_POLICY_06.pre_04)
+# Contract: Before call: (config['trials'] + config['chunk'] - 1) //
+#   config['chunk'] is at most 1024.
 @deal.pre(_DEAL_POLICY_12.pre_06)
+# Contract: Input/output relation: (result is an instance of list; and the
+#   number of items in result equals 5 * len(config['seeds'])).
 @deal.ensure(_DEAL_POLICY_12.ensure_07)
+# Contract: Input/output relation: for every row in result, row is an instance
+#   of Delayed.
 @deal.ensure(_DEAL_POLICY_12_COLLECTION.ensure_08)
+# Contract: Input/output relation: the number of items in {row.key for row in
+#   result} equals the number of items in result.
 @deal.ensure(_DEAL_POLICY_06_COLLECTION.ensure_13)
+# Contract: Input/output relation: for every row in result, row.key is truthy.
 @deal.ensure(_DEAL_POLICY_12_COLLECTION.ensure_10)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, KeyError, NotImplementedError.
 @deal.raises(
     ValueError, TypeError, OverflowError, KeyError, NotImplementedError,
 )
+# Contract: Allow only these declared Deal effects: network, import.
 @deal.has('network', 'import')
 # The worker receives seed + 1000, not the unshifted base seed.
+# Contract: Before call: config['seeds'] satisfies the seed inventory domain.
 @deal.pre(_DEAL_POLICY_12.pre_13)
+# Contract: Input/output relation: for every row in result, row.key is an
+#   instance of str.
 @deal.ensure(_DEAL_POLICY_12_COLLECTION.ensure_14)
+# Contract: Input/output relation: len(result) % 5 equals 0.
 @deal.ensure(_DEAL_POLICY_06.ensure_14)
 def graph_towers_blocks(
     config: GraphConfig, reference: Delayed,
@@ -2130,17 +2438,38 @@ _DEAL_POLICY_13: Final[DealPolicyGraphSequentialBlocks] = (
 )
 
 
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds'} is at most the keys of config).
 @deal.pre(_DEAL_POLICY_04.pre_01)
+# Contract: Before call: (config['trials'] has the exact built-in integer type;
+#   and config['trials'] lies in [2, 100000000]).
 @deal.pre(_DEAL_POLICY_11.pre_02)
+# Contract: Before call: (config['chunk'] has the exact built-in integer type;
+#   and config['chunk'] lies in [1, 2000000]).
 @deal.pre(_DEAL_POLICY_11.pre_03)
+# Contract: Before call: (config['seeds'] is truthy (nonempty or nonzero); and
+#   the number of items in the set of config['seeds'] equals the number of
+#   items in config['seeds']).
 @deal.pre(_DEAL_POLICY_09.pre_04)
 # The largest history offset is 2000 + 100 * 3.
+# Contract: Before call: config['seeds'] satisfies the seed inventory domain.
 @deal.pre(_DEAL_POLICY_13.pre_05)
+# Contract: Before call: (config['trials'] + config['chunk'] - 1) //
+#   config['chunk'] is at most 1024.
 @deal.pre(_DEAL_POLICY_11.pre_06)
+# Contract: Input/output relation: (result is an instance of list; and the
+#   number of items in result equals 24 * len(config['seeds'])).
 @deal.ensure(_DEAL_POLICY_13.ensure_07)
+# Contract: Input/output relation: for every row in result, row is an instance
+#   of Delayed.
 @deal.ensure(_DEAL_POLICY_11.ensure_08)
+# Contract: Input/output relation: the number of items in {row.key for row in
+#   result} equals the number of items in result.
 @deal.ensure(_DEAL_POLICY_04_COLLECTION.ensure_12)
+# Contract: Input/output relation: for every row in result, row.key is truthy.
 @deal.ensure(_DEAL_POLICY_11.ensure_10)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, ZeroDivisionError, KeyError, NotImplementedError.
 @deal.raises(
     ValueError,
     TypeError,
@@ -2149,9 +2478,15 @@ _DEAL_POLICY_13: Final[DealPolicyGraphSequentialBlocks] = (
     KeyError,
     NotImplementedError,
 )
+# Contract: Allow only these declared Deal effects: network, import.
 @deal.has('network', 'import')
+# Contract: Input/output relation: the number of items in result is at least
+#   24.
 @deal.ensure(_DEAL_POLICY_09.ensure_15)
+# Contract: Input/output relation: for every row in result, row.key is an
+#   instance of str.
 @deal.ensure(_DEAL_POLICY_11.ensure_14)
+# Contract: Input/output relation: len(result) % 24 equals 0.
 @deal.ensure(_DEAL_POLICY_09.ensure_13)
 def graph_sequential_blocks(config: GraphConfig) -> list[Delayed]:
     """Generate finite score vectors within each worker, never across workers.
@@ -2269,22 +2604,54 @@ class DealPolicyExecutionPlan(NamedTuple):
 _DEAL_POLICY_14: Final[DealPolicyExecutionPlan] = DealPolicyExecutionPlan()
 
 
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds', 'workers', 'engine', 'scheduler'} is at most the keys of
+#   config).
 @deal.pre(_DEAL_POLICY_14.pre_01)
+# Contract: Before call: (task_count has the exact built-in integer type; and
+#   task_count is greater than 0).
 @deal.pre(_DEAL_POLICY_14.pre_02)
+# Contract: Before call: (config['trials'] has the exact built-in integer type;
+#   and config['trials'] is at least 2).
 @deal.pre(_DEAL_POLICY_14.pre_03)
+# Contract: Before call: (config['chunk'] has the exact built-in integer type;
+#   and config['chunk'] is at least 1).
 @deal.pre(_DEAL_POLICY_14.pre_04)
+# Contract: Before call: (config['seeds'] is an instance of list; and
+#   config['seeds'] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_14.pre_05)
+# Contract: Before call: (config['workers'] has the exact built-in integer
+#   type; and config['workers'] lies in [1, 32]).
 @deal.pre(_DEAL_POLICY_14.pre_06)
+# Contract: Before call: config['engine'] belongs to ('blocks', 'arrays').
 @deal.pre(_DEAL_POLICY_14.pre_07)
+# Contract: Before call: config['scheduler'] belongs to ('processes',
+#   'distributed', 'single-threaded').
 @deal.pre(_DEAL_POLICY_14.pre_08)
+# Contract: Input/output relation: result['graph_tasks'] equals task_count.
 @deal.ensure(_DEAL_POLICY_14.ensure_09)
+# Contract: Input/output relation: result['samples_per_case'] equals
+#   config['trials'] * len(config['seeds']).
 @deal.ensure(_DEAL_POLICY_14.ensure_10)
+# Contract: Input/output relation: result['blocks_per_replicate'] equals
+#   (config['trials'] + config['chunk'] - 1) // config['chunk'].
 @deal.ensure(_DEAL_POLICY_14.ensure_11)
+# Contract: Input/output relation:
+#   result['estimated_gaussian_input_bytes_per_sequential_block'] equals 8 *
+#   config['chunk'] * (13 + 10 + 1).
 @deal.ensure(_DEAL_POLICY_14.ensure_12)
+# Contract: Input/output relation: result['expected_rare_events_per_case']
+#   equals result['samples_per_case'] / 1000000.
 @deal.ensure(_DEAL_POLICY_14.ensure_13)
+# Contract: Input/output relation:
+#   result['relative_poisson_noise_at_rare_event'] is greater than 0.
 @deal.ensure(_DEAL_POLICY_14.ensure_14)
+# Contract: On return: (result['graph_tasks'] is greater than 0; and
+#   result['blocks_per_replicate'] is greater than 0).
 @deal.post(_DEAL_POLICY_14.post_15)
+# Contract: Permit only these exception types to escape: ZeroDivisionError.
 @deal.raises(ZeroDivisionError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def execution_plan(config: PlanConfig, task_count: int) -> ExecutionPlan:
     """Report actual graph size and raw input allocation, without executing.
@@ -2432,22 +2799,49 @@ _DEAL_POLICY_15_COLLECTION: Final[
 )
 
 
+# Contract: Before call: project belongs to PROJECTS.
 @deal.pre(_DEAL_POLICY_15.pre_01)
+# Contract: Before call: (rows is an instance of list; and rows is truthy
+#   (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_15.pre_02)
+# Contract: Before call: (reference is an instance of dict; and
+#   cast(Mapping[object, object], reference)['project'] equals project).
 @deal.pre(_DEAL_POLICY_15.pre_03)
+# Contract: Input/output relation: result['project'] equals project.
 @deal.ensure(_DEAL_POLICY_15.ensure_04)
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['files'] is truthy (nonempty or nonzero)).
 @deal.post(_DEAL_POLICY_15.post_05)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, KeyError, OverflowError, csv.Error.
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, OverflowError, csv.Error,
 )
+# Contract: Allow only these declared Deal effects: network, read, write.
 @deal.has('network', 'read', 'write')
+# Contract: Before call: (config is an instance of dict; and {'trials',
+#   'chunk', 'seeds'} is at most the keys of config).
 @deal.pre(_DEAL_POLICY_15.pre_08)
+# Contract: Before call: for every row in rows, (row is an instance of dict;
+#   and row['project'] equals project).
 @deal.pre(_DEAL_POLICY_15_COLLECTION.pre_09)
+# Contract: Before call: (config['seeds'] is truthy (nonempty or nonzero); and
+#   the number of items in the set of config['seeds'] equals the number of
+#   items in config['seeds']).
 @deal.pre(_DEAL_POLICY_15.pre_10)
+# Contract: Input/output relation: result['n_rows'] is greater than 0.
 @deal.ensure(_DEAL_POLICY_15.ensure_11)
+# Contract: Input/output relation: result['n_replicates'] equals the number of
+#   items in rows.
 @deal.ensure(_DEAL_POLICY_15.ensure_12)
+# Contract: Input/output relation: the number of items in result['files'] is at
+#   least 3.
 @deal.ensure(_DEAL_POLICY_15.ensure_13)
+# Contract: Input/output relation: for every path in result['files'],
+#   Path(path) is an existing file.
 @deal.ensure(_DEAL_POLICY_15_COLLECTION.ensure_14)
+# Contract: Input/output relation: Path(result['directory']).name equals
+#   'simulation-data'.
 @deal.ensure(_DEAL_POLICY_15.ensure_15)
 def analyze_and_write(
     project: str,
@@ -2573,10 +2967,19 @@ _DEAL_POLICY_16_COLLECTION: Final[DealPolicyBuildReportCollectionChecks] = (
 )
 
 
+# Contract: Before call: (result is an instance of dict; and
+#   cast(Mapping[object, object], result)['project'] belongs to PROJECTS).
 @deal.pre(_DEAL_POLICY_16.pre_01)
+# Contract: On return: (result is an instance of dict; and result['pdf_pages']
+#   is greater than 0).
 @deal.post(_DEAL_POLICY_16.post_02)
+# Contract: On return: the number of items in result['pdf_sha256'] equals 64.
 @deal.post(_DEAL_POLICY_16.post_03)
+# Contract: On return: result['xelatex'] is identical to True.
 @deal.post(_DEAL_POLICY_16.post_04)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, TypeError, ValueError, SubprocessError,
+#   CalledProcessError, TimeoutExpired, PermissionError, UnicodeDecodeError.
 @deal.raises(
     OSError,
     FileNotFoundError,
@@ -2588,15 +2991,28 @@ _DEAL_POLICY_16_COLLECTION: Final[DealPolicyBuildReportCollectionChecks] = (
     PermissionError,
     UnicodeDecodeError,
 )
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   syscall.
 @deal.has('network', 'read', 'write', 'syscall')
+# Contract: On return: result['project'] belongs to PROJECTS.
 @deal.post(_DEAL_POLICY_16.post_07)
+# Contract: On return: result['pdf'] ends with '.pdf'.
 @deal.post(_DEAL_POLICY_16.post_08)
+# Contract: On return: result['pdf'] starts with 'analyses/'.
 @deal.post(_DEAL_POLICY_16.post_09)
+# Contract: On return: result['pdf_sha256'] contains only ASCII characters.
 @deal.post(_DEAL_POLICY_16.post_10)
+# Contract: On return: for every character in result['pdf_sha256'], character
+#   belongs to '0123456789abcdef'.
 @deal.post(_DEAL_POLICY_16_COLLECTION.post_11)
+# Contract: On return: result['pdf_pages'] has the exact built-in integer type.
 @deal.post(_DEAL_POLICY_16.post_12)
+# Contract: On return: Path(ROOT.joinpath(result['pdf'])) is an existing file.
 @deal.post(_DEAL_POLICY_16.post_13)
+# Contract: On return: the set of result equals {'project', 'xelatex',
+#   'pdf_pages', 'pdf_sha256', 'pdf'}.
 @deal.post(_DEAL_POLICY_16.post_14)
+# Contract: On return: result['pdf_pages'] is less than 200.
 @deal.post(_DEAL_POLICY_16.post_15)
 def build_report(result: AssetBuild) -> SimulationPDF:
     """Run XeLaTeX, BibTeX and Poppler after Dask writes assets."""
@@ -2733,20 +3149,46 @@ _DEAL_POLICY_17_COLLECTION: Final[DealPolicyFinalizeRunCollectionChecks] = (
 )
 
 
+# Contract: Before call: (results is an instance of list; and the number of
+#   items in results equals 3).
 @deal.pre(_DEAL_POLICY_17.pre_01)
+# Contract: Before call: (config is an instance of dict; and task_count has the
+#   exact built-in integer type; and task_count is greater than 0).
 @deal.pre(_DEAL_POLICY_17.pre_02)
+# Contract: On return: result['schema'] equals 'dask-simulation-reports-v1'.
 @deal.post(_DEAL_POLICY_17.post_03)
+# Contract: On return: (the number of items in result['results'] equals 3; and
+#   result['outputs'] is truthy (nonempty or nonzero)).
 @deal.post(_DEAL_POLICY_17.post_04)
+# Contract: Input/output relation: (result['config'] equals config; and
+#   result['results'] equals results).
 @deal.ensure(_DEAL_POLICY_17.ensure_05)
+# Contract: Input/output relation: result['graph_tasks'] equals task_count.
 @deal.ensure(_DEAL_POLICY_17.ensure_06)
+# Contract: On return: for every entry in result['sources'] +
+#   result['outputs'], the number of items in entry['sha256'] equals 64.
 @deal.post(_DEAL_POLICY_17_COLLECTION.post_07)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError.
 @deal.raises(OSError, ValueError, TypeError)
+# Contract: Allow only these declared Deal effects: network, read, write.
 @deal.has('network', 'read', 'write')
+# Contract: On return: result['matplotlib_used'] is identical to False.
 @deal.post(_DEAL_POLICY_17.post_10)
+# Contract: On return: the number of items in result['sources'] is greater than
+#   0.
 @deal.post(_DEAL_POLICY_17.post_11)
+# Contract: On return: the number of items in result['outputs'] is greater than
+#   0.
 @deal.post(_DEAL_POLICY_17.post_12)
+# Contract: On return: for every entry in result['sources'] +
+#   result['outputs'], (entry['path'] is truthy; and it is not the case that
+#   entry['path'] starts with '/').
 @deal.post(_DEAL_POLICY_17_COLLECTION.post_13)
+# Contract: On return: result['graph_tasks'] is greater than 0.
 @deal.post(_DEAL_POLICY_17.post_14)
+# Contract: On return: for every entry in result['sources'] +
+#   result['outputs'], the set of entry equals {'path', 'sha256'}.
 @deal.post(_DEAL_POLICY_17_COLLECTION.post_15)
 def finalize_run(
     results: list[AssetBuild | SimulationPDF],
@@ -3005,20 +3447,52 @@ _DEAL_POLICY_CAMPAIGN_ARGS: Final[DealPolicyCampaignArguments] = (
 )
 
 
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   (bound args['argv'] is an instance of list; and for every arg in bound
+#   args['argv'], (arg is an instance of str; and '\x00' does not belong to
+#   arg)).
 @deal.pre(_DEAL_POLICY_20_COLLECTION.argv_strings)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   the number of items in bound args['argv'] is at most 128.
 @deal.pre(_DEAL_POLICY_20.argv_length)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   for every arg in bound args['argv'], arg is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_20_COLLECTION.nonempty_arguments)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   for every arg in bound args['argv'], the number of items in arg is at most
+#   4096.
 @deal.pre(_DEAL_POLICY_20_COLLECTION.argument_length)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   it is not the case that for at least one arg in bound args['argv'], arg
+#   consists only of whitespace.
 @deal.pre(_DEAL_POLICY_20_COLLECTION.no_whitespace_arguments)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   for every arg in bound args['argv'], arg is an instance of str.
 @deal.pre(_DEAL_POLICY_20_COLLECTION.string_arguments)
+# Contract: Input/output relation: result.trials lies in [2, 100000000].
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.trials)
+# Contract: Input/output relation: result.chunk lies in [1, 2000000].
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.chunk)
+# Contract: Input/output relation: result.workers lies in [1, 32].
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.workers)
+# Contract: Input/output relation: result.replicates lies in [1, the number of
+#   items in SEEDS].
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.replicates)
+# Contract: Input/output relation: (result.trials + result.chunk - 1) //
+#   result.chunk is at most 1024.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.blocks)
+# Contract: Input/output relation: result.engine belongs to ('blocks',
+#   'arrays').
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.engine)
+# Contract: Input/output relation: result.scheduler belongs to ('processes',
+#   'distributed', 'single-threaded').
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.scheduler)
+# Contract: Input/output relation: if result.engine equals 'arrays', then
+#   result.trials is at most 1000000.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.array_limit)
+# Contract: Input/output relation: if result.scheduler differs from
+#   'distributed', then it is not the case that (result.dashboard_address is
+#   truthy; or result.performance_report is truthy).
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_ARGS.distributed_flags)
 def _campaign_arguments(argv: list[str] | None) -> _SimulationArguments:
     """Parse and validate campaign options before constructing any graph.
@@ -3215,20 +3689,42 @@ _DEAL_POLICY_CAMPAIGN_GRAPH_COLLECTION: Final[
 )
 
 
+# Contract: Before call: config['trials'] equals args.trials.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.trials)
+# Contract: Before call: config['chunk'] equals min(args.chunk, args.trials).
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.chunk)
+# Contract: Before call: config['replicates'] equals args.replicates; and
+#   args.replicates equals the number of items in config['seeds'].
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.replicates)
+# Contract: Before call: config['seeds'] equals list(SEEDS[:args.replicates]).
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.seed_prefix)
+# Contract: Before call: (args.engine equals config['engine']; and args.engine
+#   belongs to ('blocks', 'arrays')).
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.engine)
+# Contract: Before call: args.scheduler equals config['scheduler'].
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.scheduler)
+# Contract: Before call: args.workers equals config['workers'].
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.workers)
+# Contract: Before call: config['seeds'] satisfies the seed inventory domain.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.seed_catalog)
+# Contract: Before call: config['seed_source']['sha256'] equals
+#   _SEED_CATALOG.sha256.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.source)
+# Contract: Before call: the number of items in PROJECTS equals 3.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.project_count)
+# Contract: Before call: the number of items in the set of PROJECTS equals the
+#   number of items in PROJECTS.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_GRAPH.unique_projects)
+# Contract: Input/output relation: the number of items in result[0] equals the
+#   number of items in PROJECTS.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH.terminal_count)
+# Contract: Input/output relation: for every item in result[0], item is an
+#   instance of Delayed.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH_COLLECTION.terminal_types)
+# Contract: Input/output relation: result[1] has the exact built-in integer
+#   type.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH.task_type)
+# Contract: Input/output relation: result[1] is at least len(result[0]) + 1.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_GRAPH.task_bound)
 def _campaign_graph(
     config: SimulationConfig, args: _SimulationArguments,
@@ -3357,22 +3853,45 @@ _DEAL_POLICY_CAMPAIGN_EXEC: Final[DealPolicyCampaignExecution] = (
 )
 
 
+# Contract: Before call: terminal is an instance of Delayed.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.terminal)
+# Contract: Before call: args.scheduler belongs to ('processes', 'distributed',
+#   'single-threaded').
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.scheduler)
+# Contract: Before call: args.workers lies in [1, 32].
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.workers)
+# Contract: Before call: it is not the case that args.plan is truthy.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.real_run)
+# Contract: Before call: if args.scheduler differs from 'distributed', then it
+#   is not the case that (args.dashboard_address is truthy; or
+#   args.performance_report is truthy).
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.options)
+# Contract: Before call: args.trials lies in [2, 100000000].
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.trials)
+# Contract: Before call: args.chunk lies in [1, 2000000].
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.chunk)
+# Contract: Before call: (args.trials + args.chunk - 1) // args.chunk is at
+#   most 1024.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.blocks)
+# Contract: Before call: args.engine belongs to ('blocks', 'arrays').
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.engine)
+# Contract: Before call: if args.engine equals 'arrays', then args.trials is at
+#   most 1000000.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.array_limit)
+# Contract: Before call: args.replicates lies in [1, the number of items in
+#   SEEDS].
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.replicates)
+# Contract: Before call: args.memory_limit is an instance of str.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.memory)
+# Contract: Before call: if args.dashboard_address is not identical to None,
+#   then args.dashboard_address is an instance of str.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.dashboard)
+# Contract: Before call: if args.performance_report is not identical to None,
+#   then args.performance_report is an instance of str.
 @deal.pre(_DEAL_POLICY_CAMPAIGN_EXEC.performance)
 # Deal infers the initially None local at the return, not the scheduler
 # assignments. Preserve the exact result class as a runtime ensure.
+# Contract: Input/output relation: result is an instance of dict.
 @deal.ensure(_DEAL_POLICY_CAMPAIGN_EXEC.result_type)
 def _compute_campaign_manifest(
     args: _SimulationArguments, terminal: Delayed,
@@ -3514,25 +4033,56 @@ def _compute_campaign_manifest(
     return cast(object, record)
 
 
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   (bound args['argv'] is an instance of list; and for every arg in bound
+#   args['argv'], (arg is an instance of str; and '\x00' does not belong to
+#   arg)).
 @deal.pre(_DEAL_POLICY_20_COLLECTION.argv_strings)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_20.repository_exists)
+# Contract: On return: result equals 0.
 @deal.post(_DEAL_POLICY_18.post_03)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   the number of items in bound args['argv'] is at most 128.
 @deal.pre(_DEAL_POLICY_20.argv_length)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   for every arg in bound args['argv'], arg is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_20_COLLECTION.nonempty_arguments)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   for every arg in bound args['argv'], the number of items in arg is at most
+#   4096.
 @deal.pre(_DEAL_POLICY_20_COLLECTION.argument_length)
+# Contract: On return: for every project in PROJECTS, ROOT.joinpath('analyses',
+#   project) is an existing directory.
 @deal.post(_DEAL_POLICY_18.post_07)
+# Contract: Input/output relation: if bound args['argv'] is not identical to
+#   None, then for every arg in bound args['argv'], '\\x00' does not belong to
+#   arg.
 @deal.ensure(_DEAL_POLICY_20_COLLECTION.no_literal_nul)
+# Contract: On return: ROOT is an existing directory.
 @deal.post(_DEAL_POLICY_18.post_09)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   it is not the case that for at least one arg in bound args['argv'], arg
+#   consists only of whitespace.
 @deal.pre(_DEAL_POLICY_20_COLLECTION.no_whitespace_arguments)
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   for every arg in bound args['argv'], arg is an instance of str.
 @deal.pre(_DEAL_POLICY_20_COLLECTION.string_arguments)
 # Dask may synthesize worker exceptions; @deal.raises would mask the cause
 # with RaisesContractError. Keep explicit domain and result contracts.
 # Do not apply @deal.has to the *outer* Dask scheduler entrypoint: its
 # socket monkeypatch breaks ssl.SSLSocket when Dask imports distributed.
 # Contracted inner data/report operations retain their own effect scopes.
+# Contract: Before call: (PROJECTS is an instance of tuple; and the number of
+#   items in PROJECTS equals 3).
 @deal.pre(_DEAL_POLICY_20.project_inventory)
+# Contract: Before call: the number of items in the set of PROJECTS equals the
+#   number of items in PROJECTS.
 @deal.pre(_DEAL_POLICY_20.unique_projects)
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_20.absolute_root)
+# Contract: Before call: for every project in PROJECTS,
+#   ROOT.joinpath('analyses', project) is an existing directory.
 @deal.pre(_DEAL_POLICY_20_COLLECTION.project_directories)
 def main(argv: list[str] | None = None) -> int:
     """Execute one shared graph for all three report projects.

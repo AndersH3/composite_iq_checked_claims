@@ -147,26 +147,48 @@ _DEAL_POLICY_COMPAT_01: Final[DealPolicyCompileFixedLocationsCombined] = (
 )
 
 
+# Contract: Before call: contract is an instance of Contract.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_01)
+# Contract: Before call: contract.category is an instance of Category.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_02)
+# Contract: Before call: contract.args is an instance of tuple.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_03)
+# Contract: Before call: contract.kwargs is an instance of tuple.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_04)
+# Contract: Before call: contract.context is an instance of dict.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_05)
+# Contract: Before call: contract.func_args is an instance of ast.arguments.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_06)
+# Contract: Before call: contract.line is an instance of int.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_07)
+# Contract: Before call: contract.line is at least 0.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_08)
+# Contract: Before call: contract.module is an instance of ast.Module.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_09)
+# Contract: Before call: contract.module.body is an instance of list.
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_10)
+# Contract: Before call: contract.module.body is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_COMPAT_01.pre_11)
+# Contract: On return: result is an instance of CodeType.
 @deal.post(_DEAL_POLICY_COMPAT_01.post_12)
+# Contract: On return: result.co_filename equals '<ast>'.
 @deal.post(_DEAL_POLICY_COMPAT_01.post_13)
+# Contract: On return: result.co_name equals '<module>'.
 @deal.post(_DEAL_POLICY_COMPAT_01.post_14)
+# Contract: On return: result.co_argcount equals 0.
 @deal.post(_DEAL_POLICY_COMPAT_01.post_15)
+# Contract: On return: result.co_posonlyargcount equals 0.
 @deal.post(_DEAL_POLICY_COMPAT_01.post_16)
+# Contract: On return: result.co_kwonlyargcount equals 0.
 @deal.post(_DEAL_POLICY_COMPAT_01.post_17)
+# Contract: On return: result.co_nlocals equals 0.
 @deal.post(_DEAL_POLICY_COMPAT_01.post_18)
+# Contract: On return: result.co_code is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_COMPAT_01.post_19)
+# Contract: Permit only these exception types to escape: SyntaxError,
+#   ValueError, TypeError.
 @deal.raises(SyntaxError, ValueError, TypeError)
+# Contract: Allow only these declared Deal effects: import.
 @deal.has('import')
 def compile_fixed_locations(contract: Contract) -> CodeType:
     """Compile full Deal contract AST, repairing source-location ranges only.
@@ -425,20 +447,47 @@ _DEAL_POLICY_TUPLE_RESOLUTION: Final[DealPolicyResolveTupleMemberCombined] = (
 )
 
 
+# Contract: Before call: (assignment is an instance of SourceNode; and
+#   _NODE_KINDS.get(id(type(assignment))) equals 'AnnAssign').
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_assignment)
+# Contract: Before call: (name is a valid identifier; and it is not the case
+#   that name starts with '_').
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_name)
+# Contract: Before call: assignment.parent is an instance of _BodyNode.
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parent)
+# Contract: Before call: (assignment.lineno is not identical to None; and
+#   assignment.lineno is greater than 0).
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_location)
+# Contract: Before call: (parsed.target is an instance of ast.Name; and
+#   parsed.target.id starts with '_DEAL_POLICY_').
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parsed_target)
+# Contract: Before call: (parsed.value is an instance of ast.Call; and the
+#   number of items in parsed.value.args equals 1).
 @deal.pre(_DEAL_POLICY_TUPLE_RESOLUTION.pre_parsed_call)
+# Contract: On return: (result is an instance of SourceNode; and
+#   _NODE_KINDS.get(id(type(result))) equals 'Lambda').
 @deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_node)
+# Contract: On return: _NODE_KINDS.get(id(type(result.parent))) equals 'Tuple'.
 @deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_parent)
+# Contract: On return: (result.parent is an instance of _TupleNode; and for at
+#   least one item in result.parent.elts, item is identical to result).
 @deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_identity)
+# Contract: On return: (result.lineno is not identical to None; and
+#   result.lineno is greater than 0).
 @deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_line)
+# Contract: On return: (result.col_offset is not identical to None; and
+#   result.col_offset is at least 0).
 @deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_column)
+# Contract: On return: result.as_string() starts with 'lambda '.
 @deal.post(_DEAL_POLICY_TUPLE_RESOLUTION.post_text)
+# Contract: Input/output relation: (result.lineno is not identical to None; and
+#   assignment.lineno is not identical to None; and result.lineno is less than
+#   assignment.lineno).
 @deal.ensure(_DEAL_POLICY_TUPLE_RESOLUTION.ensure_preceding)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   SyntaxError, AttributeError.
 @deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+# Contract: Allow only these declared Deal effects: read, import, global.
 @deal.has('read', 'import', 'global')
 def resolve_tuple_member(
     assignment: SourceNode, name: str, parsed: ast.AnnAssign,
@@ -542,20 +591,43 @@ _DEAL_POLICY_DEFAULT_RESOLUTION: Final[DealPolicyDefaultResolution] = (
 )
 
 
+# Contract: Before call: assignment is an instance of SourceNode.
 @deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.source_assignment)
+# Contract: Before call: name is a valid identifier.
 @deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.field_name)
+# Contract: Before call: it is not the case that name starts with '_'.
 @deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.public_name)
+# Contract: Before call: parsed.value is an instance of ast.Call.
 @deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.constructor)
+# Contract: Before call: assignment.parent is an instance of _BodyNode.
 @deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.source_scope)
+# Contract: Before call: (assignment.lineno is not identical to None; and
+#   assignment.lineno is greater than 0).
 @deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.source_line)
+# Contract: On return: result is an instance of SourceNode.
 @deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.result_node)
+# Contract: On return: _NODE_KINDS.get(id(type(result))) equals 'Lambda'.
 @deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.lambda_kind)
+# Contract: On return: _NODE_KINDS.get(id(type(result.parent))) equals
+#   'AnnAssign'.
 @deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.field_parent)
+# Contract: On return: (result.parent is an instance of _ValueNode; and
+#   result.parent.value is identical to result).
 @deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.original_value)
+# Contract: On return: (result.lineno is not identical to None; and
+#   result.lineno is greater than 0).
 @deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.result_line)
+# Contract: On return: (result.col_offset is not identical to None; and
+#   result.col_offset is at least 0).
 @deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.result_column)
+# Contract: Input/output relation: (assignment.lineno is not identical to None;
+#   and result.lineno is not identical to None; and result.lineno is less than
+#   assignment.lineno).
 @deal.ensure(_DEAL_POLICY_DEFAULT_RESOLUTION.precedes_instance)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   SyntaxError, AttributeError.
 @deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+# Contract: Allow only these declared Deal effects: read, import, global.
 @deal.has('read', 'import', 'global')
 def resolve_default_member(
     assignment: SourceNode, name: str, parsed: ast.AnnAssign,
@@ -735,21 +807,67 @@ _DEAL_POLICY_COMPAT_04: Final[DealPolicyResolvePolicyMemberCombined] = (
 )
 
 
+# Contract: Before call: (node is an instance of SourceNode; and
+#   type(node).__module__ starts with 'astroid.').
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_node)
+# Contract: Before call: if node.parent is not identical to None, then
+#   node.parent is an instance of SourceNode.
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_parent)
+# Contract: Before call: if node.lineno is not identical to None, then
+#   node.lineno is at least 0.
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_line)
+# Contract: Before call: if node.col_offset is not identical to None, then
+#   node.col_offset is at least 0.
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_column)
+# Contract: Before call: if node.end_lineno is not identical to None, then
+#   node.end_lineno is at least 0.
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_end_line)
+# Contract: Before call: if node.end_col_offset is not identical to None, then
+#   node.end_col_offset is at least 0.
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_end_column)
+# Contract: Before call: if _NODE_KINDS.get(id(type(node))) equals 'Attribute',
+#   then (node is an instance of _AttributeNode; and node.attrname is a valid
+#   identifier).
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_attribute)
+# Contract: Before call: if _NODE_KINDS.get(id(type(node))) equals 'Attribute',
+#   then (node is an instance of _AttributeNode; and node.expr is an instance
+#   of SourceNode).
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_attr_base)
+# Contract: Before call: if _NODE_KINDS.get(id(type(node))) equals 'Name', then
+#   (node is an instance of _NameNode; and node.name is a valid identifier).
 @deal.pre(_DEAL_POLICY_COMPAT_04.pre_name)
+# Contract: On return: (result is an instance of SourceNode; and
+#   type(result).__module__ starts with 'astroid.').
 @deal.post(_DEAL_POLICY_COMPAT_04.post_node)
+# Contract: Input/output relation: (_NODE_KINDS.get(id(type(node))) belongs to
+#   ('Name', 'Attribute'); or result is identical to node).
 @deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_unchanged)
+# Contract: Input/output relation: if (node is an instance of _AttributeNode;
+#   and node.expr is an instance of _NameNode; and node.expr.name starts with
+#   '_DEAL_POLICY_'), then _NODE_KINDS.get(id(type(result))) equals 'Lambda'.
 @deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_policy_lambda)
+# Contract: Input/output relation: if (node is an instance of _AttributeNode;
+#   and node.expr is an instance of _NameNode; and node.expr.name starts with
+#   '_DEAL_POLICY_'), then (_NODE_KINDS.get(id(type(result.parent))) equals
+#   'Keyword'; and result.parent is an instance of _KeywordNode; and
+#   result.parent.arg equals node.attrname; and result.parent.value is
+#   identical to result) or (_NODE_KINDS.get(id(type(result.parent))) equals
+#   'Tuple'; and result.parent is an instance of _TupleNode; and for at least
+#   one item in result.parent.elts, item is identical to result) or
+#   (_NODE_KINDS.get(id(type(result.parent))) equals 'AnnAssign'; and
+#   result.parent is an instance of SourceNode; and result.parent is an
+#   instance of _ValueNode; and result.parent.value is identical to result; and
+#   result.parent.as_string() starts with f'{node.attrname}:').
 @deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_policy_field)
+# Contract: Input/output relation: if _NODE_KINDS.get(id(type(node))) equals
+#   'Attribute', then (node is an instance of _AttributeNode; and node.expr is
+#   an instance of _NameNode; and node.expr.name starts with '_DEAL_POLICY_')
+#   or result is identical to node.
 @deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_other_attribute)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   SyntaxError, AttributeError.
 @deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+# Contract: Allow only these declared Deal effects: read, import, global.
 @deal.has('read', 'import', 'global')
 def resolve_policy_member(node: SourceNode) -> SourceNode:
     """Resolve an immutable named policy's field for the actual Deal linter.

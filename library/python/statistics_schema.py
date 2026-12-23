@@ -124,21 +124,39 @@ _DEAL_POLICY_01: Final[DealPolicySampleIdentifiers] = (
 )
 
 
+# Contract: Before call: meta is an instance of dict.
 @deal.pre(_DEAL_POLICY_01.pre_01)
+# Contract: Before call: 'n_samples' belongs to meta.
 @deal.pre(_DEAL_POLICY_01.pre_02)
+# Contract: Before call: 'replicate' belongs to meta.
 @deal.pre(_DEAL_POLICY_01.pre_03)
+# Contract: Before call: 'seed' belongs to meta.
 @deal.pre(_DEAL_POLICY_01.pre_04)
+# Contract: On return: (result is an instance of tuple; and the number of items
+#   in result equals 3).
 @deal.post(_DEAL_POLICY_01.post_01)
+# Contract: On return: result[0] has the exact built-in integer type.
 @deal.post(_DEAL_POLICY_01.post_02)
+# Contract: On return: result[1] has the exact built-in integer type.
 @deal.post(_DEAL_POLICY_01.post_03)
+# Contract: On return: result[2] has the exact built-in integer type.
 @deal.post(_DEAL_POLICY_01.post_04)
+# Contract: On return: result[0] is at least 2.
 @deal.post(_DEAL_POLICY_01.post_05)
+# Contract: On return: result[1] is at least 0.
 @deal.post(_DEAL_POLICY_01.post_06)
+# Contract: On return: result[2] is at least 0.
 @deal.post(_DEAL_POLICY_01.post_07)
+# Contract: Input/output relation: result[0] equals meta['n_samples'].
 @deal.ensure(_DEAL_POLICY_01.ensure_01)
+# Contract: Input/output relation: result[1] equals meta['replicate'].
 @deal.ensure(_DEAL_POLICY_01.ensure_02)
+# Contract: Input/output relation: result[2] equals meta['seed'].
 @deal.ensure(_DEAL_POLICY_01.ensure_03)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def sample_identifiers(meta: Mapping[str, object]) -> tuple[int, int, int]:
     """Return the exact sample size, replicate index and stream seed.
@@ -259,20 +277,52 @@ _DEAL_POLICY_METADATA_SCALARS: Final[DealPolicyMetadataScalars] = (
 )
 
 
+# Contract: Before call: meta is an instance of Mapping.
 @deal.pre(_DEAL_POLICY_METADATA_STRUCTURE.pre_mapping)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_METADATA_STRUCTURE.post_dictionary)
+# Contract: On return: for every key in result, key is an instance of str.
 @deal.post(_DEAL_POLICY_METADATA_STRUCTURE.post_key_strings)
+# Contract: Input/output relation: result is not identical to meta.
 @deal.ensure(_DEAL_POLICY_METADATA_STRUCTURE.ensure_detached)
+# Contract: Input/output relation: the number of items in result equals the
+#   number of items in meta.
 @deal.ensure(_DEAL_POLICY_METADATA_STRUCTURE.ensure_size)
+# Contract: Input/output relation: tuple(result) equals tuple(meta).
 @deal.ensure(_DEAL_POLICY_METADATA_STRUCTURE.ensure_keys)
+# Contract: Input/output relation: for every (key, value) in the key/value
+#   pairs of meta satisfying (value is not an instance of bool; and value is an
+#   instance of numbers.Integral), result[key] has the exact built-in integer
+#   type.
 @deal.ensure(_DEAL_POLICY_METADATA_SCALARS.ensure_integrals)
+# Contract: Input/output relation: for every (key, value) in the key/value
+#   pairs of meta satisfying (value is not an instance of bool; and value is an
+#   instance of numbers.Integral), result[key] equals int(value).
 @deal.ensure(_DEAL_POLICY_METADATA_SCALARS.ensure_integral_values)
+# Contract: Input/output relation: for every (key, value) in the key/value
+#   pairs of meta satisfying (value is an instance of bool; or (value is an
+#   instance of numbers.Real; and value is not an instance of
+#   numbers.Integral)), result[key] is an instance of float.
 @deal.ensure(_DEAL_POLICY_METADATA_SCALARS.ensure_reals)
+# Contract: Input/output relation: for every (key, value) in the key/value
+#   pairs of meta satisfying (value is an instance of numbers.Real; and value
+#   is not an instance of numbers.Integral), result[key] equals float(value).
 @deal.ensure(_DEAL_POLICY_METADATA_SCALARS.ensure_real_values)
+# Contract: Input/output relation: for every (key, value) in the key/value
+#   pairs of meta satisfying value is an instance of bool, result[key] equals
+#   1.0 if value else 0.0.
 @deal.ensure(_DEAL_POLICY_METADATA_SCALARS.ensure_boolean_values)
+# Contract: Input/output relation: for every (key, value) in the key/value
+#   pairs of meta satisfying value is not an instance of numbers.Real,
+#   result[key] is identical to value.
 @deal.ensure(_DEAL_POLICY_METADATA_SCALARS.ensure_other_identity)
+# Contract: Input/output relation: json.dumps(result, allow_nan=False) is
+#   truthy (nonempty or nonzero).
 @deal.ensure(_DEAL_POLICY_METADATA_STRUCTURE.ensure_json)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def metadata_projection(meta: Mapping[str, object]) -> dict[str, object]:
     """Copy ordered metadata and normalize numbers to JSON-compatible scalars.

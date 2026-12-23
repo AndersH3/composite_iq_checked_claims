@@ -272,35 +272,76 @@ _DEAL_POLICY_01: Final[DealPolicySimulateBlock] = (
 )
 
 
+# Contract: Before call: seed has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_01.pre_01)
+# Contract: Before call: seed lies in [0, 2 ** 64).
 @deal.pre(_DEAL_POLICY_01.pre_02)
+# Contract: Before call: n has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_01.pre_03)
+# Contract: Before call: n lies in [2, 1000000].
 @deal.pre(_DEAL_POLICY_01.pre_04)
+# Contract: Before call: k has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_01.pre_05)
+# Contract: Before call: k lies in [2, 100].
 @deal.pre(_DEAL_POLICY_01.pre_06)
+# Contract: Before call: the exact runtime type of rho belongs to (float, int).
 @deal.pre(_DEAL_POLICY_01.pre_07)
+# Contract: Before call: rho lies in [-1, 1].
 @deal.pre(_DEAL_POLICY_01.pre_08)
+# Contract: Before call: (k is at least 2; and rho is at least -1.0 / (k - 1)).
 @deal.pre(_DEAL_POLICY_01.pre_09)
+# Contract: Before call: the exact runtime type of mu belongs to (float, int).
 @deal.pre(_DEAL_POLICY_01.pre_10)
+# Contract: Before call: the absolute value of mu is at most 1000.
 @deal.pre(_DEAL_POLICY_01.pre_11)
+# Contract: Before call: the exact runtime type of sigma belongs to (float,
+#   int).
 @deal.pre(_DEAL_POLICY_01.pre_12)
+# Contract: Before call: sigma lies in (0, 100].
 @deal.pre(_DEAL_POLICY_01.pre_13)
+# Contract: Before call: mode belongs to MODES.
 @deal.pre(_DEAL_POLICY_01.pre_14)
+# Contract: Before call: if mode differs from 'Gaussian', then rho equals 0.6.
 @deal.pre(_DEAL_POLICY_01.pre_15)
+# Contract: Before call: if mode equals 'Conditional', then k equals 2.
 @deal.pre(_DEAL_POLICY_01.pre_16)
+# Contract: Before call: (mode belongs to ('Gaussian', 'Conditional'); or k
+#   equals 5).
 @deal.pre(_DEAL_POLICY_01.pre_17)
+# Contract: On return: (result is an instance of tuple; and the number of items
+#   in result equals 3).
 @deal.post(_DEAL_POLICY_01.post_18)
+# Contract: On return: for every row in result, (row['mean'] is finite; and
+#   row['m2'] is finite).
 @deal.post(_DEAL_POLICY_01.post_19)
+# Contract: On return: for every row in result, row['m2'] is at least 0.
 @deal.post(_DEAL_POLICY_01.post_20)
+# Contract: On return: result[0]['mean'] lies in [0, result[1]['mean'] +
+#   MOMENT_ATOL].
 @deal.post(_DEAL_POLICY_01.post_21)
+# Contract: On return: the absolute value of result[2]['mean'] is at most
+#   result[0]['mean'] + MOMENT_ATOL.
 @deal.post(_DEAL_POLICY_01.post_22)
+# Contract: Input/output relation: for every row in result, row['n'] equals n.
 @deal.ensure(_DEAL_POLICY_01.ensure_23)
+# Contract: On return: for every row in result, row['counts'] equals (0, 0, 0).
 @deal.post(_DEAL_POLICY_01.post_24)
+# Contract: On return: for every row in result, row['mse_sum'] equals 0.
 @deal.post(_DEAL_POLICY_01.post_25)
+# Contract: Input/output relation: if k equals 2, then result[0] equals
+#   result[1].
 @deal.ensure(_DEAL_POLICY_01.ensure_26)
+# Contract: Input/output relation: if mode equals 'Block', then result[0]
+#   equals result[1].
 @deal.ensure(_DEAL_POLICY_01.ensure_27)
+# Contract: Input/output relation: if mode equals 'Gaussian', then rho differs
+#   from 1 or for every row in result, row['mean'] equals row['m2']; and
+#   row['m2'] equals 0.
 @deal.ensure(_DEAL_POLICY_01.ensure_28)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, MemoryError.
 @deal.raises(ValueError, TypeError, OverflowError, MemoryError)
+# Contract: Allow only these declared Deal effects: network, random, import.
 @deal.has('network', 'random', 'import')
 def simulate_block(
     seed: int, n: int, k: int, rho: float, mu: float, sigma: float, mode: str,
@@ -512,27 +553,61 @@ _DEAL_POLICY_02: Final[DealPolicyAnalyticMeans] = (
 )
 
 
+# Contract: Before call: k has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: Before call: k lies in [2, 100].
 @deal.pre(_DEAL_POLICY_02.pre_02)
+# Contract: Before call: the exact runtime type of rho belongs to (float, int).
 @deal.pre(_DEAL_POLICY_02.pre_03)
+# Contract: Before call: rho lies in [-1, 1].
 @deal.pre(_DEAL_POLICY_02.pre_04)
+# Contract: Before call: (k is at least 2; and rho is at least -1.0 / (k - 1)).
 @deal.pre(_DEAL_POLICY_02.pre_05)
+# Contract: Before call: the exact runtime type of mu belongs to (float, int).
 @deal.pre(_DEAL_POLICY_02.pre_06)
+# Contract: Before call: the absolute value of mu is at most 1000.
 @deal.pre(_DEAL_POLICY_02.pre_07)
+# Contract: Before call: the exact runtime type of sigma belongs to (float,
+#   int).
 @deal.pre(_DEAL_POLICY_02.pre_08)
+# Contract: Before call: sigma lies in (0, 100].
 @deal.pre(_DEAL_POLICY_02.pre_09)
+# Contract: Before call: mode belongs to MODES.
 @deal.pre(_DEAL_POLICY_02.pre_10)
+# Contract: Before call: if mode differs from 'Gaussian', then rho equals 0.6.
 @deal.pre(_DEAL_POLICY_02.pre_11)
+# Contract: Before call: if mode equals 'Conditional', then k equals 2.
 @deal.pre(_DEAL_POLICY_02.pre_12)
+# Contract: Before call: (mode belongs to ('Gaussian', 'Conditional'); or k
+#   equals 5).
 @deal.pre(_DEAL_POLICY_02.pre_13)
+# Contract: On return: (result is an instance of np.ndarray; and result.shape
+#   equals (3,)).
 @deal.post(_DEAL_POLICY_02.post_14)
+# Contract: On return: np.isfinite(result).all() is truthy (nonempty or
+#   nonzero).
 @deal.post(_DEAL_POLICY_02.post_15)
+# Contract: On return: (result[:1] >= 0).all() and (result[:1] <= result[1:2] +
+#   MOMENT_ATOL).all() is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_02.post_16)
+# Contract: On return: (np.abs(result[2:3]) <= result[:1] + MOMENT_ATOL).all()
+#   is truthy (nonempty or nonzero).
 @deal.post(_DEAL_POLICY_02.post_17)
+# Contract: Input/output relation: if mode differs from 'Conditional', then
+#   result[2] equals 0.
 @deal.ensure(_DEAL_POLICY_02.ensure_18)
+# Contract: Input/output relation: if k equals 2, then result[0] equals
+#   result[1].
 @deal.ensure(_DEAL_POLICY_02.ensure_19)
+# Contract: Input/output relation: if mode equals 'Block', then result[0]
+#   equals result[1].
 @deal.ensure(_DEAL_POLICY_02.ensure_20)
+# Contract: Input/output relation: if rho equals 1, then
+#   np.count_nonzero(result) equals 0.
 @deal.ensure(_DEAL_POLICY_02.ensure_21)
+# Contract: Input/output relation: if mode equals 'Conditional', then
+#   float(result[2:3].reshape(())) agrees numerically with (1 - rho) * (145 -
+#   mu) at the function's default tolerances.
 @deal.ensure(_DEAL_POLICY_02.ensure_22)
 def analytic_means(
     k: int, rho: float, mu: float, sigma: float, mode: str,
@@ -695,22 +770,48 @@ _DEAL_POLICY_IQ_GRAPH_1: Final[DealPolicyIqBlockTasksCombined] = (
 )
 
 
+# Contract: Before call: args.block lies in [2, 1000000].
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.bounded_block)
+# Contract: Before call: args.rows_per_replicate is at least args.block.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.rows_cover_block)
+# Contract: Before call: (args.block is greater than 0; and
+#   args.rows_per_replicate % args.block equals 0).
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.whole_blocks)
+# Contract: Before call: (args.block is greater than 0; and blocks equals
+#   args.rows_per_replicate // args.block).
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.block_count)
+# Contract: Before call: the number of items in seeds equals args.replicates.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.replicate_count)
+# Contract: Before call: the number of items in seeds is at least 2.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.minimum_replicates)
+# Contract: Before call: the number of items in the set of seeds equals the
+#   number of items in seeds.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.unique_roots)
+# Contract: Before call: for every seed in seeds, seed has the exact built-in
+#   integer type.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.exact_roots)
+# Contract: Before call: for every seed in seeds, seed lies in [0, 2 ** 32).
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.root_domain)
+# Contract: Before call: scenario[0] is at least 0.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.scenario_index)
+# Contract: Before call: scenario[1] is at least 2.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.test_count)
+# Contract: Before call: (scenario[1] is at least 2; and scenario[2] lies in
+#   [-1 / (scenario[1] - 1), 1]).
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.correlation)
+# Contract: Before call: scenario[3] belongs to MODES.
 @deal.pre(_DEAL_POLICY_IQ_GRAPH_1.model)
+# Contract: Input/output relation: the number of items in result equals
+#   len(seeds) * blocks.
 @deal.ensure(_DEAL_POLICY_IQ_GRAPH_1.graph_size)
+# Contract: On return: for every task in result, task is an instance of
+#   Delayed.
 @deal.post(_DEAL_POLICY_IQ_GRAPH_1.task_class)
+# Contract: On return: the number of items in {cast(object, task.key) for task
+#   in result} equals the number of items in result.
 @deal.post(_DEAL_POLICY_IQ_GRAPH_1.task_identity)
+# Contract: Permit only these exception types to escape: TypeError, ValueError,
+#   OverflowError.
 @deal.raises(TypeError, ValueError, OverflowError)
 def _iq_block_tasks(
     args: _IQArguments,
@@ -880,21 +981,47 @@ _DEAL_POLICY_IQ_RESULTS_1: Final[DealPolicyCheckedIqResultsCombined] = (
 )
 
 
+# Contract: Before call: expected_count has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_IQ_RESULTS_1.expected_integer)
+# Contract: Before call: expected_count is greater than 0.
 @deal.pre(_DEAL_POLICY_IQ_RESULTS_1.expected_positive)
+# Contract: Before call: block_size has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_IQ_RESULTS_1.block_integer)
+# Contract: Before call: block_size lies in [2, 1000000].
 @deal.pre(_DEAL_POLICY_IQ_RESULTS_1.block_domain)
+# Contract: Input/output relation: result is identical to raw_resolved.
 @deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.same_result)
+# Contract: Input/output relation: the number of items in result equals
+#   expected_count.
 @deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.expected_size)
+# Contract: On return: for every block in result, the number of items in block
+#   equals 3.
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.triple)
+# Contract: On return: for every block in result, then row in block, the set of
+#   row equals {'n', 'mean', 'm2', 'mse_sum', 'counts'}.
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.complete_schema)
+# Contract: On return: for every block in result, then row in block, row['n']
+#   has the exact built-in integer type.
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.count_integer)
+# Contract: Input/output relation: for every block in result, then row in
+#   block, row['n'] equals block_size.
 @deal.ensure(_DEAL_POLICY_IQ_RESULTS_1.sample_count)
+# Contract: On return: for every block in result, then row in block, the exact
+#   runtime type of row['mean'] belongs to (int, float).
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.mean_scalar)
+# Contract: On return: for every block in result, then row in block, the exact
+#   runtime type of row['m2'] belongs to (int, float).
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.m2_scalar)
+# Contract: On return: for every block in result, then row in block, the exact
+#   runtime type of row['mse_sum'] belongs to (int, float).
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.mse_scalar)
+# Contract: On return: for every block in result, then row in block, the number
+#   of items in row['counts'] equals 3.
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.counts_shape)
+# Contract: On return: for every block in result, then row in block, then count
+#   in row['counts'], count has the exact built-in integer type.
 @deal.post(_DEAL_POLICY_IQ_RESULTS_1.counts_integer)
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
 def _checked_iq_results(
     raw_resolved: object,

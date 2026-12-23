@@ -61,24 +61,48 @@ _DEAL_POLICY_RATIO: Final[DealPolicyPositiveRatio] = DealPolicyPositiveRatio(
 )
 
 
+# Contract: Before call: (numerator is an instance of float; and denominator is
+#   an instance of float; and numerator lies in [0.0, 1.0]; and denominator
+#   lies in [1.0, 2.0]).
 @deal.pre(_DEAL_POLICY_RATIO.pre_01)
+# Contract: On return: (result is an instance of float; and result lies in
+#   [0.0, 1.0]).
 @deal.post(_DEAL_POLICY_RATIO.post_02)
+# Contract: Input/output relation: result is at most numerator.
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_03)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 # Independently check zero propagation, positivity, the identity divisor,
 # strictly shrinking a positive numerator for a larger divisor, and NaNs.
 # Do not introduce any unchecked division inside the contracts themselves.
+# Contract: Input/output relation: if numerator equals 0.0, then result equals
+#   0.0.
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_06)
+# Contract: Input/output relation: (numerator is at most 0.0; or result is
+#   greater than 0.0).
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_07)
+# Contract: Input/output relation: if denominator equals 1.0, then result
+#   equals numerator.
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_08)
+# Contract: Input/output relation: (denominator is at most 1.0; or numerator is
+#   at most 0.0; or result is less than numerator).
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_09)
+# Contract: On return: result equals result.
 @deal.post(_DEAL_POLICY_RATIO.post_10)
 # Deliberate control semantics and numerical boundary properties.
+# Contract: Input/output relation: result * denominator agrees numerically with
+#   numerator (rel_tol=1e-12, abs_tol=1e-15).
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_11)
+# Contract: Input/output relation: result is at least 0.
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_12)
+# Contract: Input/output relation: result equals numerator / denominator.
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_13)
+# Contract: Input/output relation: numerator == denominator equals result == 1.
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_14)
+# Contract: Input/output relation: if numerator equals 1, then result is at
+#   least 0.5.
 @deal.ensure(_DEAL_POLICY_RATIO.ensure_15)
 def positive_ratio(numerator: float, denominator: float) -> float:
     (
@@ -132,21 +156,36 @@ _DEAL_POLICY_HALF: Final[DealPolicySafeHalf] = DealPolicySafeHalf(
 )
 
 
+# Contract: On return: result equals 0.5.
 @deal.post(_DEAL_POLICY_HALF.post_01)
+# Contract: On return: result is an instance of float.
 @deal.post(_DEAL_POLICY_HALF.post_02)
+# Contract: On return: result lies in (0.0, 1.0).
 @deal.post(_DEAL_POLICY_HALF.post_03)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
 # Deliberate control semantics and numerical boundary properties.
+# Contract: On return: result + 0.25 equals 0.75.
 @deal.post(_DEAL_POLICY_HALF.post_06)
+# Contract: On return: result is greater than 0.
 @deal.post(_DEAL_POLICY_HALF.post_07)
+# Contract: On return: result is less than 1.
 @deal.post(_DEAL_POLICY_HALF.post_08)
+# Contract: On return: result * 2 equals 1.
 @deal.post(_DEAL_POLICY_HALF.post_09)
+# Contract: On return: 1 / result equals 2.
 @deal.post(_DEAL_POLICY_HALF.post_10)
+# Contract: On return: result.as_integer_ratio() equals (1, 2).
 @deal.post(_DEAL_POLICY_HALF.post_11)
+# Contract: On return: result.hex() equals '0x1.0000000000000p-1'.
 @deal.post(_DEAL_POLICY_HALF.post_12)
+# Contract: On return: result lies in (0, 0.5].
 @deal.post(_DEAL_POLICY_HALF.post_13)
+# Contract: On return: float.fromhex(result.hex()) equals result.
 @deal.post(_DEAL_POLICY_HALF.post_14)
+# Contract: On return: result equals positive_ratio(1.0, 2.0).
 @deal.post(_DEAL_POLICY_HALF.post_15)
 def safe_half() -> float:
     (

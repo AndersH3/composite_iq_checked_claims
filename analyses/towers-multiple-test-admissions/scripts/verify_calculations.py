@@ -225,23 +225,47 @@ _DEAL_POLICY_01_COLLECTION: Final[
 )
 
 
+# Contract: Before call: (for every p in (p_a, p_b, joint), (p is finite and
+#   real-valued; and p lies in [0, 1]); and joint lies in [max(0, p_a + p_b -
+#   1), min(p_a, p_b)]).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.check_probability_union_pre_01)
+# Contract: On return: (result is finite and real-valued; and result lies in
+#   [-5e-15, 1 + 5e-15]).
 @deal.post(_DEAL_POLICY_01.check_probability_union_post_01)
+# Contract: Input/output relation: result lies in [max(p_a, p_b) - 5e-15,
+#   min(1, p_a + p_b) + 5e-15].
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_01)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Inclusion-exclusion also constrains each marginal contribution,
 # its upper sum bound, and the disjoint-events boundary exactly.
+# Contract: Input/output relation: result equals p_a + p_b - joint.
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_02)
+# Contract: Input/output relation: result + 5e-15 is at least p_a.
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_03)
+# Contract: Input/output relation: result + 5e-15 is at least p_b.
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_04)
+# Contract: Input/output relation: result is at most p_a + p_b + 5e-15.
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_05)
+# Contract: Input/output relation: if joint equals 0, then result agrees
+#   numerically with p_a + p_b (rel_tol=0, abs_tol=5e-15).
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_06)
 # Independent probability-domain, schema, and reconstruction properties.
+# Contract: Input/output relation: result + joint agrees numerically with p_a +
+#   p_b (rel_tol=0, abs_tol=1e-14).
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_07)
+# Contract: Input/output relation: if joint equals min(p_a, p_b), then result
+#   agrees numerically with max(p_a, p_b) (rel_tol=0, abs_tol=1e-14).
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_08)
+# Contract: Input/output relation: if p_a equals 0, then result agrees
+#   numerically with p_b (rel_tol=0, abs_tol=1e-14).
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_09)
+# Contract: Input/output relation: if p_b equals 0, then result agrees
+#   numerically with p_a (rel_tol=0, abs_tol=1e-14).
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_10)
+# Contract: Input/output relation: result is at least 0.
 @deal.ensure(_DEAL_POLICY_01.check_probability_union_ensure_11)
 def probability_union(p_a: float, p_b: float, joint: float) -> float:
     """Inclusion-exclusion for a feasible pair of event probabilities."""
@@ -310,23 +334,44 @@ _DEAL_POLICY_02: Final[DealPolicyConditionalProbability] = (
 )
 
 
+# Contract: Before call: joint is finite and real-valued.
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: Before call: (marginal is finite and real-valued; and 0 is at most
+#   joint; and joint is at most marginal; and marginal is at most 1; and
+#   marginal is greater than 0).
 @deal.pre(_DEAL_POLICY_02.pre_02)
+# Contract: On return: (result is finite and real-valued; and result lies in
+#   [0, 1]).
 @deal.post(_DEAL_POLICY_02.post_01)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Recover the joint mass from its conditional, and check the
 # empty-intersection, equal-event and certain-conditioning boundaries.
+# Contract: Input/output relation: result equals joint / marginal.
 @deal.ensure(_DEAL_POLICY_02.ensure_01)
+# Contract: Input/output relation: result * marginal agrees numerically with
+#   joint (rel_tol=8e-15, abs_tol=1e-15).
 @deal.ensure(_DEAL_POLICY_02.ensure_02)
+# Contract: Input/output relation: if joint equals 0, then result equals 0.
 @deal.ensure(_DEAL_POLICY_02.ensure_03)
+# Contract: Input/output relation: if joint equals marginal, then result equals
+#   1.
 @deal.ensure(_DEAL_POLICY_02.ensure_04)
+# Contract: Input/output relation: if marginal equals 1, then result equals
+#   joint.
 @deal.ensure(_DEAL_POLICY_02.ensure_05)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: joint is an instance of (int, float).
 @deal.pre(_DEAL_POLICY_02.pre_03)
+# Contract: Before call: marginal is an instance of (int, float).
 @deal.pre(_DEAL_POLICY_02.pre_04)
+# Contract: Before call: joint is not an instance of bool.
 @deal.pre(_DEAL_POLICY_02.pre_05)
+# Contract: Before call: marginal is not an instance of bool.
 @deal.pre(_DEAL_POLICY_02.pre_06)
+# Contract: Input/output relation: result + 2e-15 is at least joint.
 @deal.ensure(_DEAL_POLICY_02.ensure_06)
 def conditional_probability(joint: float, marginal: float) -> float:
     """Conditional rate with its explicitly positive marginal denominator."""
@@ -384,21 +429,46 @@ _CHECK_CLOSE_REASON: Final[Callable[..., bool]] = partial(
 )
 
 
+# Contract: Before call: (bound args['actual'] is finite and real-valued; and
+#   bound args['expected'] is finite and real-valued; and bound args['label']
+#   is an instance of str; and bound args['atol'] is finite and real-valued;
+#   and bound args['atol'] is at least 0; and bound args['rtol'] is finite and
+#   real-valued; and bound args['rtol'] is at least 0).
 @deal.pre(_DEAL_POLICY_03.r75_check_close_pre_01)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Permit ValueError only when _CHECK_CLOSE_REASON accepts the
+#   supplied value(s).
 @deal.reason(ValueError, _CHECK_CLOSE_REASON)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: the number of items in CASES equals 4.
 @deal.pre(_DEAL_POLICY_01.guard_pre_four_cases)
+# Contract: Before call: the number of items in {row[0] for row in CASES}
+#   equals the number of items in CASES.
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_unique_case_names)
+# Contract: Before call: for every row in CASES, (row[0] is an instance of str;
+#   and row[0] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_valid_case_names)
+# Contract: Before call: for every row in CASES, row[1] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_a_probabilities)
+# Contract: Before call: for every row in CASES, row[2] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_b_probabilities)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_quadrature_domain)
+# Contract: Before call: (the number of items in ADMISSION_FIELDS equals 11;
+#   and the number of items in the set of ADMISSION_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_admission_fields_unique_eleven)
+# Contract: Before call: (the number of items in GRID_FIELDS equals 11; and the
+#   number of items in the set of GRID_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_grid_fields_unique_eleven)
 def close(
     actual: float,
@@ -501,21 +571,48 @@ class DealPolicyJointTail(NamedTuple):
 _DEAL_POLICY_04: Final[DealPolicyJointTail] = DealPolicyJointTail()
 
 
+# Contract: Before call: (bound args['a'] is finite and real-valued; and bound
+#   args['b'] is finite and real-valued; and bound args['rho'] is finite and
+#   real-valued; and bound args['a'] lies in [-8, 8]; and bound args['b'] lies
+#   in [-8, 8]; and bound args['rho'] lies in [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_04.joint_tail_pre_01)
+# Contract: On return: (result is finite and real-valued; and result lies in
+#   [0, 1 + 5e-14]).
 @deal.post(_DEAL_POLICY_04.joint_tail_post_02)
+# Contract: Input/output relation: bound args['result'] lies in [max(0,
+#   float(norm.sf(bound args['a'])) + float(norm.sf(bound args['b'])) - 1) -
+#   5e-14, min(float(norm.sf(bound args['a'])), float(norm.sf(bound
+#   args['b']))) + 5e-14].
 @deal.ensure(_DEAL_POLICY_04.r75_check_joint_tail_ensure_03)
+# Contract: Allow only these declared Deal effects: network, stderr.
 @deal.has('network', 'stderr')
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: the number of items in CASES equals 4.
 @deal.pre(_DEAL_POLICY_01.guard_pre_four_cases)
+# Contract: Before call: the number of items in {row[0] for row in CASES}
+#   equals the number of items in CASES.
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_unique_case_names)
+# Contract: Before call: for every row in CASES, (row[0] is an instance of str;
+#   and row[0] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_valid_case_names)
+# Contract: Before call: for every row in CASES, row[1] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_a_probabilities)
+# Contract: Before call: for every row in CASES, row[2] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_b_probabilities)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_quadrature_domain)
+# Contract: Before call: (the number of items in ADMISSION_FIELDS equals 11;
+#   and the number of items in the set of ADMISSION_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_admission_fields_unique_eleven)
+# Contract: Before call: (the number of items in GRID_FIELDS equals 11; and the
+#   number of items in the set of GRID_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_grid_fields_unique_eleven)
 def joint_tail(a: float, b: float, rho: float = RHO) -> float:
     """Integrate over X and cross-check with Plackett's rho integral."""
@@ -529,21 +626,37 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
         limit=200,
     )
 
+    # Contract: Before call: r is finite and real-valued.
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_01)
+    # Contract: Before call: r lies in [-0.95, 0.95].
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_02)
+    # Contract: On return: (result is finite and real-valued; and result is at
+    #   least 0).
     @deal.post(_DEAL_POLICY_04.r77_density_post_03)
+    # Contract: Allow only these declared Deal effects: network.
     @deal.has('network')
+    # Contract: No exception may escape this callable.
     @deal.raises()
     # Independent domain, reference-model and data-integrity obligations.
+    # Contract: Before call: r is an instance of (int, float).
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_04)
+    # Contract: Before call: r is not an instance of bool.
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_05)
+    # Contract: Before call: r is at least -0.95.
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_06)
+    # Contract: Before call: r is at most 0.95.
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_07)
+    # Contract: Before call: r lies in (-1, 1).
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_08)
+    # Contract: Before call: r * r lies in [0, 1).
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_09)
+    # Contract: Before call: 1 - r * r is greater than 0.
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_10)
+    # Contract: Before call: 1 - r * r is at least 0.0975.
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_11)
+    # Contract: Before call: the absolute value of r is at most 0.95.
     @deal.pre(_DEAL_POLICY_04.r77_density_pre_12)
+    # Contract: On return: result is less than 1.
     @deal.post(_DEAL_POLICY_04.r77_density_post_13)
     def density_at_cutoffs(r: float) -> float:
         """Evaluate the Gaussian upper-tail correlation derivative.
@@ -560,14 +673,21 @@ def joint_tail(a: float, b: float, rho: float = RHO) -> float:
             2 * math.pi * math.sqrt(s)
         )
 
+    # Integrate on a fixed unit interval before scaling both the integral
+    # and its error estimate by the correlation. QUADPACK can report bad
+    # integrand behavior on intervals close to floating-point underflow.
+    # The substitution r = rho * t retains the sign of the integral and
+    # the independent Plackett cross-check even at tiny nonzero rho.
     increment, rho_error = quad(
-        density_at_cutoffs,
-        0,
-        rho,
+        lambda t: density_at_cutoffs(rho * t),
+        0.0,
+        1.0,
         epsabs=1e-14,
         epsrel=2e-14,
         limit=200,
     )
+    increment *= rho
+    rho_error *= abs(rho)
     alternate = norm.sf(a) * norm.sf(b) + increment
     # Both quadrature error estimates must also satisfy the requested budget.
     if error > 1e-14 or rho_error > 1e-14:
@@ -830,23 +950,68 @@ _DEAL_POLICY_05_SCALAR_VALUES: Final[DealPolicyValidFieldsRowsScalarValues] = (
 )
 
 
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_05.post_01)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: No exception may escape this callable.
 @deal.raises()
 # The reusable boundary narrows rows only after checking the header, row
 # shape, exact string keys and finite scalar cell domain. Each postcondition
 # independently guards the objects it inspects.
+# Contract: Input/output relation: if result is truthy, then (fields is an
+#   instance of (list, tuple); and for every field in fields, (field is an
+#   instance of str; and field is truthy); and the number of items in fields
+#   equals the number of items in the set of fields).
 @deal.ensure(_DEAL_POLICY_05_SCHEMA.ensure_04)
+# Contract: Input/output relation: if result is truthy, then (fields is an
+#   instance of (list, tuple); and rows is an instance of (list, tuple); and
+#   for every row in rows, (row is an instance of dict; and the set of row
+#   equals the set of fields)).
 @deal.ensure(_DEAL_POLICY_05_SCHEMA.ensure_05)
+# Contract: Input/output relation: if result is truthy, then fields is an
+#   instance of (list, tuple).
 @deal.ensure(_DEAL_POLICY_05.ensure_06)
+# Contract: Input/output relation: if result is truthy, then fields is truthy
+#   (nonempty or nonzero).
 @deal.ensure(_DEAL_POLICY_05.ensure_07)
+# Contract: Input/output relation: if result is truthy, then rows is an
+#   instance of (list, tuple).
 @deal.ensure(_DEAL_POLICY_05.ensure_08)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of dict; and for every value in the values of row, (value is an instance of
+#   str; or value is finite and real-valued))).
 @deal.ensure(_DEAL_POLICY_05_SCALAR_VALUES.ensure_09)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of dict; and for every value in the values of row, value is not identical
+#   to None)).
 @deal.ensure(_DEAL_POLICY_05_SCALAR_VALUES.ensure_10)
+# Contract: Input/output relation: if result is truthy, then (fields is an
+#   instance of (list, tuple); and rows is an instance of (list, tuple); and
+#   for every row in rows, (row is an instance of dict; and the number of items
+#   in row equals the number of items in fields)).
 @deal.ensure(_DEAL_POLICY_05_SCHEMA.ensure_11)
+# Contract: Input/output relation: if result is truthy, then (fields is an
+#   instance of (list, tuple); and rows is an instance of (list, tuple); and
+#   for every row in rows, (row is an instance of dict; and for every field in
+#   fields, field belongs to row)).
 @deal.ensure(_DEAL_POLICY_05_SCHEMA.ensure_12)
+# Contract: Input/output relation: if result is truthy, then (fields is an
+#   instance of (list, tuple); and rows is an instance of (list, tuple); and
+#   for every row in rows, (row is an instance of dict; and for every field in
+#   row, field belongs to fields)).
 @deal.ensure(_DEAL_POLICY_05_SCHEMA.ensure_13)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of dict; and for every key in row, the exact runtime type of key is
+#   identical to str)).
 @deal.ensure(_DEAL_POLICY_05_SCHEMA.ensure_14)
+# Contract: Input/output relation: if result is truthy, then (rows is an
+#   instance of (list, tuple); and for every row in rows, (row is an instance
+#   of dict; and for every value in the values of row, value is not an instance
+#   of bool)).
 @deal.ensure(_DEAL_POLICY_05_SCALAR_VALUES.ensure_15)
 def valid_fields_rows(
     rows: object,
@@ -1146,23 +1311,90 @@ _DEAL_POLICY_06_PROBABILITY_IDENTITIES: Final[
 )
 
 
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_05.post_01)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Successful rows must satisfy the shared schema before each independent
 # model-specific cardinality, probability, or algebraic assertion.
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and the number of items in rows equals the number of items in
+#   CASES).
 @deal.ensure(_DEAL_POLICY_06.ensure_01)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and [(row['case'], row['p_a'], row['p_b']) for row in rows] equals
+#   list(CASES)).
 @deal.ensure(_DEAL_POLICY_06_CASE_AND_PROBABILITY_DOMAIN.ensure_02)
+# Contract: Input/output relation: if result is truthy, then
+#   valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value).
 @deal.ensure(_DEAL_POLICY_06.ensure_03)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every row in rows, (row['joint'] is finite and real-valued;
+#   and row['joint'] lies in [0, 1 + 5e-14]; and row['union'] is finite and
+#   real-valued; and row['union'] lies in [0, 1 + 5e-14])).
 @deal.ensure(_DEAL_POLICY_06_CASE_AND_PROBABILITY_DOMAIN.ensure_04)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every row in rows, (row['conditional_b_given_a'] is finite
+#   and real-valued; and row['conditional_b_given_a'] lies in [0, 1 + 5e-14];
+#   and row['conditional_a_given_b'] is finite and real-valued; and
+#   row['conditional_a_given_b'] lies in [0, 1 + 5e-14])).
 @deal.ensure(_DEAL_POLICY_06_CASE_AND_PROBABILITY_DOMAIN.ensure_05)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every row in rows, (row['phi'] is finite and real-valued;
+#   and the absolute value of row['phi'] is at most 1 + 5e-14)).
 @deal.ensure(_DEAL_POLICY_06_CASE_AND_PROBABILITY_DOMAIN.ensure_06)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and the number of items in {row['case'] for row in rows} equals the
+#   number of items in CASES).
 @deal.ensure(_DEAL_POLICY_06_CASE_AND_PROBABILITY_DOMAIN.ensure_07)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every row in rows, row['rho'] equals RHO).
 @deal.ensure(_DEAL_POLICY_06_CASE_AND_PROBABILITY_DOMAIN.ensure_08)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every (j, pa, pb) in ((row['joint'], row['p_a'],
+#   row['p_b']) for row in rows), (j is finite and real-valued; and pa is
+#   finite and real-valued; and pb is finite and real-valued; and j is at least
+#   max(0, pa + pb - 1) - 5e-14)).
 @deal.ensure(_DEAL_POLICY_06_PROBABILITY_IDENTITIES.ensure_09)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every (j, pa, pb) in ((row['joint'], row['p_a'],
+#   row['p_b']) for row in rows), (j is finite and real-valued; and pa is
+#   finite and real-valued; and pb is finite and real-valued; and j is at most
+#   min(pa, pb) + 5e-14)).
 @deal.ensure(_DEAL_POLICY_06_PROBABILITY_IDENTITIES.ensure_10)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every (u, pa, pb, j) in ((row['union'], row['p_a'],
+#   row['p_b'], row['joint']) for row in rows), (u is finite and real-valued;
+#   and pa is finite and real-valued; and pb is finite and real-valued; and j
+#   is finite and real-valued; and u agrees numerically with pa + pb - j
+#   (rel_tol=0, abs_tol=5e-14))).
 @deal.ensure(_DEAL_POLICY_06_PROBABILITY_IDENTITIES.ensure_11)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every (q, p, j) in ((row['conditional_b_given_a'],
+#   row['p_a'], row['joint']) for row in rows), (q is finite and real-valued;
+#   and p is finite and real-valued; and j is finite and real-valued; and q * p
+#   agrees numerically with j (rel_tol=1e-12, abs_tol=1e-14))).
 @deal.ensure(_DEAL_POLICY_06_PROBABILITY_IDENTITIES.ensure_12)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, ADMISSION_FIELDS) succeeds (returns a truthy
+#   value); and for every (q, p, j) in ((row['conditional_a_given_b'],
+#   row['p_b'], row['joint']) for row in rows), (q is finite and real-valued;
+#   and p is finite and real-valued; and j is finite and real-valued; and q * p
+#   agrees numerically with j (rel_tol=1e-12, abs_tol=1e-14))).
 @deal.ensure(_DEAL_POLICY_06_PROBABILITY_IDENTITIES.ensure_13)
 def valid_admissions(rows: object) -> bool:
     """Validate admission-case record structure and probability domain.
@@ -1423,21 +1655,70 @@ _DEAL_POLICY_07_PROBABILITY_RANGES: Final[
 )
 
 
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_05.post_01)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: No exception may escape this callable.
 @deal.raises()
 # Reuse the same typed schema boundary for the historical grid.
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and tuple((row['cutoff_iq'] for row in rows)) equals (133, 150, 164)).
 @deal.ensure(_DEAL_POLICY_07_PUBLISHED_AND_MARGINAL_INPUTS.ensure_01)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every row in rows, then value in (row[field] for field in
+#   ('marginal_continuous', 'joint_continuous', 'conditional_continuous',
+#   'grid_joint', 'grid_marginal', 'grid_conditional')), (value is finite and
+#   real-valued; and value lies in [0, 1])).
 @deal.ensure(_DEAL_POLICY_07_PROBABILITY_RANGES.ensure_02)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and the number of items in rows equals 3).
 @deal.ensure(_DEAL_POLICY_07.ensure_03)
+# Contract: Input/output relation: if result is truthy, then
+#   valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value).
 @deal.ensure(_DEAL_POLICY_07.ensure_04)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every value in (row['joint_continuous'] for row in rows), (value is
+#   finite and real-valued; and value lies in [0, 1])).
 @deal.ensure(_DEAL_POLICY_07_PROBABILITY_RANGES.ensure_05)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every value in (row['grid_joint'] for row in rows), (value is
+#   finite and real-valued; and value lies in [0, 1])).
 @deal.ensure(_DEAL_POLICY_07_PROBABILITY_RANGES.ensure_06)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every value in (row['conditional_continuous'] for row in rows),
+#   (value is finite and real-valued; and value lies in [0, 1])).
 @deal.ensure(_DEAL_POLICY_07_PROBABILITY_RANGES.ensure_07)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every value in (row['grid_marginal'] for row in rows), (value is
+#   finite and real-valued; and value is at least 0)).
 @deal.ensure(_DEAL_POLICY_07_PUBLISHED_AND_MARGINAL_INPUTS.ensure_08)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every value in (row['marginal_continuous'] for row in rows), (value
+#   is finite and real-valued; and value is at least 0)).
 @deal.ensure(_DEAL_POLICY_07_PUBLISHED_AND_MARGINAL_INPUTS.ensure_09)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every value in (row['grid_joint'] for row in rows), (value is
+#   finite and real-valued; and value is at most 1)).
 @deal.ensure(_DEAL_POLICY_07_PROBABILITY_RANGES.ensure_10)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every row in rows, row['published_joint'] is finite and
+#   real-valued).
 @deal.ensure(_DEAL_POLICY_07_PUBLISHED_AND_MARGINAL_INPUTS.ensure_11)
+# Contract: Input/output relation: if result is truthy, then
+#   (valid_fields_rows(rows, GRID_FIELDS) succeeds (returns a truthy value);
+#   and for every row in rows, row['published_rounded_denominator'] is finite
+#   and real-valued).
 @deal.ensure(_DEAL_POLICY_07_PUBLISHED_AND_MARGINAL_INPUTS.ensure_12)
 def valid_grid(rows: object) -> bool:
     """Check the independently reproduced historical BASIC integration grid.
@@ -1599,10 +1880,20 @@ _DEAL_POLICY_08_PROBABILITY_BOUNDS: Final[
 )
 
 
+# Contract: On return: valid_admissions accepts the supplied value(s).
 @deal.post(valid_admissions)
+# Contract: Allow only these declared Deal effects: network, stderr.
 @deal.has('network', 'stderr')
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.closed_rho_grid_domain)
+# Contract: Before call: (CASES is truthy (nonempty or nonzero); and the number
+#   of items in {row[0] for row in CASES} equals the number of items in CASES;
+#   and for every (label, p_a, p_b) in CASES, (label is an instance of str; and
+#   label is truthy; and p_a is finite and real-valued; and p_b is finite and
+#   real-valued; and p_a lies in (0, 1); and p_b lies in (0, 1))).
 @deal.pre(
     lambda: bool(CASES)
     and len({row[0] for row in CASES}) == len(CASES)
@@ -1621,20 +1912,41 @@ _DEAL_POLICY_08_PROBABILITY_BOUNDS: Final[
 # exactly as calculated rather than trusting a rounded CSV fixture.
 # The preexisting valid_admissions postcondition rejects empty tables;
 # the guarded length assertion also supports Deal's empty-return abstraction.
+# Contract: On return: if result is truthy, then the number of items in result
+#   equals the number of items in CASES.
 @deal.post(_DEAL_POLICY_08.post_01)
+# Contract: On return: if result is truthy, then [row['case'] for row in
+#   result] equals [label for label, _, _ in CASES].
 @deal.post(_DEAL_POLICY_08_CASE_IDENTITY.post_02)
+# Contract: On return: for every row in result, row['rho'] equals RHO.
 @deal.post(_DEAL_POLICY_08_CASE_IDENTITY.post_03)
 # Deal's static evaluator approximates the appended list by its initial
 # empty value. The complete valid_admissions predicate above still rejects
 # empty results at runtime. Check cardinality before strict iteration so
 # this independent marginal check returns a Boolean rather than raising.
+# Contract: On return: if result is truthy, then (the number of items in result
+#   equals the number of items in CASES; and for every (row, (_, p_a, p_b)) in
+#   zip(result, CASES, strict=True), (row['p_a'] equals p_a; and row['p_b']
+#   equals p_b)).
 @deal.post(_DEAL_POLICY_08_CASE_IDENTITY.post_04)
+# Contract: On return: for every row in result, row['union'] equals row['p_a']
+#   + row['p_b'] - row['joint'].
 @deal.post(_DEAL_POLICY_08_PROBABILITY_BOUNDS.post_05)
 # Independent probability-domain, schema, and reconstruction properties.
+# Contract: On return: for every row in result, row['joint'] is at most
+#   min(row['p_a'], row['p_b']) + 5e-14.
 @deal.post(_DEAL_POLICY_08_PROBABILITY_BOUNDS.post_06)
+# Contract: On return: for every row in result, row['joint'] is at least max(0,
+#   row['p_a'] + row['p_b'] - 1) - 5e-14.
 @deal.post(_DEAL_POLICY_08_PROBABILITY_BOUNDS.post_07)
+# Contract: On return: for every row in result, row['union'] + 5e-14 is at
+#   least max(row['p_a'], row['p_b']).
 @deal.post(_DEAL_POLICY_08_PROBABILITY_BOUNDS.post_08)
+# Contract: On return: for every row in result, row['conditional_b_given_a'] is
+#   at most 1 + 5e-14.
 @deal.post(_DEAL_POLICY_08_PROBABILITY_BOUNDS.post_09)
+# Contract: On return: for every row in result, row['conditional_a_given_b'] is
+#   at most 1 + 5e-14.
 @deal.post(_DEAL_POLICY_08_PROBABILITY_BOUNDS.post_10)
 def admission_rows() -> list[AdmissionRow]:
     """Recompute the Towers admission table from the Gaussian joint upper tail.
@@ -1789,10 +2101,20 @@ _DEAL_POLICY_09_BOUNDS_AND_DENOMINATORS: Final[
 )
 
 
+# Contract: On return: the returned grid satisfies the maintained Towers
+#   admission grid schema.
 @deal.post(valid_grid)
+# Contract: Allow only these declared Deal effects: network, stderr.
 @deal.has('network', 'stderr')
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.closed_rho_grid_domain)
+# Contract: Before call: (the number of items in GRID_FIELDS equals 11; and the
+#   number of items in the set of GRID_FIELDS equals the number of items in
+#   GRID_FIELDS; and for every field in GRID_FIELDS, (field is an instance of
+#   str; and field is truthy)).
 @deal.pre(
     lambda: len(GRID_FIELDS) == 11
     and len(set(GRID_FIELDS)) == len(GRID_FIELDS)
@@ -1805,16 +2127,37 @@ _DEAL_POLICY_09_BOUNDS_AND_DENOMINATORS: Final[
 # unrounded joint/marginal values. The existing valid_grid
 # postcondition rejects emptiness; a guarded length law avoids the
 # static linter's intermediate empty-list abstraction.
+# Contract: On return: if result is truthy, then the number of items in result
+#   equals 3.
 @deal.post(_DEAL_POLICY_09.post_01)
+# Contract: On return: if result is truthy, then tuple((row['cutoff_iq'] for
+#   row in result)) equals (133, 150, 164).
 @deal.post(_DEAL_POLICY_09_DERIVED_QUANTITIES.post_02)
+# Contract: On return: for every row in result, row['grid_minus_published']
+#   equals row['grid_joint'] - row['published_joint'].
 @deal.post(_DEAL_POLICY_09_DERIVED_QUANTITIES.post_03)
+# Contract: On return: for every row in result, row['grid_conditional'] equals
+#   row['grid_joint'] / row['grid_marginal'].
 @deal.post(_DEAL_POLICY_09_DERIVED_QUANTITIES.post_04)
+# Contract: On return: for every row in result, row['grid_div_rounded'] equals
+#   row['grid_joint'] / row['published_rounded_denominator'].
 @deal.post(_DEAL_POLICY_09_DERIVED_QUANTITIES.post_05)
 # Independent probability-domain, schema, and reconstruction properties.
+# Contract: On return: for every row in result, row['grid_joint'] is at most
+#   row['grid_marginal'] + 1e-13.
 @deal.post(_DEAL_POLICY_09_BOUNDS_AND_DENOMINATORS.post_06)
+# Contract: On return: for every row in result, row['joint_continuous'] is at
+#   most row['marginal_continuous'] + 1e-13.
 @deal.post(_DEAL_POLICY_09_BOUNDS_AND_DENOMINATORS.post_07)
+# Contract: On return: for every row in result, row['grid_marginal'] is greater
+#   than 0.
 @deal.post(_DEAL_POLICY_09_BOUNDS_AND_DENOMINATORS.post_08)
+# Contract: On return: for every row in result,
+#   row['published_rounded_denominator'] is greater than 0.
 @deal.post(_DEAL_POLICY_09_BOUNDS_AND_DENOMINATORS.post_09)
+# Contract: On return: for every row in result, the absolute value of
+#   row['grid_joint'] - row['grid_conditional'] * row['grid_marginal'] is at
+#   most 1e-12.
 @deal.post(_DEAL_POLICY_09_DERIVED_QUANTITIES.post_10)
 def basic_grid() -> list[GridRow]:
     """Reproduce Q..199 STEP .5 point sums in the published BASIC program.
@@ -1953,25 +2296,51 @@ _DEAL_POLICY_10: Final[DealPolicyWriteCsv] = DealPolicyWriteCsv(
 )
 
 
+# Contract: Before call: path is an instance of Path.
 @deal.pre(_DEAL_POLICY_10.pre_01)
+# Contract: Before call: valid_fields_rows(rows, fields) succeeds (returns a
+#   truthy value).
 @deal.pre(_DEAL_POLICY_10.pre_02)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, write.
 @deal.has('network', 'write')
+# Contract: Permit only these exception types to escape: OSError, csv.Error.
 @deal.raises(OSError, csv.Error)
 # Retain the exact source schema and cell serialization in the
 # independently inspectable on-disk CSV. Parsing the written bytes
 # through the standard csv module also correctly handles embedded
 # delimiters, quoted headers and multiline string fields.
+# Contract: Input/output relation: path is an existing file.
 @deal.ensure(_DEAL_POLICY_10.ensure_01)
+# Contract: Input/output relation:
+#   next(csv.reader(io.StringIO(path.read_text(encoding='utf-8')))) equals
+#   list(fields).
 @deal.ensure(_DEAL_POLICY_10.ensure_02)
+# Contract: Input/output relation: the number of items in
+#   list(csv.DictReader(io.StringIO(path.read_text(encoding='utf-8')))) equals
+#   the number of items in rows.
 @deal.ensure(_DEAL_POLICY_10.ensure_03)
+# Contract: Input/output relation:
+#   list(csv.DictReader(io.StringIO(path.read_text(encoding='utf-8')))) equals
+#   [{field: str(row[field]) for field in fields} for row in rows].
 @deal.ensure(_DEAL_POLICY_10.ensure_04)
+# Contract: Input/output relation: for every record in
+#   csv.reader(io.StringIO(path.read_text(encoding='utf-8'))), the number of
+#   items in record equals the number of items in fields.
 @deal.ensure(_DEAL_POLICY_10.ensure_05)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: the number of items in CASES equals 4.
 @deal.pre(_DEAL_POLICY_01.guard_pre_four_cases)
+# Contract: Before call: the number of items in {row[0] for row in CASES}
+#   equals the number of items in CASES.
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_unique_case_names)
+# Contract: Before call: for every row in CASES, (row[0] is an instance of str;
+#   and row[0] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_valid_case_names)
 def write_csv(
     path: Path, fields: tuple[str, ...], rows: Sequence[Mapping[str, object]],
@@ -2028,26 +2397,55 @@ _DEAL_POLICY_CSV_CELL: Final[DealPolicyVerifyStoredCell] = (
 )
 
 
+# Contract: Before call: path is an instance of Path.
 @deal.pre(_DEAL_POLICY_CSV_CELL.path)
+# Contract: Before call: (field is an instance of str; and field is truthy
+#   (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_CSV_CELL.field)
+# Contract: Before call: stored is an instance of Mapping.
 @deal.pre(_DEAL_POLICY_CSV_CELL.row)
 # DictReader supplies every header key, even for a short input row.
+# Contract: Before call: field belongs to stored.
 @deal.pre(_DEAL_POLICY_CSV_CELL.present)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Input/output relation: if value is an instance of str, then
+#   stored.get(field) equals value.
 @deal.ensure(_DEAL_POLICY_CSV_CELL.label)
+# Contract: Input/output relation: (value is an instance of str; or (value is
+#   finite and real-valued; and field belongs to stored; and
+#   float(stored[field]) is finite and real-valued; and float(stored[field])
+#   agrees numerically with float(value) (abs_tol=5e-14, rel_tol=2e-12))).
 @deal.ensure(_DEAL_POLICY_CSV_CELL.numeric)
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 # Apply the same independent reference-model obligations as verify_csv.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: the number of items in CASES equals 4.
 @deal.pre(_DEAL_POLICY_01.guard_pre_four_cases)
+# Contract: Before call: the number of items in {row[0] for row in CASES}
+#   equals the number of items in CASES.
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_unique_case_names)
+# Contract: Before call: for every row in CASES, (row[0] is an instance of str;
+#   and row[0] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_valid_case_names)
+# Contract: Before call: for every row in CASES, row[1] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_a_probabilities)
+# Contract: Before call: for every row in CASES, row[2] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_b_probabilities)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_quadrature_domain)
+# Contract: Before call: (the number of items in ADMISSION_FIELDS equals 11;
+#   and the number of items in the set of ADMISSION_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_admission_fields_unique_eleven)
+# Contract: Before call: (the number of items in GRID_FIELDS equals 11; and the
+#   number of items in the set of GRID_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_grid_fields_unique_eleven)
 def _verify_stored_cell(
     path: Path, field: str, stored: Mapping[str, str], value: object,
@@ -2097,21 +2495,43 @@ _DEAL_POLICY_11: Final[DealPolicyVerifyCsv] = DealPolicyVerifyCsv(
 )
 
 
+# Contract: Before call: path is an instance of Path.
 @deal.pre(_DEAL_POLICY_11.pre_01)
+# Contract: Before call: valid_fields_rows(expected, fields) succeeds (returns
+#   a truthy value).
 @deal.pre(_DEAL_POLICY_11.pre_02)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read.
 @deal.has('network', 'read')
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   csv.Error.
 @deal.raises(OSError, ValueError, csv.Error)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: the number of items in CASES equals 4.
 @deal.pre(_DEAL_POLICY_01.guard_pre_four_cases)
+# Contract: Before call: the number of items in {row[0] for row in CASES}
+#   equals the number of items in CASES.
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_unique_case_names)
+# Contract: Before call: for every row in CASES, (row[0] is an instance of str;
+#   and row[0] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_valid_case_names)
+# Contract: Before call: for every row in CASES, row[1] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_a_probabilities)
+# Contract: Before call: for every row in CASES, row[2] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_b_probabilities)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_quadrature_domain)
+# Contract: Before call: (the number of items in ADMISSION_FIELDS equals 11;
+#   and the number of items in the set of ADMISSION_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_admission_fields_unique_eleven)
+# Contract: Before call: (the number of items in GRID_FIELDS equals 11; and the
+#   number of items in the set of GRID_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_grid_fields_unique_eleven)
 def verify_csv(
     path: Path,
@@ -2159,21 +2579,42 @@ _DEAL_POLICY_12: Final[DealPolicyVerifyKnownResults] = (
 )
 
 
+# Contract: Before call: valid_admissions(admissions) succeeds (returns a
+#   truthy value).
 @deal.pre(_DEAL_POLICY_12.pre_01)
+# Contract: Before call: grid satisfies the admission grid schema.
 @deal.pre(_DEAL_POLICY_12.pre_02)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, stderr.
 @deal.has('network', 'stderr')
+# Contract: Permit only these exception types to escape: ValueError.
 @deal.raises(ValueError)
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_01.guard_pre_root_exists)
+# Contract: Before call: the number of items in CASES equals 4.
 @deal.pre(_DEAL_POLICY_01.guard_pre_four_cases)
+# Contract: Before call: the number of items in {row[0] for row in CASES}
+#   equals the number of items in CASES.
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_unique_case_names)
+# Contract: Before call: for every row in CASES, (row[0] is an instance of str;
+#   and row[0] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_valid_case_names)
+# Contract: Before call: for every row in CASES, row[1] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_a_probabilities)
+# Contract: Before call: for every row in CASES, row[2] lies in (0, 1).
 @deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_case_b_probabilities)
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_quadrature_domain)
+# Contract: Before call: (the number of items in ADMISSION_FIELDS equals 11;
+#   and the number of items in the set of ADMISSION_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_admission_fields_unique_eleven)
+# Contract: Before call: (the number of items in GRID_FIELDS equals 11; and the
+#   number of items in the set of GRID_FIELDS equals 11).
 @deal.pre(_DEAL_POLICY_01.guard_pre_grid_fields_unique_eleven)
 def verify_known_results(
     admissions: Sequence[AdmissionRow], grid: Sequence[GridRow],
@@ -2253,31 +2694,54 @@ def verify_known_results(
     close(and_cutoff, 1.63698581434, '2%-overall AND cutoff', atol=1e-10)
 
 
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   stdout, stderr, syscall.
 @deal.has('network', 'read', 'write', 'stdout', 'stderr', 'syscall')
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   csv.Error, SystemExit.
 @deal.raises(OSError, ValueError, csv.Error, SystemExit)
+# Contract: Before call: sys.argv is an instance of list.
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+# Contract: Before call: for every argument in sys.argv, argument is an
+#   instance of str.
 @deal.pre(
     lambda: all(
         isinstance(cast(object, argument), str) for argument in sys.argv
     ),
 )
 # Independent domain, reference-model and data-integrity obligations.
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: the number of items in CASES equals 4.
 @deal.pre(lambda: len(CASES) == 4)
+# Contract: Before call: the number of items in {row[0] for row in CASES}
+#   equals the number of items in CASES.
 @deal.pre(lambda: len({row[0] for row in CASES}) == len(CASES))
+# Contract: Before call: for every row in CASES, (row[0] is an instance of str;
+#   and row[0] is truthy (nonempty or nonzero)).
 @deal.pre(
     lambda: all(
         isinstance(cast(object, row[0]), str) and bool(row[0]) for row in CASES
     ),
 )
+# Contract: Before call: for every row in CASES, row[1] lies in (0, 1).
 @deal.pre(lambda: all(0 < row[1] < 1 for row in CASES))
+# Contract: Before call: for every row in CASES, row[2] lies in (0, 1).
 @deal.pre(lambda: all(0 < row[2] < 1 for row in CASES))
+# Contract: Before call: (RHO is finite and real-valued; and RHO lies in
+#   [-0.95, 0.95]).
 @deal.pre(_DEAL_POLICY_01.closed_rho_grid_domain)
+# Contract: Before call: (the number of items in ADMISSION_FIELDS equals 11;
+#   and the number of items in the set of ADMISSION_FIELDS equals 11).
 @deal.pre(
     lambda: len(ADMISSION_FIELDS) == 11 and len(set(ADMISSION_FIELDS)) == 11,
 )
+# Contract: Before call: (the number of items in GRID_FIELDS equals 11; and the
+#   number of items in the set of GRID_FIELDS equals 11).
 @deal.pre(lambda: len(GRID_FIELDS) == 11 and len(set(GRID_FIELDS)) == 11)
 def main() -> None:
     """Run the reference verifier and optional deterministic CSV updates.

@@ -179,27 +179,59 @@ _DEAL_POLICY_10_MOMENT_IDENTITIES: Final[
 )
 
 
+# Contract: Before call: (meta is an instance of dict; and the keys of meta is
+#   at least MOMENT_META).
 @deal.pre(_DEAL_POLICY_10.check_pool_moment_group_pre_01)
+# Contract: Before call: meta['project'] belongs to (HOEFLIN, SEQUENTIAL).
 @deal.pre(_DEAL_POLICY_10.check_pool_moment_group_pre_02)
+# Contract: Before call: (group is an instance of list; and group is truthy
+#   (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_10.check_pool_moment_group_pre_03)
+# Contract: Before call: (meta['n_samples'] has the exact built-in integer
+#   type; and meta['n_samples'] is at least 2).
 @deal.pre(_DEAL_POLICY_10.check_pool_moment_group_pre_04)
+# Contract: Before call: meta['n_samples'] equals the sum of (part['n'] for
+#   part in group).
 @deal.pre(_DEAL_POLICY_10_COUNTS.check_pool_moment_group_pre_05)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_10.check_pool_moment_group_post_01)
+# Contract: On return: for every value in (result['variance'], result['mse']),
+#   (value is an instance of float; and value is at least 0).
 @deal.post(_DEAL_POLICY_10_MOMENT_IDENTITIES.check_pool_moment_group_post_02)
+# Contract: Input/output relation: result['n_samples'] equals
+#   meta['n_samples'].
 @deal.ensure(_DEAL_POLICY_10.check_pool_moment_group_ensure_01)
+# Contract: Input/output relation: result['mean'] equals math.fsum((part['n'] *
+#   part['mean'] for part in group)) / sum((part['n'] for part in group)).
 @deal.ensure(
     _DEAL_POLICY_10_MOMENT_IDENTITIES.r72_check_pool_moment_group_ensure_09,
 )
+# Contract: Input/output relation: (result['mean'] is an instance of float; and
+#   result['variance'] equals (math.fsum((part['m2'] for part in group)) +
+#   math.fsum((part['n'] * (part['mean'] - result['mean']) ** 2 for part in
+#   group))) / (sum((part['n'] for part in group)) - 1)).
 @deal.ensure(
     _DEAL_POLICY_10_MOMENT_IDENTITIES.r72_check_pool_moment_group_ensure_10,
 )
+# Contract: Input/output relation: result['mse'] equals
+#   math.fsum((part['mse_sum'] for part in group)) / sum((part['n'] for part in
+#   group)).
 @deal.ensure(
     _DEAL_POLICY_10_MOMENT_IDENTITIES.r72_check_pool_moment_group_ensure_11,
 )
+# Contract: Input/output relation: result['count2'] equals the sum of
+#   (part['counts'][0] for part in group).
 @deal.ensure(_DEAL_POLICY_10_COUNTS.check_pool_moment_group_ensure_02)
+# Contract: Input/output relation: result['count3'] equals the sum of
+#   (part['counts'][1] for part in group).
 @deal.ensure(_DEAL_POLICY_10_COUNTS.check_pool_moment_group_ensure_03)
+# Contract: Input/output relation: result['count_rare'] equals the sum of
+#   (part['counts'][2] for part in group).
 @deal.ensure(_DEAL_POLICY_10_COUNTS.check_pool_moment_group_ensure_04)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   KeyError, OverflowError.
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def pool_moment_group(
     meta: Mapping[str, object],
@@ -298,21 +330,42 @@ _DEAL_POLICY_PARTITION_COLLECTION: Final[
 )
 
 
+# Contract: Before call: row is an instance of Mapping.
 @deal.pre(_DEAL_POLICY_PARTITION.row_type)
+# Contract: Before call: size has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_PARTITION.size_type)
+# Contract: Before call: size is at least 2.
 @deal.pre(_DEAL_POLICY_PARTITION.size_domain)
+# Contract: On return: result is an instance of tuple.
 @deal.post(_DEAL_POLICY_PARTITION.tuple_type)
+# Contract: On return: the number of items in result equals 4.
 @deal.post(_DEAL_POLICY_PARTITION.cell_count)
+# Contract: On return: for every cell in result, cell has the exact built-in
+#   integer type.
 @deal.post(_DEAL_POLICY_PARTITION_COLLECTION.integer_cells)
+# Contract: On return: for every cell in result, cell is at least 0.
 @deal.post(_DEAL_POLICY_PARTITION_COLLECTION.nonnegative_cells)
+# Contract: Input/output relation: the sum of result equals size.
 @deal.ensure(_DEAL_POLICY_PARTITION.total)
+# Contract: Input/output relation: for every cell in result, cell is at most
+#   size.
 @deal.ensure(_DEAL_POLICY_PARTITION_COLLECTION.bounds)
+# Contract: Input/output relation: result[0] equals row['neither'].
 @deal.ensure(_DEAL_POLICY_PARTITION.neither)
+# Contract: Input/output relation: result[1] equals row['a_only'].
 @deal.ensure(_DEAL_POLICY_PARTITION.a_only)
+# Contract: Input/output relation: result[2] equals row['b_only'].
 @deal.ensure(_DEAL_POLICY_PARTITION.b_only)
+# Contract: Input/output relation: result[3] equals row['both'].
 @deal.ensure(_DEAL_POLICY_PARTITION.both)
+# Contract: Input/output relation: for every key in ('neither', 'a_only',
+#   'b_only', 'both'), (row[key] is an instance of numbers.Integral; and
+#   row[key] is not an instance of bool).
 @deal.ensure(_DEAL_POLICY_PARTITION_COLLECTION.input_counts)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   KeyError, OverflowError.
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def replicate_partition(row: _PoolingRow, size: int) -> _Partition:
     """Recover one disjoint four-cell count partition without coercion.
@@ -421,22 +474,48 @@ _DEAL_POLICY_REPLICATE_MOMENTS_COLLECTION: Final[
 )
 
 
+# Contract: Before call: row is an instance of Mapping.
 @deal.pre(_DEAL_POLICY_PARTITION.row_type)
+# Contract: Before call: size has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_PARTITION.size_type)
+# Contract: Before call: size is at least 2.
 @deal.pre(_DEAL_POLICY_PARTITION.size_domain)
+# Contract: On return: the set of result equals {'n', 'mean', 'm2', 'mse_sum',
+#   'counts'}.
 @deal.post(_DEAL_POLICY_REPLICATE_MOMENTS.fields)
+# Contract: Input/output relation: result['n'] equals size.
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.sample_count)
+# Contract: Input/output relation: result['mean'] equals row['mean'].
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.mean)
+# Contract: On return: result['mean'] is finite.
 @deal.post(_DEAL_POLICY_REPLICATE_MOMENTS.mean_finite)
+# Contract: Input/output relation: ((variance := row['variance']) is an
+#   instance of (int, float); and result['m2'] equals (size - 1) * variance).
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS_COLLECTION.centered_moment)
+# Contract: Input/output relation: ((mse := row['mse']) is an instance of (int,
+#   float); and result['mse_sum'] equals size * mse).
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS_COLLECTION.prediction_error)
+# Contract: On return: for every cell in result['counts'], cell has the exact
+#   built-in integer type.
 @deal.post(_DEAL_POLICY_REPLICATE_MOMENTS_COLLECTION.count_types)
+# Contract: On return: result['counts'][0] is at least result['counts'][1]; and
+#   result['counts'][1] is at least result['counts'][2]; and
+#   result['counts'][2] is at least 0.
 @deal.post(_DEAL_POLICY_REPLICATE_MOMENTS.tail_order)
+# Contract: Input/output relation: for every cell in result['counts'], cell is
+#   at most size.
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS_COLLECTION.tail_bounds)
+# Contract: Input/output relation: result['counts'][0] equals row['count2'].
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.count_two)
+# Contract: Input/output relation: result['counts'][1] equals row['count3'].
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.count_three)
+# Contract: Input/output relation: result['counts'][2] equals
+#   row['count_rare'].
 @deal.ensure(_DEAL_POLICY_REPLICATE_MOMENTS.rare_count)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   KeyError, OverflowError.
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def replicate_moments(row: _PoolingRow, size: int) -> MomentSummary:
     """Reconstruct centered and nested statistics for a single replicate.
@@ -574,20 +653,42 @@ _DEAL_POLICY_POOL_CASE_COLLECTION: Final[
 )
 
 
+# Contract: Before call: project belongs to PROJECTS.
 @deal.pre(_DEAL_POLICY_POOL_CASE.project)
+# Contract: Before call: group is an instance of list.
 @deal.pre(_DEAL_POLICY_POOL_CASE.group_type)
+# Contract: Before call: group is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_POOL_CASE.nonempty)
+# Contract: Before call: for every row in group, row.get('project') equals
+#   project.
 @deal.pre(_DEAL_POLICY_POOL_CASE_COLLECTION.project_matches)
+# Contract: On return: result is an instance of dict.
 @deal.post(_DEAL_POLICY_10.check_pool_moment_group_post_01)
+# Contract: Input/output relation: result.get('project') equals project.
 @deal.ensure(_DEAL_POLICY_POOL_CASE.project_preserved)
+# Contract: Input/output relation: result.get('n_samples') equals the sum of
+#   (sample_identifiers(row)[0] for row in group).
 @deal.ensure(_DEAL_POLICY_POOL_CASE_COLLECTION.aggregate_samples)
+# Contract: On return: result.get('replicate') equals 0.
 @deal.post(_DEAL_POLICY_POOL_CASE.pooled_replicate)
+# Contract: On return: result.get('seed') equals 0.
 @deal.post(_DEAL_POLICY_POOL_CASE.pooled_seed)
+# Contract: Input/output relation: result.get('replicates') equals the number
+#   of items in group.
 @deal.ensure(_DEAL_POLICY_POOL_CASE.group_size)
+# Contract: Input/output relation: result.get('seeds') equals [seed for _, _,
+#   seed in sorted((sample_identifiers(row) for row in group), key=lambda item:
+#   item[1])].
 @deal.ensure(_DEAL_POLICY_POOL_CASE_COLLECTION.stream_order)
+# Contract: On return: result.get('_meta') is an instance of dict.
 @deal.post(_DEAL_POLICY_POOL_CASE.metadata_type)
+# Contract: On return: {'n_samples', 'replicate', 'seed'} is at most the keys
+#   of result.
 @deal.post(_DEAL_POLICY_POOL_CASE.count_fields)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   KeyError, OverflowError.
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def pool_case_group(project: str, group: _PoolingGroup) -> dict[str, object]:
     """Pool one already identified case and preserve its stream ordering.
@@ -821,30 +922,62 @@ _DEAL_POLICY_11_RESULT_METADATA: Final[DealPolicyPoolRowsResultMetadata] = (
 )
 
 
+# Contract: Before call: project belongs to PROJECTS.
 @deal.pre(_DEAL_POLICY_11.check_pool_rows_pre_01)
+# Contract: Before call: (rows is an instance of list; and rows is truthy
+#   (nonempty or nonzero); and for every row in rows, row is an instance of
+#   dict).
 @deal.pre(
     _DEAL_POLICY_11_SOURCE_AND_SAMPLE_CONSERVATION.check_pool_rows_pre_02,
 )
+# Contract: Before call: for every row in rows, row.get('project') equals
+#   project.
 @deal.pre(
     _DEAL_POLICY_11_SOURCE_AND_SAMPLE_CONSERVATION.check_pool_rows_pre_03,
 )
+# Contract: On return: result is an instance of list.
 @deal.post(_DEAL_POLICY_11.check_pool_rows_post_01)
+# Contract: On return: for every row in result, (row['replicate'] equals 0; and
+#   row['seed'] equals 0).
 @deal.post(
     _DEAL_POLICY_11_SOURCE_AND_SAMPLE_CONSERVATION.check_pool_rows_post_02,
 )
+# Contract: Input/output relation: the sum of (sample_identifiers(row)[0] for
+#   row in result) equals the sum of (sample_identifiers(row)[0] for row in
+#   rows).
 @deal.ensure(
     _DEAL_POLICY_11_SOURCE_AND_SAMPLE_CONSERVATION.check_pool_rows_ensure_01,
 )
+# Contract: Input/output relation: (result is truthy (nonempty or nonzero); and
+#   the number of items in result is at most the number of items in rows).
 @deal.ensure(_DEAL_POLICY_11.check_pool_rows_ensure_02)
+# Contract: On return: for every row in result, (row['replicates'] has the
+#   exact built-in integer type; and row['replicates'] is at least 1; and
+#   row['seeds'] is an instance of list; and row['replicates'] equals the
+#   number of items in row['seeds']).
 @deal.post(_DEAL_POLICY_11_RESULT_METADATA.r72_check_pool_rows_post_08)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   KeyError, OverflowError.
 @deal.raises(ValueError, TypeError, KeyError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
+# Contract: On return: for every row in result, (row['n_samples'] has the exact
+#   built-in integer type; and row['n_samples'] is at least 2).
 @deal.post(
     _DEAL_POLICY_11_SOURCE_AND_SAMPLE_CONSERVATION.check_pool_rows_post_03,
 )
+# Contract: On return: for every row in result, ('_meta' belongs to row; and
+#   row['_meta'] is an instance of dict).
 @deal.post(_DEAL_POLICY_11_RESULT_METADATA.check_pool_rows_post_04)
+# Contract: On return: for every row in result, row['project'] belongs to
+#   PROJECTS.
 @deal.post(_DEAL_POLICY_11_RESULT_METADATA.check_pool_rows_post_05)
+# Contract: On return: for every row in result, ('seeds' belongs to row; and
+#   row['seeds'] is an instance of list).
 @deal.post(_DEAL_POLICY_11_RESULT_METADATA.check_pool_rows_post_06)
+# Contract: On return: for every row in result, (row['seeds'] is an instance of
+#   list; and the number of items in the set of row['seeds'] equals
+#   row['replicates']).
 @deal.post(_DEAL_POLICY_11_RESULT_METADATA.check_pool_rows_post_07)
 def pool_rows(
     project: str,

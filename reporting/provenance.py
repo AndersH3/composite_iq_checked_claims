@@ -87,20 +87,39 @@ _DEAL_POLICY_EXECUTABLE: Final[DealPolicyExecutable] = (
 )
 
 
+# Contract: Before call: name is an instance of str.
 @deal.pre(_DEAL_POLICY_EXECUTABLE.pre_type)
+# Contract: Before call: (name is truthy (nonempty or nonzero); and name does
+#   not belong to ('.', '..')).
 @deal.pre(_DEAL_POLICY_EXECUTABLE.pre_name)
+# Contract: Before call: Path(name).name equals name.
 @deal.pre(_DEAL_POLICY_EXECUTABLE.pre_plain)
+# Contract: Before call: '\x00' does not belong to name.
 @deal.pre(_DEAL_POLICY_EXECUTABLE.pre_nul)
+# Contract: Before call: it is not the case that name starts with '-'.
 @deal.pre(_DEAL_POLICY_EXECUTABLE.pre_option)
+# Contract: Before call: ('\n' does not belong to name; and '\r' does not
+#   belong to name).
 @deal.pre(_DEAL_POLICY_EXECUTABLE.pre_line)
+# Contract: Before call: the stripped text of name equals name.
 @deal.pre(_DEAL_POLICY_EXECUTABLE.pre_whitespace)
+# Contract: On return: result is an instance of Path.
 @deal.post(_DEAL_POLICY_EXECUTABLE.post_type)
+# Contract: On return: result is an absolute path.
 @deal.post(_DEAL_POLICY_EXECUTABLE.post_absolute)
+# Contract: On return: result is an existing file.
 @deal.post(_DEAL_POLICY_EXECUTABLE.post_file)
+# Contract: On return: os.access(result, os.X_OK) succeeds (returns a truthy
+#   value).
 @deal.post(_DEAL_POLICY_EXECUTABLE.post_access)
+# Contract: On return: Path(os.path.normpath(result)) equals result.
 @deal.post(_DEAL_POLICY_EXECUTABLE.post_normal)
+# Contract: Input/output relation: result.name equals name.
 @deal.ensure(_DEAL_POLICY_EXECUTABLE.ensure_basename)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, ValueError, TypeError.
 @deal.raises(OSError, FileNotFoundError, ValueError, TypeError)
+# Contract: Allow only these declared Deal effects: read, syscall.
 @deal.has('read', 'syscall')
 def executable_path(name: str) -> Path:
     """Resolve an executable by name with the standard-library PATH lookup.
@@ -193,23 +212,49 @@ _DEAL_POLICY_TYPESET: Final[DealPolicyTypeset] = (
 )
 
 
+# Contract: Before call: (directory is an instance of Path; and bibliography is
+#   an instance of Path; and stem is an instance of str; and log_path is an
+#   instance of Path).
 @deal.pre(_DEAL_POLICY_TYPESET.pre_types)
+# Contract: Before call: directory is an existing directory.
 @deal.pre(_DEAL_POLICY_TYPESET.pre_directory)
+# Contract: Before call: bibliography is an existing directory.
 @deal.pre(_DEAL_POLICY_TYPESET.pre_bibliography)
+# Contract: Before call: (directory is an absolute path; and bibliography is an
+#   absolute path; and log_path is an absolute path).
 @deal.pre(_DEAL_POLICY_TYPESET.pre_absolute)
+# Contract: Before call: (stem is truthy (nonempty or nonzero); and it is not
+#   the case that stem starts with '-'; and stem does not belong to ('.',
+#   '..')).
 @deal.pre(_DEAL_POLICY_TYPESET.pre_stem)
+# Contract: Before call: (Path(stem).name equals stem; and '\x00' does not
+#   belong to stem).
 @deal.pre(_DEAL_POLICY_TYPESET.pre_plain)
+# Contract: Before call: directory.joinpath(stem + '.tex') is an existing file.
 @deal.pre(_DEAL_POLICY_TYPESET.pre_source)
+# Contract: Before call: log_path.parent is an existing directory.
 @deal.pre(_DEAL_POLICY_TYPESET.pre_log_parent)
+# Contract: Before call: it is not the case that log_path is an existing
+#   directory.
 @deal.pre(_DEAL_POLICY_TYPESET.pre_log_file)
+# Contract: Before call: the resolved path of log_path differs from the
+#   resolved path of directory.joinpath(stem + '.tex').
 @deal.pre(_DEAL_POLICY_TYPESET.pre_distinct)
+# Contract: Before call: force is an instance of bool.
 @deal.pre(_DEAL_POLICY_TYPESET.pre_force)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_TYPESET.post_none)
+# Contract: Input/output relation: log_path is an existing file.
 @deal.ensure(_DEAL_POLICY_TYPESET.ensure_evidence)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, PermissionError, TypeError, ValueError, SubprocessError,
+#   CalledProcessError, TimeoutExpired.
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
     SubprocessError, CalledProcessError, TimeoutExpired,
 )
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   syscall.
 @deal.has('network', 'read', 'write', 'syscall')
 def typeset_report(
     directory: Path, bibliography: Path, stem: str, log_path: Path,
@@ -354,25 +399,63 @@ _DEAL_POLICY_NATIVE_COMMAND: Final[DealPolicyNativeCommand] = (
 )
 
 
+# Contract: Before call: request.argv is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_argv)
+# Contract: Before call: if request.argv is truthy, then Path(request.argv[0])
+#   is an absolute path.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_absolute)
+# Contract: Before call: for every arg in request.argv, '\x00' does not belong
+#   to the string form of arg.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_no_nul)
+# Contract: Before call: if request.cwd is not identical to None, then
+#   request.cwd is an existing directory.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_cwd)
+# Contract: Before call: if request.cwd is not identical to None, then
+#   request.cwd is an absolute path.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_cwd_absolute)
+# Contract: Before call: if request.env is not identical to None, then for
+#   every key in request.env, (key is truthy (nonempty or nonzero); and '='
+#   does not belong to key; and '\x00' does not belong to key).
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_env_keys)
+# Contract: Before call: if request.env is not identical to None, then for
+#   every value in the values of request.env, '\x00' does not belong to value.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_env_values)
+# Contract: Before call: if request.log is not identical to None, then it is
+#   not the case that request.log.closed is truthy.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_open)
+# Contract: Before call: if request.log is not identical to None, then
+#   request.log is writable.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_writable)
+# Contract: Before call: if request.log is not identical to None, then
+#   request.cwd is not identical to None.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_cwd)
+# Contract: Before call: if request.log is not identical to None, then
+#   request.env is not identical to None.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_log_env)
+# Contract: Before call: if request.text is truthy, then request.log is
+#   identical to None.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_text_mode)
+# Contract: Before call: request.timeout is not an instance of bool.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_timeout_type)
+# Contract: Before call: request.timeout is greater than 0.
 @deal.pre(_DEAL_POLICY_NATIVE_COMMAND.pre_timeout_positive)
+# Contract: On return: result is an instance of subprocess.CompletedProcess.
 @deal.post(_DEAL_POLICY_NATIVE_COMMAND.post_type)
+# Contract: On return: result.returncode equals 0.
 @deal.post(_DEAL_POLICY_NATIVE_COMMAND.post_status)
+# Contract: Input/output relation: result.args equals request.argv.
 @deal.ensure(_DEAL_POLICY_NATIVE_COMMAND.ensure_argv)
+# Contract: Input/output relation: if request.log is not identical to None,
+#   result.stdout is identical to None; otherwise result.stdout is an instance
+#   of str if request.text else bytes.
 @deal.ensure(_DEAL_POLICY_NATIVE_COMMAND.ensure_stdout)
+# Contract: Input/output relation: if request.log is not identical to None,
+#   result.stderr is identical to None; otherwise result.stderr is an instance
+#   of str if request.text else bytes.
 @deal.ensure(_DEAL_POLICY_NATIVE_COMMAND.ensure_stderr)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, PermissionError, ValueError, TypeError,
+#   UnicodeDecodeError, SubprocessError, CalledProcessError, TimeoutExpired.
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
     UnicodeDecodeError, SubprocessError, CalledProcessError, TimeoutExpired,
@@ -380,6 +463,7 @@ _DEAL_POLICY_NATIVE_COMMAND: Final[DealPolicyNativeCommand] = (
 # The native boundary never opens a file for writing. The binary wrapper's
 # caller owns the already-open descriptor and its write effect; the process
 # itself is the explicit syscall effect, including inherited descriptor I/O.
+# Contract: Allow only these declared Deal effects: read, syscall, network.
 @deal.has('read', 'syscall', 'network')
 def run_native_command(request: NativeCommand) -> _NativeResult:
     """Execute a fixed argument vector with explicit checked native capture.
@@ -460,25 +544,47 @@ _DEAL_POLICY_TEXT_COMMAND: Final[DealPolicyTextCommand] = (
 )
 
 
+# Contract: Before call: argv is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_argv)
+# Contract: Before call: if argv is truthy, then Path(argv[0]) is an absolute
+#   path.
 @deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_absolute)
+# Contract: Before call: for every arg in argv, '\x00' does not belong to the
+#   string form of arg.
 @deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_no_nul)
+# Contract: Before call: if cwd is not identical to None, then cwd is an
+#   existing directory.
 @deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_cwd)
+# Contract: Before call: if cwd is not identical to None, then cwd is an
+#   absolute path.
 @deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_cwd_absolute)
+# Contract: Before call: timeout is not an instance of bool.
 @deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_timeout_type)
+# Contract: Before call: timeout is greater than 0.
 @deal.pre(_DEAL_POLICY_TEXT_COMMAND.pre_timeout_positive)
+# Contract: On return: result is an instance of subprocess.CompletedProcess.
 @deal.post(_DEAL_POLICY_TEXT_COMMAND.post_type)
+# Contract: On return: result.returncode equals 0.
 @deal.post(_DEAL_POLICY_TEXT_COMMAND.post_status)
+# Contract: On return: result.stdout is an instance of str.
 @deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stdout)
+# Contract: On return: result.stderr is an instance of str.
 @deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stderr)
+# Contract: On return: '\r' does not belong to result.stdout.
 @deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stdout_newlines)
+# Contract: On return: '\r' does not belong to result.stderr.
 @deal.post(_DEAL_POLICY_TEXT_COMMAND.post_stderr_newlines)
+# Contract: Input/output relation: result.args equals argv.
 @deal.ensure(_DEAL_POLICY_TEXT_COMMAND.ensure_argv)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, PermissionError, ValueError, TypeError,
+#   UnicodeDecodeError, SubprocessError, CalledProcessError, TimeoutExpired.
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
     UnicodeDecodeError, SubprocessError, CalledProcessError,
     TimeoutExpired,
 )
+# Contract: Allow only these declared Deal effects: read, syscall, network.
 @deal.has('read', 'syscall', 'network')
 def run_captured_text(
     argv: _Command, *, cwd: Path | None, timeout: int,
@@ -562,25 +668,54 @@ _DEAL_POLICY_BINARY_COMMAND: Final[DealPolicyBinaryCommand] = (
 )
 
 
+# Contract: Before call: argv is truthy (nonempty or nonzero).
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_argv)
+# Contract: Before call: if argv is truthy, then Path(argv[0]) is an absolute
+#   path.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_absolute)
+# Contract: Before call: for every arg in argv, '\x00' does not belong to the
+#   string form of arg.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_no_nul)
+# Contract: Before call: if cwd is not identical to None, then cwd is an
+#   existing directory.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_cwd)
+# Contract: Before call: if cwd is not identical to None, then cwd is an
+#   absolute path.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_cwd_absolute)
+# Contract: Before call: if env is not identical to None, then for every key in
+#   env, (key is truthy (nonempty or nonzero); and '=' does not belong to key;
+#   and '\x00' does not belong to key).
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_env_keys)
+# Contract: Before call: if env is not identical to None, then for every value
+#   in the values of env, '\x00' does not belong to value.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_env_values)
+# Contract: Before call: if log is not identical to None, then it is not the
+#   case that log.closed is truthy.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_open)
+# Contract: Before call: if log is not identical to None, then log is writable.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_writable)
+# Contract: Before call: if log is not identical to None, then cwd is not
+#   identical to None.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_cwd)
+# Contract: Before call: if log is not identical to None, then env is not
+#   identical to None.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_log_env)
+# Contract: Before call: timeout is not an instance of bool.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_timeout_type)
+# Contract: Before call: timeout is greater than 0.
 @deal.pre(_DEAL_POLICY_BINARY_COMMAND.pre_timeout_positive)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_BINARY_COMMAND.post_none)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, PermissionError, ValueError, TypeError,
+#   UnicodeDecodeError, SubprocessError, CalledProcessError, TimeoutExpired.
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, ValueError, TypeError,
     UnicodeDecodeError, SubprocessError, CalledProcessError,
     TimeoutExpired,
 )
+# Contract: Allow only these declared Deal effects: read, write, syscall,
+#   network.
 @deal.has('read', 'write', 'syscall', 'network')
 def run_binary_report_command(
     argv: _Command, *, cwd: Path | None, env: Mapping[str, str] | None,
@@ -666,27 +801,55 @@ _DEAL_POLICY_PDF_TEXT: Final[DealPolicyPDFText] = (
 )
 
 
+# Contract: Before call: (pdf is an instance of Path; and first_page is an
+#   instance of bool).
 @deal.pre(_DEAL_POLICY_PDF_TEXT.pre_types)
+# Contract: Before call: pdf is an absolute path.
 @deal.pre(_DEAL_POLICY_PDF_TEXT.pre_absolute)
+# Contract: Before call: pdf.suffix equals '.pdf'.
 @deal.pre(_DEAL_POLICY_PDF_TEXT.pre_suffix)
+# Contract: Before call: pdf is an existing file.
 @deal.pre(_DEAL_POLICY_PDF_TEXT.pre_file)
+# Contract: Before call: pdf.stat().st_size is greater than 0.
 @deal.pre(_DEAL_POLICY_PDF_TEXT.pre_size)
+# Contract: Before call: os.access(pdf, os.R_OK) succeeds (returns a truthy
+#   value).
 @deal.pre(_DEAL_POLICY_PDF_TEXT.pre_readable)
+# Contract: Before call: '\x00' does not belong to the string form of pdf.
 @deal.pre(_DEAL_POLICY_PDF_TEXT.pre_nul)
+# Contract: On return: result is an instance of subprocess.CompletedProcess.
 @deal.post(_DEAL_POLICY_PDF_TEXT.post_type)
+# Contract: On return: result.returncode equals 0.
 @deal.post(_DEAL_POLICY_PDF_TEXT.post_status)
+# Contract: On return: result.stdout is an instance of str.
 @deal.post(_DEAL_POLICY_PDF_TEXT.post_stdout)
+# Contract: On return: result.stderr is an instance of str.
 @deal.post(_DEAL_POLICY_PDF_TEXT.post_stderr)
+# Contract: On return: the stripped text of result.stdout is truthy (nonempty
+#   or nonzero).
 @deal.post(_DEAL_POLICY_PDF_TEXT.post_nonempty)
+# Contract: On return: '\r' does not belong to result.stdout.
 @deal.post(_DEAL_POLICY_PDF_TEXT.post_newlines)
+# Contract: Input/output relation: (first_page is truthy; or the sum of
+#   (line.startswith('Pages:') for line in result.stdout.splitlines()) equals
+#   1).
 @deal.ensure(_DEAL_POLICY_PDF_TEXT.ensure_metadata)
+# Contract: Input/output relation: (first_page is truthy; or for at least one
+#   line in result.stdout.splitlines(), (line starts with 'Pages:'; and the
+#   stripped text of line.split(':', 1)[1] contains only digits; and
+#   int(line.split(':', 1)[1]) is at least 1)).
 @deal.ensure(_DEAL_POLICY_PDF_TEXT.ensure_pages)
+# Contract: Input/output relation: pdf is an existing file.
 @deal.ensure(_DEAL_POLICY_PDF_TEXT.ensure_preserved)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, PermissionError, TypeError, ValueError,
+#   UnicodeDecodeError, SubprocessError, CalledProcessError, TimeoutExpired.
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
     UnicodeDecodeError, SubprocessError,
     CalledProcessError, TimeoutExpired,
 )
+# Contract: Allow only these declared Deal effects: network, read, syscall.
 @deal.has('network', 'read', 'syscall')
 def report_pdf_text(
     pdf: Path, *, first_page: bool,
@@ -772,23 +935,48 @@ _DEAL_POLICY_RENDER: Final[DealPolicyRender] = (
 )
 
 
+# Contract: Before call: (pdf is an instance of Path; and render is an instance
+#   of Path; and clean_stale is an instance of bool).
 @deal.pre(_DEAL_POLICY_RENDER.pre_types)
+# Contract: Before call: (pdf is an absolute path; and render is an absolute
+#   path).
 @deal.pre(_DEAL_POLICY_RENDER.pre_absolute)
+# Contract: Before call: pdf.suffix equals '.pdf'.
 @deal.pre(_DEAL_POLICY_RENDER.pre_pdf_suffix)
+# Contract: Before call: pdf is an existing file.
 @deal.pre(_DEAL_POLICY_RENDER.pre_pdf_file)
+# Contract: Before call: pdf.stat().st_size is greater than 0.
 @deal.pre(_DEAL_POLICY_RENDER.pre_pdf_size)
+# Contract: Before call: os.access(pdf, os.R_OK) succeeds (returns a truthy
+#   value).
 @deal.pre(_DEAL_POLICY_RENDER.pre_pdf_readable)
+# Contract: Before call: if render exists, then render is an existing
+#   directory.
 @deal.pre(_DEAL_POLICY_RENDER.pre_render_dir)
+# Contract: Before call: it is not the case that the resolved path of pdf lies
+#   within the resolved path of render.
 @deal.pre(_DEAL_POLICY_RENDER.pre_separate_output)
+# Contract: Before call: ('\x00' does not belong to the string form of pdf; and
+#   '\x00' does not belong to the string form of render).
 @deal.pre(_DEAL_POLICY_RENDER.pre_path_nul)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_RENDER.post_none)
+# Contract: Input/output relation: pdf is an existing file.
 @deal.ensure(_DEAL_POLICY_RENDER.ensure_pdf)
+# Contract: Input/output relation: render is an existing directory.
 @deal.ensure(_DEAL_POLICY_RENDER.ensure_directory)
+# Contract: Input/output relation: for at least one page in
+#   render.glob('page-*.png'), page is an existing file.
 @deal.ensure(_DEAL_POLICY_RENDER.ensure_images)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, PermissionError, TypeError, ValueError, SubprocessError,
+#   CalledProcessError, TimeoutExpired.
 @deal.raises(
     OSError, FileNotFoundError, PermissionError, TypeError, ValueError,
     SubprocessError, CalledProcessError, TimeoutExpired,
 )
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   syscall.
 @deal.has('network', 'read', 'write', 'syscall')
 def render_report_pages(
     pdf: Path, render: Path, *, clean_stale: bool,

@@ -179,22 +179,56 @@ _DEAL_POLICY_03_COLLECTION: Final[DealPolicyPartialMomentCollectionChecks] = (
 )
 
 
+# Contract: Before call: bound args['values'] is an instance of np.ndarray.
 @deal.pre(_DEAL_POLICY_03.sample_array)
+# Contract: Before call: (bound args['values'].ndim equals 1; and bound
+#   args['values'].size is at least 1).
 @deal.pre(_DEAL_POLICY_03.nonempty_vector)
+# Contract: Before call: bound args['values'].dtype is a NumPy subtype of
+#   np.floating.
 @deal.pre(_DEAL_POLICY_03.floating_samples)
+# Contract: Before call: bound args['values'].size is at most 2000000.
 @deal.pre(_DEAL_POLICY_03.block_budget)
+# Contract: Before call: if bound args['mse'] is not identical to None, then
+#   (bound args['mse'] is an instance of np.ndarray; and bound
+#   args['mse'].shape equals bound args['values'].shape).
 @deal.pre(_DEAL_POLICY_03.mse_shape)
+# Contract: Before call: if bound args['mse'] is not identical to None, then
+#   bound args['mse'].dtype is a NumPy subtype of np.floating.
 @deal.pre(_DEAL_POLICY_03.floating_mse)
+# Contract: Before call: if bound args['rare_threshold'] is not identical to
+#   None, then (bound args['rare_threshold'] is an instance of float; and bound
+#   args['rare_threshold'] is finite; and bound args['rare_threshold'] is
+#   greater than 3).
 @deal.pre(_DEAL_POLICY_03.rare_domain)
+# Contract: Input/output relation: bound args['result']['n'] equals bound
+#   args['values'].size.
 @deal.ensure(_DEAL_POLICY_03.count_conserved)
+# Contract: On return: (result['mean'] is finite; and result['m2'] is finite).
 @deal.post(_DEAL_POLICY_01.post_09)
+# Contract: On return: (result['m2'] is at least 0; and result['mse_sum'] is at
+#   least 0).
 @deal.post(_DEAL_POLICY_01.post_10)
+# Contract: On return: (result['counts'] is an instance of tuple; and the
+#   number of items in result['counts'] equals 3).
 @deal.post(_DEAL_POLICY_01.post_11)
+# Contract: Input/output relation: for every count in bound
+#   args['result']['counts'], (count has the exact built-in integer type; and
+#   count lies in [0, bound args['values'].size]).
 @deal.ensure(_DEAL_POLICY_03_COLLECTION.counts_bounded)
+# Contract: Input/output relation: if bound args['rare_threshold'] is identical
+#   to None, then bound args['result']['counts'] equals (0, 0, 0).
 @deal.ensure(_DEAL_POLICY_03.absent_rare_counts)
+# Contract: On return: result['counts'][0] is at least result['counts'][1]; and
+#   result['counts'][1] is at least result['counts'][2].
 @deal.post(_DEAL_POLICY_01.post_14)
+# Contract: Input/output relation: if bound args['mse'] is identical to None,
+#   then bound args['result']['mse_sum'] equals 0.
 @deal.ensure(_DEAL_POLICY_03.absent_mse_sum)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError.
 @deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def partial_moment(
     values: FloatArray,
@@ -398,22 +432,60 @@ _DEAL_POLICY_06_CONSERVATION: Final[DealPolicyMergeMomentsConservation] = (
 )
 
 
+# Contract: Before call: bound args['method'] belongs to ('chan', 'two_pass').
 @deal.pre(_DEAL_POLICY_06.merge_method)
+# Contract: Before call: (bound args['parts'] is an instance of list; and bound
+#   args['parts'] is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_06.nonempty_parts)
+# Contract: Before call: for every item in bound args['parts'], (item is an
+#   instance of dict; and {'n', 'mean', 'm2', 'mse_sum', 'counts'} is at most
+#   the keys of item).
 @deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.part_schema)
+# Contract: Before call: for every item in bound args['parts'], (item['n'] has
+#   the exact built-in integer type; and item['n'] is greater than 0).
 @deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.positive_sizes)
+# Contract: Before call: for every item in bound args['parts'], (item['mean']
+#   is finite; and item['m2'] is finite; and item['mse_sum'] is finite).
 @deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.finite_summaries)
+# Contract: Before call: for every item in bound args['parts'], (item['m2'] is
+#   at least 0; and item['mse_sum'] is at least 0).
 @deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.nonnegative_parts)
+# Contract: Before call: for every item in bound args['parts'], the number of
+#   items in item['counts'] equals 3.
 @deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.triple_counts)
+# Contract: Before call: for every item in bound args['parts'],
+#   item['counts'][0] is at least item['counts'][1]; and item['counts'][1] is
+#   at least item['counts'][2]; and item['counts'][2] is at least 0.
 @deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.nested_part_counts)
+# Contract: Input/output relation: bound args['result']['n'] equals the sum of
+#   (item['n'] for item in bound args['parts']).
 @deal.ensure(_DEAL_POLICY_06_CONSERVATION.sample_conservation)
+# Contract: On return: (result['n'] is greater than 0; and result['m2'] is at
+#   least 0; and result['mse_sum'] is at least 0).
 @deal.post(_DEAL_POLICY_06.nonnegative_summaries)
+# Contract: On return: (result['mean'] is finite; and result['m2'] is finite).
 @deal.post(_DEAL_POLICY_01.post_09)
+# Contract: Input/output relation: bound args['result']['counts'] equals
+#   tuple((sum((item['counts'][i] for item in bound args['parts'])) for i in
+#   range(3))).
 @deal.ensure(_DEAL_POLICY_06_CONSERVATION.tail_conservation)
+# Contract: Input/output relation: bound args['result']['mse_sum'] agrees
+#   numerically with math.fsum((item['mse_sum'] for item in bound
+#   args['parts'])) (rel_tol=1e-13, abs_tol=1e-12).
 @deal.ensure(_DEAL_POLICY_06_CONSERVATION.mse_conservation)
+# Contract: On return: 0 is at most result['counts'][2]; and
+#   result['counts'][2] is at most result['counts'][1]; and result['counts'][1]
+#   is at most result['counts'][0]; and result['counts'][0] is at most
+#   result['n'].
 @deal.post(_DEAL_POLICY_06.nested_result_counts)
+# Contract: Input/output relation: if bound args['method'] equals 'two_pass',
+#   then bound args['result']['mean'] equals math.fsum((item['n'] *
+#   item['mean'] for item in bound args['parts'])) / bound args['result']['n'].
 @deal.ensure(_DEAL_POLICY_06_CONSERVATION.two_pass_mean)
+# Contract: Permit only these exception types to escape: ValueError, TypeError,
+#   OverflowError, KeyError.
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
+# Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def merge_moments(
     parts: list[MomentSummary], method: str = 'chan',

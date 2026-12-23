@@ -200,16 +200,36 @@ class DealPolicyBuildDocument(NamedTuple):
 _DEAL_POLICY_02: Final[DealPolicyBuildDocument] = DealPolicyBuildDocument()
 
 
+# Contract: Before call: document belongs to DOCUMENTS.
 @deal.pre(_DEAL_POLICY_02.pre_01)
+# Contract: Before call: (retained is an instance of dict; and
+#   cast(Mapping[object, object], retained)['verified'] is identical to True).
 @deal.pre(_DEAL_POLICY_02.pre_02)
+# Contract: Before call: ROOT.joinpath('analyses', document[0], document[1] +
+#   '.tex') is an existing file.
 @deal.pre(_DEAL_POLICY_02.pre_03)
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['xelatex'] is identical to True).
 @deal.post(_DEAL_POLICY_02.post_04)
+# Contract: On return: (result['pages'] has the exact built-in integer type;
+#   and result['pages'] lies in (0, 200)).
 @deal.post(_DEAL_POLICY_02.post_05)
+# Contract: On return: the number of items in result['sha256'] equals 64.
 @deal.post(_DEAL_POLICY_02.post_06)
+# Contract: On return: result['layout_diagnostics'] equals [].
 @deal.post(_DEAL_POLICY_02.post_07)
+# Contract: On return: (result['document_class'] equals 'scrbook'; and
+#   result['toc'] is truthy; and result['final_ai_appendix'] is truthy).
 @deal.post(_DEAL_POLICY_02.post_08)
+# Contract: On return: (result['author'] equals 'Anders Hellström'; and
+#   result['name_only_author'] is identical to True).
 @deal.post(_DEAL_POLICY_02.post_09)
+# Contract: Input/output relation: (result['project'] equals document[0]; and
+#   result['stem'] equals document[1]).
 @deal.ensure(_DEAL_POLICY_02.ensure_10)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, ValueError, TypeError, StopIteration, SubprocessError,
+#   CalledProcessError, TimeoutExpired, PermissionError, UnicodeDecodeError.
 @deal.raises(
     OSError,
     FileNotFoundError,
@@ -222,9 +242,16 @@ _DEAL_POLICY_02: Final[DealPolicyBuildDocument] = DealPolicyBuildDocument()
     PermissionError,
     UnicodeDecodeError,
 )
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   syscall.
 @deal.has('network', 'read', 'write', 'syscall')
+# Contract: On return: result['margin_mm'] equals 16.
 @deal.post(_DEAL_POLICY_02.post_13)
+# Contract: On return: the number of items in result['actual_margins_pt']
+#   equals 4.
 @deal.post(_DEAL_POLICY_02.post_14)
+# Contract: On return: result['required_packages'] equals
+#   list(REQUIRED_PACKAGES).
 @deal.post(_DEAL_POLICY_02.post_15)
 def build_document(
     document: tuple[str, str], retained: RetainedData,
@@ -473,20 +500,45 @@ _DEAL_POLICY_03_COLLECTION: Final[DealPolicyRecordRevisionCollectionChecks] = (
 )
 
 
+# Contract: Before call: (results is an instance of list; and the number of
+#   items in results lies in (0, the number of items in DOCUMENTS]).
 @deal.pre(_DEAL_POLICY_03.pre_01)
+# Contract: Before call: for every r in results, (r['project'], r['stem'])
+#   belongs to DOCUMENTS.
 @deal.pre(_DEAL_POLICY_03_COLLECTION.pre_02)
+# Contract: Before call: the number of items in {(r['project'], r['stem']) for
+#   r in results} equals the number of items in results.
 @deal.pre(_DEAL_POLICY_03_COLLECTION.pre_03)
+# Contract: Before call: (graph_tasks has the exact built-in integer type; and
+#   graph_tasks is at least len(results) + 1).
 @deal.pre(_DEAL_POLICY_03.pre_04)
+# Contract: Before call: retained['verified'] is identical to True.
 @deal.pre(_DEAL_POLICY_03.pre_05)
+# Contract: On return: result['schema'] equals 'dask-python-report-build-v1'.
 @deal.post(_DEAL_POLICY_03.post_06)
+# Contract: On return: result['simulation_rerun'] is identical to False.
 @deal.post(_DEAL_POLICY_03.post_07)
+# Contract: On return: (result['reports'] is truthy (nonempty or nonzero); and
+#   for every r in result['reports'], the number of items in r['sha256'] equals
+#   64).
 @deal.post(_DEAL_POLICY_03_COLLECTION.post_08)
+# Contract: Input/output relation: (result['reports'] equals results; and
+#   result['graph_tasks'] equals graph_tasks).
 @deal.ensure(_DEAL_POLICY_03.ensure_09)
+# Contract: Input/output relation: result['retained_dask_data'] equals
+#   retained.
 @deal.ensure(_DEAL_POLICY_03.ensure_10)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   TypeError, KeyError, JSONDecodeError.
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
+# Contract: Allow only these declared Deal effects: network, read, write, time.
 @deal.has('network', 'read', 'write', 'time')
+# Contract: On return: result['scheduler'] equals 'processes'.
 @deal.post(_DEAL_POLICY_03.post_13)
+# Contract: On return: result['matplotlib_used'] is identical to False.
 @deal.post(_DEAL_POLICY_03.post_14)
+# Contract: Input/output relation: result['dask_version'] equals
+#   version('dask').
 @deal.ensure(_DEAL_POLICY_03.ensure_15)
 def record_revision(
     results: list[ReportBuild],
@@ -657,14 +709,30 @@ _DEAL_POLICY_05_COLLECTION: Final[DealPolicyMainCollectionChecks] = (
 )
 
 
+# Contract: Before call: if bound args['argv'] is not identical to None, then
+#   (bound args['argv'] is an instance of list; and for every arg in bound
+#   args['argv'], (arg is an instance of str; and '\x00' does not belong to
+#   arg)).
 @deal.pre(_DEAL_POLICY_05_COLLECTION.argv_strings)
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_05.repository_exists)
+# Contract: Before call: CAMPAIGN is an existing file.
 @deal.pre(_DEAL_POLICY_05.campaign_exists)
+# Contract: Before call: (DOCUMENTS is truthy (nonempty or nonzero); and the
+#   number of items in DOCUMENTS equals 8).
 @deal.pre(_DEAL_POLICY_05.book_inventory)
+# Contract: Before call: RECORD.suffix equals '.json'.
 @deal.pre(_DEAL_POLICY_05.json_record)
 # This output-side file obligation does not depend on the optional argv.
+# Contract: On return: if result equals 0, then RECORD is an existing file.
 @deal.post(_DEAL_POLICY_05.published_record)
+# Contract: On return: result equals 0.
 @deal.post(_DEAL_POLICY_05.success_status)
+# Contract: Permit only these exception types to escape: OSError,
+#   FileNotFoundError, ValueError, TypeError, KeyError, JSONDecodeError,
+#   StopIteration, IndexError, OverflowError, csv.Error, SubprocessError,
+#   CalledProcessError, TimeoutExpired, RuntimeError, SystemExit,
+#   PermissionError, UnicodeDecodeError.
 @deal.raises(
     OSError,
     FileNotFoundError,
@@ -684,12 +752,26 @@ _DEAL_POLICY_05_COLLECTION: Final[DealPolicyMainCollectionChecks] = (
     PermissionError,
     UnicodeDecodeError,
 )
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   syscall, import, stdout, stderr.
 @deal.has('network', 'read', 'write', 'syscall', 'import', 'stdout', 'stderr')
+# Contract: Before call: for every document in DOCUMENTS, (document is an
+#   instance of tuple; and the number of items in document equals 2).
 @deal.pre(_DEAL_POLICY_05_COLLECTION.document_pairs)
+# Contract: Before call: for every (project, _) in DOCUMENTS,
+#   ROOT.joinpath('analyses', project) is an existing directory.
 @deal.pre(_DEAL_POLICY_05_COLLECTION.analysis_directories)
+# Contract: Before call: ROOT.joinpath('reporting', 'provenance.py') is an
+#   existing file.
 @deal.pre(_DEAL_POLICY_05.provenance_source)
+# Contract: Before call: (REQUIRED_PACKAGES is an instance of tuple; and the
+#   number of items in REQUIRED_PACKAGES is at least 18).
 @deal.pre(_DEAL_POLICY_05.package_inventory)
+# Contract: Before call: for every package in REQUIRED_PACKAGES, (package is an
+#   instance of str; and package is truthy (nonempty or nonzero)).
 @deal.pre(_DEAL_POLICY_05_COLLECTION.package_names)
+# Contract: Before call: for every package in REQUIRED_PACKAGES, ' ' does not
+#   belong to package.
 @deal.pre(_DEAL_POLICY_05_COLLECTION.package_no_spaces)
 def main(argv: list[str] | None = None) -> int:
     """Schedule the chosen documents from existing versioned Dask data."""

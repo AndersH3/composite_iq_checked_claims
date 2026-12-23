@@ -200,20 +200,51 @@ _DEAL_POLICY_LINT_01: Final[DealPolicyLintPathsCombined] = (
 )
 
 
+# Contract: Before call: root is an instance of Path.
 @deal.pre(_DEAL_POLICY_LINT_01.pre_01)
+# Contract: Before call: (root is an existing directory; and paths is an
+#   instance of list; and paths is truthy (nonempty or nonzero); and for every
+#   path in paths, (path is an instance of Path; and path is an existing file;
+#   and path lies within root; and path.suffix equals '.py')).
 @deal.pre(_DEAL_POLICY_LINT_01.pre_02)
+# Contract: On return: (result is an instance of dict; and cast(Mapping[object,
+#   object], result)['returncode'] is an instance of int; and
+#   cast(Mapping[object, object], result)['stdout'] is an instance of str; and
+#   cast(Mapping[object, object], result)['stderr'] is an instance of str; and
+#   cast(Mapping[object, object], result)['diagnostics'] is an instance of
+#   list; and cast(Mapping[object, object], result)['paths'] is truthy
+#   (nonempty or nonzero)).
 @deal.post(_DEAL_POLICY_LINT_01.post_03)
+# Contract: Permit only these exception types to escape: OSError, ValueError,
+#   JSONDecodeError, TimeoutExpired.
 @deal.raises(OSError, ValueError, JSONDecodeError, TimeoutExpired)
+# Contract: Allow only these declared Deal effects: read, syscall.
 @deal.has('read', 'syscall')
+# Contract: Input/output relation: result['paths'] equals
+#   [str(path.relative_to(root)) for path in paths].
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_06)
+# Contract: Input/output relation: result['argv'] equals [sys.executable, '-c',
+#   LINT_BOOTSTRAP, 'lint', '--json', *result['paths']].
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_07)
+# Contract: Input/output relation: for every item in result['diagnostics'],
+#   item is an instance of dict.
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_08)
+# Contract: Before call: root is an absolute path.
 @deal.pre(_DEAL_POLICY_LINT_01.pre_09)
+# Contract: Before call: for every path in paths, path is an absolute path.
 @deal.pre(_DEAL_POLICY_LINT_01.pre_10)
+# Contract: Before call: the number of items in paths equals the number of
+#   items in the set of paths.
 @deal.pre(_DEAL_POLICY_LINT_01.pre_11)
+# Contract: Input/output relation: result['returncode'] is at least 0.
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_12)
+# Contract: Input/output relation: result['argv'][0] equals sys.executable.
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_13)
+# Contract: Input/output relation: result['argv'][1:5] equals ['-c',
+#   LINT_BOOTSTRAP, 'lint', '--json'].
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_14)
+# Contract: Input/output relation: the number of items in result['argv'] equals
+#   5 + len(paths).
 @deal.ensure(_DEAL_POLICY_LINT_01.ensure_15)
 def lint_paths(root: Path, paths: list[Path]) -> LintReport:
     """Run the full Deal linter with exact policy and AST location resolution.
@@ -461,22 +492,66 @@ _DEAL_POLICY_LINT_03: Final[DealPolicyAcceptedCombined] = (
 )
 
 
+# Contract: Before call: positive is an instance of dict.
 @deal.pre(_DEAL_POLICY_LINT_03.pre_01)
+# Contract: Before call: (negative is an instance of dict; and for every record
+#   in (positive, negative), then key in ('returncode', 'stdout', 'stderr',
+#   'diagnostics'), key belongs to record).
 @deal.pre(_DEAL_POLICY_LINT_03.pre_02)
+# Contract: On return: result is an instance of bool.
 @deal.post(_DEAL_POLICY_LINT_03.post_03)
+# Contract: No exception may escape this callable.
 @deal.raises()
+# Contract: Permit no external side effects under Deal's effect model.
 @deal.has()
+# Contract: Input/output relation: if result is truthy, then
+#   positive['returncode'] equals 0.
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_06)
+# Contract: Input/output relation: if result is truthy, then
+#   (positive['stdout'] equals ''; and positive['stderr'] equals ''; and
+#   positive['diagnostics'] equals []).
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_07)
+# Contract: Input/output relation: if result is truthy, then
+#   negative['returncode'] equals 1.
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_08)
+# Contract: Input/output relation: if result is truthy, then
+#   (negative['stderr'] equals ''; and the number of items in
+#   negative['diagnostics'] equals 1).
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_09)
 # Each diagnostic assertion checks the untrusted JSON element locally;
 # no assertion relies on type narrowing performed by another decorator.
+# Contract: Input/output relation: if result is truthy, then (the number of
+#   items in negative['diagnostics'] equals 1; and negative['diagnostics'][0]
+#   is an instance of dict; and cast(Mapping[object, object],
+#   negative['diagnostics'][0]).get('path') equals NEGATIVE_CONTROL; and
+#   cast(Mapping[object, object], negative['diagnostics'][0]).get('code')
+#   equals 'DEL012'; and cast(Mapping[object, object],
+#   negative['diagnostics'][0]).get('value') equals '-1').
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_10)
+# Contract: Input/output relation: if result is truthy, then (the number of
+#   items in negative['diagnostics'] equals 1; and negative['diagnostics'][0]
+#   is an instance of dict; and cast(Mapping[object, object],
+#   negative['diagnostics'][0]).get('text') equals 'post contract error').
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_11)
+# Contract: Input/output relation: if result is truthy, then (the number of
+#   items in negative['diagnostics'] equals 1; and negative['diagnostics'][0]
+#   is an instance of dict; and cast(Mapping[object, object],
+#   negative['diagnostics'][0]).get('content') is an instance of str; and the
+#   stripped text of cast(Mapping[object, object],
+#   negative['diagnostics'][0])['content'] equals 'return -1').
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_12)
+# Contract: Input/output relation: if result is truthy, then the stripped text
+#   of negative['stdout'] differs from ''.
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_13)
+# Contract: Input/output relation: if result is truthy, then (the number of
+#   items in negative['diagnostics'] equals 1; and negative['diagnostics'][0]
+#   is an instance of dict; and cast(Mapping[object, object],
+#   negative['diagnostics'][0]).get('content') is an instance of str).
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_14)
+# Contract: Input/output relation: if result is truthy, then (the number of
+#   items in negative['diagnostics'] equals 1; and negative['diagnostics'][0]
+#   is an instance of dict; and cast(Mapping[object, object],
+#   negative['diagnostics'][0]).get('code') equals 'DEL012').
 @deal.ensure(_DEAL_POLICY_LINT_03.ensure_15)
 def accepted(positive: LintReport, negative: LintReport) -> bool:
     """Fail closed unless every source passed and the exact control failed.
@@ -525,6 +600,9 @@ _CONTRACT_AUDITOR_PATH: Final[Path] = ROOT.joinpath(
 )
 
 
+# Contract: Permit only these exception types to escape: SystemExit, OSError,
+#   FileNotFoundError, TypeError, ValueError, JSONDecodeError, SubprocessError,
+#   TimeoutExpired.
 @deal.raises(
     SystemExit,
     OSError,
@@ -535,28 +613,45 @@ _CONTRACT_AUDITOR_PATH: Final[Path] = ROOT.joinpath(
     SubprocessError,
     TimeoutExpired,
 )
+# Contract: Allow only these declared Deal effects: read, syscall, stdout,
+#   stderr.
 @deal.has('read', 'syscall', 'stdout', 'stderr')
+# Contract: Before call: sys.argv is an instance of list.
 @deal.pre(lambda: isinstance(cast(object, sys.argv), list))
+# Contract: Before call: for every argument in sys.argv, argument is an
+#   instance of str.
 @deal.pre(
     lambda: all(
         isinstance(cast(object, argument), str) for argument in sys.argv
     ),
 )
+# Contract: Before call: ROOT is an existing directory.
 @deal.pre(ROOT.is_dir)
+# Contract: Before call: NEGATIVE_CONTROL is an instance of str.
 @deal.pre(lambda: isinstance(cast(object, NEGATIVE_CONTROL), str))
+# Contract: Before call: NEGATIVE_CONTROL ends with '.py'.
 @deal.pre(lambda: NEGATIVE_CONTROL.endswith('.py'))
+# Contract: Before call: NEGATIVE_CONTROL starts with 'tests/fixtures/'.
 @deal.pre(lambda: NEGATIVE_CONTROL.startswith('tests/fixtures/'))
+# Contract: Before call: ROOT is an absolute path.
 @deal.pre(ROOT.is_absolute)
+# Contract: Before call: sys.argv is truthy (nonempty or nonzero).
 @deal.pre(lambda: bool(sys.argv))
+# Contract: Before call: for every argument in sys.argv, (argument is an
+#   instance of str; and '\x00' does not belong to argument).
 @deal.pre(
     lambda: all(
         isinstance(cast(object, argument), str) and '\x00' not in argument
         for argument in sys.argv
     ),
 )
+# Contract: Before call: python_files is callable.
 @deal.pre(lambda: callable(python_files))
+# Contract: Before call: lint_paths is callable.
 @deal.pre(lambda: callable(lint_paths))
+# Contract: Before call: accepted is callable.
 @deal.pre(lambda: callable(accepted))
+# Contract: Before call: _CONTRACT_AUDITOR_PATH is an existing file.
 @deal.pre(_CONTRACT_AUDITOR_PATH.is_file)
 def main() -> None:
     """Audit all current Python sources, including the negative fixture.

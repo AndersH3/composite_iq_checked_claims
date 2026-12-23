@@ -162,12 +162,23 @@ _DEAL_POLICY_01_COLLECTION: Final[
 )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   import, syscall, global.
 @deal.has('network', 'read', 'random', 'import', 'syscall', 'global')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -176,20 +187,35 @@ _DEAL_POLICY_01_COLLECTION: Final[
     KeyError,
     ZeroDivisionError,
 )
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+# Contract: Before call: simulate.DEFAULT_TRIALS is at least 5000000.
 @deal.pre(_DEAL_POLICY_01.closed_trials_minimum)
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   the number of items in the set of block_simulations.COUNTS.
 @deal.pre(
     _DEAL_POLICY_01.closed_unique_battery_counts,
 )
+# Contract: Before call: for every n in block_simulations.COUNTS, (n has the
+#   exact built-in integer type; and n is greater than 0).
 @deal.pre(
     _DEAL_POLICY_01_COLLECTION.closed_positive_battery_counts,
 )
+# Contract: Before call: tuple(block_simulations.COUNTS) equals
+#   tuple(sorted(block_simulations.COUNTS)).
 @deal.pre(
     _DEAL_POLICY_01.closed_ordered_battery_counts,
 )
+# Contract: Before call: the number of items in simulate.SEEDS is at least
+#   simulate.DEFAULT_REPLICATES.
 @deal.pre(_DEAL_POLICY_01.closed_enough_base_seeds)
+# Contract: Before call: the number of items in the set of simulate.SEEDS
+#   equals the number of items in simulate.SEEDS.
 @deal.pre(_DEAL_POLICY_01.closed_distinct_base_seeds)
+# Contract: Before call: simulate.DEFAULT_CHUNK lies in (0,
+#   simulate.DEFAULT_TRIALS].
 @deal.pre(_DEAL_POLICY_01.closed_valid_default_chunk)
 def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     """Check both moment-merging algorithms and exact raw-sample counts."""
@@ -247,12 +273,23 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
         moments.merge_moments(parts, method='unknown')
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   import, syscall, global.
 @deal.has('network', 'read', 'random', 'import', 'syscall', 'global')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -261,20 +298,35 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     KeyError,
     ZeroDivisionError,
 )
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+# Contract: Before call: simulate.DEFAULT_TRIALS is at least 5000000.
 @deal.pre(_DEAL_POLICY_01.closed_trials_minimum)
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   the number of items in the set of block_simulations.COUNTS.
 @deal.pre(
     _DEAL_POLICY_01.closed_unique_battery_counts,
 )
+# Contract: Before call: for every n in block_simulations.COUNTS, (n has the
+#   exact built-in integer type; and n is greater than 0).
 @deal.pre(
     _DEAL_POLICY_01_COLLECTION.closed_positive_battery_counts,
 )
+# Contract: Before call: tuple(block_simulations.COUNTS) equals
+#   tuple(sorted(block_simulations.COUNTS)).
 @deal.pre(
     _DEAL_POLICY_01.closed_ordered_battery_counts,
 )
+# Contract: Before call: the number of items in simulate.SEEDS is at least
+#   simulate.DEFAULT_REPLICATES.
 @deal.pre(_DEAL_POLICY_01.closed_enough_base_seeds)
+# Contract: Before call: the number of items in the set of simulate.SEEDS
+#   equals the number of items in simulate.SEEDS.
 @deal.pre(_DEAL_POLICY_01.closed_distinct_base_seeds)
+# Contract: Before call: simulate.DEFAULT_CHUNK lies in (0,
+#   simulate.DEFAULT_TRIALS].
 @deal.pre(_DEAL_POLICY_01.closed_valid_default_chunk)
 def test_seeded_worker_substreams_and_case_finalization() -> None:
     """Check repeatable streams, corrupted summaries, and case selection."""
@@ -352,12 +404,23 @@ def test_seeded_worker_substreams_and_case_finalization() -> None:
         )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, random,
+#   import, syscall, global.
 @deal.has('network', 'read', 'random', 'import', 'syscall', 'global')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -366,20 +429,35 @@ def test_seeded_worker_substreams_and_case_finalization() -> None:
     KeyError,
     ZeroDivisionError,
 )
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+# Contract: Before call: simulate.DEFAULT_TRIALS is at least 5000000.
 @deal.pre(_DEAL_POLICY_01.closed_trials_minimum)
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   the number of items in the set of block_simulations.COUNTS.
 @deal.pre(
     _DEAL_POLICY_01.closed_unique_battery_counts,
 )
+# Contract: Before call: for every n in block_simulations.COUNTS, (n has the
+#   exact built-in integer type; and n is greater than 0).
 @deal.pre(
     _DEAL_POLICY_01_COLLECTION.closed_positive_battery_counts,
 )
+# Contract: Before call: tuple(block_simulations.COUNTS) equals
+#   tuple(sorted(block_simulations.COUNTS)).
 @deal.pre(
     _DEAL_POLICY_01.closed_ordered_battery_counts,
 )
+# Contract: Before call: the number of items in simulate.SEEDS is at least
+#   simulate.DEFAULT_REPLICATES.
 @deal.pre(_DEAL_POLICY_01.closed_enough_base_seeds)
+# Contract: Before call: the number of items in the set of simulate.SEEDS
+#   equals the number of items in simulate.SEEDS.
 @deal.pre(_DEAL_POLICY_01.closed_distinct_base_seeds)
+# Contract: Before call: simulate.DEFAULT_CHUNK lies in (0,
+#   simulate.DEFAULT_TRIALS].
 @deal.pre(_DEAL_POLICY_01.closed_valid_default_chunk)
 def test_finalized_rare_count_contract_detects_corruption() -> None:
     """Reject a rare count that differs from the exact worker count sum."""
@@ -414,14 +492,28 @@ def test_finalized_rare_count_contract_detects_corruption() -> None:
         block_simulations.finish_moment(exact_meta, exact_parts, selected)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+# Contract: Before call: simulate.DEFAULT_CHUNK is at least 250000.
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   syscall, random, global.
 @deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   NotImplementedError, ImportError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -434,11 +526,19 @@ def test_finalized_rare_count_contract_detects_corruption() -> None:
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+# Contract: Before call: the number of items in simulate.SEEDS equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+# Contract: Before call: the number of items in the set of simulate.SEEDS
+#   equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     None
@@ -512,14 +612,28 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     )
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+# Contract: Before call: simulate.DEFAULT_CHUNK is at least 250000.
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   syscall, random, global.
 @deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   NotImplementedError, ImportError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -532,11 +646,19 @@ def test_large_default_graph_has_fewer_tasks_than_recorded_small_graph() -> (
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+# Contract: Before call: the number of items in simulate.SEEDS equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+# Contract: Before call: the number of items in the set of simulate.SEEDS
+#   equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_model_coefficients_match_independent_scalar_derivations() -> (
     None
@@ -595,14 +717,28 @@ def test_model_coefficients_match_independent_scalar_derivations() -> (
                 _CHECK.assertEqual(case.conditional_variance, 0.24 / dr)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+# Contract: Before call: simulate.DEFAULT_CHUNK is at least 250000.
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   syscall, random, global.
 @deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   NotImplementedError, ImportError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -615,11 +751,19 @@ def test_model_coefficients_match_independent_scalar_derivations() -> (
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+# Contract: Before call: the number of items in simulate.SEEDS equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+# Contract: Before call: the number of items in the set of simulate.SEEDS
+#   equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_seed_catalog_order_hash_and_parser() -> (
     None
@@ -676,14 +820,28 @@ def test_seed_catalog_order_hash_and_parser() -> (
             parse_random_seeds(malformed)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_default_replicates)
+# Contract: Before call: simulate.DEFAULT_CHUNK is at least 250000.
 @deal.pre(_DEAL_POLICY_01.closed_minimum_default_chunk)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   syscall, random, global.
 @deal.has('network', 'read', 'import', 'syscall', 'random', 'global')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   NotImplementedError, ImportError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -696,11 +854,19 @@ def test_seed_catalog_order_hash_and_parser() -> (
     ImportError,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(_DEAL_POLICY_01.closed_five_million_default_trials)
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(_DEAL_POLICY_01.closed_half_million_default_chunk)
+# Contract: Before call: the number of items in simulate.SEEDS equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_base_seeds)
+# Contract: Before call: the number of items in the set of simulate.SEEDS
+#   equals 100.
 @deal.pre(_DEAL_POLICY_01.closed_one_hundred_distinct_seeds)
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
 def test_seed_numeric_boundary_rejects_non_native_integers() -> (
     None
@@ -737,13 +903,26 @@ def test_seed_numeric_boundary_rejects_non_native_integers() -> (
     _CHECK.assertFalse(valid_seed_values([2 ** 32 - 2300], offset=2300))
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: Before call: simulate.DEFAULT_REPLICATES is at least 4.
 @deal.pre(_DEAL_POLICY_01.closed_minimum_replicates)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random, global, syscall.
 @deal.has('network', 'read', 'import', 'random', 'global', 'syscall')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   NotImplementedError, ImportError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -755,15 +934,24 @@ def test_seed_numeric_boundary_rejects_non_native_integers() -> (
     NotImplementedError,
     ImportError,
 )
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: the number of items in simulate.SEEDS is at least 1.
 @deal.pre(_DEAL_POLICY_01.closed_nonempty_seed_catalog)
+# Contract: Before call: simulate.SEEDS[0] has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_01.closed_first_seed_is_int)
+# Contract: Before call: simulate.SEEDS[0] lies in [0, 2 ** 32).
 @deal.pre(_DEAL_POLICY_01.closed_first_seed_in_range)
+# Contract: Before call: tuple(simulate.PROJECTS) equals ('hoeflin-ferguson',
+#   'towers-multiple-test-admissions', 'sequential-conditional-means').
 @deal.pre(
     _DEAL_POLICY_01.closed_project_order,
 )
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+# Contract: Before call: simulate.DEFAULT_CHUNK is greater than 0.
 @deal.pre(_DEAL_POLICY_01.closed_positive_default_chunk)
 def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     """Compare seeded block results with independent analytic laws."""
@@ -877,13 +1065,26 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     _CHECK.assertEqual(theory_sd ** 2, SCALAR_APPROX(475 / 16))
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(protected_history_intact)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(reference_inputs_intact)
+# Contract: Before call: simulate.DEFAULT_REPLICATES is at least 4.
 @deal.pre(_DEAL_POLICY_01.closed_minimum_replicates)
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, import,
+#   random, global, syscall.
 @deal.has('network', 'read', 'import', 'random', 'global', 'syscall')
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   NotImplementedError, ImportError.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -895,15 +1096,24 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     NotImplementedError,
     ImportError,
 )
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(_DEAL_POLICY_01.closed_three_projects)
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: the number of items in simulate.SEEDS is at least 1.
 @deal.pre(_DEAL_POLICY_01.closed_nonempty_seed_catalog)
+# Contract: Before call: simulate.SEEDS[0] has the exact built-in integer type.
 @deal.pre(_DEAL_POLICY_01.closed_first_seed_is_int)
+# Contract: Before call: simulate.SEEDS[0] lies in [0, 2 ** 32).
 @deal.pre(_DEAL_POLICY_01.closed_first_seed_in_range)
+# Contract: Before call: tuple(simulate.PROJECTS) equals ('hoeflin-ferguson',
+#   'towers-multiple-test-admissions', 'sequential-conditional-means').
 @deal.pre(
     _DEAL_POLICY_01.closed_project_order,
 )
+# Contract: Before call: the number of items in block_simulations.COUNTS equals
+#   8.
 @deal.pre(_DEAL_POLICY_01.closed_eight_block_counts)
+# Contract: Before call: simulate.DEFAULT_CHUNK is greater than 0.
 @deal.pre(_DEAL_POLICY_01.closed_positive_default_chunk)
 def test_worker_event_finalization_rejects_invalid_individual_blocks() -> None:
     """Reject corrupt worker cells even when aggregate partitions agree."""
@@ -985,18 +1195,28 @@ _DEAL_POLICY_02: Final[
 ] = DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2()
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(
     _DEAL_POLICY_02.pre_01,
 )
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(
     _DEAL_POLICY_02.pre_02,
 )
+# Contract: Before call: capsys is not identical to None.
 @deal.pre(
     _DEAL_POLICY_02.pre_03,
 )
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   stdout, stderr, time, import, syscall, random, global.
 @deal.has(
     'network',
     'read',
@@ -1009,6 +1229,10 @@ _DEAL_POLICY_02: Final[
     'random',
     'global',
 )
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   ImportError, RuntimeError, JSONDecodeError, NotImplementedError, csv.Error,
+#   SubprocessError, CalledProcessError, TimeoutExpired, SystemExit.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -1027,25 +1251,33 @@ _DEAL_POLICY_02: Final[
     TimeoutExpired,
     SystemExit,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS is greater than 1000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_09,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_10,
 )
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(
     _DEAL_POLICY_02.pre_11,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_12,
 )
+# Contract: Before call: the number of items in simulate.SEEDS is at least 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_13,
 )
+# Contract: Before call: the number of items in the set of simulate.SEEDS[:8]
+#   equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_14,
 )
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(
     _DEAL_POLICY_02.pre_15,
 )
@@ -1118,18 +1350,28 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(
     _DEAL_POLICY_02.pre_01,
 )
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(
     _DEAL_POLICY_02.pre_02,
 )
+# Contract: Before call: capsys is not identical to None.
 @deal.pre(
     _DEAL_POLICY_02.pre_03,
 )
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   stdout, stderr, time, import, syscall, random, global.
 @deal.has(
     'network',
     'read',
@@ -1142,6 +1384,10 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     'random',
     'global',
 )
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   ImportError, RuntimeError, JSONDecodeError, NotImplementedError, csv.Error,
+#   SubprocessError, CalledProcessError, TimeoutExpired, SystemExit.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -1160,25 +1406,33 @@ def test_dry_run_reports_scaling_without_touching_published_results(
     TimeoutExpired,
     SystemExit,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS is greater than 1000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_09,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_10,
 )
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(
     _DEAL_POLICY_02.pre_11,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_12,
 )
+# Contract: Before call: the number of items in simulate.SEEDS is at least 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_13,
 )
+# Contract: Before call: the number of items in the set of simulate.SEEDS[:8]
+#   equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_14,
 )
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(
     _DEAL_POLICY_02.pre_15,
 )
@@ -1251,18 +1505,28 @@ def test_cli_rejects_invalid_tasks_and_optional_diagnostics(
     _CHECK.assertEqual(capsys.readouterr().out, '')
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(
     _DEAL_POLICY_02.pre_01,
 )
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(
     _DEAL_POLICY_02.pre_02,
 )
+# Contract: Before call: capsys is not identical to None.
 @deal.pre(
     _DEAL_POLICY_02.pre_03,
 )
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   stdout, stderr, time, import, syscall, random, global.
 @deal.has(
     'network',
     'read',
@@ -1275,6 +1539,10 @@ def test_cli_rejects_invalid_tasks_and_optional_diagnostics(
     'random',
     'global',
 )
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   ImportError, RuntimeError, JSONDecodeError, NotImplementedError, csv.Error,
+#   SubprocessError, CalledProcessError, TimeoutExpired, SystemExit.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -1293,25 +1561,33 @@ def test_cli_rejects_invalid_tasks_and_optional_diagnostics(
     TimeoutExpired,
     SystemExit,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS is greater than 1000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_09,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_10,
 )
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(
     _DEAL_POLICY_02.pre_11,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_12,
 )
+# Contract: Before call: the number of items in simulate.SEEDS is at least 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_13,
 )
+# Contract: Before call: the number of items in the set of simulate.SEEDS[:8]
+#   equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_14,
 )
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(
     _DEAL_POLICY_02.pre_15,
 )
@@ -1374,18 +1650,28 @@ def test_cli_diagnostics_preflight_and_dry_run(
     _CHECK.assertEqual(manifest.read_bytes(), original_manifest)
 
 
+# Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(
     _DEAL_POLICY_02.pre_01,
 )
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
 @deal.pre(
     _DEAL_POLICY_02.pre_02,
 )
+# Contract: Before call: capsys is not identical to None.
 @deal.pre(
     _DEAL_POLICY_02.pre_03,
 )
+# Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.post_returns_none)
+# Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
 @deal.post(_DEAL_POLICY_01.post_reference_inputs)
+# Contract: Allow only these declared Deal effects: network, read, write,
+#   stdout, stderr, time, import, syscall, random, global.
 @deal.has(
     'network',
     'read',
@@ -1398,6 +1684,10 @@ def test_cli_diagnostics_preflight_and_dry_run(
     'random',
     'global',
 )
+# Contract: Permit only these exception types to escape: AssertionError,
+#   ValueError, TypeError, OverflowError, KeyError, ZeroDivisionError, OSError,
+#   ImportError, RuntimeError, JSONDecodeError, NotImplementedError, csv.Error,
+#   SubprocessError, CalledProcessError, TimeoutExpired, SystemExit.
 @deal.raises(
     AssertionError,
     ValueError,
@@ -1416,25 +1706,33 @@ def test_cli_diagnostics_preflight_and_dry_run(
     TimeoutExpired,
     SystemExit,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS is greater than 1000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_09,
 )
 # Check the independent seed, model and block-budget assumptions.
+# Contract: Before call: simulate.DEFAULT_REPLICATES equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_10,
 )
+# Contract: Before call: simulate.DEFAULT_CHUNK equals 500000.
 @deal.pre(
     _DEAL_POLICY_02.pre_11,
 )
+# Contract: Before call: simulate.DEFAULT_TRIALS equals 5000000.
 @deal.pre(
     _DEAL_POLICY_02.pre_12,
 )
+# Contract: Before call: the number of items in simulate.SEEDS is at least 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_13,
 )
+# Contract: Before call: the number of items in the set of simulate.SEEDS[:8]
+#   equals 8.
 @deal.pre(
     _DEAL_POLICY_02.pre_14,
 )
+# Contract: Before call: the number of items in simulate.PROJECTS equals 3.
 @deal.pre(
     _DEAL_POLICY_02.pre_15,
 )
