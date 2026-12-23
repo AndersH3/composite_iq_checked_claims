@@ -49,51 +49,57 @@ from scipy import optimize, stats
 # Direct execution starts with reporting/ on sys.path. Keep the checkout
 # first for the canonical package imports; do not duplicate an existing
 # first entry when this module is imported from the repository root.
-if sys.path[:1] != [str(Path(__file__).resolve().parents[1])]:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from library.python.numeric import (
-    RANDOM_SEED_PATH,
-    exact_python_int,
-    finite_real,
-    parse_random_seeds,
-    valid_seed_values,
-)
-from library.python.statistics import (
-    EVENT_CASE_FIELDS,
-    event_result,
-    moment_result,
-    pool_rows,
-)
-from reporting import block_simulations
-from reporting.assets import (
-    AssetBuild,
-    AssetData,
-    count_fields,
-    numeric_fields,
-    write_assets,
-)
-from reporting.block_simulations import (
-    COUNTS,
-    ReferenceCase,
-    ReferenceData,
-    finish_event,
-    finish_moment,
-    hoeflin_block,
-    sequential_block,
-    towers_block,
-)
-from reporting.provenance import (
-    CalledProcessError,
-    InputDigest,
-    SubprocessError,
-    TimeoutExpired,
-    digest,
-    dump,
-    render_report_pages,
-    report_pdf_text,
-    typeset_report,
-)
+_REPOSITORY_PATH = str(Path(__file__).resolve().parents[1])
+_INSERTED_PATH = sys.path[:1] != [_REPOSITORY_PATH]
+try:
+    if _INSERTED_PATH:
+        sys.path.insert(0, _REPOSITORY_PATH)
+    from library.python.numeric import (
+        RANDOM_SEED_PATH,
+        exact_python_int,
+        finite_real,
+        parse_random_seeds,
+        valid_seed_values,
+    )
+    from library.python.statistics import (
+        EVENT_CASE_FIELDS,
+        event_result,
+        moment_result,
+        pool_rows,
+    )
+    from reporting import block_simulations
+    from reporting.assets import (
+        AssetBuild,
+        AssetData,
+        count_fields,
+        numeric_fields,
+        write_assets,
+    )
+    from reporting.block_simulations import (
+        COUNTS,
+        ReferenceCase,
+        ReferenceData,
+        finish_event,
+        finish_moment,
+        hoeflin_block,
+        sequential_block,
+        towers_block,
+    )
+    from reporting.provenance import (
+        CalledProcessError,
+        InputDigest,
+        SubprocessError,
+        TimeoutExpired,
+        digest,
+        dump,
+        render_report_pages,
+        report_pdf_text,
+        typeset_report,
+    )
+except ImportError:
+    if _INSERTED_PATH:
+        sys.path.remove(_REPOSITORY_PATH)
+    raise
 
 # Re-export the shared Dask graph adapters without changing their identities.
 compute = block_simulations.compute

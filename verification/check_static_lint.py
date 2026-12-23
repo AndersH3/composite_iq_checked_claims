@@ -18,22 +18,26 @@ import deal
 # Resolving the repository first avoids accidentally importing an unrelated
 # top-level check_contract_coverage module from the environment.
 # Keep data-path initialization separate from the conditional bootstrap.
-if (
-    _repository_path := str(Path(__file__).resolve().parents[1])
-) not in sys.path:
-    sys.path.insert(0, _repository_path)
-
-from reporting.provenance import (
-    CalledProcessError,
-    SubprocessError,
-    TimeoutExpired,
-    run_captured_text,
-)
-from verification.check_contract_coverage import (
-    ROOT,
-    AuditArguments,
-    python_files,
-)
+_REPOSITORY_PATH = str(Path(__file__).resolve().parents[1])
+_INSERTED_PATH = _REPOSITORY_PATH not in sys.path
+try:
+    if _INSERTED_PATH:
+        sys.path.insert(0, _REPOSITORY_PATH)
+    from reporting.provenance import (
+        CalledProcessError,
+        SubprocessError,
+        TimeoutExpired,
+        run_captured_text,
+    )
+    from verification.check_contract_coverage import (
+        ROOT,
+        AuditArguments,
+        python_files,
+    )
+except ImportError:
+    if _INSERTED_PATH:
+        sys.path.remove(_REPOSITORY_PATH)
+    raise
 
 _REPOSITORY = Path(__file__).resolve().parents[1]
 

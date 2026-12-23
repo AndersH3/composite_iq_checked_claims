@@ -186,8 +186,11 @@ or internal paths.
 Place the explicitly accepted, complete native baseline directory at
 `$HOME/validation-logs/repository-refactor-20261128/accepted-baseline`
 (for example, a symlink to an immutable extracted archive directory).
-The gate verifies both complete pip-freeze inventories and the exact
-tracked Python file list. If the new guest cannot reproduce the prior
+The gate verifies both complete pip-freeze inventories and each report
+against the exact tracked Python inventory at its recorded Git commit.
+With the requester's 2026-12-23 approval, additive module splits may add
+fully analyzed files; all original paths must remain, and additions are
+reported explicitly. If the new guest cannot reproduce the prior
 environment, establish a documented native calibration first.
 An absent baseline, incomplete report, dirty checkout or mismatched
 environment is **not** a reduction pass. Native validation still creates

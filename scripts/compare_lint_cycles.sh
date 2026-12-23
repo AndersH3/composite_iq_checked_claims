@@ -9,13 +9,17 @@ if [[ $# -ne 2 ]]; then
     echo 'Usage: bash scripts/compare_lint_cycles.sh BASELINE_RUN CANDIDATE_RUN' >&2
     exit 2
 fi
-for tool in jq awk cmp; do
+for tool in jq awk cmp git sort comm; do
     command -v "$tool" >/dev/null
 done
 baseline=$(realpath -- "$1")
 candidate=$(realpath -- "$2")
 [[ "$baseline" != "$candidate" ]]
 declare -a analyses=() commits=()
+# Verify exact Git inventories rather than trusting a candidate report's
+# denominator. An additive split is allowed only with full source coverage.
+inventory_tmp=$(mktemp -d)
+trap 'rm -rf -- "$inventory_tmp"' EXIT
 
 # The enclosed validator has already checked all mandatory controls.
 # Refuse incomplete, dirty, mismatched-inventory or failed evidence.
@@ -31,6 +35,14 @@ for run in "$baseline" "$candidate"; do
     [[ $(cat "$report/source-commit.txt") == "$commit" ]]
     [[ -f "$report/source-status.txt" && ! -s "$report/source-status.txt" ]]
     [[ -s "$report/python-files.txt" && -s "$report/status.tsv" ]]
+    git cat-file -e "$commit^{commit}"
+    git ls-tree -r --name-only "$commit" -- | awk '/\.py$/ {print}' \
+        | sort > "$inventory_tmp/$commit.git"
+    sort "$report/python-files.txt" > "$inventory_tmp/$commit.report"
+    if ! cmp -s "$inventory_tmp/$commit.git" "$inventory_tmp/$commit.report"; then
+        printf 'Incomplete tracked Python inventory for %s\n' "$commit" >&2
+        exit 2
+    fi
     [[ -s "$report/environment.txt" && -s "$report/prospector-environment.txt" ]]
     [[ -f "$report/flake8.log" ]]
     for name in ruff prospector prospector-coherent pylint basedpyright basedpyright-upstream; do
@@ -60,7 +72,24 @@ for run in "$baseline" "$candidate"; do
 done
 
 [[ ${commits[0]} != "${commits[1]}" ]]
-for name in python-files.txt environment.txt prospector-environment.txt; do
+comm -23 "$inventory_tmp/${commits[0]}.git" "$inventory_tmp/${commits[1]}.git" \
+    > "$inventory_tmp/removed"
+comm -13 "$inventory_tmp/${commits[0]}.git" "$inventory_tmp/${commits[1]}.git" \
+    > "$inventory_tmp/added"
+if [[ -s "$inventory_tmp/removed" ]]; then
+    echo 'Previously analyzed files cannot be removed:' >&2
+    cat "$inventory_tmp/removed" >&2
+    exit 2
+fi
+printf 'Python inventory: %s baseline, %s candidate; added files:\n' \
+    "$(wc -l < "$inventory_tmp/${commits[0]}.git")" \
+    "$(wc -l < "$inventory_tmp/${commits[1]}.git")"
+if [[ -s "$inventory_tmp/added" ]]; then
+    cat "$inventory_tmp/added"
+else
+    echo '(none)'
+fi
+for name in environment.txt prospector-environment.txt; do
     if ! cmp -s "${analyses[0]}/$name" "${analyses[1]}/$name"; then
         printf 'Incomparable native evidence: %s differs\n' "$name" >&2
         exit 2

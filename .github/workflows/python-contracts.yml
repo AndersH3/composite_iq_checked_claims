@@ -141,6 +141,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node.js 24
         with:
           persist-credentials: false
+          fetch-depth: 0 # Compare historical Git inventories and current source.
       - name: Verify provisioned Python 3.13
         shell: bash
         run: |

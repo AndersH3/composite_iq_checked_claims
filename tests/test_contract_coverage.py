@@ -405,15 +405,19 @@ def test_every_repository_python_function_has_a_real_contract(
             'basic_grid',
             'write_csv',
         },
+        'verification/contract_ast.py': {'is_contract', 'audit_function'},
         'library/python/numeric.py': {
             'exact_python_int', 'finite_real', 'parse_random_seeds',
         },
         'verification/check_contract_coverage.py': {
             'audit_file',
-            'is_contract',
             'python_files',
         },
         'reporting/provenance.py': {'digest', 'dump'},
+        'library/python/statistics_schema.py': {'sample_identifiers'},
+        'library/python/statistics_moments.py': {'moment_result'},
+        'library/python/statistics_events.py': {'event_result'},
+        'library/python/statistics_pooling.py': {'pool_rows'},
         'reporting/simulate.py': {
             'reference_data', 'checked_reference_joint',
             '_campaign_arguments', '_campaign_graph',
@@ -425,6 +429,7 @@ def test_every_repository_python_function_has_a_real_contract(
         'library/__init__.py',
         'library/python/__init__.py',
         'reporting/statistics.py',
+        'library/python/statistics.py',
     }
     for path in files:
         report = coverage_checker.audit_file(path)

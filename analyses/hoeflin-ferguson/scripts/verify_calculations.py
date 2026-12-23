@@ -17,13 +17,17 @@ from scipy.stats import norm
 # Resolve the shared library for direct script execution as well as imports.
 # Perform only the conditional import bootstrap before the local imports;
 # initialize the report's data paths after the complete import section.
-if (
-    _repository_path := str(Path(__file__).resolve().parents[3])
-) not in sys.path:
-    sys.path.insert(0, _repository_path)
-
-from library.python.numeric import exact_python_int
-from library.python.numeric import finite_real as _canonical_finite_real
+_REPOSITORY_PATH = str(Path(__file__).resolve().parents[3])
+_INSERTED_PATH = _REPOSITORY_PATH not in sys.path
+try:
+    if _INSERTED_PATH:
+        sys.path.insert(0, _REPOSITORY_PATH)
+    from library.python.numeric import exact_python_int
+    from library.python.numeric import finite_real as _canonical_finite_real
+except ImportError:
+    if _INSERTED_PATH:
+        sys.path.remove(_REPOSITORY_PATH)
+    raise
 
 # Public compatibility alias retains the exact imported predicate identity.
 finite_real = _canonical_finite_real

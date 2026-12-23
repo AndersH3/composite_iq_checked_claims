@@ -79,3 +79,13 @@ on the lint VM. No workflow should require sudo, host credentials or
 privileged access for routine lint work. Never register the runner on
 the hardened host itself. See the setup and public-repository risk notes
 in `verification/COMPUTER5_RUNNER.md`.
+
+## Additive module splits (requester approval 2026-12-23)
+
+Additive, fully contracted module splits are permitted for the actionable
+reduction gate. Compare both reported Python inventories with their recorded
+Git commit trees; retain every original Python path and analyze every added
+path. Report additions explicitly and reject absent, duplicate, or removed
+paths. Do not exclude any module, change analyzer rules, or normalize the
+counts by the number of files. All existing negative controls, dependency
+inventories, and mandatory checks remain required.
