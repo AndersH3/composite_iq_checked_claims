@@ -43,7 +43,7 @@ from library.python.numeric import (
     parse_random_seeds,
     valid_seed_values,
 )
-from reporting import block_simulations, simulate
+from reporting import block_finalization, block_simulations, simulate
 from reporting.block_simulations import compute, delayed
 from reporting.provenance import (
     CalledProcessError,
@@ -487,7 +487,7 @@ def test_finalized_rare_count_contract_detects_corruption() -> None:
     _CHECK.assertEqual(exact_finalized['count_rare'], 5)
     corrupt_finalized = dict(exact_finalized, count_rare=4)
     with patch.object(
-        block_simulations, 'moment_result', return_value=corrupt_finalized,
+        block_finalization, 'moment_result', return_value=corrupt_finalized,
     ), pytest.raises(deal.PostContractError):
         block_simulations.finish_moment(exact_meta, exact_parts, selected)
 

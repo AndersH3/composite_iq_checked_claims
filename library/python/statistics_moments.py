@@ -765,8 +765,11 @@ def moment_result(
             )
         # The common kernel already validates these model parameters.
         # Narrow their normalized values independently for the IQ transform.
-        mu, v = row['theory_mean'], row['theory_variance']
-        if not isinstance(mu, (int, float)) or not isinstance(v, (int, float)):
+        theory = row['theory_mean'], row['theory_variance']
+        if (
+            not isinstance(theory[0], (int, float))
+            or not isinstance(theory[1], (int, float))
+        ):
             raise ValueError(
                 'Sequential theory parameters must be real numbers',
             )
@@ -774,9 +777,9 @@ def moment_result(
             sequential_iq_fields(
                 n,
                 estimates['mean'],
-                float(mu),
+                float(theory[0]),
                 estimates['variance'],
-                float(v),
+                float(theory[1]),
                 estimates['mean_se'],
             ),
         )

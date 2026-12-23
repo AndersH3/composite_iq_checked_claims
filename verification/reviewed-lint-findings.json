@@ -1338,5 +1338,25 @@
     "code": "unidiomatic-typecheck",
     "anchor": "type(rare_threshold) is float",
     "reason": "The seeded rare-event worker requires the exact native float threshold before checking finiteness and domain; isinstance would broaden this runtime contract."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/block_simulations.py",
+    "blob": "c5a90e5376db5b963c626982fc1a11a8438bf7ab",
+    "line": 146,
+    "column": 56,
+    "code": "C0123",
+    "anchor": "type(rare_threshold) is float",
+    "reason": "The seeded rare-event worker requires the exact native float threshold before checking finiteness and domain; isinstance would broaden this runtime contract."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "reporting/block_simulations.py",
+    "blob": "c5a90e5376db5b963c626982fc1a11a8438bf7ab",
+    "line": 146,
+    "column": 56,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(rare_threshold) is float",
+    "reason": "The seeded rare-event worker requires the exact native float threshold before checking finiteness and domain; isinstance would broaden this runtime contract."
   }
 ]

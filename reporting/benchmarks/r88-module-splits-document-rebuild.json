@@ -1,0 +1,740 @@
+{
+  "schema": "dask-python-report-build-v1",
+  "date": "2026-12-23",
+  "scheduler": "processes",
+  "dask_version": "2026.8.0",
+  "graph_tasks": 10,
+  "reports": [
+    {
+      "project": "hoeflin-ferguson",
+      "stem": "composite_iq_analysis",
+      "pdf": "analyses/hoeflin-ferguson/output/pdf/composite_iq_analysis.pdf",
+      "sha256": "626325b146b90f69740ed7fe3ea0866a972141e9efe1366d6e02db1619118424",
+      "pages": 27,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    },
+    {
+      "project": "hoeflin-ferguson",
+      "stem": "hoeflin_simulations",
+      "pdf": "analyses/hoeflin-ferguson/output/pdf/hoeflin_simulations.pdf",
+      "sha256": "494c9e2459b3aa57d7abd712658b59cdd7054d0a8a396a78c7a0a21c9c9392de",
+      "pages": 29,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    },
+    {
+      "project": "towers-multiple-test-admissions",
+      "stem": "towers_admissions_analysis",
+      "pdf": "analyses/towers-multiple-test-admissions/output/pdf/towers_admissions_analysis.pdf",
+      "sha256": "bafa173093a001bb5e5ffaec8ced8ddeef77d07d664cea41c11eec96e94f973a",
+      "pages": 27,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    },
+    {
+      "project": "towers-multiple-test-admissions",
+      "stem": "towers_simulations",
+      "pdf": "analyses/towers-multiple-test-admissions/output/pdf/towers_simulations.pdf",
+      "sha256": "7f37a863d99418f47082712a8e31b5a74c6a009f07a274844588ac2585c4571c",
+      "pages": 29,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    },
+    {
+      "project": "sequential-conditional-means",
+      "stem": "sequential_conditional_means",
+      "pdf": "analyses/sequential-conditional-means/output/pdf/sequential_conditional_means.pdf",
+      "sha256": "5cdbbe30f744fc06c93a67cf5b241a268665cbb0eaec57660d7461022cf46d17",
+      "pages": 41,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    },
+    {
+      "project": "sequential-conditional-means",
+      "stem": "sequential_simulations",
+      "pdf": "analyses/sequential-conditional-means/output/pdf/sequential_simulations.pdf",
+      "sha256": "c0f390d8de4427d02d2a2b4a1cdbe33c9c2713fd4eb6bb901c1d3cc74cca083a",
+      "pages": 29,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    },
+    {
+      "project": "iq-test-differences",
+      "stem": "iq_test_differences",
+      "pdf": "analyses/iq-test-differences/output/pdf/iq_test_differences.pdf",
+      "sha256": "86a485ad5c28197f3db0144ad9b74891c1f690a1ffd7ecc3cae30f2792b0c8bd",
+      "pages": 12,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    },
+    {
+      "project": "iq-test-differences",
+      "stem": "iq_difference_simulations",
+      "pdf": "analyses/iq-test-differences/output/pdf/iq_difference_simulations.pdf",
+      "sha256": "0d5889d49d162e4d798306aed0e3e83c286ccbe2c7d2ae9c88708d287bd4ee50",
+      "pages": 29,
+      "xelatex": true,
+      "layout_diagnostics": [],
+      "document_class": "scrbook",
+      "required_packages": [
+        "fontspec",
+        "unicode-math",
+        "tcolorbox",
+        "tabularray",
+        "hyperref",
+        "bookmark",
+        "mathtools",
+        "microtype",
+        "scrlayer-scrpage",
+        "cleveref",
+        "amsthm",
+        "booktabs",
+        "graphicx",
+        "float",
+        "enumitem",
+        "scrhack",
+        "listings",
+        "natbib",
+        "xurl"
+      ],
+      "toc": true,
+      "final_ai_appendix": true,
+      "margin_mm": 16,
+      "actual_margins_pt": [
+        45.5244,
+        45.5244,
+        45.5244,
+        45.5244
+      ],
+      "author": "Anders Hellstr\u00f6m",
+      "name_only_author": true
+    }
+  ],
+  "simulation_rerun": false,
+  "matplotlib_used": false,
+  "retained_dask_data": {
+    "verified": true,
+    "campaign_sha256": "a572091dae8f3c9ddcae7759361859f7eadd950aa3f757f37e218b44f714403d",
+    "run_schema": "dask-simulation-reports-v1",
+    "inputs": [
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/macros.tex",
+        "sha256": "b7c8e4965eb1c54ec0d7e8e9d73938acd5d7916302ad81f4832d2ee1992db84c"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/moments.csv",
+        "sha256": "73f60d5249b53ca0c4dbeb80d3ef68317d250cb74a52388fa7c3636e959026d1"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/moments.tex",
+        "sha256": "240d5660af19e7aaf672ffb77a01354d6410a1a78050d03ad45cf3e1e91c1ab6"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/rare.tex",
+        "sha256": "692a105213115c7c3603f62ec8a2118d7ad5b62afde89c5c38fed42e1602619b"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/replicate-records.csv",
+        "sha256": "49fe526f44ac865a6ce564cb9d0b77e6c4874791eaa377f9b5915e729f5760d7"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/replicates.tex",
+        "sha256": "05752a5b62af05fd7bf9a5ad100ac641c1d3e63d332e9395041bfa9c78ce472d"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/results-discussion.tex",
+        "sha256": "b19d96374da20a4f68da383b5a85f7aa90e0bcda39e52aff44da9c371606f53b"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/summary.json",
+        "sha256": "95d6a2b2525b8602dd7dcea7806de7e34988f326a34d2828e2394c7ead9b14f5"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/tails.csv",
+        "sha256": "73f60d5249b53ca0c4dbeb80d3ef68317d250cb74a52388fa7c3636e959026d1"
+      },
+      {
+        "path": "analyses/hoeflin-ferguson/simulation-data/tails.tex",
+        "sha256": "951d81e7f448f1f8b98cbfdcc961bf423998d85ab44812433330dd30a57f06d8"
+      },
+      {
+        "path": "analyses/iq-test-differences/simulation-data/results.tex",
+        "sha256": "8fa7819c5e5d438169d63d651e78de8df33d8512c97ca5bf0936bce243300d48"
+      },
+      {
+        "path": "analyses/iq-test-differences/simulation-data/run.tex",
+        "sha256": "7622b15c432d6ad91f1759432e4add46dfb0d9a01e2de5ac9b40b83b6dc0d096"
+      },
+      {
+        "path": "analyses/iq-test-differences/simulation-data/summary.json",
+        "sha256": "08e9a9226c3e8cdf5a0fa393aa784b2a5fe11cba31a5053aa4205be3cd64d861"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/conditional-r1.csv",
+        "sha256": "3028540bb1a137fa2d3e77faebd3aa672714528636fe00a77dfda24e731905f3"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/conditional-r2.csv",
+        "sha256": "f07a650f116f84913b2ef4887260377325a1fd70d2de828102f80f1151ed548e"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/conditional-r3.csv",
+        "sha256": "1c051db67ce0da543c423a4291fb7d79a1dd6f89f00325f0dd979d2b80eabe0a"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/limits.tex",
+        "sha256": "df57efb442a155cddabd505da7e722ea116e91c9012865e4eba4cde08e9df610"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/macros.tex",
+        "sha256": "aec73604f5cf2b3100e2ed5fe6b4a9b6e2102156d9a87e64e8cb677ec7d3e04f"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/means.tex",
+        "sha256": "07bd5ea67398eea9daa0f1896bce532f05e65476224469044b273e8e7cf24d65"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/moments.csv",
+        "sha256": "ff75aec9135ec240d23cc899c5e11be2e0822470b19502fbde24c52d7bafb8e5"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-means.tex",
+        "sha256": "7114ede061ae8ae2a02dac7f2d31396b21d21e81cb4ce74d1033824c9d6540c8"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-r1.csv",
+        "sha256": "87c3f2e16892ae2eb04683effe8428c6681d85aae760e9eba62a7bd44c671887"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-r2.csv",
+        "sha256": "6744a7dea90b9acd3173dffc5fb65e4cf63ea4dd0f7c6a9f3d23bd6024e47304"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-r3.csv",
+        "sha256": "72a0a1d3bcc839686ed0d7320ca1268750bfd23201ab7adf1723da8a1f3d5b8b"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/population-sds.tex",
+        "sha256": "2843783f91dd84070d0166142ebc5912624af4985bd52d7310308fe0dc7cbabe"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/replicate-records.csv",
+        "sha256": "ae7e81d95c837d495d39db3776bbe708ce906b14d082ab818e075fd631dff8b1"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/replicates.tex",
+        "sha256": "24fe5e49aef52060fa0695985301c96e0794b1565dcb3410c856670cb68d5b46"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/results-discussion.tex",
+        "sha256": "f4f18165c66c7486e0bc8329f8ff5b736620eefe8bce57ebf9014e23f691bf81"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/sds.tex",
+        "sha256": "e35d406c2aed1b78903fe8f5ea432bc5173d5ecae83ce819b685dffc524005eb"
+      },
+      {
+        "path": "analyses/sequential-conditional-means/simulation-data/summary.json",
+        "sha256": "27efbb9800175b3da83de2afe65bd68f60d463e6e29ffac0d297527730407b5a"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/calibration.tex",
+        "sha256": "98711582d6fc270cefb5e76f5f9c7b2d83872df3dfef0aec818595f144117579"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/conditionals.tex",
+        "sha256": "db157d25d7b8be06b452f3128491389ec8b3e8c25e0d8601271db7f03bbdd5b4"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/events.csv",
+        "sha256": "260028b1a3e198651250c2cabeb4f46a8d90cf6f31c04c410f5d89cd93ed3ee3"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/events.tex",
+        "sha256": "57aa5fc13185375beae84d60638d1620bbb7d2e5271a2d7f48ed6c78f9948dff"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/joint.tex",
+        "sha256": "777fbe6f64c8104cbd416e0d6c805d112343e419983b30226b7f570e2d67e8f7"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/macros.tex",
+        "sha256": "1346aed1fe02158eb734ee7f52263d7e342a77d075f5786130b157f618f1575f"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/phi.tex",
+        "sha256": "fa787187604965e10042388efbd5f2fc1c269bf3bcec34a65b4dcd3c9f28373f"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/rare-event.tex",
+        "sha256": "b07acefc38c72e283dded40d0600c9bd375821bfac5ebff12298ab2b6f22243c"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/replicate-records.csv",
+        "sha256": "fdd1e03ea0a6915d5c2b2ed080363d1c8a3e5639954fb2e479e6475aeb0c81de"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/replicates.tex",
+        "sha256": "92459e34dabe608a9e9521e643bace53f9c3f81a3360d45989128626b4705a8b"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/results-discussion.tex",
+        "sha256": "a3b1e46be069a44b84de9b33198da6a92235b850a9839ad6f7b46ddd8f1684a4"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/reverse-conditionals.tex",
+        "sha256": "d001ac577d9fa90d915958bce0f2bb5c9bcd36c58913a42c19e235b7566f0ffc"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/summary.json",
+        "sha256": "d0fbd842411aea7a53e820418082976bd07127fc9aa046f75b579f2f4936c69c"
+      },
+      {
+        "path": "analyses/towers-multiple-test-admissions/simulation-data/union.tex",
+        "sha256": "6f3cc3f7368fdea6843c1e65817d2f62cdb52fd0136a221edbca510d4e2188d2"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "9d44eb4da2e3eff0f0cb8c116f293210ebb4f12ff5bf47747f668b04de87f642"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/claimmap_hoeflin.tex",
+      "sha256": "8fc617bb31824ca776f0ab509a61b5aefcbfb4a026d1245f6b29cb322de214a8"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/claimmap_hoeflin_simulations.tex",
+      "sha256": "85ae49836c9415fbbd500424a81905042261946869e1c924c018ae33a61b8d92"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/composite_iq_analysis.tex",
+      "sha256": "7382d3a2cae823219a3f1f6dddeb0f8e4392621ae7d9156e583298cf44796913"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/hf_simulation_references.bib",
+      "sha256": "2f76656bef891083238c808532e9decd9d0f7a16dc93d850c8c0272bf02f54ab"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/hoeflin_simulations.tex",
+      "sha256": "c8f5102d512999540c0fff3ae0688b4dff8fa061ec4fee98214a3f2b7d097316"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/proofs_hoeflin.tex",
+      "sha256": "8ebff2ed157c8d55bb821cfda05082f93ec9ea0b35b0525627977b3609f9223a"
+    },
+    {
+      "path": "analyses/hoeflin-ferguson/references.bib",
+      "sha256": "b88b4fd4fd8693526a20378959a1532c8cd39a882c811ac9800e3ec81fd1c9e8"
+    },
+    {
+      "path": "analyses/iq-test-differences/iq_difference_simulations.tex",
+      "sha256": "4de510493734d204423d1294c0815ded57753ed81a2e0dda21c35bb45df210e5"
+    },
+    {
+      "path": "analyses/iq-test-differences/iq_test_differences.tex",
+      "sha256": "29740aa63d89f90b1e1f15877c2215a231a7824be4a155add95bd43c4b3ff39d"
+    },
+    {
+      "path": "analyses/iq-test-differences/offline-validation/results.tex",
+      "sha256": "5acdddd88e073e325fa65e0a27c0facaf481d12b7c769dd6d8de5e2a3c24d01c"
+    },
+    {
+      "path": "analyses/iq-test-differences/offline-validation/run.tex",
+      "sha256": "567c5ac014c3b6d0123215f2e0cbed2bc5d8e8362f8c4cbb2dccfbe6bd564c0e"
+    },
+    {
+      "path": "analyses/iq-test-differences/offline-validation/summary.json",
+      "sha256": "347d3ab0599ec06d7dd1b95542af38a719536828ca8bbc7c2abb18d84ee6a9d1"
+    },
+    {
+      "path": "analyses/iq-test-differences/references.bib",
+      "sha256": "78569a7a140411844cbfdedf69c8c26363201cdd47a8b5ac0fd7fc0c832ec9a9"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/asymptotic_limits.tex",
+      "sha256": "a7b634d98b8b39309275aeed7ae89fca102ff10e8212380edfcaa5242c7aba8b"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/claimmap_sequential_simulations.tex",
+      "sha256": "b35c166eb53c2e6d8486b9b23961fd0dd03f02aacbd56f6a98a8fe869ac0fc80"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/computational_verification.tex",
+      "sha256": "ab6ad330c33679eb450c006f606438245fdb0c3cf0021c2ede6097fd69ea3a67"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/exact_numeric_certificates.tex",
+      "sha256": "b296b7bb0c6e3bd229d747368328b42a102f7f6f8853af428fc68b4ba2c1312a"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/proof_completion_sequential.tex",
+      "sha256": "c4bb2639037593d1fc9c6af940f74b60430013567473d1db3ca9e5986950b4e7"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/references.bib",
+      "sha256": "03df52cf117fb1fbbf6f2415959cb75064e55cc4ad20aa20d5ce4ee2d3aea4e0"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/sd_interpretation.tex",
+      "sha256": "0c0df4b51835aad9c322dac387cbc332c40350d3ec182b51d59f23211fceeb57"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/sequential_conditional_means.tex",
+      "sha256": "bd60a72e09b5a4a0f11dfc547f4e086265ef9e80bd86f8e3813b42aafcc12990"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/sequential_simulations.tex",
+      "sha256": "d902185e8739acc7b46f756bb174a63785edf82c5f19e9f96f991cd1b2478f72"
+    },
+    {
+      "path": "analyses/sequential-conditional-means/theorem_foundations.tex",
+      "sha256": "856bc00f62e50e7ed84c076df94e55e7d78e5c8981efa0a70e95199c5b248830"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/claimmap_towers.tex",
+      "sha256": "1ac33564e6adafd3fc08567dd3552c0bb15b2f4ea91af5deddb7da40efe5de53"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/claimmap_towers_simulations.tex",
+      "sha256": "9cd25ed5e3d848183a3400e5b67219ae30355e40312eb4f07053bd9398ade9ad"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/proofs_towers.tex",
+      "sha256": "a15c39f4becadd488f8dbfdd5a46c0c09405daf94a04a25294412dc5053ed467"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/references.bib",
+      "sha256": "264afe6466472fd5d1ca04524c300aea80122ced62e3dcf6a9c01a4b023e7f2b"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/towers_admissions_analysis.tex",
+      "sha256": "043effc99adbd04abf1bfa252a7cdc1f26dd6707c71e894249f054a86bb15876"
+    },
+    {
+      "path": "analyses/towers-multiple-test-admissions/towers_simulations.tex",
+      "sha256": "b857cb6c9e26120aa768bc67280eed5bb29062746a08caaef849375c4bda553e"
+    },
+    {
+      "path": "library/latex/ai_disclosure.tex",
+      "sha256": "6eae13424735ed64cf0575f524e57163b2242204fde9b2f3964ef8133b59c56a"
+    },
+    {
+      "path": "library/latex/books.txt",
+      "sha256": "7e8f5dd76308d874c12bd6c5a00e7f3a42bbd9b644b58ceb23924c37153f4d64"
+    },
+    {
+      "path": "library/latex/report_style.tex",
+      "sha256": "2b4e818612c318e3db277d6c009ff7a9cf8e8bbbb9575062bbf02f41b4859bf5"
+    },
+    {
+      "path": "library/latex/simulation_style.tex",
+      "sha256": "4a60a74c52202c41eee246ae6caf870ce0b36e52ee6beb47f52b23f01ddb1085"
+    },
+    {
+      "path": "library/python/statistics.py",
+      "sha256": "1cb0906905d8fe36df30027ce57ae4a95b447fe66b143c7c20818163839b5184"
+    },
+    {
+      "path": "library/python/statistics_events.py",
+      "sha256": "7dd3b056471188a0706fa5840bf3f275869869500333eb0db9df737b8f551958"
+    },
+    {
+      "path": "library/python/statistics_moments.py",
+      "sha256": "6b2211571d0977373b7622cd7792050665b3d8e5e889baff7eed933081deee7a"
+    },
+    {
+      "path": "library/python/statistics_pooling.py",
+      "sha256": "f4fc41dce73deb9623c92eebce9cf1f59a4cda5c120e3d5d3312742adae0b899"
+    },
+    {
+      "path": "library/python/statistics_pooling_moments.py",
+      "sha256": "d50cfeafbdeb90944ecf182ec5330c99f3345a2f437177012314b467d2e90f6b"
+    },
+    {
+      "path": "library/python/statistics_schema.py",
+      "sha256": "60278e90e02f4055136e4e957c172fd1166cd12e35b5a60107fa9875f6b8fe05"
+    },
+    {
+      "path": "reporting/ai_disclosure.tex",
+      "sha256": "d884e98055c5f1d859a90f80ee83afa7632496a93ead3c4c796811529fce070c"
+    },
+    {
+      "path": "reporting/block_simulations.py",
+      "sha256": "971901a659c8dd351dba05c06d301d26e53ee3113cd54abdacf803024f559764"
+    },
+    {
+      "path": "reporting/book_style.tex",
+      "sha256": "80895d1144182d4514cf070b33baa58b52f9d18972ce6a87999e1e5dc574db3a"
+    },
+    {
+      "path": "reporting/content_provenance.py",
+      "sha256": "fa748459169982f87bfe3e38b35d4e150223bf35361e2040a7f1143b2072ed88"
+    },
+    {
+      "path": "reporting/proof_foundations.tex",
+      "sha256": "848b0d3fa441568ef15f310b163c541c8f77ccb109fb394e1fc8d6023d8e14ca"
+    },
+    {
+      "path": "reporting/provenance.py",
+      "sha256": "ab879b16175ce408a0013837506fbe25d566e8060581c37d07ed1da15b675b41"
+    },
+    {
+      "path": "reporting/rebuild_proofs.py",
+      "sha256": "1fa8f53670c920ac6b255e6ad6681bf97a4614cb1700aa20f0ccd546c37eca66"
+    },
+    {
+      "path": "reporting/retained_evidence.py",
+      "sha256": "8a40a5c560d1f1adef3a7a88a61039ff65a4b0bfdbb5e6b01228d5022c452513"
+    },
+    {
+      "path": "reporting/simulation_references.bib",
+      "sha256": "dddc1e9b58b3f2317a0c1cfca05a68018d3f7f1f7b92cdc609076874105e5fec"
+    },
+    {
+      "path": "reporting/simulation_style.tex",
+      "sha256": "9546ee917c6d24494f116270bd3062068a89b00bd575d81068e94be9da04f1f6"
+    },
+    {
+      "path": "reporting/statistical_methods.tex",
+      "sha256": "450ba184fe2066794d19383dd6fd789ca4bcff3678c1ba000296dcf530a2ca82"
+    },
+    {
+      "path": "requirements-dev.txt",
+      "sha256": "a6bf4a8bed69065a72d1087adcd83b46c06926ff1b8e677dcd3bba356878b8e6"
+    }
+  ]
+}
