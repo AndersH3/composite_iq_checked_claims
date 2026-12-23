@@ -43,10 +43,10 @@ partial_moment = moments.partial_moment
 # Keep Dask's public compute function; its inferred variadic interface
 # is incomplete in the pinned release. Resolve the real results only at
 # the checked tuple/schema boundary, never by asserting their contents.
-compute: Final[Callable[..., object]] = cast(
+_COMPUTE: Final[Callable[..., object]] = cast(
     Callable[..., object], dask_base.compute,
 )
-
+compute = _COMPUTE
 # Access the canonical module rather than its identically named package
 # attribute: dask.delayed is both a submodule and the public curry object.
 # The pinned factory wraps supplied functions in callable Delayed leaves.
@@ -58,10 +58,10 @@ _raw_delayed_factory: object = cast(
 )
 if not callable(_raw_delayed_factory):
     raise TypeError('Dask delayed factory must be callable')
-delayed: Final[Callable[..., Callable[..., object]]] = cast(
+_DELAYED: Final[Callable[..., Callable[..., object]]] = cast(
     Callable[..., Callable[..., object]], _raw_delayed_factory,
 )
-
+delayed = _DELAYED
 # Vectorized worker tasks own these blocks; only dictionaries of scalar
 # sufficient statistics are transferred to the Dask scheduler.
 COUNTS = (1, 2, 3, 4, 5, 10, 100, 1000)

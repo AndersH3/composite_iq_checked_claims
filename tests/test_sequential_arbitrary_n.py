@@ -7,6 +7,7 @@ AI disclosure: OpenAI assisted the design and implementation of these tests.
 """
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from fractions import Fraction
 from typing import Final, NamedTuple, cast
 from unittest import TestCase
@@ -15,9 +16,9 @@ import deal
 import numpy as np
 import pytest
 from conftest import (
+    SCALAR_APPROX,
     protected_history_intact,
     reference_inputs_intact,
-    scalar_approx,
 )
 from numpy.linalg import LinAlgError
 
@@ -54,22 +55,53 @@ type _PolicyValidator2 = Callable[
 class DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
-    guard_pre_protected_history: _PolicyValidator1
-    guard_pre_reference_inputs: _PolicyValidator1
-    guard_post_protected_history: _PolicyValidator1
-    guard_post_reference_inputs: _PolicyValidator1
-    r72_check_test_general_n_schur_complement_pre_02: _PolicyValidator2
-    r72_check_test_general_n_schur_complement_pre_03: _PolicyValidator2
-    r72_check_test_general_n_schur_complement_pre_04: _PolicyValidator2
-    r72_check_test_general_n_schur_complement_pre_05: _PolicyValidator2
-    r72_check_test_general_n_schur_complement_pre_06: _PolicyValidator2
+    guard_pre_protected_history: _PolicyValidator1 = lambda _: (
+        protected_history_intact()
+    )
+    guard_pre_reference_inputs: _PolicyValidator1 = lambda _: (
+        reference_inputs_intact()
+    )
+    guard_post_protected_history: _PolicyValidator1 = lambda result: (
+        protected_history_intact()
+    )
+    guard_post_reference_inputs: _PolicyValidator1 = lambda result: (
+        reference_inputs_intact()
+    )
+    # Typed predicates for
+
+    # test_general_n_exact_values_and_gaussian_schur_complement; input and
+
+    # result types mirror its signature.
+
+    # Preserve the complete original lambda and its runtime argument names.
+    r72_check_test_general_n_schur_complement_pre_02: _PolicyValidator2 = (
+        lambda n, k, a, c, expected: exact_python_int(n) and n >= 1
+    )
+    r72_check_test_general_n_schur_complement_pre_03: _PolicyValidator2 = (
+        lambda n, k, a, c, expected: exact_python_int(k) and k >= 1
+    )
+    r72_check_test_general_n_schur_complement_pre_04: _PolicyValidator2 = (
+        lambda n, k, a, c, expected: type(a) is Fraction
+    )
+    r72_check_test_general_n_schur_complement_pre_05: _PolicyValidator2 = (
+        lambda n, k, a, c, expected: type(c) is Fraction
+    )
+    r72_check_test_general_n_schur_complement_pre_06: _PolicyValidator2 = (
+        lambda n, k, a, c, expected: -Fraction(1, n + k - 1) <= c <= 1
+    )
     r72_check_test_general_n_schur_complement_pre_07: Callable[
         [int, int, Fraction, Fraction, object],
         bool | str,
-    ]
-    r72_check_test_general_n_schur_complement_pre_08: _PolicyValidator2
-    r72_check_test_general_n_schur_complement_pre_09: _PolicyValidator2
-    r72_check_test_general_n_schur_complement_pre_10: _PolicyValidator2
+    ] = lambda n, k, a, c, expected: (
+        isinstance(expected, tuple)
+        and len(cast(Sequence[object], expected)) == 4
+    )
+    r72_check_test_general_n_schur_complement_pre_09: _PolicyValidator2 = (
+        lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0
+    )
+    r72_check_test_general_n_schur_complement_pre_10: _PolicyValidator2 = (
+        lambda n, k, a, c, expected: expected[3] <= expected[2]
+    )
     r72_check_test_general_n_schur_complement_ensure_13: Callable[
         [
             int,
@@ -80,84 +112,30 @@ class DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement(NamedTuple):
             None,
         ],
         bool | str,
-    ]
-
-
-_DEAL_ARGS_01: Final[
-    tuple[
-        _PolicyValidator1,
-        _PolicyValidator1,
-        _PolicyValidator1,
-        _PolicyValidator1,
-        _PolicyValidator2,
-        _PolicyValidator2,
-        _PolicyValidator2,
-        _PolicyValidator2,
-        _PolicyValidator2,
-        Callable[[int, int, Fraction, Fraction, object], bool | str],
-        _PolicyValidator2,
-        _PolicyValidator2,
-        _PolicyValidator2,
-        Callable[
-            [
-                int,
-                int,
-                Fraction,
-                Fraction,
-                tuple[Fraction, Fraction, Fraction, Fraction],
-                None,
-            ],
-            bool | str,
-        ],
-    ]
-] = (
-    # guard_pre_protected_history
-    (lambda _: protected_history_intact()),
-    # guard_pre_reference_inputs
-    (lambda _: reference_inputs_intact()),
-    # guard_post_protected_history
-    (lambda result: protected_history_intact()),
-    # guard_post_reference_inputs
-    (lambda result: reference_inputs_intact()),
-    # Typed predicates for
-    # test_general_n_exact_values_and_gaussian_schur_complement; input and
-    # result types mirror its signature.
-    # Preserve the complete original lambda and its runtime argument names.
-    # r72_check_test_general_n_schur_complement_pre_02
-    (lambda n, k, a, c, expected: exact_python_int(n) and n >= 1),
-    # r72_check_test_general_n_schur_complement_pre_03
-    (lambda n, k, a, c, expected: exact_python_int(k) and k >= 1),
-    # r72_check_test_general_n_schur_complement_pre_04
-    (lambda n, k, a, c, expected: type(a) is Fraction),
-    # r72_check_test_general_n_schur_complement_pre_05
-    (lambda n, k, a, c, expected: type(c) is Fraction),
-    # r72_check_test_general_n_schur_complement_pre_06
-    (lambda n, k, a, c, expected: -Fraction(1, n + k - 1) <= c <= 1),
-    # r72_check_test_general_n_schur_complement_pre_07
-    (
-        lambda n, k, a, c, expected: (
-            isinstance(expected, tuple)
-            and len(cast(Sequence[object], expected)) == 4
-        )
-    ),
-    # r72_check_test_general_n_schur_complement_pre_08
-    (
-        lambda n, k, a, c, expected: all(
-            (type(value) is Fraction for value in expected),
-        )
-    ),
-    # r72_check_test_general_n_schur_complement_pre_09
-    (lambda n, k, a, c, expected: expected[2] >= 0 and expected[3] >= 0),
-    # r72_check_test_general_n_schur_complement_pre_10
-    (lambda n, k, a, c, expected: expected[3] <= expected[2]),
-    # r72_check_test_general_n_schur_complement_ensure_13
-    (lambda n, k, a, c, expected, result: result is None),
-)
+    ] = lambda n, k, a, c, expected, result: result is None
 
 
 _DEAL_POLICY_01: Final[
     DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement
-] = DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement(*_DEAL_ARGS_01)
+] = DealPolicyTestGeneralNExactValuesAndGaussianSchurComplement()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyGeneralNSchurChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    schur_complement_pre_08: _PolicyValidator2
+
+
+_DEAL_POLICY_01_COLLECTION: Final[
+    DealPolicyGeneralNSchurChecks
+] = DealPolicyGeneralNSchurChecks(
+    schur_complement_pre_08=(
+        lambda n, k, a, c, expected: all(
+            (type(value) is Fraction for value in expected),
+        )
+    ),
+)
 
 
 @pytest.mark.parametrize(
@@ -260,7 +238,7 @@ _DEAL_POLICY_01: Final[
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_07,
 )
 @deal.pre(
-    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_08,
+    _DEAL_POLICY_01_COLLECTION.schur_complement_pre_08,
 )
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_09,
@@ -326,11 +304,11 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
         )
         _CHECK.assertEqual(
             float(raw_mean),
-            scalar_approx(float(observed['inclusive_mean']), abs=2e-12),
+            SCALAR_APPROX(float(observed['inclusive_mean']), abs=2e-12),
         )
         _CHECK.assertEqual(
             numerical_conditional_variance,
-            scalar_approx(float(observed['conditional_variance']), abs=2e-12),
+            SCALAR_APPROX(float(observed['conditional_variance']), abs=2e-12),
         )
     else:
         _CHECK.assertEqual(observed['next_prediction'], a)
@@ -367,7 +345,7 @@ def test_general_n_exact_values_and_gaussian_schur_complement(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_07,
 )
 @deal.pre(
-    _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_08,
+    _DEAL_POLICY_01_COLLECTION.schur_complement_pre_08,
 )
 @deal.pre(
     _DEAL_POLICY_01.r72_check_test_general_n_schur_complement_pre_09,

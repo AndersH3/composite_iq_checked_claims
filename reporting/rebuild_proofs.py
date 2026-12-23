@@ -11,6 +11,7 @@ import csv
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
 from importlib.metadata import version
@@ -147,90 +148,56 @@ type _PolicyValidator4 = Callable[[ReportBuild], bool | str]
 class DealPolicyBuildDocument(NamedTuple):
     """Immutable named validators for build document."""
 
-    pre_01: _PolicyValidator3
-    pre_02: Callable[[tuple[str, str], object], bool | str]
-    pre_03: _PolicyValidator3
-    post_04: _PolicyValidator1
-    post_05: _PolicyValidator4
-    post_06: _PolicyValidator4
-    post_07: _PolicyValidator4
-    post_08: _PolicyValidator4
-    post_09: _PolicyValidator4
-    ensure_10: Callable[
-        [tuple[str, str], RetainedData, ReportBuild], bool | str,
-    ]
-    post_13: _PolicyValidator4
-    post_14: _PolicyValidator4
-    post_15: _PolicyValidator4
-
-
-_DEAL_ARGS_02: Final[
-    tuple[
-        _PolicyValidator3, Callable[[tuple[str, str], object], bool | str],
-        _PolicyValidator3, _PolicyValidator1, _PolicyValidator4,
-        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
-        _PolicyValidator4,
-        Callable[[tuple[str, str], RetainedData, ReportBuild], bool | str],
-        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
-    ]
-] = (
-    # pre_01
-    (lambda document, retained: document in DOCUMENTS),
-    # pre_02
-    (
-        lambda document, retained: isinstance(retained, dict)
-        and cast(Mapping[object, object], retained)['verified'] is True
-    ),
-    # pre_03
-    (
-        lambda document, retained: ROOT.joinpath(
-            'analyses', document[0], document[1] + '.tex',
-        ).is_file()
-    ),
-    # post_04
-    (
-        lambda result: isinstance(result, dict)
+    pre_01: _PolicyValidator3 = lambda document, retained: (
+        document in DOCUMENTS
+    )
+    pre_02: Callable[[tuple[str, str], object], bool | str] = (
+        lambda document, retained: (
+            isinstance(retained, dict)
+            and cast(Mapping[object, object], retained)['verified'] is True
+        )
+    )
+    pre_03: _PolicyValidator3 = lambda document, retained: ROOT.joinpath(
+        'analyses',
+        document[0],
+        document[1] + '.tex',
+    ).is_file()
+    post_04: _PolicyValidator1 = lambda result: (
+        isinstance(result, dict)
         and cast(Mapping[object, object], result)['xelatex'] is True
-    ),
-    # post_05
-    (
-        lambda result: exact_python_int(result['pages'])
-        and 0 < result['pages'] < 200
-    ),
-    # post_06
-    (lambda result: len(result['sha256']) == 64),
-    # post_07
-    (lambda result: result['layout_diagnostics'] == []),
-    # post_08
-    (
-        lambda result: result['document_class'] == 'scrbook'
+    )
+    post_05: _PolicyValidator4 = lambda result: (
+        exact_python_int(result['pages']) and 0 < result['pages'] < 200
+    )
+    post_06: _PolicyValidator4 = lambda result: len(result['sha256']) == 64
+    post_07: _PolicyValidator4 = lambda result: (
+        result['layout_diagnostics'] == []
+    )
+    post_08: _PolicyValidator4 = lambda result: (
+        result['document_class'] == 'scrbook'
         and result['toc']
         and result['final_ai_appendix']
-    ),
-    # post_09
-    (
-        lambda result: result['author'] == 'Anders Hellström'
+    )
+    post_09: _PolicyValidator4 = lambda result: (
+        result['author'] == 'Anders Hellström'
         and result['name_only_author'] is True
-    ),
-    # ensure_10
-    (
-        lambda document, retained, result: result['project'] == document[0]
-        and result['stem'] == document[1]
-    ),
-    # post_13
-    (lambda result: result['margin_mm'] == 16),
-    # post_14
-    (lambda result: len(result['actual_margins_pt']) == 4),
-    # post_15
-    (
-        lambda result: result['required_packages'] == list(REQUIRED_PACKAGES)
-    ),
-)
+    )
+    ensure_10: Callable[
+        [tuple[str, str], RetainedData, ReportBuild],
+        bool | str,
+    ] = lambda document, retained, result: (
+        result['project'] == document[0] and result['stem'] == document[1]
+    )
+    post_13: _PolicyValidator4 = lambda result: result['margin_mm'] == 16
+    post_14: _PolicyValidator4 = lambda result: (
+        len(result['actual_margins_pt']) == 4
+    )
+    post_15: _PolicyValidator4 = lambda result: (
+        result['required_packages'] == list(REQUIRED_PACKAGES)
+    )
 
 
-_DEAL_POLICY_02: Final[DealPolicyBuildDocument] = (
-    DealPolicyBuildDocument(*_DEAL_ARGS_02)
-)
+_DEAL_POLICY_02: Final[DealPolicyBuildDocument] = DealPolicyBuildDocument()
 
 
 @deal.pre(_DEAL_POLICY_02.pre_01)
@@ -427,104 +394,93 @@ type _PolicyValidator7 = (
 class DealPolicyRecordRevision(NamedTuple):
     """Immutable named validators for record revision."""
 
-    pre_01: Callable[[object, RetainedData, int], bool | str]
+    pre_01: Callable[[object, RetainedData, int], bool | str] = (
+        lambda results, retained, graph_tasks: (
+            isinstance(results, list)
+            and 0 < len(cast(Sequence[object], results)) <= len(DOCUMENTS)
+        )
+    )
+    pre_04: _PolicyValidator5 = lambda results, retained, graph_tasks: (
+        exact_python_int(graph_tasks) and graph_tasks >= len(results) + 1
+    )
+    pre_05: _PolicyValidator5 = lambda results, retained, graph_tasks: (
+        retained['verified'] is True
+    )
+    post_06: _PolicyValidator6 = lambda result: (
+        result['schema'] == 'dask-python-report-build-v1'
+    )
+    post_07: _PolicyValidator6 = lambda result: (
+        result['simulation_rerun'] is False
+    )
+    ensure_09: _PolicyValidator7 = (
+        lambda results, retained, graph_tasks, result: (
+            result['reports'] == results
+            and result['graph_tasks'] == graph_tasks
+        )
+    )
+    ensure_10: _PolicyValidator7 = (
+        lambda results, retained, graph_tasks, result: (
+            result['retained_dask_data'] == retained
+        )
+    )
+    post_13: _PolicyValidator6 = lambda result: (
+        result['scheduler'] == 'processes'
+    )
+    post_14: _PolicyValidator6 = lambda result: (
+        result['matplotlib_used'] is False
+    )
+    ensure_15: _PolicyValidator7 = (
+        lambda results, retained, graph_tasks, result: (
+            result['dask_version'] == version('dask')
+        )
+    )
+
+
+_DEAL_POLICY_03: Final[DealPolicyRecordRevision] = DealPolicyRecordRevision()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyRecordRevisionCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     pre_02: _PolicyValidator5
     pre_03: _PolicyValidator5
-    pre_04: _PolicyValidator5
-    pre_05: _PolicyValidator5
-    post_06: _PolicyValidator6
-    post_07: _PolicyValidator6
     post_08: _PolicyValidator6
-    ensure_09: _PolicyValidator7
-    ensure_10: _PolicyValidator7
-    post_13: _PolicyValidator6
-    post_14: _PolicyValidator6
-    ensure_15: _PolicyValidator7
 
 
-_DEAL_ARGS_03: Final[
-    tuple[
-        Callable[[object, RetainedData, int], bool | str], _PolicyValidator5,
-        _PolicyValidator5, _PolicyValidator5, _PolicyValidator5,
-        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
-        _PolicyValidator7, _PolicyValidator7, _PolicyValidator6,
-        _PolicyValidator6, _PolicyValidator7,
-    ]
-] = (
-    # pre_01
-    (
-        lambda results, retained, graph_tasks: isinstance(results, list)
-        and 0 < len(cast(Sequence[object], results)) <= len(DOCUMENTS)
-    ),
-    # pre_02
-    (
-        lambda results, retained, graph_tasks: all(
-            ((r['project'], r['stem']) in DOCUMENTS for r in results),
-        )
-    ),
-    # pre_03
-    (
-        lambda results, retained, graph_tasks: len(
-            {(r['project'], r['stem']) for r in results},
-        )
-        == len(results)
-    ),
-    # pre_04
-    (
-        lambda results, retained, graph_tasks: exact_python_int(graph_tasks)
-        and graph_tasks >= len(results) + 1
-    ),
-    # pre_05
-    (
-        lambda results, retained, graph_tasks: retained['verified'] is True
-    ),
-    # post_06
-    (lambda result: result['schema'] == 'dask-python-report-build-v1'),
-    # post_07
-    (lambda result: result['simulation_rerun'] is False),
-    # post_08
-    (
-        lambda result: bool(result['reports'])
-        and all(len(r['sha256']) == 64 for r in result['reports'])
-    ),
-    # ensure_09
-    (
-        lambda results, retained, graph_tasks, result: result['reports']
-        == results
-        and result['graph_tasks'] == graph_tasks
-    ),
-    # ensure_10
-    (
-        lambda results, retained, graph_tasks, result: result[
-            'retained_dask_data'
-        ]
-        == retained
-    ),
-    # post_13
-    (lambda result: result['scheduler'] == 'processes'),
-    # post_14
-    (lambda result: result['matplotlib_used'] is False),
-    # ensure_15
-    (
-        lambda results, retained, graph_tasks, result: result['dask_version']
-        == version('dask')
-    ),
-)
-
-
-_DEAL_POLICY_03: Final[DealPolicyRecordRevision] = (
-    DealPolicyRecordRevision(*_DEAL_ARGS_03)
+_DEAL_POLICY_03_COLLECTION: Final[DealPolicyRecordRevisionCollectionChecks] = (
+    DealPolicyRecordRevisionCollectionChecks(
+        pre_02=(
+            lambda results, retained, graph_tasks: all(
+                ((r['project'], r['stem']) in DOCUMENTS for r in results),
+            )
+        ),
+        pre_03=(
+            lambda results, retained, graph_tasks: (
+                len(
+                    {(r['project'], r['stem']) for r in results},
+                )
+                == len(results)
+            )
+        ),
+        post_08=(
+            lambda result: (
+                bool(result['reports'])
+                and all(len(r['sha256']) == 64 for r in result['reports'])
+            )
+        ),
+    )
 )
 
 
 @deal.pre(_DEAL_POLICY_03.pre_01)
-@deal.pre(_DEAL_POLICY_03.pre_02)
-@deal.pre(_DEAL_POLICY_03.pre_03)
+@deal.pre(_DEAL_POLICY_03_COLLECTION.pre_02)
+@deal.pre(_DEAL_POLICY_03_COLLECTION.pre_03)
 @deal.pre(_DEAL_POLICY_03.pre_04)
 @deal.pre(_DEAL_POLICY_03.pre_05)
 @deal.post(_DEAL_POLICY_03.post_06)
 @deal.post(_DEAL_POLICY_03.post_07)
-@deal.post(_DEAL_POLICY_03.post_08)
+@deal.post(_DEAL_POLICY_03_COLLECTION.post_08)
 @deal.ensure(_DEAL_POLICY_03.ensure_09)
 @deal.ensure(_DEAL_POLICY_03.ensure_10)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
@@ -561,6 +517,7 @@ def record_revision(
     sources += [
         Path(__file__).resolve(),
         ROOT.joinpath('reporting', 'provenance.py'),
+        ROOT.joinpath('reporting', 'content_provenance.py'),
         ROOT.joinpath('reporting', 'retained_evidence.py'),
         ROOT.joinpath('reporting', 'block_simulations.py'),
         ROOT.joinpath('library', 'python', 'statistics.py'),
@@ -618,101 +575,89 @@ type _MainValidator1 = Callable[[int], bool | str]
 class DealPolicyMain(NamedTuple):
     """Check CLI inputs, report infrastructure and successful publication."""
 
-    published_record: _MainValidator1
-    success_status: _MainValidator1
+    published_record: _MainValidator1 = lambda result: (
+        result != 0 or RECORD.is_file()
+    )
+    success_status: _MainValidator1 = lambda result: result == 0
+    repository_exists: _PolicyValidator8 = lambda _: ROOT.is_dir()
+    campaign_exists: _PolicyValidator8 = lambda _: CAMPAIGN.is_file()
+    book_inventory: _PolicyValidator8 = lambda _: (
+        bool(DOCUMENTS) and len(DOCUMENTS) == 8
+    )
+    json_record: _PolicyValidator8 = lambda _: RECORD.suffix == '.json'
+    provenance_source: _PolicyValidator8 = lambda _: ROOT.joinpath(
+        'reporting', 'provenance.py',
+    ).is_file()
+    package_inventory: _PolicyValidator8 = lambda _: (
+        isinstance(cast(object, REQUIRED_PACKAGES), tuple)
+        and len(REQUIRED_PACKAGES) >= 18
+    )
+
+
+_DEAL_POLICY_05: Final[DealPolicyMain] = DealPolicyMain()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyMainCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     argv_strings: Callable[[_R75BoundMainPre], bool | str]
-    repository_exists: _PolicyValidator8
-    campaign_exists: _PolicyValidator8
-    book_inventory: _PolicyValidator8
-    json_record: _PolicyValidator8
     document_pairs: _PolicyValidator8
     analysis_directories: _PolicyValidator8
-    provenance_source: _PolicyValidator8
-    package_inventory: _PolicyValidator8
     package_names: _PolicyValidator8
     package_no_spaces: _PolicyValidator8
 
 
-_DEAL_ARGS_05: Final[
-    tuple[
-        _MainValidator1, _MainValidator1,
-        Callable[[_R75BoundMainPre], bool | str], _PolicyValidator8,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-    ]
-] = (
-    # published_record
-    lambda result: result != 0 or RECORD.is_file(),
-    # success_status
-    lambda result: result == 0,
-    # argv_strings
-    (
-        lambda _: _['argv'] is None
-        or (
-            isinstance(cast(object, _['argv']), list)
-            and all(
+_DEAL_POLICY_05_COLLECTION: Final[DealPolicyMainCollectionChecks] = (
+    DealPolicyMainCollectionChecks(
+        argv_strings=(
+            lambda _: (
+                _['argv'] is None
+                or (
+                    isinstance(cast(object, _['argv']), list)
+                    and all(
+                        (
+                            isinstance(cast(object, arg), str)
+                            and '\x00' not in arg
+                            for arg in _['argv']
+                        ),
+                    )
+                )
+            )
+        ),
+        document_pairs=(
+            lambda _: all(
                 (
-                    isinstance(cast(object, arg), str) and '\x00' not in arg
-                    for arg in _['argv']
+                    isinstance(cast(object, document), tuple)
+                    and len(document) == 2
+                    for document in DOCUMENTS
                 ),
             )
-        )
-    ),
-    # repository_exists
-    lambda _: ROOT.is_dir(),
-    # campaign_exists
-    lambda _: CAMPAIGN.is_file(),
-    # book_inventory
-    lambda _: bool(DOCUMENTS) and len(DOCUMENTS) == 8,
-    # json_record
-    lambda _: RECORD.suffix == '.json',
-    # document_pairs
-    (
-        lambda _: all(
-            (
-                isinstance(cast(object, document), tuple)
-                and len(document) == 2
-                for document in DOCUMENTS
-            ),
-        )
-    ),
-    # analysis_directories
-    (
-        lambda _: all(
-            (
-                ROOT.joinpath('analyses', project).is_dir()
-                for project, _ in DOCUMENTS
-            ),
-        )
-    ),
-    # provenance_source
-    lambda _: ROOT.joinpath('reporting', 'provenance.py').is_file(),
-    # package_inventory
-    (
-        lambda _: isinstance(cast(object, REQUIRED_PACKAGES), tuple)
-        and len(REQUIRED_PACKAGES) >= 18
-    ),
-    # package_names
-    (
-        lambda _: all(
-            (
-                isinstance(cast(object, package), str) and bool(package)
-                for package in REQUIRED_PACKAGES
-            ),
-        )
-    ),
-    # package_no_spaces
-    lambda _: all(' ' not in package for package in REQUIRED_PACKAGES),
+        ),
+        analysis_directories=(
+            lambda _: all(
+                (
+                    ROOT.joinpath('analyses', project).is_dir()
+                    for project, _ in DOCUMENTS
+                ),
+            )
+        ),
+        package_names=(
+            lambda _: all(
+                (
+                    isinstance(cast(object, package), str) and bool(package)
+                    for package in REQUIRED_PACKAGES
+                ),
+            )
+        ),
+        package_no_spaces=(
+            lambda _: all(' ' not in package for package in REQUIRED_PACKAGES)
+        ),
+    )
 )
 
 
-_DEAL_POLICY_05: Final[DealPolicyMain] = (
-    DealPolicyMain(*_DEAL_ARGS_05)
-)
-
-
-@deal.pre(_DEAL_POLICY_05.argv_strings)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.argv_strings)
 @deal.pre(_DEAL_POLICY_05.repository_exists)
 @deal.pre(_DEAL_POLICY_05.campaign_exists)
 @deal.pre(_DEAL_POLICY_05.book_inventory)
@@ -740,12 +685,12 @@ _DEAL_POLICY_05: Final[DealPolicyMain] = (
     UnicodeDecodeError,
 )
 @deal.has('network', 'read', 'write', 'syscall', 'import', 'stdout', 'stderr')
-@deal.pre(_DEAL_POLICY_05.document_pairs)
-@deal.pre(_DEAL_POLICY_05.analysis_directories)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.document_pairs)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.analysis_directories)
 @deal.pre(_DEAL_POLICY_05.provenance_source)
 @deal.pre(_DEAL_POLICY_05.package_inventory)
-@deal.pre(_DEAL_POLICY_05.package_names)
-@deal.pre(_DEAL_POLICY_05.package_no_spaces)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.package_names)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.package_no_spaces)
 def main(argv: list[str] | None = None) -> int:
     """Schedule the chosen documents from existing versioned Dask data."""
     parser = argparse.ArgumentParser(description=__doc__)

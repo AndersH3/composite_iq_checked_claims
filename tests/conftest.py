@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import MappingProxyType, ModuleType
 from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
 
 import deal
@@ -20,7 +20,7 @@ from verification.check_contract_coverage import FileAudit
 # object. Keep that exact implementation and all caller-supplied rel/abs
 # keywords; no test infers fields or a numerical type for the result.
 # The callable is already known; this binding widens its return to object.
-scalar_approx: Final[Callable[..., object]] = cast(
+SCALAR_APPROX: Final[Callable[..., object]] = cast(
     Callable[..., object], pytest.approx,
 )
 
@@ -206,94 +206,77 @@ type _PolicyValidator1 = Callable[[object], bool]
 class DealPolicyProtectedHistoryIntact(NamedTuple):
     """Immutable named validators for protected history intact."""
 
-    guard_pre_root_absolute: _PolicyValidator1
-    guard_pre_root_exists: _PolicyValidator1
-    guard_pre_protected_inventory_present: _PolicyValidator1
-    guard_pre_reference_inventory_present: _PolicyValidator1
-    guard_pre_reporting_run_json_file: _PolicyValidator1
-    guard_pre_analyses_hoefli__data_thresholds_csv_file: _PolicyValidator1
-    guard_pre_towers_admission_csv_file: _PolicyValidator1
-    guard_pre_verification_ch_contract_coverage_py_file: _PolicyValidator1
-    guard_pre_verification_check_static_lint_py_file: _PolicyValidator1
-    guard_post_returns_none: _PolicyValidator1
-    r72_check_protected_history_intact_post_02: Callable[[object], bool | str]
-    r72_check_protected_history_intact_ensure_03: Callable[[bool], bool | str]
-    closed_reference_inventory_present: Callable[[], bool]
-    closed_protected_inventory_present: Callable[[], bool]
-
-
-_DEAL_ARGS_01: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, Callable[[object], bool | str],
-        Callable[[bool], bool | str], Callable[[], bool], Callable[[], bool],
-    ]
-] = (
-    # guard_pre_root_absolute
-    (lambda _: ROOT.is_absolute()),
-    # guard_pre_root_exists
-    (lambda _: ROOT.is_dir()),
-    # guard_pre_protected_inventory_present
-    (
-        lambda _: bool(_PROTECTED_HASHES)
-    ),
-    # guard_pre_reference_inventory_present
-    (
-        lambda _: bool(_REFERENCE_HASHES)
-    ),
-    # guard_pre_reporting_run_json_file
-    (
-        lambda _: RUN_MANIFEST_PATH.is_file()
-    ),
-    # guard_pre_analyses_hoefli__data_thresholds_csv_file
-    (
+    guard_pre_root_absolute: _PolicyValidator1 = lambda _: ROOT.is_absolute()
+    guard_pre_root_exists: _PolicyValidator1 = lambda _: ROOT.is_dir()
+    guard_pre_protected_inventory_present: _PolicyValidator1 = lambda _: bool(
+        _PROTECTED_HASHES,
+    )
+    guard_pre_reference_inventory_present: _PolicyValidator1 = lambda _: bool(
+        _REFERENCE_HASHES,
+    )
+    guard_pre_reporting_run_json_file: _PolicyValidator1 = lambda _: (
+        RUN_MANIFEST_PATH.is_file()
+    )
+    guard_pre_analyses_hoefli__data_thresholds_csv_file: _PolicyValidator1 = (
         lambda _: HOEFLIN_THRESHOLDS_PATH.is_file()
-    ),
-    # guard_pre_towers_admission_csv_file
-    (
-        lambda _: TOWERS_ADMISSIONS_PATH.is_file()
-    ),
-    # guard_pre_verification_ch_contract_coverage_py_file
-    (
+    )
+    guard_pre_towers_admission_csv_file: _PolicyValidator1 = lambda _: (
+        TOWERS_ADMISSIONS_PATH.is_file()
+    )
+    guard_pre_verification_ch_contract_coverage_py_file: _PolicyValidator1 = (
         lambda _: CONTRACT_AUDITOR_PATH.is_file()
-    ),
-    # guard_pre_verification_check_static_lint_py_file
-    (
+    )
+    guard_pre_verification_check_static_lint_py_file: _PolicyValidator1 = (
         lambda _: STATIC_LINT_PATH.is_file()
-    ),
-    # guard_post_returns_none
-    (lambda result: result is None),
+    )
+    guard_post_returns_none: _PolicyValidator1 = lambda result: result is None
     # Typed predicates for protected_history_intact; input and result types
+
     # mirror its signature.
+
     # Preserve the complete original lambda and its runtime argument names.
+
     # Runtime return-class validation must be able to inspect an arbitrary
+
     # object.
-    # r72_check_protected_history_intact_post_02
-    (
-        lambda result: isinstance(result, bool)
-    ),
-    # r72_check_protected_history_intact_ensure_03
-    (
-        lambda result: not result
-        or all(
-            (
-                path.is_file()
-                and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-                for path, digest in _PROTECTED_HASHES
-            ),
-        )
-    ),
-    # closed_reference_inventory_present
-    lambda: bool(_REFERENCE_HASHES),
-    # closed_protected_inventory_present
-    lambda: bool(_PROTECTED_HASHES),
-)
+    r72_check_protected_history_intact_post_02: Callable[
+        [object], bool | str,
+    ] = lambda result: isinstance(result, bool)
+    closed_reference_inventory_present: Callable[[], bool] = lambda: bool(
+        _REFERENCE_HASHES,
+    )
+    closed_protected_inventory_present: Callable[[], bool] = lambda: bool(
+        _PROTECTED_HASHES,
+    )
 
 
 _DEAL_POLICY_01: Final[DealPolicyProtectedHistoryIntact] = (
-    DealPolicyProtectedHistoryIntact(*_DEAL_ARGS_01)
+    DealPolicyProtectedHistoryIntact()
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyProtectedHistoryIntactCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    r72_check_protected_history_intact_ensure_03: Callable[[bool], bool | str]
+
+
+_DEAL_POLICY_01_COLLECTION: Final[
+    DealPolicyProtectedHistoryIntactCollectionChecks
+] = DealPolicyProtectedHistoryIntactCollectionChecks(
+    r72_check_protected_history_intact_ensure_03=(
+        lambda result: (
+            not result
+            or all(
+                (
+                    path.is_file()
+                    and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+                    for path, digest in _PROTECTED_HASHES
+                ),
+            )
+        )
+    ),
 )
 
 
@@ -311,7 +294,9 @@ _DEAL_POLICY_01: Final[DealPolicyProtectedHistoryIntact] = (
     ),
 )
 @deal.post(_DEAL_POLICY_01.r72_check_protected_history_intact_post_02)
-@deal.ensure(_DEAL_POLICY_01.r72_check_protected_history_intact_ensure_03)
+@deal.ensure(
+    _DEAL_POLICY_01_COLLECTION.r72_check_protected_history_intact_ensure_03,
+)
 @deal.has('read')
 @deal.raises()
 # The compound precondition already checks this snapshot's nonemptiness,
@@ -433,84 +418,61 @@ def reference_inputs_intact() -> bool:
 class DealPolicyImportedTestFixtures(NamedTuple):
     """Check imported modules and the protected-input frame of fixtures."""
 
-    fixture_history: Callable[[object], bool]
-    fixture_reference: Callable[[object], bool]
-    script_loader_pre_01: Callable[[object, object], bool | str]
-    script_loader_ensure_02: Callable[[str, str, object], bool | str]
-    script_loader_ensure_03: Callable[[str, str, ModuleType], bool | str]
-    hoeflin_fixture_ensure_05: Callable[[object], bool | str]
-    towers_fixture_ensure_05: Callable[[object], bool | str]
-    coverage_fixture_ensure_05: Callable[[object], bool | str]
-
-
-_DEAL_ARGS_03: Final[
-    tuple[
-        Callable[[object], bool],
-        Callable[[object], bool],
-        Callable[[object, object], bool | str],
-        Callable[[str, str, object], bool | str],
-        Callable[[str, str, ModuleType], bool | str],
-        Callable[[object], bool | str],
-        Callable[[object], bool | str],
-        Callable[[object], bool | str],
-    ]
-] = (
-    # fixture_history
-    (
-        lambda result: protected_history_intact()
-    ),
-    # fixture_reference
-    (
-        lambda result: reference_inputs_intact()
-    ),
-    # script_loader_pre_01
-    (
-        lambda name, relative: isinstance(name, str)
-        and name.isidentifier()
-        and isinstance(relative, str)
-        and (ROOT / relative).resolve().is_relative_to(ROOT)
-        and (ROOT / relative).is_file()
-        and relative.endswith('.py')
-    ),
-    # script_loader_ensure_02
-    (
-        lambda name, relative, result: isinstance(result, ModuleType)
-        and result.__name__ == name
-        and isinstance(result.__file__, str)
-        and (
-            Path(result.__file__).resolve() == (ROOT / relative).resolve()
+    fixture_history: Callable[[object], bool] = lambda result: (
+        protected_history_intact()
+    )
+    fixture_reference: Callable[[object], bool] = lambda result: (
+        reference_inputs_intact()
+    )
+    script_loader_pre_01: Callable[[object, object], bool | str] = (
+        lambda name, relative: (
+            isinstance(name, str)
+            and name.isidentifier()
+            and isinstance(relative, str)
+            and (ROOT / relative).resolve().is_relative_to(ROOT)
+            and (ROOT / relative).is_file()
+            and relative.endswith('.py')
         )
-    ),
-    # script_loader_ensure_03
-    (
+    )
+    script_loader_ensure_02: Callable[[str, str, object], bool | str] = (
+        lambda name, relative, result: (
+            isinstance(result, ModuleType)
+            and result.__name__ == name
+            and isinstance(result.__file__, str)
+            and (
+                Path(result.__file__).resolve() == (ROOT / relative).resolve()
+            )
+        )
+    )
+    script_loader_ensure_03: Callable[[str, str, ModuleType], bool | str] = (
         lambda name, relative, result: sys.modules.get(name) is result
-    ),
-    # hoeflin_fixture_ensure_05
-    (
-        lambda result: isinstance(result, HoeflinNumbers)
+    )
+    hoeflin_fixture_ensure_05: Callable[
+        [object], bool | str,
+    ] = lambda result: (
+        isinstance(result, HoeflinNumbers)
         and callable(result.variance_factor)
         and callable(result.thresholds)
         and isinstance(result, ModuleType)
-    ),
-    # towers_fixture_ensure_05
-    (
-        lambda result: isinstance(result, TowersNumbers)
+    )
+    towers_fixture_ensure_05: Callable[[object], bool | str] = lambda result: (
+        isinstance(result, TowersNumbers)
         and callable(result.joint_tail)
         and callable(result.admission_rows)
         and isinstance(result, ModuleType)
-    ),
-    # coverage_fixture_ensure_05
-    (
-        lambda result: isinstance(result, CoverageChecker)
-        and callable(result.audit_file)
-        and callable(result.python_files)
-        and isinstance(result, ModuleType)
-    ),
-)
+    )
+    coverage_fixture_ensure_05: Callable[[object], bool | str] = (
+        lambda result: (
+            isinstance(result, CoverageChecker)
+            and callable(result.audit_file)
+            and callable(result.python_files)
+            and isinstance(result, ModuleType)
+        )
+    )
 
 
 _DEAL_POLICY_03: Final[DealPolicyImportedTestFixtures] = (
-    DealPolicyImportedTestFixtures(*_DEAL_ARGS_03)
+    DealPolicyImportedTestFixtures()
 )
 
 
@@ -852,3 +814,17 @@ def coverage_checker() -> CoverageChecker:
             'The coverage fixture requires the maintained auditor interface',
         )
     return module
+
+
+# Independent synthetic two-test model, shared by the block finalization and
+# scalar moment regression tests. Each test still declares its own stream
+# identifiers and sample counts. The mapping cannot be mutated by a test.
+HOEFLIN_SYNTHETIC_MODEL: Final[Mapping[str, int | float]] = MappingProxyType(
+    {
+        'n': 2,
+        'theory_mean': 0.0,
+        'theory_variance': 1.0,
+        'theory_sd': 0.8**0.5,
+        'theory_mse': 0.25,
+    },
+)

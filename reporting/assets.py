@@ -9,6 +9,7 @@ import csv
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NamedTuple, cast
 
@@ -83,163 +84,153 @@ type _PolicyValidator13 = Callable[[_AssetDiagnostics], bool | str]
 class DealPolicyAssetDiagnostics(NamedTuple):
     """Immutable named validators for asset diagnostics."""
 
-    pooled: _DiagnosticPre
-    replicas: _DiagnosticPre
+    pooled: _DiagnosticPre = lambda pooled, replicas: bool(pooled)
+    replicas: _DiagnosticPre = lambda pooled, replicas: bool(replicas)
+    type: ObjectValidator = lambda result: isinstance(
+        result, _AssetDiagnostics,
+    )
+    mean: _PolicyValidator13 = lambda result: (
+        finite_real(result.max_mean) and result.max_mean >= 0
+    )
+    event: _PolicyValidator13 = lambda result: (
+        finite_real(result.max_event) and result.max_event >= result.max_mean
+    )
+
+
+_DEAL_POLICY_12: Final[DealPolicyAssetDiagnostics] = (
+    DealPolicyAssetDiagnostics()
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyAssetDiagnosticsInputAndRatioDomain:
+    """Typed input and ratio domain predicates."""
+
     pooled_keys: _DiagnosticPre
     replica_keys: _DiagnosticPre
-    type: ObjectValidator
-    mean: _PolicyValidator13
-    event: _PolicyValidator13
     sd: _PolicyValidator13
     variance: _PolicyValidator13
     sd_count: _DiagnosticEnsure
     variance_count: _DiagnosticEnsure
+
+
+_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN: Final[
+    DealPolicyAssetDiagnosticsInputAndRatioDomain
+] = DealPolicyAssetDiagnosticsInputAndRatioDomain(
+    pooled_keys=(
+        lambda pooled, replicas: all(
+            (not key.startswith('_') for row in pooled for key in row),
+        )
+    ),
+    replica_keys=(
+        lambda pooled, replicas: all(
+            (not key.startswith('_') for row in replicas for key in row),
+        )
+    ),
+    sd=(lambda result: all(value >= 0 for value in result.sd_ratios)),
+    variance=(
+        lambda result: all(
+            (value >= 0 for value in result.variance_ratios),
+        )
+    ),
+    sd_count=(
+        lambda pooled, replicas, result: (
+            len(result.sd_ratios)
+            == sum(
+                (
+                    finite_real(value) and value > 0
+                    for value in (row.get('theory_sd_iq', 0) for row in pooled)
+                ),
+            )
+        )
+    ),
+    variance_count=(
+        lambda pooled, replicas, result: (
+            len(result.variance_ratios)
+            == sum(
+                (
+                    finite_real(value) and value > 0
+                    for value in (
+                        row.get('theory_variance', 1)
+                        for row in pooled
+                        if 'variance' in row
+                    )
+                ),
+            )
+        )
+    ),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyAssetDiagnosticsErrorExtrema:
+    """Typed error extrema predicates."""
+
     pooled_bound: _DiagnosticEnsure
     pooled_attained: _DiagnosticEnsure
     replica_bound: _DiagnosticEnsure
     event_attained: _DiagnosticEnsure
 
 
-_DEAL_ARGS_12: Final[
-    tuple[
-        _DiagnosticPre, _DiagnosticPre, _DiagnosticPre, _DiagnosticPre,
-        ObjectValidator, _PolicyValidator13, _PolicyValidator13,
-        _PolicyValidator13, _PolicyValidator13, _DiagnosticEnsure,
-        _DiagnosticEnsure, _DiagnosticEnsure, _DiagnosticEnsure,
-        _DiagnosticEnsure, _DiagnosticEnsure,
-    ]
-] = (
-    # pooled
-    (lambda pooled, replicas: bool(pooled)),
-    # replicas
-    (lambda pooled, replicas: bool(replicas)),
-    # pooled_keys
-    (
-        lambda pooled, replicas: all(
-            (not key.startswith('_') for row in pooled for key in row),
-        )
-    ),
-    # replica_keys
-    (
-        lambda pooled, replicas: all(
-            (not key.startswith('_') for row in replicas for key in row),
-        )
-    ),
-    # type
-    (lambda result: isinstance(result, _AssetDiagnostics)),
-    # mean
-    (
-        lambda result: finite_real(result.max_mean)
-        and result.max_mean >= 0
-    ),
-    # event
-    (
-        lambda result: finite_real(result.max_event)
-        and result.max_event >= result.max_mean
-    ),
-    # sd
-    (lambda result: all(value >= 0 for value in result.sd_ratios)),
-    # variance
-    (
-        lambda result: all(
-            (value >= 0 for value in result.variance_ratios),
-        )
-    ),
-    # sd_count
-    (
-        lambda pooled, replicas, result: len(result.sd_ratios)
-        == sum(
-            (
-                finite_real(value) and value > 0
-                for value in (row.get('theory_sd_iq', 0) for row in pooled)
-            ),
-        )
-    ),
-    # variance_count
-    (
-        lambda pooled, replicas, result: len(result.variance_ratios)
-        == sum(
-            (
-                finite_real(value) and value > 0
-                for value in (
-                    row.get('theory_variance', 1)
-                    for row in pooled
-                    if 'variance' in row
-                )
-            ),
-        )
-    ),
-    # pooled_bound
-    (
+_DEAL_POLICY_12_ERROR_EXTREMA: Final[
+    DealPolicyAssetDiagnosticsErrorExtrema
+] = DealPolicyAssetDiagnosticsErrorExtrema(
+    pooled_bound=(
         lambda pooled, replicas, result: all(
             (
                 finite_real(value) and abs(float(value)) <= result.max_mean
-                for value in (
-                    row.get('mean_error_se', 0) for row in pooled
-                )
+                for value in (row.get('mean_error_se', 0) for row in pooled)
             ),
         )
     ),
-    # pooled_attained
-    (
+    pooled_attained=(
         lambda pooled, replicas, result: any(
             (
                 finite_real(value) and abs(float(value)) == result.max_mean
-                for value in (
-                    row.get('mean_error_se', 0) for row in pooled
-                )
+                for value in (row.get('mean_error_se', 0) for row in pooled)
             ),
         )
     ),
-    # replica_bound
-    (
+    replica_bound=(
         lambda pooled, replicas, result: all(
             (
-                finite_real(value)
-                and abs(float(value)) <= result.max_event
-                for value in (
-                    row.get('mean_error_se', 0) for row in replicas
-                )
+                finite_real(value) and abs(float(value)) <= result.max_event
+                for value in (row.get('mean_error_se', 0) for row in replicas)
             ),
         )
     ),
-    # event_attained
-    (
-        lambda pooled, replicas, result: result.max_event
-        == result.max_mean
-        or any(
-            (
-                finite_real(value)
-                and abs(float(value)) == result.max_event
-                for value in (
-                    row.get('mean_error_se', 0) for row in replicas
-                )
-            ),
+    event_attained=(
+        lambda pooled, replicas, result: (
+            result.max_event == result.max_mean
+            or any(
+                (
+                    finite_real(value)
+                    and abs(float(value)) == result.max_event
+                    for value in (
+                        row.get('mean_error_se', 0) for row in replicas
+                    )
+                ),
+            )
         )
     ),
-)
-
-
-_DEAL_POLICY_12: Final[DealPolicyAssetDiagnostics] = (
-    DealPolicyAssetDiagnostics(*_DEAL_ARGS_12)
 )
 
 
 @deal.pre(_DEAL_POLICY_12.pooled)
 @deal.pre(_DEAL_POLICY_12.replicas)
-@deal.pre(_DEAL_POLICY_12.pooled_keys)
-@deal.pre(_DEAL_POLICY_12.replica_keys)
+@deal.pre(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.pooled_keys)
+@deal.pre(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.replica_keys)
 @deal.post(_DEAL_POLICY_12.type)
 @deal.post(_DEAL_POLICY_12.mean)
 @deal.post(_DEAL_POLICY_12.event)
-@deal.post(_DEAL_POLICY_12.sd)
-@deal.post(_DEAL_POLICY_12.variance)
-@deal.ensure(_DEAL_POLICY_12.sd_count)
-@deal.ensure(_DEAL_POLICY_12.variance_count)
-@deal.ensure(_DEAL_POLICY_12.pooled_bound)
-@deal.ensure(_DEAL_POLICY_12.pooled_attained)
-@deal.ensure(_DEAL_POLICY_12.replica_bound)
-@deal.ensure(_DEAL_POLICY_12.event_attained)
+@deal.post(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.sd)
+@deal.post(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.variance)
+@deal.ensure(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.sd_count)
+@deal.ensure(_DEAL_POLICY_12_INPUT_AND_RATIO_DOMAIN.variance_count)
+@deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.pooled_bound)
+@deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.pooled_attained)
+@deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.replica_bound)
+@deal.ensure(_DEAL_POLICY_12_ERROR_EXTREMA.event_attained)
 @deal.raises(TypeError, ValueError, KeyError, OverflowError)
 @deal.has('network')
 def _asset_diagnostics(
@@ -294,136 +285,121 @@ type _PolicyValidator15 = Callable[[str, AssetData, AssetBuild], bool | str]
 class DealPolicyWriteAssets(NamedTuple):
     """Immutable named validators for write assets."""
 
-    pre_01: Callable[[object, AssetData], bool | str]
-    pre_02: Callable[[str, object], bool | str]
+    pre_01: Callable[[object, AssetData], bool | str] = lambda project, data: (
+        isinstance(project, str) and project in PROJECTS
+    )
+    pre_02: Callable[[str, object], bool | str] = lambda project, data: (
+        isinstance(data, dict)
+        and {'pooled', 'replicates', 'config'}
+        <= cast(Mapping[object, object], data).keys()
+    )
+    post_01: ObjectValidator = lambda result: (
+        isinstance(result, dict)
+        and set(cast(Mapping[object, object], result).keys())
+        == {'project', 'directory', 'files', 'n_rows', 'n_replicates'}
+    )
+    ensure_01: _PolicyValidator15 = lambda project, data, result: (
+        result['project'] == project
+        and result['n_rows'] == len(data['pooled'])
+        and (result['n_replicates'] == len(data['replicates']))
+    )
+    ensure_02: _PolicyValidator15 = lambda project, data, result: (
+        Path(result['directory'])
+        == ROOT.joinpath('analyses', project, 'simulation-data')
+    )
+    ensure_03: _PolicyValidator15 = lambda project, data, result: (
+        len(result['files']) >= 3
+    )
+    ensure_07: _PolicyValidator15 = lambda project, data, result: (
+        result['n_rows'] > 0 and result['n_replicates'] > 0
+    )
+
+
+_DEAL_POLICY_13: Final[DealPolicyWriteAssets] = DealPolicyWriteAssets()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteAssetsCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     pre_03: _PolicyValidator14
     pre_04: _PolicyValidator14
-    post_01: ObjectValidator
-    ensure_01: _PolicyValidator15
-    ensure_02: _PolicyValidator15
     post_02: Callable[[AssetBuild], bool | str]
-    ensure_03: _PolicyValidator15
     ensure_04: _PolicyValidator15
     ensure_05: _PolicyValidator15
     ensure_06: _PolicyValidator15
-    ensure_07: _PolicyValidator15
 
 
-_DEAL_ARGS_13: Final[
-    tuple[
-        Callable[[object, AssetData], bool | str],
-        Callable[[str, object], bool | str], _PolicyValidator14,
-        _PolicyValidator14, ObjectValidator, _PolicyValidator15,
-        _PolicyValidator15, Callable[[AssetBuild], bool | str],
-        _PolicyValidator15, _PolicyValidator15, _PolicyValidator15,
-        _PolicyValidator15, _PolicyValidator15,
-    ]
-] = (
-    # pre_01
-    (
-        lambda project, data: isinstance(project, str) and project in PROJECTS
-    ),
-    # pre_02
-    (
-        lambda project, data: isinstance(data, dict)
-        and {'pooled', 'replicates', 'config'}
-        <= cast(Mapping[object, object], data).keys()
-    ),
-    # pre_03
-    (
-        lambda project, data: all(
-            (
-                isinstance(rows, list)
-                and bool(rows)
-                and all((isinstance(row, dict) for row in rows))
-                for rows in (data['pooled'], data['replicates'])
-            ),
-        )
-    ),
-    # pre_04
-    (
-        lambda project, data: isinstance(data['config'], dict)
-        and all(
-            (
-                exact_python_int(value) and value > 0
-                for value in (
-                    data['config']['trials'],
-                    data['config']['replicates'],
-                    data['config']['chunk'],
+_DEAL_POLICY_13_COLLECTION: Final[DealPolicyWriteAssetsCollectionChecks] = (
+    DealPolicyWriteAssetsCollectionChecks(
+        pre_03=(
+            lambda project, data: all(
+                (
+                    isinstance(rows, list)
+                    and bool(rows)
+                    and all((isinstance(row, dict) for row in rows))
+                    for rows in (data['pooled'], data['replicates'])
+                ),
+            )
+        ),
+        pre_04=(
+            lambda project, data: (
+                isinstance(data['config'], dict)
+                and all(
+                    (
+                        exact_python_int(value) and value > 0
+                        for value in (
+                            data['config']['trials'],
+                            data['config']['replicates'],
+                            data['config']['chunk'],
+                        )
+                    ),
                 )
-            ),
-        )
-    ),
-    # post_01
-    (
-        lambda result: isinstance(result, dict)
-        and set(cast(Mapping[object, object], result).keys())
-        == {'project', 'directory', 'files', 'n_rows', 'n_replicates'}
-    ),
-    # ensure_01
-    (
-        lambda project, data, result: result['project'] == project
-        and result['n_rows'] == len(data['pooled'])
-        and (result['n_replicates'] == len(data['replicates']))
-    ),
-    # ensure_02
-    (
-        lambda project, data, result: Path(result['directory'])
-        == ROOT.joinpath('analyses', project, 'simulation-data')
-    ),
-    # post_02
-    (
-        lambda result: bool(result['files'])
-        and len(result['files']) == len(set(result['files']))
-        and all(Path(path).is_file() for path in result['files'])
-    ),
-    # ensure_03
-    (lambda project, data, result: len(result['files']) >= 3),
-    # ensure_04
-    (
-        lambda project, data, result: all(
-            (
-                Path(path).is_relative_to(Path(result['directory']))
-                for path in result['files']
-            ),
-        )
-    ),
-    # ensure_05
-    (
-        lambda project, data, result: any(
-            (Path(path).name == 'summary.json' for path in result['files']),
-        )
-    ),
-    # ensure_06
-    (
-        lambda project, data, result: all(
-            (
-                Path(path).suffix in {'.csv', '.tex', '.json'}
-                for path in result['files']
-            ),
-        )
-    ),
-    # ensure_07
-    (
-        lambda project, data, result: result['n_rows'] > 0
-        and result['n_replicates'] > 0
-    ),
-)
-
-
-_DEAL_POLICY_13: Final[DealPolicyWriteAssets] = (
-    DealPolicyWriteAssets(*_DEAL_ARGS_13)
+            )
+        ),
+        post_02=(
+            lambda result: (
+                bool(result['files'])
+                and len(result['files']) == len(set(result['files']))
+                and all(Path(path).is_file() for path in result['files'])
+            )
+        ),
+        ensure_04=(
+            lambda project, data, result: all(
+                (
+                    Path(path).is_relative_to(Path(result['directory']))
+                    for path in result['files']
+                ),
+            )
+        ),
+        ensure_05=(
+            lambda project, data, result: any(
+                (
+                    Path(path).name == 'summary.json'
+                    for path in result['files']
+                ),
+            )
+        ),
+        ensure_06=(
+            lambda project, data, result: all(
+                (
+                    Path(path).suffix in {'.csv', '.tex', '.json'}
+                    for path in result['files']
+                ),
+            )
+        ),
+    )
 )
 
 
 @deal.pre(_DEAL_POLICY_13.pre_01)
 @deal.pre(_DEAL_POLICY_13.pre_02)
-@deal.pre(_DEAL_POLICY_13.pre_03)
-@deal.pre(_DEAL_POLICY_13.pre_04)
+@deal.pre(_DEAL_POLICY_13_COLLECTION.pre_03)
+@deal.pre(_DEAL_POLICY_13_COLLECTION.pre_04)
 @deal.post(_DEAL_POLICY_13.post_01)
 @deal.ensure(_DEAL_POLICY_13.ensure_01)
 @deal.ensure(_DEAL_POLICY_13.ensure_02)
-@deal.post(_DEAL_POLICY_13.post_02)
+@deal.post(_DEAL_POLICY_13_COLLECTION.post_02)
 # Formatting can overflow when converting out-of-domain numeric fields.
 # Keep the public writer aligned with its project-specific helpers and
 # the enclosing simulation publication task, which already allows this.
@@ -432,9 +408,9 @@ _DEAL_POLICY_13: Final[DealPolicyWriteAssets] = (
 )
 @deal.has('network', 'write', 'read')
 @deal.ensure(_DEAL_POLICY_13.ensure_03)
-@deal.ensure(_DEAL_POLICY_13.ensure_04)
-@deal.ensure(_DEAL_POLICY_13.ensure_05)
-@deal.ensure(_DEAL_POLICY_13.ensure_06)
+@deal.ensure(_DEAL_POLICY_13_COLLECTION.ensure_04)
+@deal.ensure(_DEAL_POLICY_13_COLLECTION.ensure_05)
+@deal.ensure(_DEAL_POLICY_13_COLLECTION.ensure_06)
 @deal.ensure(_DEAL_POLICY_13.ensure_07)
 def write_assets(project: str, data: AssetData) -> AssetBuild:
     """Create the report's CSV/TeX/JSON assets from the Dask terminal record.

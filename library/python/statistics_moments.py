@@ -5,7 +5,6 @@ expressions; this module is part of the canonical statistics package.
 Researcher/requester: Anders Hellström. AI-assisted refactoring.
 """
 
-import json
 import math
 import numbers
 from collections.abc import Callable, Mapping, Sequence
@@ -20,6 +19,7 @@ from library.python.statistics_schema import (
     HOEFLIN,
     MOMENT_META,
     SEQUENTIAL,
+    metadata_projection,
     sample_identifiers,
 )
 
@@ -43,92 +43,61 @@ type _PolicyValidator6 = (
 class DealPolicySequentialIqFields(NamedTuple):
     """Immutable named validators for sequential iq fields."""
 
-    pre_01: _PolicyValidator5
-    pre_02: _PolicyValidator5
-    pre_03: _PolicyValidator5
-    pre_04: _PolicyValidator5
-    pre_05: _PolicyValidator5
-    pre_06: _PolicyValidator5
-    ensure_01: _PolicyValidator6
-    ensure_02: _PolicyValidator6
-    ensure_03: _PolicyValidator6
-    ensure_04: _PolicyValidator6
-    ensure_05: _PolicyValidator6
-    post_01: Callable[[dict[str, float]], bool | str]
-    ensure_06: _PolicyValidator6
-
-
-_DEAL_ARGS_02: Final[
-    tuple[
-        _PolicyValidator5, _PolicyValidator5, _PolicyValidator5,
-        _PolicyValidator5, _PolicyValidator5, _PolicyValidator5,
-        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
-        _PolicyValidator6, _PolicyValidator6,
-        Callable[[dict[str, float]], bool | str], _PolicyValidator6,
-    ]
-] = (
-    # pre_01
-    (
-        lambda n, mean, mu, variance, v, se: exact_python_int(n) and n >= 2
-    ),
-    # pre_02
-    (lambda n, mean, mu, variance, v, se: math.isfinite(mean)),
-    # pre_03
-    (lambda n, mean, mu, variance, v, se: math.isfinite(mu)),
-    # pre_04
-    (
-        lambda n, mean, mu, variance, v, se: math.isfinite(variance)
-        and variance >= 0
-    ),
-    # pre_05
-    (
-        lambda n, mean, mu, variance, v, se: math.isfinite(v) and v >= 0
-    ),
-    # pre_06
-    (
-        lambda n, mean, mu, variance, v, se: math.isfinite(se) and se >= 0
-    ),
-    # ensure_01
-    (
-        lambda n, mean, mu, variance, v, se, result: result['mean_iq']
-        == 100 + 15 * mean
-    ),
-    # ensure_02
-    (
-        lambda n, mean, mu, variance, v, se, result: result[
-            'theory_mean_iq'
-        ]
-        == 100 + 15 * mu
-    ),
-    # ensure_03
-    (
-        lambda n, mean, mu, variance, v, se, result: result['sd_iq']
-        == 15 * math.sqrt(variance)
-    ),
-    # ensure_04
-    (
-        lambda n, mean, mu, variance, v, se, result: result['theory_sd_iq']
-        == 15 * math.sqrt(v)
-    ),
-    # ensure_05
-    (
-        lambda n, mean, mu, variance, v, se, result: result['mean_se_iq']
-        == 15 * se
-    ),
-    # post_01
-    (
-        lambda result: 0 <= result['sd_low_iq'] <= result['sd_high_iq']
-    ),
-    # ensure_06
-    (
-        lambda n, mean, mu, variance, v, se, result: variance != 0
-        or result['sd_low_iq'] == result['sd_high_iq'] == 0
-    ),
-)
+    pre_01: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
+        exact_python_int(n) and n >= 2
+    )
+    pre_02: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
+        math.isfinite(mean)
+    )
+    pre_03: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
+        math.isfinite(mu)
+    )
+    pre_04: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
+        math.isfinite(variance) and variance >= 0
+    )
+    pre_05: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
+        math.isfinite(v) and v >= 0
+    )
+    pre_06: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
+        math.isfinite(se) and se >= 0
+    )
+    ensure_01: _PolicyValidator6 = (
+        lambda n, mean, mu, variance, v, se, result: (
+            result['mean_iq'] == 100 + 15 * mean
+        )
+    )
+    ensure_02: _PolicyValidator6 = (
+        lambda n, mean, mu, variance, v, se, result: (
+            result['theory_mean_iq'] == 100 + 15 * mu
+        )
+    )
+    ensure_03: _PolicyValidator6 = (
+        lambda n, mean, mu, variance, v, se, result: (
+            result['sd_iq'] == 15 * math.sqrt(variance)
+        )
+    )
+    ensure_04: _PolicyValidator6 = (
+        lambda n, mean, mu, variance, v, se, result: (
+            result['theory_sd_iq'] == 15 * math.sqrt(v)
+        )
+    )
+    ensure_05: _PolicyValidator6 = (
+        lambda n, mean, mu, variance, v, se, result: (
+            result['mean_se_iq'] == 15 * se
+        )
+    )
+    post_01: Callable[[dict[str, float]], bool | str] = lambda result: (
+        0 <= result['sd_low_iq'] <= result['sd_high_iq']
+    )
+    ensure_06: _PolicyValidator6 = (
+        lambda n, mean, mu, variance, v, se, result: (
+            variance != 0 or result['sd_low_iq'] == result['sd_high_iq'] == 0
+        )
+    )
 
 
 _DEAL_POLICY_02: Final[DealPolicySequentialIqFields] = (
-    DealPolicySequentialIqFields(*_DEAL_ARGS_02)
+    DealPolicySequentialIqFields()
 )
 
 
@@ -233,120 +202,79 @@ type _PolicyValidator9 = Callable[[MomentEstimates], bool | str]
 class DealPolicyMomentEstimates(NamedTuple):
     """Immutable named validators for moment estimates."""
 
-    pre_01: _PolicyValidator7
-    pre_02: _PolicyValidator7
-    pre_03: _PolicyValidator7
-    ensure_01: _PolicyValidator8
-    ensure_02: _PolicyValidator8
-    ensure_03: _PolicyValidator8
-    ensure_04: _PolicyValidator8
-    ensure_05: _PolicyValidator8
-    post_01: _PolicyValidator9
-    post_02: _PolicyValidator9
-    post_03: _PolicyValidator9
-    post_04: _PolicyValidator9
-    post_05: _PolicyValidator9
-    post_06: _PolicyValidator9
-    post_07: _PolicyValidator9
-    post_08: _PolicyValidator9
-
-
-_DEAL_ARGS_03: Final[
-    tuple[
-        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator9,
-        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
-        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
-        _PolicyValidator9,
-    ]
-] = (
-    # pre_01
-    (
-        lambda n, mean, variance, mse, counts, meta: exact_python_int(n)
-        and n >= 2
-    ),
-    # pre_02
-    (
-        lambda n, mean, variance, mse, counts, meta: isinstance(
-            counts, (tuple, list),
+    pre_01: _PolicyValidator7 = lambda n, mean, variance, mse, counts, meta: (
+        exact_python_int(n) and n >= 2
+    )
+    pre_02: _PolicyValidator7 = lambda n, mean, variance, mse, counts, meta: (
+        isinstance(
+            counts,
+            (tuple, list),
         )
         and len(counts) == 3
-    ),
-    # pre_03
-    (
-        lambda n, mean, variance, mse, counts, meta: isinstance(meta, dict)
+    )
+    pre_03: _PolicyValidator7 = lambda n, mean, variance, mse, counts, meta: (
+        isinstance(meta, dict)
         and {'theory_mean', 'theory_variance'} <= meta.keys()
-    ),
-    # ensure_01
-    (
+    )
+    ensure_01: _PolicyValidator8 = (
         lambda n, mean, variance, mse, counts, meta, result: (
-            result['count2'],
-            result['count3'],
-            result['count_rare'],
+            (
+                result['count2'],
+                result['count3'],
+                result['count_rare'],
+            )
+            == tuple(counts)
         )
-        == tuple(counts)
-    ),
-    # ensure_02
-    (
-        lambda n, mean, variance, mse, counts, meta, result: 0
-        <= result['count_rare']
-        <= result['count3']
-        <= result['count2']
-        <= n
-    ),
-    # ensure_03
-    (
-        lambda n, mean, variance, mse, counts, meta, result: result['rate2']
-        == result['count2'] / n
-    ),
-    # ensure_04
-    (
-        lambda n, mean, variance, mse, counts, meta, result: result['rate3']
-        == result['count3'] / n
-    ),
-    # ensure_05
-    (
-        lambda n, mean, variance, mse, counts, meta, result: result[
-            'rate_rare'
-        ]
-        == result['count_rare'] / n
-    ),
-    # post_01
-    (lambda result: math.isfinite(result['mean'])),
-    # post_02
-    (
-        lambda result: math.isfinite(result['variance'])
-        and result['variance'] >= 0
-    ),
-    # post_03
-    (
-        lambda result: math.isfinite(result['mse']) and result['mse'] >= 0
-    ),
-    # post_04
-    (
-        lambda result: result['observed_sd'] == math.sqrt(result['variance'])
-    ),
-    # post_05
-    (lambda result: result['mean_se'] >= 0),
-    # post_06
-    (lambda result: result['mean_error_se'] >= 0),
-    # post_07
-    (
-        lambda result: 0
+    )
+    ensure_02: _PolicyValidator8 = (
+        lambda n, mean, variance, mse, counts, meta, result: (
+            0
+            <= result['count_rare']
+            <= result['count3']
+            <= result['count2']
+            <= n
+        )
+    )
+    ensure_03: _PolicyValidator8 = (
+        lambda n, mean, variance, mse, counts, meta, result: (
+            result['rate2'] == result['count2'] / n
+        )
+    )
+    ensure_04: _PolicyValidator8 = (
+        lambda n, mean, variance, mse, counts, meta, result: (
+            result['rate3'] == result['count3'] / n
+        )
+    )
+    ensure_05: _PolicyValidator8 = (
+        lambda n, mean, variance, mse, counts, meta, result: (
+            result['rate_rare'] == result['count_rare'] / n
+        )
+    )
+    post_01: _PolicyValidator9 = lambda result: math.isfinite(result['mean'])
+    post_02: _PolicyValidator9 = lambda result: (
+        math.isfinite(result['variance']) and result['variance'] >= 0
+    )
+    post_03: _PolicyValidator9 = lambda result: (
+        math.isfinite(result['mse']) and result['mse'] >= 0
+    )
+    post_04: _PolicyValidator9 = lambda result: (
+        result['observed_sd'] == math.sqrt(result['variance'])
+    )
+    post_05: _PolicyValidator9 = lambda result: result['mean_se'] >= 0
+    post_06: _PolicyValidator9 = lambda result: result['mean_error_se'] >= 0
+    post_07: _PolicyValidator9 = lambda result: (
+        0
         <= result['rare_low']
         <= result['rate_rare']
         <= result['rare_high']
         <= 1
-    ),
-    # post_08
-    (lambda result: result['theory_rate_rare'] == 1e-06),
-)
+    )
+    post_08: _PolicyValidator9 = lambda result: (
+        result['theory_rate_rare'] == 1e-06
+    )
 
 
-_DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = (
-    DealPolicyMomentEstimates(*_DEAL_ARGS_03)
-)
+_DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = DealPolicyMomentEstimates()
 
 
 @deal.pre(_DEAL_POLICY_03.pre_01)
@@ -586,67 +514,61 @@ type _MomentResultValidator2 = Callable[
 class DealPolicyMomentResult(NamedTuple):
     """Guard moment metadata, numeric observations and tail-count identity."""
 
-    metadata_mapping: _MomentResultValidator1
-    moment_project: _MomentResultValidator1
-    triple_counts: _MomentResultValidator1
-    metadata_preserved: _MomentResultValidator2
-    numeric_observations: _MomentResultValidator2
-    counts_preserved: _MomentResultValidator2
-
-
-_DEAL_ARGS_06: Final[
-    tuple[
-        _MomentResultValidator1, _MomentResultValidator1,
-        _MomentResultValidator1, _MomentResultValidator2,
-        _MomentResultValidator2, _MomentResultValidator2,
-    ]
-] = (
-    # metadata_mapping
-    lambda _: isinstance(_['meta'], dict),
-    # moment_project
-    (
-        lambda _: _['meta'].keys() >= MOMENT_META
+    metadata_mapping: _MomentResultValidator1 = lambda _: isinstance(
+        _['meta'], dict,
+    )
+    moment_project: _MomentResultValidator1 = lambda _: (
+        _['meta'].keys() >= MOMENT_META
         and _['meta']['project'] in (HOEFLIN, SEQUENTIAL)
-    ),
-    # triple_counts
-    (
-        lambda _: isinstance(_['counts'], (list, tuple))
-        and len(_['counts']) == 3
-    ),
-    # metadata_preserved
-    (
-        lambda _: all(
-            (_['result'][key] == value for key, value in _['meta'].items()),
-        )
-    ),
-    # numeric_observations
-    (
-        lambda _: all(
-            (
-                isinstance(value, numbers.Real)
-                and _['result'][key] == float(value)
-                for key, value in (
-                    ('mean', _['mean']),
-                    ('variance', _['variance']),
-                    ('mse', _['mse']),
-                )
-            ),
-        )
-    ),
-    # counts_preserved
-    (
-        lambda _: (
+    )
+    triple_counts: _MomentResultValidator1 = lambda _: (
+        isinstance(_['counts'], (list, tuple)) and len(_['counts']) == 3
+    )
+    counts_preserved: _MomentResultValidator2 = lambda _: (
+        (
             _['result']['count2'],
             _['result']['count3'],
             _['result']['count_rare'],
         )
         == tuple(_['counts'])
-    ),
-)
+    )
 
 
-_DEAL_POLICY_06: Final[DealPolicyMomentResult] = (
-    DealPolicyMomentResult(*_DEAL_ARGS_06)
+_DEAL_POLICY_06: Final[DealPolicyMomentResult] = DealPolicyMomentResult()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyMomentResultCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    metadata_preserved: _MomentResultValidator2
+    numeric_observations: _MomentResultValidator2
+
+
+_DEAL_POLICY_06_COLLECTION: Final[DealPolicyMomentResultCollectionChecks] = (
+    DealPolicyMomentResultCollectionChecks(
+        metadata_preserved=(
+            lambda _: all(
+                (
+                    _['result'][key] == value
+                    for key, value in _['meta'].items()
+                ),
+            )
+        ),
+        numeric_observations=(
+            lambda _: all(
+                (
+                    isinstance(value, numbers.Real)
+                    and _['result'][key] == float(value)
+                    for key, value in (
+                        ('mean', _['mean']),
+                        ('variance', _['variance']),
+                        ('mse', _['mse']),
+                    )
+                ),
+            )
+        ),
+    )
 )
 
 
@@ -654,8 +576,8 @@ _DEAL_POLICY_06: Final[DealPolicyMomentResult] = (
 @deal.pre(_DEAL_POLICY_06.moment_project)
 @deal.pre(_DEAL_POLICY_06.triple_counts)
 @deal.post(_DEAL_POLICY_04.post_04)
-@deal.ensure(_DEAL_POLICY_06.metadata_preserved)
-@deal.ensure(_DEAL_POLICY_06.numeric_observations)
+@deal.ensure(_DEAL_POLICY_06_COLLECTION.metadata_preserved)
+@deal.ensure(_DEAL_POLICY_06_COLLECTION.numeric_observations)
 @deal.ensure(_DEAL_POLICY_06.counts_preserved)
 @deal.post(_DEAL_POLICY_04.post_08)
 @deal.post(_DEAL_POLICY_04.post_09)
@@ -690,16 +612,7 @@ def moment_result(
         )
     n = sample_identifiers(meta)[0]
     estimates = moment_estimates(n, mean, variance, mse, counts, meta)
-    row: dict[str, object] = {
-        key: (
-            int(value)
-            if not isinstance(value, bool)
-            and isinstance(value, numbers.Integral)
-            else float(value) if isinstance(value, numbers.Real) else value
-        )
-        for key, value in meta.items()
-    }
-    json.dumps(row, allow_nan=False)
+    row = metadata_projection(meta)
     # Merge the derived values in their historical order, then apply
     # the project-specific unit transformation without changing metadata.
     row.update(_meta=dict(row), **estimates)

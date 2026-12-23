@@ -17,6 +17,7 @@ import deal
 from deal.linter._contract import Category, Contract
 
 from verification.check_contract_coverage import (
+    default_policy_members,
     policy_members,
     tuple_policy_members,
 )
@@ -282,7 +283,7 @@ class _KeywordNode(Protocol):
 # exact class identity checks are meaningful to strict type checkers.
 _NODE_CLASS_NAMES = (
     'Attribute', 'Name', 'AssignName', 'AnnAssign',
-    'Call', 'Keyword', 'Lambda', 'Tuple',
+    'Call', 'Keyword', 'Lambda', 'Tuple', 'ClassDef',
 )
 _raw_node_namespace: Mapping[str, object] = cast(
     Mapping[str, object], vars(import_module('astroid.nodes')),
@@ -295,7 +296,7 @@ if not all(isinstance(value, type) for value in _selected_node_types.values()):
 _NODE_TYPES: Final[Mapping[str, type[object]]] = MappingProxyType(
     cast(Mapping[str, type[object]], _selected_node_types),
 )
-# Classify the eight pinned node types by object identity, not by spelling,
+# Classify the pinned node types by object identity, not by spelling,
 # inheritance, or a metaclass-defined equality/hash operation. The forward
 # registry keeps those class objects alive, making their identities stable.
 # A reverse registry gives the resolver one nominal vocabulary for both
@@ -484,6 +485,116 @@ def resolve_tuple_member(
     raise ValueError('Missing original Deal tuple policy lambda')
 
 
+class DealPolicyDefaultResolution(NamedTuple):
+    """Ensure native lint uses the original class-field lambda."""
+
+    source_assignment: Callable[[object, str, ast.AnnAssign], bool | str] = (
+        lambda assignment, name, parsed: isinstance(assignment, SourceNode)
+    )
+    field_name: Callable[[SourceNode, str, ast.AnnAssign], bool | str] = (
+        lambda assignment, name, parsed: name.isidentifier()
+    )
+    public_name: Callable[[SourceNode, str, ast.AnnAssign], bool | str] = (
+        lambda assignment, name, parsed: not name.startswith('_')
+    )
+    constructor: Callable[[SourceNode, str, ast.AnnAssign], bool | str] = (
+        lambda assignment, name, parsed: isinstance(parsed.value, ast.Call)
+    )
+    source_scope: Callable[[SourceNode, str, ast.AnnAssign], bool | str] = (
+        lambda assignment, name, parsed: isinstance(
+            assignment.parent, _BodyNode,
+        )
+    )
+    source_line: Callable[[SourceNode, str, ast.AnnAssign], bool | str] = (
+        lambda assignment, name, parsed: (
+            assignment.lineno is not None and assignment.lineno > 0
+        )
+    )
+    result_node: Callable[[object], bool | str] = lambda result: isinstance(
+        result, SourceNode,
+    )
+    lambda_kind: Callable[[SourceNode], bool | str] = lambda result: (
+        _NODE_KINDS.get(id(type(result))) == 'Lambda'
+    )
+    field_parent: Callable[[SourceNode], bool | str] = lambda result: (
+        _NODE_KINDS.get(id(type(result.parent))) == 'AnnAssign'
+    )
+    original_value: Callable[[SourceNode], bool | str] = lambda result: (
+        isinstance(result.parent, _ValueNode) and result.parent.value is result
+    )
+    result_line: Callable[[SourceNode], bool | str] = lambda result: (
+        result.lineno is not None and result.lineno > 0
+    )
+    result_column: Callable[[SourceNode], bool | str] = lambda result: (
+        result.col_offset is not None and result.col_offset >= 0
+    )
+    precedes_instance: Callable[
+        [SourceNode, str, ast.AnnAssign, SourceNode], bool | str,
+    ] = lambda assignment, name, parsed, result: (
+        assignment.lineno is not None
+        and result.lineno is not None
+        and result.lineno < assignment.lineno
+    )
+
+
+_DEAL_POLICY_DEFAULT_RESOLUTION: Final[DealPolicyDefaultResolution] = (
+    DealPolicyDefaultResolution()
+)
+
+
+@deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.source_assignment)
+@deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.field_name)
+@deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.public_name)
+@deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.constructor)
+@deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.source_scope)
+@deal.pre(_DEAL_POLICY_DEFAULT_RESOLUTION.source_line)
+@deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.result_node)
+@deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.lambda_kind)
+@deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.field_parent)
+@deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.original_value)
+@deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.result_line)
+@deal.post(_DEAL_POLICY_DEFAULT_RESOLUTION.result_column)
+@deal.ensure(_DEAL_POLICY_DEFAULT_RESOLUTION.precedes_instance)
+@deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+@deal.has('read', 'import', 'global')
+def resolve_default_member(
+    assignment: SourceNode, name: str, parsed: ast.AnnAssign,
+) -> SourceNode:
+    """Return the original astroid lambda from a defaulted policy field.
+
+    The immediately preceding class must pass the same structural checker
+    used for coverage. Retain the defining node and its lexical scope for
+    native mathematical and effect checks.
+    """
+    if not isinstance(assignment.parent, _BodyNode):
+        raise ValueError('Missing default policy statement scope')
+    body = assignment.parent.body
+    index = body.index(assignment)
+    if index == 0:
+        raise ValueError('Missing preceding default policy class')
+    record = body[index - 1]
+    if not isinstance(record, SourceNode) or not isinstance(record, _BodyNode):
+        raise ValueError('Missing original class field nodes')
+    schema = ast.parse(record.as_string()).body
+    if len(schema) != 1:
+        raise ValueError('Invalid default policy source declarations')
+    members = default_policy_members(schema[0], parsed)
+    if name not in members:
+        raise ValueError('Unresolved Deal default policy field')
+    # Astroid stores the class docstring separately from its body.
+    # The validated default fields must match its original statement order.
+    if len(record.body) != len(members):
+        raise ValueError('Default policy source field inventory differs')
+    field = record.body[tuple(members).index(name)]
+    if (
+        isinstance(field, _ValueNode)
+        and isinstance(field.value, SourceNode)
+        and _NODE_KINDS.get(id(type(field.value))) == 'Lambda'
+    ):
+        return field.value
+    raise ValueError('Missing original Deal default policy lambda')
+
+
 type _ResolvePolicyMemberCombinedCheck1 = Callable[[object], bool | str]
 type _ResolvePolicyMemberCombinedCheck2 = Callable[[SourceNode], bool | str]
 type _ResolvePolicyMemberCombinedCheck3 = Callable[
@@ -598,6 +709,13 @@ _DEAL_ARGS_COMPAT_04_COMBINED: Final[
             and isinstance(result.parent, _TupleNode)
             and any(item is result for item in result.parent.elts)
         )
+        or (
+            _NODE_KINDS.get(id(type(result.parent))) == 'AnnAssign'
+            and isinstance(result.parent, SourceNode)
+            and isinstance(result.parent, _ValueNode)
+            and result.parent.value is result
+            and result.parent.as_string().startswith(f'{node.attrname}:')
+        )
     ),
     # ensure_other_attribute
     lambda node, result: (
@@ -671,8 +789,31 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
     parsed = ast.parse(assignment.as_string()).body
     if len(parsed) != 1 or not isinstance(parsed[0], ast.AnnAssign):
         raise ValueError('Invalid Deal policy source assignment')
-    if assignment.value.args:
-        return resolve_tuple_member(assignment, node.attrname, parsed[0])
+    # Check a preceding class even for a nonempty constructor. Otherwise
+    # an explicit override could evade the zero-argument default policy gate.
+    preceding = (
+        assignment.parent.body[assignment.parent.body.index(assignment) - 1]
+        if isinstance(assignment.parent, _BodyNode)
+        and assignment.parent.body.index(assignment) > 0 else None
+    )
+    declared = (
+        ast.parse(preceding.as_string()).body
+        if _NODE_KINDS.get(id(type(preceding))) == 'ClassDef'
+        and isinstance(preceding, SourceNode) else []
+    )
+    defaulted = (
+        len(declared) == 1 and isinstance(declared[0], ast.ClassDef)
+        and any(
+            isinstance(field, ast.AnnAssign) and field.value is not None
+            for field in declared[0].body
+        )
+    )
+    if defaulted or assignment.value.args or not assignment.value.keywords:
+        resolve_record = (
+            resolve_default_member if defaulted or not assignment.value.args
+            else resolve_tuple_member
+        )
+        return resolve_record(assignment, node.attrname, parsed[0])
     if node.attrname not in policy_members(parsed[0]):
         raise ValueError('Unresolved Deal policy field')
     for keyword in assignment.value.keywords:

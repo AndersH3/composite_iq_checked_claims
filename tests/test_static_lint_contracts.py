@@ -87,77 +87,56 @@ type _PolicyValidator1 = Callable[[object], bool]
 class DealPolicyLintTestGuards(NamedTuple):
     """Protect the source inventory and lint-control test infrastructure."""
 
-    post_protected_history: _PolicyValidator1
-    post_reference_inputs: _PolicyValidator1
-    pre_coverage_checker: _PolicyValidator1
-    pre_lint_checker: _PolicyValidator1
-    pre_negative_fixture: _PolicyValidator1
-    pre_division_fixture: _PolicyValidator1
-    pre_lint_tests: _PolicyValidator1
-    pre_coverage_tests: _PolicyValidator1
-    pre_conftest: _PolicyValidator1
-    pre_contract_workflow: _PolicyValidator1
-    pre_agent_policy: _PolicyValidator1
-    pre_dev_requirements: _PolicyValidator1
-    pre_numeric_library: _PolicyValidator1
-    pre_statistics_library: _PolicyValidator1
-    pre_simulation_source: _PolicyValidator1
-    pre_provenance_source: _PolicyValidator1
-    pre_protected_history: _PolicyValidator1
-    post_returns_none: _PolicyValidator1
-
-
-_DEAL_ARGS_TEST_GUARDS: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-    ]
-] = (
-    # post_protected_history
-    lambda result: protected_history_intact(),
-    # post_reference_inputs
-    lambda result: reference_inputs_intact(),
-    # pre_coverage_checker
-    lambda _: CONTRACT_AUDITOR_PATH.is_file(),
-    # pre_lint_checker
-    lambda _: STATIC_LINT_PATH.is_file(),
-    # pre_negative_fixture
-    lambda _: CONTRACT_NEGATIVE_PATH.is_file(),
-    # pre_division_fixture
-    lambda _: DIVISION_PROBE_PATH.is_file(),
-    # pre_lint_tests
-    lambda _: STATIC_LINT_TEST_PATH.is_file(),
-    # pre_coverage_tests
-    lambda _: COVERAGE_TEST_PATH.is_file(),
-    # pre_conftest
-    lambda _: CONFTEST_PATH.is_file(),
-    # pre_contract_workflow
-    lambda _: CONTRACT_WORKFLOW_PATH.is_file(),
-    # pre_agent_policy
-    lambda _: AGENT_POLICY_PATH.is_file(),
-    # pre_dev_requirements
-    lambda _: DEV_REQUIREMENTS_PATH.is_file(),
-    # pre_numeric_library
-    lambda _: NUMERIC_LIBRARY_PATH.is_file(),
-    # pre_statistics_library
-    lambda _: STATISTICS_LIBRARY_PATH.is_file(),
-    # pre_simulation_source
-    lambda _: SIMULATION_SOURCE_PATH.is_file(),
-    # pre_provenance_source
-    lambda _: PROVENANCE_SOURCE_PATH.is_file(),
-    # pre_protected_history
-    lambda _: protected_history_intact(),
-    # post_returns_none
-    lambda result: result is None,
-)
+    post_protected_history: _PolicyValidator1 = lambda result: (
+        protected_history_intact()
+    )
+    post_reference_inputs: _PolicyValidator1 = lambda result: (
+        reference_inputs_intact()
+    )
+    pre_coverage_checker: _PolicyValidator1 = lambda _: (
+        CONTRACT_AUDITOR_PATH.is_file()
+    )
+    pre_lint_checker: _PolicyValidator1 = lambda _: STATIC_LINT_PATH.is_file()
+    pre_negative_fixture: _PolicyValidator1 = lambda _: (
+        CONTRACT_NEGATIVE_PATH.is_file()
+    )
+    pre_division_fixture: _PolicyValidator1 = lambda _: (
+        DIVISION_PROBE_PATH.is_file()
+    )
+    pre_lint_tests: _PolicyValidator1 = lambda _: (
+        STATIC_LINT_TEST_PATH.is_file()
+    )
+    pre_coverage_tests: _PolicyValidator1 = lambda _: (
+        COVERAGE_TEST_PATH.is_file()
+    )
+    pre_conftest: _PolicyValidator1 = lambda _: CONFTEST_PATH.is_file()
+    pre_contract_workflow: _PolicyValidator1 = lambda _: (
+        CONTRACT_WORKFLOW_PATH.is_file()
+    )
+    pre_agent_policy: _PolicyValidator1 = lambda _: AGENT_POLICY_PATH.is_file()
+    pre_dev_requirements: _PolicyValidator1 = lambda _: (
+        DEV_REQUIREMENTS_PATH.is_file()
+    )
+    pre_numeric_library: _PolicyValidator1 = lambda _: (
+        NUMERIC_LIBRARY_PATH.is_file()
+    )
+    pre_statistics_library: _PolicyValidator1 = lambda _: (
+        STATISTICS_LIBRARY_PATH.is_file()
+    )
+    pre_simulation_source: _PolicyValidator1 = lambda _: (
+        SIMULATION_SOURCE_PATH.is_file()
+    )
+    pre_provenance_source: _PolicyValidator1 = lambda _: (
+        PROVENANCE_SOURCE_PATH.is_file()
+    )
+    pre_protected_history: _PolicyValidator1 = lambda _: (
+        protected_history_intact()
+    )
+    post_returns_none: _PolicyValidator1 = lambda result: result is None
 
 
 _DEAL_POLICY_TEST_GUARDS: Final[DealPolicyLintTestGuards] = (
-    DealPolicyLintTestGuards(*_DEAL_ARGS_TEST_GUARDS)
+    DealPolicyLintTestGuards()
 )
 
 
@@ -905,14 +884,15 @@ def test_division_control_checks_its_domain_without_changing_arithmetic(
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+@pytest.mark.parametrize('defaulted', [False, True])
 def test_native_tuple_policy_positive_and_negative(
-    lint_checker: LintChecker, tmp_path: Path,
+    lint_checker: LintChecker, tmp_path: Path, defaulted: bool,
 ) -> None:
-    """Exercise native Deal rules over both successful and failing tuples.
+    """Exercise native Deal rules over both positional and default policies.
 
-    Use two typed fields with different predicates, selecting the second.
-    This catches accidental positional substitution and missing validation.
-    Verify a concrete imported precondition failure in its defining module.
+    Select the second of two different predicates for positive and negative
+    postconditions, then test a concrete imported precondition failure.
+    Check that an unresolved name fails closed in both representations.
     """
     path = tmp_path / 'tuple_post.py'
     source = (
@@ -930,6 +910,22 @@ def test_native_tuple_policy_positive_and_negative(
         '@deal.post(_DEAL_POLICY_PROBE.positive)\n'
         'def checked():\n    return -1.0\n'
     )
+    if defaulted:
+        source = (
+            source[:source.index('    negative:')]
+            + (
+                '    negative: Callable[[float], bool] = '
+                'lambda result: result < 0\n'
+            )
+            + (
+                '    positive: Callable[[float], bool] = '
+                'lambda result: result > 0\n'
+            )
+            + source[source.index('_DEAL_POLICY_PROBE: Final'):].replace(
+                'DealPolicyProbe(*_DEAL_ARGS_PROBE)',
+                'DealPolicyProbe()',
+            )
+        )
     for output, code in ((-1.0, 1), (1.0, 0)):
         path.write_text(
             source.replace('return -1.0', f'return {output}'),

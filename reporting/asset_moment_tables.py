@@ -66,129 +66,111 @@ class DealPolicyWriteHoeflinTables(NamedTuple):
     pre_01: Callable[
         [object, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
         bool | str,
-    ]
-    pre_02: _PolicyValidator9
+    ] = lambda directory, pooled, replicas, config: isinstance(
+        directory,
+        Path,
+    )
+    pre_02: _PolicyValidator9 = lambda directory, pooled, replicas, config: (
+        directory.is_dir()
+    )
+    # The runtime class check accepts an arbitrary object before any domain
+
+    # check.
     pre_03: Callable[
-        [Path, object, list[ScalarRow], Mapping[str, object]], bool | str,
-    ]
-    pre_04: _PolicyValidator9
+        [Path, object, list[ScalarRow], Mapping[str, object]],
+        bool | str,
+    ] = lambda directory, pooled, replicas, config: isinstance(
+        pooled,
+        list,
+    )
+    pre_04: _PolicyValidator9 = lambda directory, pooled, replicas, config: (
+        bool(pooled)
+    )
+    # The runtime class check accepts an arbitrary object before any domain
+
+    # check.
+    pre_06: Callable[
+        [Path, list[ScalarRow], object, Mapping[str, object]],
+        bool | str,
+    ] = lambda directory, pooled, replicas, config: isinstance(
+        replicas,
+        list,
+    )
+    pre_07: _PolicyValidator9 = lambda directory, pooled, replicas, config: (
+        bool(replicas)
+    )
+    pre_09: _PolicyValidator9 = lambda directory, pooled, replicas, config: (
+        isinstance(
+            config,
+            dict,
+        )
+        and 'seeds' in config
+    )
+    pre_10: _PolicyValidator9 = lambda directory, pooled, replicas, config: (
+        isinstance(
+            config['seeds'],
+            (list, tuple),
+        )
+        and bool(cast(Sequence[object], config['seeds']))
+    )
+    ensure_01: _PolicyValidator10 = (
+        lambda directory, pooled, replicas, config, result: directory.joinpath(
+            'moments.csv',
+        ).is_file()
+    )
+    ensure_02: _PolicyValidator10 = (
+        lambda directory, pooled, replicas, config, result: directory.joinpath(
+            'tails.csv',
+        ).is_file()
+    )
+    ensure_04: _PolicyValidator10 = (
+        lambda directory, pooled, replicas, config, result: (
+            directory.joinpath('moments.csv').read_bytes()
+            == directory.joinpath('tails.csv').read_bytes()
+        )
+    )
+    ensure_05: _PolicyValidator10 = (
+        lambda directory, pooled, replicas, config, result: (
+            '\\input{simulation-data/rare.tex}'
+            in directory.joinpath('tails.tex').read_text(encoding='utf-8')
+        )
+    )
+
+
+_DEAL_POLICY_09: Final[DealPolicyWriteHoeflinTables] = (
+    DealPolicyWriteHoeflinTables()
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteHoeflinTablesCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     pre_05: Callable[
         [Path, Sequence[object], list[ScalarRow], Mapping[str, object]],
         bool | str,
     ]
-    pre_06: Callable[
-        [Path, list[ScalarRow], object, Mapping[str, object]], bool | str,
-    ]
-    pre_07: _PolicyValidator9
     pre_08: Callable[
         [Path, list[ScalarRow], Sequence[object], Mapping[str, object]],
         bool | str,
     ]
-    pre_09: _PolicyValidator9
-    pre_10: _PolicyValidator9
-    ensure_01: _PolicyValidator10
-    ensure_02: _PolicyValidator10
     ensure_03: _PolicyValidator10
-    ensure_04: _PolicyValidator10
-    ensure_05: _PolicyValidator10
 
 
-_DEAL_ARGS_09: Final[
-    tuple[
-        Callable[
-            [object, list[ScalarRow], list[ScalarRow], Mapping[str, object]],
-            bool | str,
-        ],
-        _PolicyValidator9,
-        Callable[
-            [Path, object, list[ScalarRow], Mapping[str, object]], bool | str,
-        ],
-        _PolicyValidator9,
-        Callable[
-            [Path, Sequence[object], list[ScalarRow], Mapping[str, object]],
-            bool | str,
-        ],
-        Callable[
-            [Path, list[ScalarRow], object, Mapping[str, object]], bool | str,
-        ],
-        _PolicyValidator9,
-        Callable[
-            [Path, list[ScalarRow], Sequence[object], Mapping[str, object]],
-            bool | str,
-        ],
-        _PolicyValidator9, _PolicyValidator9, _PolicyValidator10,
-        _PolicyValidator10, _PolicyValidator10, _PolicyValidator10,
-        _PolicyValidator10,
-    ]
-] = (
-    # pre_01
-    (
-        lambda directory, pooled, replicas, config: isinstance(
-            directory, Path,
-        )
-    ),
-    # pre_02
-    (
-        lambda directory, pooled, replicas, config: directory.is_dir()
-    ),
-    # The runtime class check accepts an arbitrary object before any domain
-    # check.
-    # pre_03
-    (
-        lambda directory, pooled, replicas, config: isinstance(
-            pooled, list,
-        )
-    ),
-    # pre_04
-    (lambda directory, pooled, replicas, config: bool(pooled)),
-    # pre_05
-    (
+_DEAL_POLICY_09_COLLECTION: Final[
+    DealPolicyWriteHoeflinTablesCollectionChecks
+] = DealPolicyWriteHoeflinTablesCollectionChecks(
+    pre_05=(
         lambda directory, pooled, replicas, config: all(
             (isinstance(row, dict) for row in pooled),
         )
     ),
-    # The runtime class check accepts an arbitrary object before any domain
-    # check.
-    # pre_06
-    (
-        lambda directory, pooled, replicas, config: isinstance(
-            replicas, list,
-        )
-    ),
-    # pre_07
-    (lambda directory, pooled, replicas, config: bool(replicas)),
-    # pre_08
-    (
+    pre_08=(
         lambda directory, pooled, replicas, config: all(
             (isinstance(row, dict) for row in replicas),
         )
     ),
-    # pre_09
-    (
-        lambda directory, pooled, replicas, config: isinstance(
-            config, dict,
-        )
-        and 'seeds' in config
-    ),
-    # pre_10
-    (
-        lambda directory, pooled, replicas, config: isinstance(
-            config['seeds'], (list, tuple),
-        )
-        and bool(cast(Sequence[object], config['seeds']))
-    ),
-    # ensure_01
-    (
-        lambda directory, pooled, replicas, config, result:
-        directory.joinpath('moments.csv').is_file()
-    ),
-    # ensure_02
-    (
-        lambda directory, pooled, replicas, config, result:
-        directory.joinpath('tails.csv').is_file()
-    ),
-    # ensure_03
-    (
+    ensure_03=(
         lambda directory, pooled, replicas, config, result: all(
             (
                 directory.joinpath(name + '.tex').is_file()
@@ -196,23 +178,6 @@ _DEAL_ARGS_09: Final[
             ),
         )
     ),
-    # ensure_04
-    (
-        lambda directory, pooled, replicas, config, result:
-        directory.joinpath('moments.csv').read_bytes()
-        == directory.joinpath('tails.csv').read_bytes()
-    ),
-    # ensure_05
-    (
-        lambda directory, pooled, replicas, config, result:
-            '\\input{simulation-data/rare.tex}'
-        in directory.joinpath('tails.tex').read_text(encoding='utf-8')
-    ),
-)
-
-
-_DEAL_POLICY_09: Final[DealPolicyWriteHoeflinTables] = (
-    DealPolicyWriteHoeflinTables(*_DEAL_ARGS_09)
 )
 
 
@@ -220,10 +185,10 @@ _DEAL_POLICY_09: Final[DealPolicyWriteHoeflinTables] = (
 @deal.pre(_DEAL_POLICY_09.pre_02)
 @deal.pre(_DEAL_POLICY_09.pre_03)
 @deal.pre(_DEAL_POLICY_09.pre_04)
-@deal.pre(_DEAL_POLICY_09.pre_05)
+@deal.pre(_DEAL_POLICY_09_COLLECTION.pre_05)
 @deal.pre(_DEAL_POLICY_09.pre_06)
 @deal.pre(_DEAL_POLICY_09.pre_07)
-@deal.pre(_DEAL_POLICY_09.pre_08)
+@deal.pre(_DEAL_POLICY_09_COLLECTION.pre_08)
 @deal.pre(_DEAL_POLICY_09.pre_09)
 @deal.pre(_DEAL_POLICY_09.pre_10)
 @deal.post(_PUBLICATION.no_payload)
@@ -233,7 +198,7 @@ _DEAL_POLICY_09: Final[DealPolicyWriteHoeflinTables] = (
 @deal.has('network', 'write', 'read')
 @deal.ensure(_DEAL_POLICY_09.ensure_01)
 @deal.ensure(_DEAL_POLICY_09.ensure_02)
-@deal.ensure(_DEAL_POLICY_09.ensure_03)
+@deal.ensure(_DEAL_POLICY_09_COLLECTION.ensure_03)
 @deal.ensure(_DEAL_POLICY_09.ensure_04)
 @deal.ensure(_DEAL_POLICY_09.ensure_05)
 def write_hoeflin_tables(
@@ -497,10 +462,10 @@ _DEAL_POLICY_11: Final[DealPolicyWriteSequentialTables] = (
 @deal.pre(_DEAL_POLICY_09.pre_02)
 @deal.pre(_DEAL_POLICY_11.pre_03)
 @deal.pre(_DEAL_POLICY_09.pre_04)
-@deal.pre(_DEAL_POLICY_09.pre_05)
+@deal.pre(_DEAL_POLICY_09_COLLECTION.pre_05)
 @deal.pre(_DEAL_POLICY_11.pre_06)
 @deal.pre(_DEAL_POLICY_09.pre_07)
-@deal.pre(_DEAL_POLICY_09.pre_08)
+@deal.pre(_DEAL_POLICY_09_COLLECTION.pre_08)
 @deal.pre(_DEAL_POLICY_09.pre_09)
 @deal.pre(_DEAL_POLICY_09.pre_10)
 @deal.post(_PUBLICATION.no_payload)

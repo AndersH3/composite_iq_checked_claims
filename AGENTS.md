@@ -89,3 +89,16 @@ path. Report additions explicitly and reject absent, duplicate, or removed
 paths. Do not exclude any module, change analyzer rules, or normalize the
 counts by the number of files. All existing negative controls, dependency
 inventories, and mandatory checks remain required.
+
+## Individual source-bound lint review (requester approval 2026-12-23)
+
+Only individually verified exact-runtime-type diagnostics and interface-only
+Protocol/argparse Namespace diagnostics may be separately tracked after
+review. Apply the same register to the accepted baseline and candidate,
+with no credit for reclassification itself. The register at
+`verification/reviewed-lint-findings.json` binds each approved diagnostic to
+its exact Git blob, source path, native tool, rule, line and column, with a
+human-readable source anchor and reason. Any changed source blob or new
+diagnostic remains actionable unless individually reviewed again under the
+same approved policy. Raw analyzer logs, negative controls and flags are
+unchanged.

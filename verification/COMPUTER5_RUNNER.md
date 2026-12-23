@@ -237,6 +237,17 @@ actionable counts with only reviewed non-actionable exceptions:
 - Annotated BasedPyright: subtract only the exact required control
   findings verified by the existing exact-control gate.
 - Both Flake8 metrics: use original counts without new exceptions.
+- Individually reviewed exact type and structural interface diagnostics
+  (requester approval 2026-12-23): the source-bound register
+  `reviewed-lint-findings.json` records every reviewed Pylint C0123/R0903
+  and corresponding coherent Prospector diagnosis with the exact Git
+  blob, path, location, anchor and reason. An unlisted or changed blob
+  remains actionable; do not exclude the rule or entire source file.
+  The comparator applies the same register to both revisions. R83 and
+  the R86 candidate contain the same 35 Pylint (13 exact type, 22
+  interface-only class) and 10 coherent Prospector reviewed findings.
+  Native raw diagnostics are not removed by this policy, and no code
+  reduction is credited for reclassification.
 
 Each actionable metric must reach at most floor(baseline/2); zero must
 stay zero. Raw Prospector, coherent Prospector, Pylint, Ruff, both Flake8

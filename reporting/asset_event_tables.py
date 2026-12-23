@@ -7,6 +7,7 @@ Researcher/requester: Anders Hellström. AI-assisted refactoring.
 
 import csv
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NamedTuple, cast
 
@@ -49,84 +50,96 @@ type _PolicyValidator12 = (
 class DealPolicyWriteTowersTables(NamedTuple):
     """Immutable named validators for write towers tables."""
 
-    pre_01: Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str]
-    pre_02: _PolicyValidator11
-    pre_03: Callable[[Path, object, list[ScalarRow]], bool | str]
-    pre_04: _PolicyValidator11
+    pre_01: Callable[
+        [object, list[ScalarRow], list[ScalarRow]], bool | str,
+    ] = lambda directory, pooled, replicas: isinstance(directory, Path)
+    pre_02: _PolicyValidator11 = lambda directory, pooled, replicas: (
+        directory.is_dir()
+    )
+    # The runtime class check accepts an arbitrary object before any domain
+
+    # check.
+    pre_03: Callable[[Path, object, list[ScalarRow]], bool | str] = (
+        lambda directory, pooled, replicas: isinstance(pooled, list)
+    )
+    pre_04: _PolicyValidator11 = lambda directory, pooled, replicas: bool(
+        pooled,
+    )
+    # The runtime class check accepts an arbitrary object before any domain
+
+    # check.
+    pre_06: Callable[[Path, list[ScalarRow], object], bool | str] = (
+        lambda directory, pooled, replicas: isinstance(replicas, list)
+    )
+    pre_07: _PolicyValidator11 = lambda directory, pooled, replicas: bool(
+        replicas,
+    )
+    ensure_01: _PolicyValidator12 = (
+        lambda directory, pooled, replicas, result: directory.joinpath(
+            'events.csv',
+        ).is_file()
+    )
+    ensure_04: _PolicyValidator12 = (
+        lambda directory, pooled, replicas, result: (
+            '\\input{simulation-data/reverse-conditionals.tex}'
+            in directory.joinpath('conditionals.tex').read_text(
+                encoding='utf-8',
+            )
+        )
+    )
+    ensure_05: Callable[
+        [Path, list[ScalarRow], list[ScalarRow], object],
+        bool | str,
+    ] = lambda directory, pooled, replicas, result: (
+        isinstance(
+            result,
+            tuple,
+        )
+        and len(cast(Sequence[object], result)) == 4
+    )
+    ensure_06: _PolicyValidator12 = (
+        lambda directory, pooled, replicas, result: (
+            result[0] in pooled and result[0]['label'] in {'Calibrated', 'OR2'}
+        )
+    )
+    ensure_07: _PolicyValidator12 = (
+        lambda directory, pooled, replicas, result: (
+            result[1] in pooled and result[1]['label'] == 'Rare'
+        )
+    )
+
+
+_DEAL_POLICY_10: Final[DealPolicyWriteTowersTables] = (
+    DealPolicyWriteTowersTables()
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteTowersTablesCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     pre_05: Callable[[Path, Sequence[object], list[ScalarRow]], bool | str]
-    pre_06: Callable[[Path, list[ScalarRow], object], bool | str]
-    pre_07: _PolicyValidator11
     pre_08: Callable[[Path, list[ScalarRow], Sequence[object]], bool | str]
-    ensure_01: _PolicyValidator12
     ensure_02: _PolicyValidator12
     ensure_03: _PolicyValidator12
-    ensure_04: _PolicyValidator12
-    ensure_05: Callable[
-        [Path, list[ScalarRow], list[ScalarRow], object], bool | str,
-    ]
-    ensure_06: _PolicyValidator12
-    ensure_07: _PolicyValidator12
     ensure_08: _PolicyValidator12
     ensure_09: _PolicyValidator12
 
 
-_DEAL_ARGS_10: Final[
-    tuple[
-        Callable[[object, list[ScalarRow], list[ScalarRow]], bool | str],
-        _PolicyValidator11,
-        Callable[[Path, object, list[ScalarRow]], bool | str],
-        _PolicyValidator11,
-        Callable[[Path, Sequence[object], list[ScalarRow]], bool | str],
-        Callable[[Path, list[ScalarRow], object], bool | str],
-        _PolicyValidator11,
-        Callable[[Path, list[ScalarRow], Sequence[object]], bool | str],
-        _PolicyValidator12, _PolicyValidator12, _PolicyValidator12,
-        _PolicyValidator12,
-        Callable[[Path, list[ScalarRow], list[ScalarRow], object], bool | str],
-        _PolicyValidator12, _PolicyValidator12, _PolicyValidator12,
-        _PolicyValidator12,
-    ]
-] = (
-    # pre_01
-    (
-        lambda directory, pooled, replicas: isinstance(directory, Path)
-    ),
-    # pre_02
-    (lambda directory, pooled, replicas: directory.is_dir()),
-    # The runtime class check accepts an arbitrary object before any domain
-    # check.
-    # pre_03
-    (lambda directory, pooled, replicas: isinstance(pooled, list)),
-    # pre_04
-    (lambda directory, pooled, replicas: bool(pooled)),
-    # pre_05
-    (
+_DEAL_POLICY_10_COLLECTION: Final[
+    DealPolicyWriteTowersTablesCollectionChecks
+] = DealPolicyWriteTowersTablesCollectionChecks(
+    pre_05=(
         lambda directory, pooled, replicas: all(
             (isinstance(row, dict) for row in pooled),
         )
     ),
-    # The runtime class check accepts an arbitrary object before any domain
-    # check.
-    # pre_06
-    (
-        lambda directory, pooled, replicas: isinstance(replicas, list)
-    ),
-    # pre_07
-    (lambda directory, pooled, replicas: bool(replicas)),
-    # pre_08
-    (
+    pre_08=(
         lambda directory, pooled, replicas: all(
             (isinstance(row, dict) for row in replicas),
         )
     ),
-    # ensure_01
-    (
-        lambda directory, pooled, replicas, result: directory.joinpath(
-            'events.csv',
-        ).is_file()
-    ),
-    # ensure_02
-    (
+    ensure_02=(
         lambda directory, pooled, replicas, result: all(
             (
                 directory.joinpath(name + '.tex').is_file()
@@ -144,8 +157,7 @@ _DEAL_ARGS_10: Final[
             ),
         )
     ),
-    # ensure_03
-    (
+    ensure_03=(
         lambda directory, pooled, replicas, result: all(
             (
                 '\\input{simulation-data/' + name + '.tex}'
@@ -156,58 +168,30 @@ _DEAL_ARGS_10: Final[
             ),
         )
     ),
-    # ensure_04
-    (
-        lambda directory, pooled, replicas, result:
-            '\\input{simulation-data/reverse-conditionals.tex}'
-        in directory.joinpath('conditionals.tex').read_text(
-            encoding='utf-8',
+    ensure_08=(
+        lambda directory, pooled, replicas, result: (
+            result[2]
+            == min(
+                (
+                    count_fields(row, ('both',))['both']
+                    for row in replicas
+                    if row['label'] == 'Rare'
+                ),
+            )
         )
     ),
-    # ensure_05
-    (
-        lambda directory, pooled, replicas, result: isinstance(
-            result, tuple,
-        )
-        and len(cast(Sequence[object], result)) == 4
-    ),
-    # ensure_06
-    (
-        lambda directory, pooled, replicas, result: result[0] in pooled
-        and result[0]['label'] in {'Calibrated', 'OR2'}
-    ),
-    # ensure_07
-    (
-        lambda directory, pooled, replicas, result: result[1] in pooled
-        and result[1]['label'] == 'Rare'
-    ),
-    # ensure_08
-    (
-        lambda directory, pooled, replicas, result: result[2]
-        == min(
-            (
-                count_fields(row, ('both',))['both']
-                for row in replicas
-                if row['label'] == 'Rare'
-            ),
+    ensure_09=(
+        lambda directory, pooled, replicas, result: (
+            result[3]
+            == max(
+                (
+                    count_fields(row, ('both',))['both']
+                    for row in replicas
+                    if row['label'] == 'Rare'
+                ),
+            )
         )
     ),
-    # ensure_09
-    (
-        lambda directory, pooled, replicas, result: result[3]
-        == max(
-            (
-                count_fields(row, ('both',))['both']
-                for row in replicas
-                if row['label'] == 'Rare'
-            ),
-        )
-    ),
-)
-
-
-_DEAL_POLICY_10: Final[DealPolicyWriteTowersTables] = (
-    DealPolicyWriteTowersTables(*_DEAL_ARGS_10)
 )
 
 
@@ -215,23 +199,23 @@ _DEAL_POLICY_10: Final[DealPolicyWriteTowersTables] = (
 @deal.pre(_DEAL_POLICY_10.pre_02)
 @deal.pre(_DEAL_POLICY_10.pre_03)
 @deal.pre(_DEAL_POLICY_10.pre_04)
-@deal.pre(_DEAL_POLICY_10.pre_05)
+@deal.pre(_DEAL_POLICY_10_COLLECTION.pre_05)
 @deal.pre(_DEAL_POLICY_10.pre_06)
 @deal.pre(_DEAL_POLICY_10.pre_07)
-@deal.pre(_DEAL_POLICY_10.pre_08)
+@deal.pre(_DEAL_POLICY_10_COLLECTION.pre_08)
 @deal.raises(
     OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
 )
 @deal.has('network', 'write', 'read')
 @deal.ensure(_DEAL_POLICY_10.ensure_01)
-@deal.ensure(_DEAL_POLICY_10.ensure_02)
-@deal.ensure(_DEAL_POLICY_10.ensure_03)
+@deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_02)
+@deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_03)
 @deal.ensure(_DEAL_POLICY_10.ensure_04)
 @deal.ensure(_DEAL_POLICY_10.ensure_05)
 @deal.ensure(_DEAL_POLICY_10.ensure_06)
 @deal.ensure(_DEAL_POLICY_10.ensure_07)
-@deal.ensure(_DEAL_POLICY_10.ensure_08)
-@deal.ensure(_DEAL_POLICY_10.ensure_09)
+@deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_08)
+@deal.ensure(_DEAL_POLICY_10_COLLECTION.ensure_09)
 def write_towers_tables(
     directory: Path,
     pooled: list[ScalarRow],

@@ -105,94 +105,59 @@ type _FormatNumberValidator3 = Callable[
 class DealPolicyFormatNumber(NamedTuple):
     """Check numeric formatting domains and exact TeX representation."""
 
-    nonempty_text: Callable[[object], bool | str]
-    no_tex_separators: _FormatNumberValidator1
-    no_carriage_return: _FormatNumberValidator1
-    no_nul: _FormatNumberValidator1
-    sentinel_or_math: _FormatNumberValidator1
-    numeric_value: _FormatNumberValidator2
-    bounded_finite_value: _FormatNumberValidator2
-    digit_budget: _FormatNumberValidator2
-    missing_sentinel: _FormatNumberValidator3
-    math_delimiters: _FormatNumberValidator3
-    exact_integer: _FormatNumberValidator3
-    nonzero_display: _FormatNumberValidator3
-    ordinary_decimal: _FormatNumberValidator3
-
-
-_DEAL_ARGS_03: Final[
-    tuple[
-        Callable[[object], bool | str], _FormatNumberValidator1,
-        _FormatNumberValidator1, _FormatNumberValidator1,
-        _FormatNumberValidator1, _FormatNumberValidator2,
-        _FormatNumberValidator2, _FormatNumberValidator2,
-        _FormatNumberValidator3, _FormatNumberValidator3,
-        _FormatNumberValidator3, _FormatNumberValidator3,
-        _FormatNumberValidator3,
-    ]
-] = (
-    # nonempty_text
-    lambda result: isinstance(result, str) and bool(result),
-    # no_tex_separators
-    (
-        lambda result: '\n' not in result
-        and '&' not in result
-        and ('%' not in result)
-    ),
-    # no_carriage_return
-    lambda result: '\r' not in result,
-    # no_nul
-    lambda result: '\x00' not in result,
-    # sentinel_or_math
-    (
-        lambda result: result == '---'
-        or (result.startswith('$') and result.endswith('$'))
-    ),
-    # numeric_value
-    (
-        lambda _: _['value'] is None
+    nonempty_text: Callable[[object], bool | str] = lambda result: (
+        isinstance(result, str) and bool(result)
+    )
+    no_tex_separators: _FormatNumberValidator1 = lambda result: (
+        '\n' not in result and '&' not in result and ('%' not in result)
+    )
+    no_carriage_return: _FormatNumberValidator1 = lambda result: (
+        '\r' not in result
+    )
+    no_nul: _FormatNumberValidator1 = lambda result: '\x00' not in result
+    sentinel_or_math: _FormatNumberValidator1 = lambda result: (
+        result == '---' or (result.startswith('$') and result.endswith('$'))
+    )
+    numeric_value: _FormatNumberValidator2 = lambda _: (
+        _['value'] is None
         or (
             isinstance(cast(object, _['value']), (int, float))
             and (not isinstance(_['value'], bool))
         )
-    ),
-    # bounded_finite_value
-    (
-        lambda _: _['value'] is None
+    )
+    bounded_finite_value: _FormatNumberValidator2 = lambda _: (
+        _['value'] is None
         or (_['value'] == _['value'] and abs(_['value']) < 1e300)
-    ),
-    # digit_budget
-    lambda _: exact_python_int(_['digits']) and 0 <= _['digits'] <= 12,
-    # missing_sentinel
-    lambda _: _['value'] is not None or _['result'] == '---',
-    # math_delimiters
-    (
-        lambda _: _['value'] is None
+    )
+    digit_budget: _FormatNumberValidator2 = lambda _: (
+        exact_python_int(_['digits']) and 0 <= _['digits'] <= 12
+    )
+    missing_sentinel: _FormatNumberValidator3 = lambda _: (
+        _['value'] is not None or _['result'] == '---'
+    )
+    math_delimiters: _FormatNumberValidator3 = lambda _: (
+        _['value'] is None
         or (_['result'].startswith('$') and _['result'].endswith('$'))
-    ),
-    # exact_integer
-    (
-        lambda _: _['value'] is None
+    )
+    exact_integer: _FormatNumberValidator3 = lambda _: (
+        _['value'] is None
         or not isinstance(_['value'], int)
         or _['result'] == f"${_['value']}$"
-    ),
-    # nonzero_display
-    lambda _: _['value'] is None or _['value'] == 0 or _['result'] != '$0$',
-    # ordinary_decimal
-    (
-        lambda _: _['value'] is None
+    )
+    nonzero_display: _FormatNumberValidator3 = lambda _: (
+        _['value'] is None or _['value'] == 0 or _['result'] != '$0$'
+    )
+    ordinary_decimal: _FormatNumberValidator3 = lambda _: (
+        _['value'] is None
         or isinstance(_['value'], int)
         or _['value'] == 0.0
         or (abs(_['value']) < 0.001)
         or (abs(_['value']) >= 10000000.0)
         or ('\\times10^{' not in _['result'])
-    ),
-)
+    )
 
 
-_DEAL_POLICY_03: Final[DealPolicyFormatNumber] = (
-    DealPolicyFormatNumber(*_DEAL_ARGS_03)
-)
+_DEAL_POLICY_03: Final[DealPolicyFormatNumber] = DealPolicyFormatNumber()
 
 
 @deal.pre(_DEAL_POLICY_03.numeric_value)
@@ -249,84 +214,25 @@ type _PolicyValidator2 = (
 class DealPolicyWriteCsv(NamedTuple):
     """Immutable named validators for write csv."""
 
-    pre_01: Callable[[object, Sequence[Mapping[str, object]]], bool | str]
-    pre_02: _PolicyValidator1
-    pre_03: _PolicyValidator1
-    pre_04: _PolicyValidator1
-    post_01: Callable[[None], bool | str]
-    ensure_01: _PolicyValidator2
-    pre_05: _PolicyValidator1
-    pre_06: _PolicyValidator1
-    pre_07: _PolicyValidator1
-    ensure_02: _PolicyValidator2
-    ensure_03: _PolicyValidator2
-    ensure_04: _PolicyValidator2
-    ensure_05: _PolicyValidator2
-
-
-_DEAL_ARGS_04: Final[
-    tuple[
-        Callable[[object, Sequence[Mapping[str, object]]], bool | str],
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        Callable[[None], bool | str], _PolicyValidator2, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
-    ]
-] = (
-    # pre_01
-    (
+    pre_01: Callable[[object, Sequence[Mapping[str, object]]], bool | str] = (
         lambda path, rows: isinstance(path, Path) and path.suffix == '.csv'
-    ),
-    # pre_02
-    (
-        lambda path, rows: isinstance(rows, list)
-        and bool(rows)
-        and all(isinstance(row, dict) and bool(row) for row in rows)
-    ),
-    # pre_03
-    (
-        lambda path, rows: all(
-            (
-                isinstance(cast(object, key), str) and key
-                for row in rows
-                for key in row
-            ),
-        )
-    ),
-    # pre_04
-    (
-        lambda path, rows: all(row.keys() == rows[0].keys() for row in rows)
-    ),
-    # post_01
-    (lambda result: result is None),
-    # ensure_01
-    (
-        lambda path, rows, result: path.is_file() and path.stat().st_size > 0
-    ),
-    # pre_05
-    (lambda path, rows: path.parent.is_dir()),
-    # pre_06
-    (lambda path, rows: not path.is_dir()),
-    # pre_07
-    (
-        lambda path, rows: all(
-            ('\x00' not in key for row in rows for key in row),
-        )
-    ),
-    # ensure_02
-    (
-        lambda path, rows, result: path.read_text(encoding='utf-8').endswith(
-            '\n',
-        )
-    ),
-    # ensure_03
-    (
-        lambda path, rows, result: path.read_text(encoding='utf-8').count('\n')
-        >= len(rows) + 1
-    ),
-    # ensure_04
-    (
-        lambda path, rows, result: len(
+    )
+    post_01: Callable[[None], bool | str] = lambda result: result is None
+    ensure_01: _PolicyValidator2 = lambda path, rows, result: (
+        path.is_file() and path.stat().st_size > 0
+    )
+    pre_05: _PolicyValidator1 = lambda path, rows: path.parent.is_dir()
+    pre_06: _PolicyValidator1 = lambda path, rows: not path.is_dir()
+    ensure_02: _PolicyValidator2 = lambda path, rows, result: path.read_text(
+        encoding='utf-8',
+    ).endswith(
+        '\n',
+    )
+    ensure_03: _PolicyValidator2 = lambda path, rows, result: (
+        path.read_text(encoding='utf-8').count('\n') >= len(rows) + 1
+    )
+    ensure_04: _PolicyValidator2 = lambda path, rows, result: (
+        len(
             list(
                 csv.DictReader(
                     path.read_text(encoding='utf-8').splitlines(keepends=True),
@@ -334,35 +240,73 @@ _DEAL_ARGS_04: Final[
             ),
         )
         == len(rows)
-    ),
-    # ensure_05
-    (
-        lambda path, rows, result: next(
+    )
+    ensure_05: _PolicyValidator2 = lambda path, rows, result: (
+        next(
             csv.reader(
                 path.read_text(encoding='utf-8').splitlines(keepends=True),
             ),
         )
         == list(rows[0])
-    ),
-)
+    )
 
 
-_DEAL_POLICY_04: Final[DealPolicyWriteCsv] = (
-    DealPolicyWriteCsv(*_DEAL_ARGS_04)
+_DEAL_POLICY_04: Final[DealPolicyWriteCsv] = DealPolicyWriteCsv()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteCsvCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    pre_02: _PolicyValidator1
+    pre_03: _PolicyValidator1
+    pre_04: _PolicyValidator1
+    pre_07: _PolicyValidator1
+
+
+_DEAL_POLICY_04_COLLECTION: Final[DealPolicyWriteCsvCollectionChecks] = (
+    DealPolicyWriteCsvCollectionChecks(
+        pre_02=(
+            lambda path, rows: (
+                isinstance(rows, list)
+                and bool(rows)
+                and all(isinstance(row, dict) and bool(row) for row in rows)
+            )
+        ),
+        pre_03=(
+            lambda path, rows: all(
+                (
+                    isinstance(cast(object, key), str) and key
+                    for row in rows
+                    for key in row
+                ),
+            )
+        ),
+        pre_04=(
+            lambda path, rows: all(
+                row.keys() == rows[0].keys() for row in rows
+            )
+        ),
+        pre_07=(
+            lambda path, rows: all(
+                ('\x00' not in key for row in rows for key in row),
+            )
+        ),
+    )
 )
 
 
 @deal.pre(_DEAL_POLICY_04.pre_01)
-@deal.pre(_DEAL_POLICY_04.pre_02)
-@deal.pre(_DEAL_POLICY_04.pre_03)
-@deal.pre(_DEAL_POLICY_04.pre_04)
+@deal.pre(_DEAL_POLICY_04_COLLECTION.pre_02)
+@deal.pre(_DEAL_POLICY_04_COLLECTION.pre_03)
+@deal.pre(_DEAL_POLICY_04_COLLECTION.pre_04)
 @deal.post(_DEAL_POLICY_04.post_01)
 @deal.ensure(_DEAL_POLICY_04.ensure_01)
 @deal.raises(OSError, ValueError, TypeError, csv.Error)
 @deal.has('network', 'write', 'read')
 @deal.pre(_DEAL_POLICY_04.pre_05)
 @deal.pre(_DEAL_POLICY_04.pre_06)
-@deal.pre(_DEAL_POLICY_04.pre_07)
+@deal.pre(_DEAL_POLICY_04_COLLECTION.pre_07)
 @deal.ensure(_DEAL_POLICY_04.ensure_02)
 @deal.ensure(_DEAL_POLICY_04.ensure_03)
 @deal.ensure(_DEAL_POLICY_04.ensure_04)
@@ -389,135 +333,115 @@ type _PolicyValidator3 = (
 class DealPolicyWriteTable(NamedTuple):
     """Immutable named validators for write table."""
 
-    pre_01: Callable[[object, list[str], list[list[str]], str], bool | str]
-    pre_02: Callable[[Path, object, list[list[str]], str], bool | str]
-    pre_03: Callable[[Path, list[str], object, str], bool | str]
-    pre_04: Callable[
-        [Path, list[str], Sequence[Sequence[object]], str], bool | str,
-    ]
-    pre_05: Callable[[Path, list[str], list[list[str]], object], bool | str]
-    ensure_01: _PolicyValidator3
-    ensure_02: _PolicyValidator3
-    ensure_03: _PolicyValidator3
-    ensure_04: _PolicyValidator3
-    ensure_05: _PolicyValidator3
-    ensure_06: _PolicyValidator3
-    ensure_07: _PolicyValidator3
-
-
-_DEAL_ARGS_05: Final[
-    tuple[
-        Callable[[object, list[str], list[list[str]], str], bool | str],
-        Callable[[Path, object, list[list[str]], str], bool | str],
-        Callable[[Path, list[str], object, str], bool | str],
-        Callable[
-            [Path, list[str], Sequence[Sequence[object]], str], bool | str,
-        ],
-        Callable[[Path, list[str], list[list[str]], object], bool | str],
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3,
-    ]
-] = (
-    # pre_01
-    (
-        lambda path, headers, rows, title: isinstance(path, Path)
-        and path.suffix == '.tex'
-    ),
-    # pre_02
-    (
-        lambda path, headers, rows, title: isinstance(headers, list)
-        and bool(cast(Sequence[object], headers))
-        and all(
-            (
-                isinstance(value, str) and value
-                for value in cast(Sequence[object], headers)
-            ),
+    pre_01: Callable[[object, list[str], list[list[str]], str], bool | str] = (
+        lambda path, headers, rows, title: (
+            isinstance(path, Path) and path.suffix == '.tex'
         )
-    ),
-    # pre_03
-    (
-        lambda path, headers, rows, title: isinstance(rows, list)
-        and bool(cast(Sequence[object], rows))
-        and all(
-            (
-                isinstance(row, list)
-                and len(cast(Sequence[object], row)) == len(headers)
-                for row in cast(Sequence[object], rows)
-            ),
-        )
-    ),
-    # pre_04
-    (
-        lambda path, headers, rows, title: all(
-            (
-                isinstance(value, str) and '\n' not in value
-                for row in rows
-                for value in row
-            ),
-        )
-    ),
-    # pre_05
-    (
-        lambda path, headers, rows, title: isinstance(title, str)
-        and bool(title)
-        and ('\n' not in title)
-    ),
-    # ensure_01
-    (
-        lambda path, headers, rows, title, result: path.is_file()
+    )
+    pre_05: Callable[
+        [Path, list[str], list[list[str]], object], bool | str,
+    ] = lambda path, headers, rows, title: (
+        isinstance(title, str) and bool(title) and ('\n' not in title)
+    )
+    ensure_01: _PolicyValidator3 = lambda path, headers, rows, title, result: (
+        path.is_file()
         and path.read_text(encoding='utf-8').count('\\toprule') == 1
         and (path.read_text(encoding='utf-8').count('\\bottomrule') == 1)
-    ),
-    # ensure_02
-    (
-        lambda path, headers, rows, title, result: '\\begin{longtable}'
-        in path.read_text(encoding='utf-8')
-    ),
-    # ensure_03
-    (
-        lambda path, headers, rows, title, result: '\\end{longtable}'
-        in path.read_text(encoding='utf-8')
-    ),
-    # ensure_04
-    (
-        lambda path, headers, rows, title, result: path.read_text(
+    )
+    ensure_02: _PolicyValidator3 = lambda path, headers, rows, title, result: (
+        '\\begin{longtable}' in path.read_text(encoding='utf-8')
+    )
+    ensure_03: _PolicyValidator3 = lambda path, headers, rows, title, result: (
+        '\\end{longtable}' in path.read_text(encoding='utf-8')
+    )
+    ensure_04: _PolicyValidator3 = lambda path, headers, rows, title, result: (
+        path.read_text(
             encoding='utf-8',
         ).count('\\midrule')
         >= 2
-    ),
-    # ensure_05
-    (
-        lambda path, headers, rows, title, result: path.read_text(
+    )
+    ensure_05: _PolicyValidator3 = lambda path, headers, rows, title, result: (
+        path.read_text(
             encoding='utf-8',
         ).count('\\endfirsthead')
         == 1
-    ),
-    # ensure_06
-    (
-        lambda path, headers, rows, title, result: path.read_text(
+    )
+    ensure_06: _PolicyValidator3 = lambda path, headers, rows, title, result: (
+        path.read_text(
             encoding='utf-8',
         ).count('\\endhead')
         == 1
-    ),
-    # ensure_07
-    (
-        lambda path, headers, rows, title, result: all(
-            (header in path.read_text(encoding='utf-8') for header in headers),
-        )
-    ),
-)
+    )
 
 
-_DEAL_POLICY_05: Final[DealPolicyWriteTable] = (
-    DealPolicyWriteTable(*_DEAL_ARGS_05)
+_DEAL_POLICY_05: Final[DealPolicyWriteTable] = DealPolicyWriteTable()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyWriteTableCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    pre_02: Callable[[Path, object, list[list[str]], str], bool | str]
+    pre_03: Callable[[Path, list[str], object, str], bool | str]
+    pre_04: Callable[
+        [Path, list[str], Sequence[Sequence[object]], str],
+        bool | str,
+    ]
+    ensure_07: _PolicyValidator3
+
+
+_DEAL_POLICY_05_COLLECTION: Final[DealPolicyWriteTableCollectionChecks] = (
+    DealPolicyWriteTableCollectionChecks(
+        pre_02=(
+            lambda path, headers, rows, title: (
+                isinstance(headers, list)
+                and bool(cast(Sequence[object], headers))
+                and all(
+                    (
+                        isinstance(value, str) and value
+                        for value in cast(Sequence[object], headers)
+                    ),
+                )
+            )
+        ),
+        pre_03=(
+            lambda path, headers, rows, title: (
+                isinstance(rows, list)
+                and bool(cast(Sequence[object], rows))
+                and all(
+                    (
+                        isinstance(row, list)
+                        and len(cast(Sequence[object], row)) == len(headers)
+                        for row in cast(Sequence[object], rows)
+                    ),
+                )
+            )
+        ),
+        pre_04=(
+            lambda path, headers, rows, title: all(
+                (
+                    isinstance(value, str) and '\n' not in value
+                    for row in rows
+                    for value in row
+                ),
+            )
+        ),
+        ensure_07=(
+            lambda path, headers, rows, title, result: all(
+                (
+                    header in path.read_text(encoding='utf-8')
+                    for header in headers
+                ),
+            )
+        ),
+    )
 )
 
 
 @deal.pre(_DEAL_POLICY_05.pre_01)
-@deal.pre(_DEAL_POLICY_05.pre_02)
-@deal.pre(_DEAL_POLICY_05.pre_03)
-@deal.pre(_DEAL_POLICY_05.pre_04)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.pre_02)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.pre_03)
+@deal.pre(_DEAL_POLICY_05_COLLECTION.pre_04)
 @deal.pre(_DEAL_POLICY_05.pre_05)
 @deal.post(_DEAL_POLICY_04.post_01)
 @deal.ensure(_DEAL_POLICY_05.ensure_01)
@@ -528,7 +452,7 @@ _DEAL_POLICY_05: Final[DealPolicyWriteTable] = (
 @deal.ensure(_DEAL_POLICY_05.ensure_04)
 @deal.ensure(_DEAL_POLICY_05.ensure_05)
 @deal.ensure(_DEAL_POLICY_05.ensure_06)
-@deal.ensure(_DEAL_POLICY_05.ensure_07)
+@deal.ensure(_DEAL_POLICY_05_COLLECTION.ensure_07)
 def write_table(
     path: Path, headers: list[str], rows: list[list[str]], title: str,
 ) -> None:
@@ -580,37 +504,38 @@ type _PolicyValidator6 = (
 class DealPolicyPublicScalarRows(NamedTuple):
     """Immutable named validators for public scalar rows."""
 
-    pre_01: _PolicyValidator4
+    pre_01: _PolicyValidator4 = lambda rows: isinstance(rows, list)
+    # Runtime return-class validation must be able to inspect an arbitrary
+
+    # object.
+    post_01: ObjectValidator = lambda result: isinstance(result, list)
+    ensure_01: _PolicyValidator6 = lambda rows, result: (
+        len(result) == len(rows)
+    )
+    ensure_05: _PolicyValidator6 = lambda rows, result: result is not rows
+
+
+_DEAL_POLICY_06: Final[DealPolicyPublicScalarRows] = (
+    DealPolicyPublicScalarRows()
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyPublicScalarRowsContainerAndCellDomain:
+    """Typed container and cell domain predicates."""
+
     pre_02: _PolicyValidator4
     pre_03: _PolicyValidator4
-    post_01: ObjectValidator
-    ensure_01: _PolicyValidator6
     post_02: Callable[[Sequence[object]], bool | str]
     post_03: Callable[[list[dict[str, ScalarCell]]], bool | str]
     post_04: _PolicyValidator4
-    ensure_02: _PolicyValidator6
-    ensure_03: _PolicyValidator6
-    ensure_04: _PolicyValidator6
-    ensure_05: _PolicyValidator6
-    ensure_06: _PolicyValidator6
 
 
-_DEAL_ARGS_06: Final[
-    tuple[
-        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
-        ObjectValidator, _PolicyValidator6,
-        Callable[[Sequence[object]], bool | str],
-        Callable[[list[dict[str, ScalarCell]]], bool | str], _PolicyValidator4,
-        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
-        _PolicyValidator6, _PolicyValidator6,
-    ]
-] = (
-    # pre_01
-    (lambda rows: isinstance(rows, list)),
-    # pre_02
-    (lambda rows: all(isinstance(row, dict) for row in rows)),
-    # pre_03
-    (
+_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN: Final[
+    DealPolicyPublicScalarRowsContainerAndCellDomain
+] = DealPolicyPublicScalarRowsContainerAndCellDomain(
+    pre_02=(lambda rows: all(isinstance(row, dict) for row in rows)),
+    pre_03=(
         lambda rows: all(
             (
                 isinstance(cast(object, key), str)
@@ -619,24 +544,13 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # Runtime return-class validation must be able to inspect an arbitrary
-    # object.
-    # post_01
-    (lambda result: isinstance(result, list)),
-    # ensure_01
-    (lambda rows, result: len(result) == len(rows)),
-    # post_02
-    (
-        lambda result: all(isinstance(row, dict) for row in result)
-    ),
-    # post_03
-    (
+    post_02=(lambda result: all(isinstance(row, dict) for row in result)),
+    post_03=(
         lambda result: all(
             (not key.startswith('_') for row in result for key in row),
         )
     ),
-    # post_04
-    (
+    post_04=(
         lambda result: all(
             (
                 value is None or isinstance(value, (str, int, float, bool))
@@ -645,8 +559,23 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # ensure_02
-    (
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyPublicScalarRowsProjectionAndFrame:
+    """Typed projection and frame predicates."""
+
+    ensure_02: _PolicyValidator6
+    ensure_03: _PolicyValidator6
+    ensure_04: _PolicyValidator6
+    ensure_06: _PolicyValidator6
+
+
+_DEAL_POLICY_06_PROJECTION_AND_FRAME: Final[
+    DealPolicyPublicScalarRowsProjectionAndFrame
+] = DealPolicyPublicScalarRowsProjectionAndFrame(
+    ensure_02=(
         lambda rows, result: all(
             (
                 key in rows[index] and value is rows[index][key]
@@ -655,8 +584,7 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # ensure_03
-    (
+    ensure_03=(
         lambda rows, result: all(
             (
                 key in result[index]
@@ -664,14 +592,12 @@ _DEAL_ARGS_06: Final[
                 for key, value in row.items()
                 if not key.startswith('_')
                 and (
-                    value is None
-                    or isinstance(value, (str, int, float, bool))
+                    value is None or isinstance(value, (str, int, float, bool))
                 )
             ),
         )
     ),
-    # ensure_04
-    (
+    ensure_04=(
         lambda rows, result: all(
             (
                 list(row) == [key for key in rows[index] if key in row]
@@ -679,10 +605,7 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # ensure_05
-    (lambda rows, result: result is not rows),
-    # ensure_06
-    (
+    ensure_06=(
         lambda rows, result: all(
             (row is not rows[index] for index, row in enumerate(result)),
         )
@@ -690,24 +613,19 @@ _DEAL_ARGS_06: Final[
 )
 
 
-_DEAL_POLICY_06: Final[DealPolicyPublicScalarRows] = (
-    DealPolicyPublicScalarRows(*_DEAL_ARGS_06)
-)
-
-
 @deal.pre(_DEAL_POLICY_06.pre_01)
-@deal.pre(_DEAL_POLICY_06.pre_02)
-@deal.pre(_DEAL_POLICY_06.pre_03)
+@deal.pre(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.pre_02)
+@deal.pre(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.pre_03)
 @deal.post(_DEAL_POLICY_06.post_01)
 @deal.ensure(_DEAL_POLICY_06.ensure_01)
-@deal.post(_DEAL_POLICY_06.post_02)
-@deal.post(_DEAL_POLICY_06.post_03)
-@deal.post(_DEAL_POLICY_06.post_04)
-@deal.ensure(_DEAL_POLICY_06.ensure_02)
-@deal.ensure(_DEAL_POLICY_06.ensure_03)
-@deal.ensure(_DEAL_POLICY_06.ensure_04)
+@deal.post(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.post_02)
+@deal.post(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.post_03)
+@deal.post(_DEAL_POLICY_06_CONTAINER_AND_CELL_DOMAIN.post_04)
+@deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_02)
+@deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_03)
+@deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_04)
 @deal.ensure(_DEAL_POLICY_06.ensure_05)
-@deal.ensure(_DEAL_POLICY_06.ensure_06)
+@deal.ensure(_DEAL_POLICY_06_PROJECTION_AND_FRAME.ensure_06)
 @deal.raises()
 @deal.has('network')
 def public_scalar_rows(
@@ -756,87 +674,71 @@ type _PolicyValidator8 = (
 class DealPolicyNumericFields(NamedTuple):
     """Immutable named validators for numeric fields."""
 
-    pre_01: _PolicyValidator7
-    pre_02: Callable[[Mapping[str, object], object], bool | str]
-    pre_03: _PolicyValidator7
+    pre_01: _PolicyValidator7 = lambda row, keys: isinstance(row, dict)
+    # The runtime class check accepts an arbitrary object before any domain
+
+    # check.
+    pre_02: Callable[[Mapping[str, object], object], bool | str] = (
+        lambda row, keys: isinstance(keys, tuple)
+    )
+    pre_03: _PolicyValidator7 = lambda row, keys: bool(keys)
+    pre_06: _PolicyValidator7 = lambda row, keys: len(set(keys)) == len(keys)
+    # Runtime return-class validation must be able to inspect an arbitrary
+
+    # object.
+    post_01: ObjectValidator = lambda result: isinstance(result, dict)
+    ensure_01: _PolicyValidator8 = lambda row, keys, result: (
+        tuple(result) == keys
+    )
+    ensure_02: _PolicyValidator8 = lambda row, keys, result: result is not row
+
+
+_DEAL_POLICY_07: Final[DealPolicyNumericFields] = DealPolicyNumericFields()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyNumericFieldsCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     pre_04: Callable[[Mapping[str, object], Sequence[object]], bool | str]
     pre_05: _PolicyValidator7
-    pre_06: _PolicyValidator7
     pre_07: _PolicyValidator7
     pre_08: _PolicyValidator7
     pre_09: _PolicyValidator7
-    post_01: ObjectValidator
-    ensure_01: _PolicyValidator8
-    ensure_02: _PolicyValidator8
     ensure_03: _PolicyValidator8
 
 
-_DEAL_ARGS_07: Final[
-    tuple[
-        _PolicyValidator7,
-        Callable[[Mapping[str, object], object], bool | str],
-        _PolicyValidator7,
-        Callable[[Mapping[str, object], Sequence[object]], bool | str],
-        _PolicyValidator7, _PolicyValidator7, _PolicyValidator7,
-        _PolicyValidator7, _PolicyValidator7, ObjectValidator,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-    ]
-] = (
-    # pre_01
-    (lambda row, keys: isinstance(row, dict)),
-    # The runtime class check accepts an arbitrary object before any domain
-    # check.
-    # pre_02
-    (lambda row, keys: isinstance(keys, tuple)),
-    # pre_03
-    (lambda row, keys: bool(keys)),
-    # pre_04
-    (lambda row, keys: all(isinstance(key, str) for key in keys)),
-    # pre_05
-    (lambda row, keys: all(bool(key) for key in keys)),
-    # pre_06
-    (lambda row, keys: len(set(keys)) == len(keys)),
-    # pre_07
-    (lambda row, keys: all(not key.startswith('_') for key in keys)),
-    # pre_08
-    (lambda row, keys: all(key in row for key in keys)),
-    # pre_09
-    (lambda row, keys: all(finite_real(row[key]) for key in keys)),
-    # Runtime return-class validation must be able to inspect an arbitrary
-    # object.
-    # post_01
-    (lambda result: isinstance(result, dict)),
-    # ensure_01
-    (lambda row, keys, result: tuple(result) == keys),
-    # ensure_02
-    (lambda row, keys, result: result is not row),
-    # ensure_03
-    (
-        lambda row, keys, result: all(
-            (result[key] is row[key] for key in keys),
-        )
-    ),
-)
-
-
-_DEAL_POLICY_07: Final[DealPolicyNumericFields] = (
-    DealPolicyNumericFields(*_DEAL_ARGS_07)
+_DEAL_POLICY_07_COLLECTION: Final[DealPolicyNumericFieldsCollectionChecks] = (
+    DealPolicyNumericFieldsCollectionChecks(
+        pre_04=(lambda row, keys: all(isinstance(key, str) for key in keys)),
+        pre_05=(lambda row, keys: all(bool(key) for key in keys)),
+        pre_07=(
+            lambda row, keys: all(not key.startswith('_') for key in keys)
+        ),
+        pre_08=(lambda row, keys: all(key in row for key in keys)),
+        pre_09=(lambda row, keys: all(finite_real(row[key]) for key in keys)),
+        ensure_03=(
+            lambda row, keys, result: all(
+                (result[key] is row[key] for key in keys),
+            )
+        ),
+    )
 )
 
 
 @deal.pre(_DEAL_POLICY_07.pre_01)
 @deal.pre(_DEAL_POLICY_07.pre_02)
 @deal.pre(_DEAL_POLICY_07.pre_03)
-@deal.pre(_DEAL_POLICY_07.pre_04)
-@deal.pre(_DEAL_POLICY_07.pre_05)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_04)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_05)
 @deal.pre(_DEAL_POLICY_07.pre_06)
-@deal.pre(_DEAL_POLICY_07.pre_07)
-@deal.pre(_DEAL_POLICY_07.pre_08)
-@deal.pre(_DEAL_POLICY_07.pre_09)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_07)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_08)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_09)
 @deal.post(_DEAL_POLICY_07.post_01)
 @deal.ensure(_DEAL_POLICY_07.ensure_01)
 @deal.ensure(_DEAL_POLICY_07.ensure_02)
-@deal.ensure(_DEAL_POLICY_07.ensure_03)
+@deal.ensure(_DEAL_POLICY_07_COLLECTION.ensure_03)
 @deal.raises(KeyError, TypeError, ValueError)
 @deal.has('network')
 def numeric_fields(
@@ -925,11 +827,11 @@ _DEAL_POLICY_08: Final[DealPolicyCountFields] = DealPolicyCountFields(
 @deal.pre(_DEAL_POLICY_07.pre_01)
 @deal.pre(_DEAL_POLICY_08.pre_02)
 @deal.pre(_DEAL_POLICY_07.pre_03)
-@deal.pre(_DEAL_POLICY_07.pre_04)
-@deal.pre(_DEAL_POLICY_07.pre_05)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_04)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_05)
 @deal.pre(_DEAL_POLICY_07.pre_06)
-@deal.pre(_DEAL_POLICY_07.pre_07)
-@deal.pre(_DEAL_POLICY_07.pre_08)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_07)
+@deal.pre(_DEAL_POLICY_07_COLLECTION.pre_08)
 @deal.pre(_DEAL_POLICY_08.pre_09)
 @deal.pre(_DEAL_POLICY_08.pre_10)
 @deal.ensure(_DEAL_POLICY_08.ensure_01)

@@ -19,6 +19,7 @@ AI disclosure: OpenAI assisted the formal derivation, implementation and tests.
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from fractions import Fraction
 from typing import Final, NamedTuple, TypedDict, cast
 
@@ -65,74 +66,45 @@ type _PolicyValidator2 = (
 class DealPolicyAdmissibleEquicorrelation(NamedTuple):
     """Immutable named validators for admissible equicorrelation."""
 
-    pre_01: _PolicyValidator1
-    pre_02: _PolicyValidator1
-    pre_03: _PolicyValidator1
-    pre_04: _PolicyValidator1
-    pre_05: _PolicyValidator1
-    post_01: Callable[[bool], bool | str]
-    ensure_01: _PolicyValidator2
-    ensure_02: _PolicyValidator2
-    ensure_03: _PolicyValidator2
-    ensure_04: _PolicyValidator2
-    ensure_05: _PolicyValidator2
-    ensure_06: _PolicyValidator2
-    ensure_07: _PolicyValidator2
-
-
-_DEAL_ARGS_01: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, Callable[[bool], bool | str],
-        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
-        _PolicyValidator2,
-    ]
-] = (
-    # pre_01
-    (lambda n, k, a, c: exact_python_int(n) and n >= 1),
-    # pre_02
-    (lambda n, k, a, c: exact_python_int(k) and k >= 1),
-    # pre_03
-    (
-        lambda n, k, a, c: exact_python_int(n)
-        and exact_python_int(k)
-        and (n + k <= 1000000)
-    ),
-    # pre_04
-    (lambda n, k, a, c: type(a) in (Fraction, int)),
-    # pre_05
-    (lambda n, k, a, c: type(c) in (Fraction, int)),
-    # post_01
-    (lambda result: isinstance(cast(object, result), bool)),
-    # ensure_01
-    (
-        lambda n, k, a, c, result: c >= -Fraction(1, n + k - 1)
-        or result is False
-    ),
-    # ensure_02
-    (
-        lambda n, k, a, c, result: c != -Fraction(1, n + k - 1)
-        or result is True
-    ),
-    # ensure_03
-    (
-        lambda n, k, a, c, result: not -Fraction(1, n + k - 1) < c < 0
-        or result is True
-    ),
-    # ensure_04
-    (lambda n, k, a, c, result: c != 0 or result is True),
-    # ensure_05
-    (lambda n, k, a, c, result: not 0 < c < 1 or result is True),
-    # ensure_06
-    (lambda n, k, a, c, result: c != 1 or result is True),
-    # ensure_07
-    (lambda n, k, a, c, result: c <= 1 or result is False),
-)
+    pre_01: _PolicyValidator1 = lambda n, k, a, c: (
+        exact_python_int(n) and n >= 1
+    )
+    pre_02: _PolicyValidator1 = lambda n, k, a, c: (
+        exact_python_int(k) and k >= 1
+    )
+    pre_03: _PolicyValidator1 = lambda n, k, a, c: (
+        exact_python_int(n) and exact_python_int(k) and (n + k <= 1000000)
+    )
+    pre_04: _PolicyValidator1 = lambda n, k, a, c: type(a) in (Fraction, int)
+    pre_05: _PolicyValidator1 = lambda n, k, a, c: type(c) in (Fraction, int)
+    post_01: Callable[[bool], bool | str] = lambda result: isinstance(
+        cast(object, result), bool,
+    )
+    ensure_01: _PolicyValidator2 = lambda n, k, a, c, result: (
+        c >= -Fraction(1, n + k - 1) or result is False
+    )
+    ensure_02: _PolicyValidator2 = lambda n, k, a, c, result: (
+        c != -Fraction(1, n + k - 1) or result is True
+    )
+    ensure_03: _PolicyValidator2 = lambda n, k, a, c, result: (
+        not -Fraction(1, n + k - 1) < c < 0 or result is True
+    )
+    ensure_04: _PolicyValidator2 = lambda n, k, a, c, result: (
+        c != 0 or result is True
+    )
+    ensure_05: _PolicyValidator2 = lambda n, k, a, c, result: (
+        not 0 < c < 1 or result is True
+    )
+    ensure_06: _PolicyValidator2 = lambda n, k, a, c, result: (
+        c != 1 or result is True
+    )
+    ensure_07: _PolicyValidator2 = lambda n, k, a, c, result: (
+        c <= 1 or result is False
+    )
 
 
 _DEAL_POLICY_01: Final[DealPolicyAdmissibleEquicorrelation] = (
-    DealPolicyAdmissibleEquicorrelation(*_DEAL_ARGS_01)
+    DealPolicyAdmissibleEquicorrelation()
 )
 
 
@@ -202,31 +174,8 @@ type _PolicyValidator3 = (
 class DealPolicyEqualInitialScores(NamedTuple):
     """Immutable named validators for equal initial scores."""
 
-    ensure_01: _PolicyValidator3
-    ensure_02: _PolicyValidator3
-    ensure_03: _PolicyValidator3
-    ensure_04: _PolicyValidator3
-    ensure_05: _PolicyValidator3
-    ensure_06: _PolicyValidator3
-    ensure_07: _PolicyValidator3
-    ensure_08: _PolicyValidator3
-    ensure_09: _PolicyValidator3
-    ensure_10: _PolicyValidator3
-    ensure_11: _PolicyValidator3
-    ensure_12: _PolicyValidator3
-
-
-_DEAL_ARGS_02: Final[
-    tuple[
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-    ]
-] = (
-    # ensure_01
-    (
-        lambda n, k, a, c, result: set(result)
+    ensure_01: _PolicyValidator3 = lambda n, k, a, c, result: (
+        set(result)
         == {
             'initial_count',
             'future_count',
@@ -236,15 +185,61 @@ _DEAL_ARGS_02: Final[
             'population_variance',
             'conditional_variance',
         }
-    ),
-    # ensure_02
-    (
-        lambda n, k, a, c, result: result['initial_count'] == n
+    )
+    ensure_02: _PolicyValidator3 = lambda n, k, a, c, result: (
+        result['initial_count'] == n
         and result['future_count'] == k
         and (result['total_count'] == n + k)
-    ),
-    # ensure_03
-    (
+    )
+    ensure_04: _PolicyValidator3 = lambda n, k, a, c, result: (
+        result['next_prediction'] * (1 + (n - 1) * c) == n * c * a
+    )
+    ensure_05: _PolicyValidator3 = lambda n, k, a, c, result: (
+        result['inclusive_mean'] * (n + k)
+        == n * a + k * result['next_prediction']
+    )
+    ensure_06: _PolicyValidator3 = lambda n, k, a, c, result: (
+        result['inclusive_mean'] * (n + k) * (1 + (n - 1) * c)
+        == n * (1 + (n + k - 1) * c) * a
+    )
+    ensure_07: _PolicyValidator3 = lambda n, k, a, c, result: (
+        result['population_variance'] * (n + k) == 1 + (n + k - 1) * c
+    )
+    ensure_08: _PolicyValidator3 = lambda n, k, a, c, result: (
+        result['conditional_variance'] * (n + k) ** 2 * (1 + (n - 1) * c)
+        == k * (1 - c) * (1 + (n + k - 1) * c)
+    )
+    ensure_09: _PolicyValidator3 = lambda n, k, a, c, result: (
+        0 <= result['conditional_variance'] <= result['population_variance']
+    )
+    ensure_10: _PolicyValidator3 = lambda n, k, a, c, result: (
+        c != 1 or result['conditional_variance'] == 0
+    )
+    ensure_11: _PolicyValidator3 = lambda n, k, a, c, result: (
+        c != 0 or result['next_prediction'] == 0
+    )
+    ensure_12: _PolicyValidator3 = lambda n, k, a, c, result: (
+        result['inclusive_mean'] - a
+        == Fraction(k, n + k) * (result['next_prediction'] - a)
+    )
+
+
+_DEAL_POLICY_02: Final[DealPolicyEqualInitialScores] = (
+    DealPolicyEqualInitialScores()
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyEqualInitialScoresCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    ensure_03: _PolicyValidator3
+
+
+_DEAL_POLICY_02_COLLECTION: Final[
+    DealPolicyEqualInitialScoresCollectionChecks
+] = DealPolicyEqualInitialScoresCollectionChecks(
+    ensure_03=(
         lambda n, k, a, c, result: all(
             (
                 type(result[key]) is Fraction
@@ -257,61 +252,6 @@ _DEAL_ARGS_02: Final[
             ),
         )
     ),
-    # ensure_04
-    (
-        lambda n, k, a, c, result: result['next_prediction']
-        * (1 + (n - 1) * c)
-        == n * c * a
-    ),
-    # ensure_05
-    (
-        lambda n, k, a, c, result: result['inclusive_mean'] * (n + k)
-        == n * a + k * result['next_prediction']
-    ),
-    # ensure_06
-    (
-        lambda n, k, a, c, result: result['inclusive_mean']
-        * (n + k)
-        * (1 + (n - 1) * c)
-        == n * (1 + (n + k - 1) * c) * a
-    ),
-    # ensure_07
-    (
-        lambda n, k, a, c, result: result['population_variance'] * (n + k)
-        == 1 + (n + k - 1) * c
-    ),
-    # ensure_08
-    (
-        lambda n, k, a, c, result: result['conditional_variance']
-        * (n + k) ** 2
-        * (1 + (n - 1) * c)
-        == k * (1 - c) * (1 + (n + k - 1) * c)
-    ),
-    # ensure_09
-    (
-        lambda n, k, a, c, result: 0
-        <= result['conditional_variance']
-        <= result['population_variance']
-    ),
-    # ensure_10
-    (
-        lambda n, k, a, c, result: c != 1
-        or result['conditional_variance'] == 0
-    ),
-    # ensure_11
-    (
-        lambda n, k, a, c, result: c != 0 or result['next_prediction'] == 0
-    ),
-    # ensure_12
-    (
-        lambda n, k, a, c, result: result['inclusive_mean'] - a
-        == Fraction(k, n + k) * (result['next_prediction'] - a)
-    ),
-)
-
-
-_DEAL_POLICY_02: Final[DealPolicyEqualInitialScores] = (
-    DealPolicyEqualInitialScores(*_DEAL_ARGS_02)
 )
 
 
@@ -323,7 +263,7 @@ _DEAL_POLICY_02: Final[DealPolicyEqualInitialScores] = (
 @deal.pre(admissible_equicorrelation)
 @deal.ensure(_DEAL_POLICY_02.ensure_01)
 @deal.ensure(_DEAL_POLICY_02.ensure_02)
-@deal.ensure(_DEAL_POLICY_02.ensure_03)
+@deal.ensure(_DEAL_POLICY_02_COLLECTION.ensure_03)
 @deal.ensure(_DEAL_POLICY_02.ensure_04)
 @deal.ensure(_DEAL_POLICY_02.ensure_05)
 @deal.ensure(_DEAL_POLICY_02.ensure_06)

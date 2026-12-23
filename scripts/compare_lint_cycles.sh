@@ -134,6 +134,60 @@ for report in "${analyses[@]}"; do
     fi
 done
 
+# An individual review is valid only for the exact Git blob and exact native
+# diagnostic location. A changed blob must be reviewed again; an unlisted
+# type-check or small-class warning remains actionable. The same register is
+# applied independently to both reports, not just the proposed revision.
+review_register=verification/reviewed-lint-findings.json
+jq -e '
+    type == "array" and
+    all(.[];
+        (.tool == "pylint" or .tool == "prospector-coherent") and
+        (.path | type == "string" and endswith(".py")) and
+        (.blob | type == "string" and test("^[0-9a-f]{40}$")) and
+        (.line | type == "number" and . > 0 and . == floor) and
+        (.column | type == "number" and . >= 0 and . == floor) and
+        (.reason | type == "string" and length > 0) and
+        (.anchor | type == "string" and length > 0) and
+        ((.tool == "pylint" and (.code == "C0123" or .code == "R0903")) or
+         (.tool == "prospector-coherent" and .code == "unidiomatic-typecheck"))
+    ) and
+    (length == (unique_by([.tool,.blob,.path,.line,.column,.code]) | length))
+' "$review_register" >/dev/null
+
+# Read one exact reviewed diagnostic at most. In particular, neither an
+# entire rule nor a class of files is excluded from the raw inventory.
+reviewed_structural_count() {
+    local report=$1 tool=$2 commit path blob line column code actual matches
+    local total=0
+    commit=$(cat "$report/source-commit.txt")
+    while IFS=$'\t' read -r path blob line column code; do
+        actual=$(git rev-parse --verify "$commit:$path" 2>/dev/null) || continue
+        [[ "$actual" == "$blob" ]] || continue
+        if [[ "$tool" == pylint ]]; then
+            matches=$(awk -v prefix="$path:$line:$column: $code:" \
+                'index($0, prefix) == 1 {n++} END {print n+0}' \
+                "$report/pylint.log")
+        else
+            matches=$(jq -er --arg path "$path" --arg code "$code" \
+                --argjson line "$line" --argjson column "$column" \
+                '[.messages[] | select(.source == "pylint" and .code == $code and
+                   .location.path == $path and .location.line == $line and
+                   .location.character == $column)] | length' \
+                "$report/prospector-coherent.log")
+        fi
+        if (( matches > 1 )); then
+            printf 'Ambiguous reviewed diagnostic: %s %s:%s:%s\n' \
+                "$tool" "$path" "$line" "$column" >&2
+            return 2
+        fi
+        total=$((total + matches))
+    done < <(jq -r --arg tool "$tool" \
+        '.[] | select(.tool == $tool) | [.path,.blob,.line,.column,.code] | @tsv' \
+        "$review_register")
+    printf '%s\n' "$total"
+}
+
 # Preserve raw evidence and derive only the explicitly approved actionable
 # series. Do not omit other warnings in fixture files. Cap the exceptions
 # at their reviewed known multiplicities so newly introduced findings count.
@@ -160,6 +214,8 @@ for report in "${analyses[@]}"; do
         /^tests\/fixtures\/nonzero_division_lint_probe\.py:[0-9]+:[0-9]+: R1716:/ {e++}
         END {print (a>2?2:a)+(b>1?1:b)+(c>2?2:c)+(d>1?1:d)+(e>1?1:e)}
     ' "$report/pylint.log")
+    structural_pylint=$(reviewed_structural_count "$report" pylint)
+    structural_prospector=$(reviewed_structural_count "$report" prospector-coherent)
     control_count=$(jq -er '.actual_count' "$report/basedpyright-annotated-gate.json")
     # Pinned reviewed exceptions must still be scrutinized in source review;
     # the original diagnostic logs and all mandatory controls are unchanged.
@@ -170,7 +226,7 @@ for report in "${analyses[@]}"; do
     fi
     actionable=(
         "${raw[0]}" "${raw[1]}" "$((raw[2] - reviewed_ruff))"
-        "$((raw[6] - prospector_controls))" "$((raw[4] - pylint_controls))"
+        "$((raw[6] - prospector_controls - structural_prospector))" "$((raw[4] - pylint_controls - structural_pylint))"
         "$((raw[5] - control_count))"
     )
     for n in "${actionable[@]}"; do
@@ -179,6 +235,8 @@ for report in "${analyses[@]}"; do
     printf 'Reviewed exceptions for %s: Ruff=%s Prospector-style=%s Prospector-controls=%s Pylint-controls=%s BasedPyright-controls=%s\n' \
         "$(cat "$report/source-commit.txt")" "$reviewed_ruff" "$((raw[3] - raw[6]))" \
         "$prospector_controls" "$pylint_controls" "$control_count"
+    printf 'Individually reviewed exact-type/interface diagnostics: Prospector=%s Pylint=%s\n' \
+        "$structural_prospector" "$structural_pylint"
     if [[ "$report" == "${analyses[0]}" ]]; then
         actionable_before=("${actionable[@]}")
     else

@@ -7,6 +7,7 @@ Researcher/requester: Anders Hellström. AI-assisted refactoring.
 
 import json
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from json import JSONDecodeError
 from pathlib import Path
 from typing import Final, Literal, NamedTuple, TypedDict, cast
@@ -62,102 +63,97 @@ type _PolicyValidator2 = Callable[[RetainedData], bool | str]
 class DealPolicyRetainedData(NamedTuple):
     """Immutable named validators for retained data."""
 
-    post_03: _PolicyValidator1
-    post_04: _PolicyValidator2
+    post_03: _PolicyValidator1 = lambda result: (
+        isinstance(result, dict)
+        and cast(Mapping[object, object], result)['verified'] is True
+    )
+    # Runtime class checks widen the inspected value to object; no schema
+
+    # or narrower type is asserted, and Deal still evaluates isinstance.
+    post_04: _PolicyValidator2 = lambda result: (
+        isinstance(cast(object, result['inputs']), list)
+        and len(result['inputs']) >= 20
+    )
+    post_08: _PolicyValidator2 = lambda result: (
+        result['run_schema'] == 'dask-simulation-reports-v1'
+    )
+    ensure_09: _PolicyValidator2 = lambda result: (
+        result['campaign_sha256'] == digest(CAMPAIGN)
+    )
+
+
+_DEAL_POLICY_01: Final[DealPolicyRetainedData] = DealPolicyRetainedData()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyRetainedDataCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     post_05: _PolicyValidator2
     post_06: _PolicyValidator2
     post_07: _PolicyValidator2
-    post_08: _PolicyValidator2
-    ensure_09: _PolicyValidator2
     post_12: _PolicyValidator2
     post_13: _PolicyValidator2
     post_14: _PolicyValidator2
     post_15: _PolicyValidator2
 
 
-_DEAL_ARGS_01: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator2, _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2, _PolicyValidator2,
-        _PolicyValidator2, _PolicyValidator2,
-    ]
-] = (
-    # post_03
-    (
-        lambda result: isinstance(result, dict)
-        and cast(Mapping[object, object], result)['verified'] is True
-    ),
-    # Runtime class checks widen the inspected value to object; no schema
-    # or narrower type is asserted, and Deal still evaluates isinstance.
-    # post_04
-    (
-        lambda result: isinstance(cast(object, result['inputs']), list)
-        and len(result['inputs']) >= 20
-    ),
-    # post_05
-    (
-        lambda result: all(
-            ('/simulation-data/' in row['path'] for row in result['inputs']),
-        )
-    ),
-    # post_06
-    (
-        lambda result: all(
-            (len(row['sha256']) == 64 for row in result['inputs']),
-        )
-    ),
-    # post_07
-    (
-        lambda result: len({row['path'] for row in result['inputs']})
-        == len(result['inputs'])
-    ),
-    # post_08
-    (
-        lambda result: result['run_schema'] == 'dask-simulation-reports-v1'
-    ),
-    # ensure_09
-    (lambda result: result['campaign_sha256'] == digest(CAMPAIGN)),
-    # post_12
-    (
-        lambda result: all(
-            (row['path'].startswith('analyses/') for row in result['inputs']),
-        )
-    ),
-    # post_13
-    (
-        lambda result: all(
-            (
-                row['path'].endswith(('.csv', '.tex', '.json'))
-                for row in result['inputs']
-            ),
-        )
-    ),
-    # post_14
-    (
-        lambda result: all(
-            (set(row) == {'path', 'sha256'} for row in result['inputs']),
-        )
-    ),
-    # post_15
-    (
-        lambda result: all(
-            (
-                all(
-                    (
-                        character in '0123456789abcdef'
-                        for character in row['sha256']
-                    ),
-                )
-                for row in result['inputs']
-            ),
-        )
-    ),
-)
-
-
-_DEAL_POLICY_01: Final[DealPolicyRetainedData] = (
-    DealPolicyRetainedData(*_DEAL_ARGS_01)
+_DEAL_POLICY_01_COLLECTION: Final[DealPolicyRetainedDataCollectionChecks] = (
+    DealPolicyRetainedDataCollectionChecks(
+        post_05=(
+            lambda result: all(
+                (
+                    '/simulation-data/' in row['path']
+                    for row in result['inputs']
+                ),
+            )
+        ),
+        post_06=(
+            lambda result: all(
+                (len(row['sha256']) == 64 for row in result['inputs']),
+            )
+        ),
+        post_07=(
+            lambda result: (
+                len({row['path'] for row in result['inputs']})
+                == len(result['inputs'])
+            )
+        ),
+        post_12=(
+            lambda result: all(
+                (
+                    row['path'].startswith('analyses/')
+                    for row in result['inputs']
+                ),
+            )
+        ),
+        post_13=(
+            lambda result: all(
+                (
+                    row['path'].endswith(('.csv', '.tex', '.json'))
+                    for row in result['inputs']
+                ),
+            )
+        ),
+        post_14=(
+            lambda result: all(
+                (set(row) == {'path', 'sha256'} for row in result['inputs']),
+            )
+        ),
+        post_15=(
+            lambda result: all(
+                (
+                    all(
+                        (
+                            character in '0123456789abcdef'
+                            for character in row['sha256']
+                        ),
+                    )
+                    for row in result['inputs']
+                ),
+            )
+        ),
+    )
 )
 
 
@@ -165,17 +161,17 @@ _DEAL_POLICY_01: Final[DealPolicyRetainedData] = (
 @deal.pre(lambda: ROOT.is_dir() and ROOT.joinpath('analyses').is_dir())
 @deal.post(_DEAL_POLICY_01.post_03)
 @deal.post(_DEAL_POLICY_01.post_04)
-@deal.post(_DEAL_POLICY_01.post_05)
-@deal.post(_DEAL_POLICY_01.post_06)
-@deal.post(_DEAL_POLICY_01.post_07)
+@deal.post(_DEAL_POLICY_01_COLLECTION.post_05)
+@deal.post(_DEAL_POLICY_01_COLLECTION.post_06)
+@deal.post(_DEAL_POLICY_01_COLLECTION.post_07)
 @deal.post(_DEAL_POLICY_01.post_08)
 @deal.ensure(_DEAL_POLICY_01.ensure_09)
 @deal.raises(OSError, ValueError, TypeError, KeyError, JSONDecodeError)
 @deal.has('network', 'read')
-@deal.post(_DEAL_POLICY_01.post_12)
-@deal.post(_DEAL_POLICY_01.post_13)
-@deal.post(_DEAL_POLICY_01.post_14)
-@deal.post(_DEAL_POLICY_01.post_15)
+@deal.post(_DEAL_POLICY_01_COLLECTION.post_12)
+@deal.post(_DEAL_POLICY_01_COLLECTION.post_13)
+@deal.post(_DEAL_POLICY_01_COLLECTION.post_14)
+@deal.post(_DEAL_POLICY_01_COLLECTION.post_15)
 def retained_data() -> RetainedData:
     """Snapshot current Python/Dask data without calling a native simulator.
 

@@ -63,189 +63,151 @@ type _PolicyValidator3 = Callable[[int, float, float], bool | str]
 class DealPolicyVarianceFactor(NamedTuple):
     """Immutable named validators for variance factor."""
 
-    guard_post_returns_none: _PolicyValidator1
-    guard_pre_root_absolute: _PolicyValidator1
-    guard_pre_root_exists: _PolicyValidator1
-    guard_pre_counts_begin_one: _PolicyValidator1
-    guard_pre_counts_end_thousand: _PolicyValidator1
-    guard_pre_eight_counts: _PolicyValidator1
-    guard_pre_counts_sorted: _PolicyValidator1
-    guard_pre_counts_unique: _PolicyValidator1
-    guard_pre_counts_positive_integers: _PolicyValidator1
-    guard_pre_rho_in_unit_interval: _PolicyValidator1
-    guard_pre_quantile_in_domain: _PolicyValidator1
-    guard_pre_fields_exact: _PolicyValidator1
-    guard_pre_three_fields: _PolicyValidator1
-    guard_pre_fields_unique: _PolicyValidator1
-    guard_pre_csv_suffix: _PolicyValidator1
-    check_variance_factor_pre_01: Callable[[object, float], bool | str]
-    check_variance_factor_post_01: _PolicyValidator2
-    check_variance_factor_ensure_01: _PolicyValidator3
-    check_variance_factor_ensure_02: _PolicyValidator3
-    check_variance_factor_ensure_03: _PolicyValidator3
-    check_variance_factor_ensure_04: _PolicyValidator3
-    check_variance_factor_ensure_05: _PolicyValidator3
-    check_variance_factor_ensure_06: _PolicyValidator3
-    check_variance_factor_ensure_07: _PolicyValidator3
-    check_variance_factor_ensure_08: _PolicyValidator3
-    check_variance_factor_ensure_09: _PolicyValidator3
-    check_variance_factor_ensure_10: _PolicyValidator3
-    check_variance_factor_ensure_11: _PolicyValidator3
-    closed_finite_q_domain: Callable[[], bool]
-    closed_first_count: Callable[[], bool]
-    closed_last_count: Callable[[], bool]
-    closed_eight_counts: Callable[[], bool]
-    closed_counts_ordered: Callable[[], bool]
-    closed_counts_distinct: Callable[[], bool]
-    closed_counts_positive_exact_integers: Callable[[], bool]
-    closed_rho_unit_domain: Callable[[], bool]
-
-
-_DEAL_ARGS_01: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        Callable[[object, float], bool | str], _PolicyValidator2,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3, _PolicyValidator3,
-        _PolicyValidator3, _PolicyValidator3, Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool],
-    ]
-] = (
-    # guard_post_returns_none
-    (lambda result: result is None),
-    # guard_pre_root_absolute
-    (lambda _: ROOT.is_absolute()),
-    # guard_pre_root_exists
-    (lambda _: ROOT.is_dir()),
-    # guard_pre_counts_begin_one
-    (lambda _: COUNTS[0] == 1),
-    # guard_pre_counts_end_thousand
-    (lambda _: COUNTS[-1] == 1000),
-    # guard_pre_eight_counts
-    (lambda _: len(COUNTS) == 8),
-    # guard_pre_counts_sorted
-    (lambda _: tuple(sorted(COUNTS)) == COUNTS),
-    # guard_pre_counts_unique
-    (lambda _: len(set(COUNTS)) == len(COUNTS)),
-    # guard_pre_counts_positive_integers
-    (
-        lambda _: all(exact_python_int(n) and n >= 1 for n in COUNTS)
-    ),
-    # guard_pre_rho_in_unit_interval
-    (
-        lambda _: finite_real(RHO) and 0 <= RHO <= 1
-    ),
-    # guard_pre_quantile_in_domain
-    (lambda _: finite_real(Q) and 0 < Q <= 10),
-    # guard_pre_fields_exact
-    (
-        lambda _: FIELDS == ('tests', 'mean_z', 'mean_score_sd16')
-    ),
-    # guard_pre_three_fields
-    (lambda _: len(FIELDS) == 3),
-    # guard_pre_fields_unique
-    (lambda _: len(set(FIELDS)) == len(FIELDS)),
-    # guard_pre_csv_suffix
-    (lambda _: CSV_PATH.suffix == '.csv'),
+    guard_post_returns_none: _PolicyValidator1 = lambda result: result is None
+    guard_pre_root_absolute: _PolicyValidator1 = lambda _: ROOT.is_absolute()
+    guard_pre_root_exists: _PolicyValidator1 = lambda _: ROOT.is_dir()
+    guard_pre_counts_begin_one: _PolicyValidator1 = lambda _: COUNTS[0] == 1
+    guard_pre_counts_end_thousand: _PolicyValidator1 = lambda _: (
+        COUNTS[-1] == 1000
+    )
+    guard_pre_eight_counts: _PolicyValidator1 = lambda _: len(COUNTS) == 8
+    guard_pre_counts_sorted: _PolicyValidator1 = lambda _: (
+        tuple(sorted(COUNTS)) == COUNTS
+    )
+    guard_pre_counts_unique: _PolicyValidator1 = lambda _: (
+        len(set(COUNTS)) == len(COUNTS)
+    )
+    guard_pre_rho_in_unit_interval: _PolicyValidator1 = lambda _: (
+        finite_real(RHO) and 0 <= RHO <= 1
+    )
+    guard_pre_quantile_in_domain: _PolicyValidator1 = lambda _: (
+        finite_real(Q) and 0 < Q <= 10
+    )
+    guard_pre_fields_exact: _PolicyValidator1 = lambda _: (
+        FIELDS == ('tests', 'mean_z', 'mean_score_sd16')
+    )
+    guard_pre_three_fields: _PolicyValidator1 = lambda _: len(FIELDS) == 3
+    guard_pre_fields_unique: _PolicyValidator1 = lambda _: (
+        len(set(FIELDS)) == len(FIELDS)
+    )
+    guard_pre_csv_suffix: _PolicyValidator1 = lambda _: (
+        CSV_PATH.suffix == '.csv'
+    )
     # Typed predicates for variance_factor: preserve the original checks and
+
     # call
+
     # signature. The annotations mirror the protected function's parameter
+
     # and return types; each binding is evaluated only when Deal calls it.
-    # check_variance_factor_pre_01
-    (
-        lambda n, rho: isinstance(n, int)
-        and (not isinstance(n, bool))
-        and (1 <= n <= 1000000)
-        and finite_real(rho)
-        and (0 <= rho <= 1)
-    ),
-    # check_variance_factor_post_01
-    (
-        lambda result: finite_real(result) and 0 < result <= 1
-    ),
-    # check_variance_factor_ensure_01
-    (
-        lambda n, rho, result: math.isclose(
-            n * result, 1 + (n - 1) * rho, rel_tol=8e-15, abs_tol=1e-15,
+    check_variance_factor_pre_01: Callable[[object, float], bool | str] = (
+        lambda n, rho: (
+            isinstance(n, int)
+            and (not isinstance(n, bool))
+            and (1 <= n <= 1000000)
+            and finite_real(rho)
+            and (0 <= rho <= 1)
         )
-    ),
-    # check_variance_factor_ensure_02
-    (
-        lambda n, rho, result: rho != 0
-        or math.isclose(result, 1 / n, rel_tol=0, abs_tol=2e-15)
-    ),
-    # check_variance_factor_ensure_03
-    (
-        lambda n, rho, result: rho != 1
-        or math.isclose(result, 1, rel_tol=0, abs_tol=2e-15)
-    ),
-    # check_variance_factor_ensure_04
-    (
-        lambda n, rho, result: n != 1
-        or math.isclose(result, 1, rel_tol=0, abs_tol=2e-15)
-    ),
-    # check_variance_factor_ensure_05
-    (
+    )
+    check_variance_factor_post_01: _PolicyValidator2 = lambda result: (
+        finite_real(result) and 0 < result <= 1
+    )
+    check_variance_factor_ensure_01: _PolicyValidator3 = (
+        lambda n, rho, result: math.isclose(
+            n * result,
+            1 + (n - 1) * rho,
+            rel_tol=8e-15,
+            abs_tol=1e-15,
+        )
+    )
+    check_variance_factor_ensure_02: _PolicyValidator3 = (
+        lambda n, rho, result: (
+            rho != 0 or math.isclose(result, 1 / n, rel_tol=0, abs_tol=2e-15)
+        )
+    )
+    check_variance_factor_ensure_03: _PolicyValidator3 = (
+        lambda n, rho, result: (
+            rho != 1 or math.isclose(result, 1, rel_tol=0, abs_tol=2e-15)
+        )
+    )
+    check_variance_factor_ensure_04: _PolicyValidator3 = (
+        lambda n, rho, result: (
+            n != 1 or math.isclose(result, 1, rel_tol=0, abs_tol=2e-15)
+        )
+    )
+    check_variance_factor_ensure_05: _PolicyValidator3 = (
         lambda n, rho, result: result + 2e-15 >= rho
-    ),
-    # check_variance_factor_ensure_06
-    (
+    )
+    check_variance_factor_ensure_06: _PolicyValidator3 = (
         lambda n, rho, result: result + 2e-15 >= 1 / n
-    ),
-    # check_variance_factor_ensure_07
-    (
+    )
+    check_variance_factor_ensure_07: _PolicyValidator3 = (
         lambda n, rho, result: result >= (1 - rho) / n
-    ),
-    # check_variance_factor_ensure_08
-    (
+    )
+    check_variance_factor_ensure_08: _PolicyValidator3 = (
         lambda n, rho, result: result <= rho + 1 / n
-    ),
-    # check_variance_factor_ensure_09
-    (
+    )
+    check_variance_factor_ensure_09: _PolicyValidator3 = (
         lambda n, rho, result: math.isclose(
-            result, (rho * (n - 1) + 1) / n, rel_tol=2e-14, abs_tol=2e-15,
+            result,
+            (rho * (n - 1) + 1) / n,
+            rel_tol=2e-14,
+            abs_tol=2e-15,
         )
-    ),
-    # check_variance_factor_ensure_10
-    (
+    )
+    check_variance_factor_ensure_10: _PolicyValidator3 = (
         lambda n, rho, result: math.isclose(
-            result, (1 - rho) / n + rho, rel_tol=0, abs_tol=2e-15,
+            result,
+            (1 - rho) / n + rho,
+            rel_tol=0,
+            abs_tol=2e-15,
         )
-    ),
-    # check_variance_factor_ensure_11
-    (
+    )
+    check_variance_factor_ensure_11: _PolicyValidator3 = (
         lambda n, rho, result: math.isclose(
-            result - rho, (1 - rho) / n, rel_tol=2e-12, abs_tol=2e-15,
+            result - rho,
+            (1 - rho) / n,
+            rel_tol=2e-12,
+            abs_tol=2e-15,
         )
-    ),
-    # closed_finite_q_domain
-    lambda: finite_real(Q) and 0 < Q <= 10,
-    # closed_first_count
-    lambda: COUNTS[0] == 1,
-    # closed_last_count
-    lambda: COUNTS[-1] == 1000,
-    # closed_eight_counts
-    lambda: len(COUNTS) == 8,
-    # closed_counts_ordered
-    lambda: tuple(sorted(COUNTS)) == COUNTS,
-    # closed_counts_distinct
-    lambda: len(set(COUNTS)) == len(COUNTS),
-    # closed_counts_positive_exact_integers
-    lambda: all(exact_python_int(n) and n >= 1 for n in COUNTS),
-    # closed_rho_unit_domain
-    lambda: finite_real(RHO) and 0 <= RHO <= 1,
-)
+    )
+    closed_finite_q_domain: Callable[[], bool] = lambda: (
+        finite_real(Q) and 0 < Q <= 10
+    )
+    closed_first_count: Callable[[], bool] = lambda: COUNTS[0] == 1
+    closed_last_count: Callable[[], bool] = lambda: COUNTS[-1] == 1000
+    closed_eight_counts: Callable[[], bool] = lambda: len(COUNTS) == 8
+    closed_counts_ordered: Callable[[], bool] = lambda: (
+        tuple(sorted(COUNTS)) == COUNTS
+    )
+    closed_counts_distinct: Callable[[], bool] = lambda: (
+        len(set(COUNTS)) == len(COUNTS)
+    )
+    closed_rho_unit_domain: Callable[[], bool] = lambda: (
+        finite_real(RHO) and 0 <= RHO <= 1
+    )
 
 
-_DEAL_POLICY_01: Final[DealPolicyVarianceFactor] = (
-    DealPolicyVarianceFactor(*_DEAL_ARGS_01)
+_DEAL_POLICY_01: Final[DealPolicyVarianceFactor] = DealPolicyVarianceFactor()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyVarianceFactorCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    guard_pre_counts_positive_integers: _PolicyValidator1
+    closed_counts_positive_exact_integers: Callable[[], bool]
+
+
+_DEAL_POLICY_01_COLLECTION: Final[DealPolicyVarianceFactorCollectionChecks] = (
+    DealPolicyVarianceFactorCollectionChecks(
+        guard_pre_counts_positive_integers=(
+            lambda _: all(exact_python_int(n) and n >= 1 for n in COUNTS)
+        ),
+        closed_counts_positive_exact_integers=(
+            lambda: all(exact_python_int(n) and n >= 1 for n in COUNTS)
+        ),
+    )
 )
 
 
@@ -286,104 +248,72 @@ type _PolicyValidator4 = Callable[[int, float, float, float], bool | str]
 class DealPolicyMeanThreshold(NamedTuple):
     """Immutable named validators for mean threshold."""
 
-    pre_01: Callable[[object, float, float], bool | str]
-    post_01: _PolicyValidator2
-    ensure_01: _PolicyValidator4
-    ensure_02: _PolicyValidator4
-    ensure_03: _PolicyValidator4
-    ensure_04: _PolicyValidator4
-    ensure_05: _PolicyValidator4
-    ensure_06: _PolicyValidator4
-    ensure_07: _PolicyValidator4
-    ensure_08: _PolicyValidator4
-    ensure_09: _PolicyValidator4
-    ensure_10: _PolicyValidator4
-    ensure_11: _PolicyValidator4
-
-
-_DEAL_ARGS_02: Final[
-    tuple[
-        Callable[[object, float, float], bool | str], _PolicyValidator2,
-        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
-        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
-        _PolicyValidator4, _PolicyValidator4, _PolicyValidator4,
-        _PolicyValidator4, _PolicyValidator4,
-    ]
-] = (
-    # pre_01
-    (
-        lambda n, rho, quantile: isinstance(n, int)
-        and (not isinstance(n, bool))
-        and (1 <= n <= 1000000)
-        and finite_real(rho)
-        and (0 <= rho <= 1)
-        and finite_real(quantile)
-        and (0 <= quantile <= 10)
-    ),
-    # post_01
-    (lambda result: finite_real(result) and result >= 0),
-    # ensure_01
-    (lambda n, rho, quantile, result: result <= quantile),
-    # ensure_02
-    (lambda n, rho, quantile, result: quantile != 0 or result == 0),
-    # ensure_03
-    (
-        lambda n, rho, quantile, result: n != 1
-        or math.isclose(result, quantile, rel_tol=0, abs_tol=2e-14)
-    ),
-    # ensure_04
-    (
-        lambda n, rho, quantile, result: rho != 1
-        or math.isclose(result, quantile, rel_tol=0, abs_tol=2e-14)
-    ),
-    # ensure_05
-    (
-        lambda n, rho, quantile, result: rho != 0
-        or math.isclose(
-            result, quantile / math.sqrt(n), rel_tol=5e-15, abs_tol=2e-14,
+    pre_01: Callable[[object, float, float], bool | str] = (
+        lambda n, rho, quantile: (
+            isinstance(n, int)
+            and (not isinstance(n, bool))
+            and (1 <= n <= 1000000)
+            and finite_real(rho)
+            and (0 <= rho <= 1)
+            and finite_real(quantile)
+            and (0 <= quantile <= 10)
         )
-    ),
-    # ensure_06
-    (
-        lambda n, rho, quantile, result: result + 2e-14
-        >= quantile / math.sqrt(n)
-    ),
-    # ensure_07
-    (
-        lambda n, rho, quantile, result: result + 2e-14
-        >= quantile * math.sqrt(rho)
-    ),
-    # ensure_08
-    (
-        lambda n, rho, quantile, result: math.isclose(
+    )
+    post_01: _PolicyValidator2 = lambda result: (
+        finite_real(result) and result >= 0
+    )
+    ensure_01: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        result <= quantile
+    )
+    ensure_02: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        quantile != 0 or result == 0
+    )
+    ensure_03: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        n != 1 or math.isclose(result, quantile, rel_tol=0, abs_tol=2e-14)
+    )
+    ensure_04: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        rho != 1 or math.isclose(result, quantile, rel_tol=0, abs_tol=2e-14)
+    )
+    ensure_05: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        rho != 0
+        or math.isclose(
+            result,
+            quantile / math.sqrt(n),
+            rel_tol=5e-15,
+            abs_tol=2e-14,
+        )
+    )
+    ensure_06: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        result + 2e-14 >= quantile / math.sqrt(n)
+    )
+    ensure_07: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        result + 2e-14 >= quantile * math.sqrt(rho)
+    )
+    ensure_08: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        math.isclose(
             result**2,
             quantile**2 * variance_factor(n, rho),
             rel_tol=2e-13,
             abs_tol=1e-12,
         )
-    ),
-    # ensure_09
-    (lambda n, rho, quantile, result: result <= quantile + 2e-14),
-    # ensure_10
-    (
-        lambda n, rho, quantile, result: quantile == 0
-        or 0 <= result / quantile <= 1 + 1e-13
-    ),
-    # ensure_11
-    (
-        lambda n, rho, quantile, result: math.isclose(
+    )
+    ensure_09: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        result <= quantile + 2e-14
+    )
+    ensure_10: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        quantile == 0 or 0 <= result / quantile <= 1 + 1e-13
+    )
+    ensure_11: _PolicyValidator4 = lambda n, rho, quantile, result: (
+        math.isclose(
             result,
             quantile * math.sqrt((1 + (n - 1) * rho) / n),
             rel_tol=2e-13,
             abs_tol=2e-13,
         )
-    ),
-)
+    )
 
 
-_DEAL_POLICY_02: Final[DealPolicyMeanThreshold] = (
-    DealPolicyMeanThreshold(*_DEAL_ARGS_02)
-)
+_DEAL_POLICY_02: Final[DealPolicyMeanThreshold] = DealPolicyMeanThreshold()
 
 
 @deal.pre(_DEAL_POLICY_02.pre_01)
@@ -420,94 +350,62 @@ type _PolicyValidator6 = Callable[[float, float, float], bool | str]
 class DealPolicyPositiveRatio(NamedTuple):
     """Immutable named validators for positive ratio."""
 
-    pre_01: _PolicyValidator5
-    pre_02: _PolicyValidator5
-    ensure_01: _PolicyValidator6
-    ensure_02: _PolicyValidator6
-    ensure_03: _PolicyValidator6
-    ensure_04: _PolicyValidator6
-    ensure_05: _PolicyValidator6
-    ensure_06: _PolicyValidator6
-    ensure_07: _PolicyValidator6
-    ensure_08: _PolicyValidator6
-    ensure_09: _PolicyValidator6
-    ensure_10: _PolicyValidator6
-
-
-_DEAL_ARGS_03: Final[
-    tuple[
-        _PolicyValidator5, _PolicyValidator5, _PolicyValidator6,
-        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
-        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
-        _PolicyValidator6, _PolicyValidator6, _PolicyValidator6,
-    ]
-] = (
-    # pre_01
-    (lambda numerator, denominator: finite_real(numerator)),
-    # pre_02
-    (
-        lambda numerator, denominator: abs(numerator) <= 1e100
+    pre_01: _PolicyValidator5 = lambda numerator, denominator: finite_real(
+        numerator,
+    )
+    pre_02: _PolicyValidator5 = lambda numerator, denominator: (
+        abs(numerator) <= 1e100
         and finite_real(denominator)
         and (1e-100 <= denominator <= 1e100)
-    ),
-    # ensure_01
-    (
-        lambda numerator, denominator, result: numerator != 0 or result == 0
-    ),
-    # ensure_02
-    (
-        lambda numerator, denominator, result: denominator != 1
-        or result == numerator
-    ),
-    # ensure_03
-    (
-        lambda numerator, denominator, result: numerator <= 0 or result >= 0
-    ),
-    # ensure_04
-    (
-        lambda numerator, denominator, result: numerator >= 0 or result <= 0
-    ),
-    # ensure_05
-    (
-        lambda numerator, denominator, result: math.isclose(
-            result * denominator, numerator, rel_tol=8e-15, abs_tol=1e-15,
+    )
+    ensure_01: _PolicyValidator6 = lambda numerator, denominator, result: (
+        numerator != 0 or result == 0
+    )
+    ensure_02: _PolicyValidator6 = lambda numerator, denominator, result: (
+        denominator != 1 or result == numerator
+    )
+    ensure_03: _PolicyValidator6 = lambda numerator, denominator, result: (
+        numerator <= 0 or result >= 0
+    )
+    ensure_04: _PolicyValidator6 = lambda numerator, denominator, result: (
+        numerator >= 0 or result <= 0
+    )
+    ensure_05: _PolicyValidator6 = lambda numerator, denominator, result: (
+        math.isclose(
+            result * denominator,
+            numerator,
+            rel_tol=8e-15,
+            abs_tol=1e-15,
         )
-    ),
-    # ensure_06
-    (
-        lambda numerator, denominator, result: -1e201 <= result <= 1e201
-    ),
-    # ensure_07
-    (
-        lambda numerator, denominator, result: math.isclose(
+    )
+    ensure_06: _PolicyValidator6 = lambda numerator, denominator, result: (
+        -1e201 <= result <= 1e201
+    )
+    ensure_07: _PolicyValidator6 = lambda numerator, denominator, result: (
+        math.isclose(
             abs(result) * denominator,
             abs(numerator),
             rel_tol=1e-12,
             abs_tol=1e-15,
         )
-    ),
-    # ensure_08
-    (
-        lambda numerator, denominator, result: result == 0
-        or math.copysign(1, result) == math.copysign(1, numerator)
-    ),
-    # ensure_09
-    (
-        lambda numerator, denominator, result: math.isclose(
-            result, numerator / denominator, rel_tol=0, abs_tol=0,
+    )
+    ensure_08: _PolicyValidator6 = lambda numerator, denominator, result: (
+        result == 0 or math.copysign(1, result) == math.copysign(1, numerator)
+    )
+    ensure_09: _PolicyValidator6 = lambda numerator, denominator, result: (
+        math.isclose(
+            result,
+            numerator / denominator,
+            rel_tol=0,
+            abs_tol=0,
         )
-    ),
-    # ensure_10
-    (
-        lambda numerator, denominator, result: denominator <= 1
-        or abs(result) <= abs(numerator) + 1e-12
-    ),
-)
+    )
+    ensure_10: _PolicyValidator6 = lambda numerator, denominator, result: (
+        denominator <= 1 or abs(result) <= abs(numerator) + 1e-12
+    )
 
 
-_DEAL_POLICY_03: Final[DealPolicyPositiveRatio] = (
-    DealPolicyPositiveRatio(*_DEAL_ARGS_03)
-)
+_DEAL_POLICY_03: Final[DealPolicyPositiveRatio] = DealPolicyPositiveRatio()
 
 
 @deal.pre(_DEAL_POLICY_03.pre_01)
@@ -545,221 +443,254 @@ type _PolicyValidator8 = Callable[[object, bool], bool | str]
 class DealPolicyValidRows(NamedTuple):
     """Immutable named validators for valid rows."""
 
-    post_01: _PolicyValidator7
-    ensure_01: _PolicyValidator8
-    ensure_02: _PolicyValidator8
-    ensure_03: _PolicyValidator8
-    ensure_04: _PolicyValidator8
-    ensure_05: _PolicyValidator8
-    ensure_06: _PolicyValidator8
-    ensure_07: _PolicyValidator8
-    ensure_08: _PolicyValidator8
-    ensure_09: _PolicyValidator8
-    ensure_10: _PolicyValidator8
-    ensure_11: _PolicyValidator8
-    ensure_12: _PolicyValidator8
-
-
-_DEAL_ARGS_04: Final[
-    tuple[
-        _PolicyValidator7, _PolicyValidator8, _PolicyValidator8,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-        _PolicyValidator8, _PolicyValidator8, _PolicyValidator8,
-        _PolicyValidator8,
-    ]
-] = (
-    # post_01
-    (lambda result: isinstance(result, bool)),
+    post_01: _PolicyValidator7 = lambda result: isinstance(result, bool)
     # After a concrete list/tuple guard, the read-only sequence contains
+
     # arbitrary objects. Shape, label and finite-real obligations are
+
     # unchanged.
-    # ensure_01
-    (
-        lambda rows, result: not result
+    ensure_01: _PolicyValidator8 = lambda rows, result: (
+        not result
         or (
             isinstance(rows, (list, tuple))
             and len(cast(Sequence[object], rows)) == len(COUNTS) + 1
         )
-    ),
-    # ensure_02
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (list, tuple))
-                    and len(cast(Sequence[object], row)) == 3
-                    for row in cast(Sequence[object], rows)
-                ),
-            )
-            and (
-                [
-                    cast(Sequence[object], row)[0]
-                    for row in cast(Sequence[object], rows)
-                ]
-                == [str(n) for n in COUNTS] + ['infinity']
-            )
-        )
-    ),
-    # ensure_03
-    (
-        lambda rows, result: not result or isinstance(rows, (list, tuple))
-    ),
-    # ensure_04
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (tuple, list))
-                    and len(cast(Sequence[object], row)) == 3
-                    for row in cast(Sequence[object], rows)
-                ),
-            )
-        )
-    ),
-    # ensure_05
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (tuple, list))
-                    and len(cast(Sequence[object], row)) == 3
-                    and finite_real(cast(Sequence[object], row)[1])
-                    and finite_real(cast(Sequence[object], row)[2])
-                    for row in cast(Sequence[object], rows)
-                ),
-            )
-        )
-    ),
-    # ensure_06
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (tuple, list))
-                    and len(cast(Sequence[object], row)) == 3
-                    and finite_real((z := cast(Sequence[object], row)[1]))
-                    and (z >= 0)
-                    for row in cast(Sequence[object], rows)
-                ),
-            )
-        )
-    ),
-    # ensure_07
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (tuple, list))
-                    and len(cast(Sequence[object], row)) == 3
-                    and finite_real((z := cast(Sequence[object], row)[1]))
-                    and finite_real((score := cast(Sequence[object], row)[2]))
-                    and math.isclose(
-                        score, 100 + 16 * z, rel_tol=0, abs_tol=1e-12,
+    )
+    ensure_03: _PolicyValidator8 = lambda rows, result: (
+        not result or isinstance(rows, (list, tuple))
+    )
+
+
+_DEAL_POLICY_04: Final[DealPolicyValidRows] = DealPolicyValidRows()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyValidRowsInventory:
+    """Typed inventory predicates."""
+
+    ensure_02: _PolicyValidator8
+    ensure_04: _PolicyValidator8
+    ensure_08: _PolicyValidator8
+    ensure_09: _PolicyValidator8
+    ensure_10: _PolicyValidator8
+
+
+_DEAL_POLICY_04_INVENTORY: Final[DealPolicyValidRowsInventory] = (
+    DealPolicyValidRowsInventory(
+        ensure_02=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (list, tuple))
+                            and len(cast(Sequence[object], row)) == 3
+                            for row in cast(Sequence[object], rows)
+                        ),
                     )
-                    for row in cast(Sequence[object], rows)
-                ),
-            )
-        )
-    ),
-    # ensure_08
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and bool(cast(Sequence[object], rows))
-            and isinstance(
-                (row := cast(Sequence[object], rows)[0]), (tuple, list),
-            )
-            and (len(cast(Sequence[object], row)) == 3)
-            and (cast(Sequence[object], row)[0] == str(COUNTS[0]))
-        )
-    ),
-    # ensure_09
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and bool(cast(Sequence[object], rows))
-            and isinstance(
-                (row := cast(Sequence[object], rows)[-1]), (tuple, list),
-            )
-            and (len(cast(Sequence[object], row)) == 3)
-            and (cast(Sequence[object], row)[0] == 'infinity')
-        )
-    ),
-    # ensure_10
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (tuple, list))
-                    and len(cast(Sequence[object], row)) == 3
-                    and isinstance(cast(Sequence[object], row)[0], str)
-                    for row in cast(Sequence[object], rows)
-                ),
-            )
-            and (
-                len(
-                    {
-                        cast(Sequence[object], row)[0]
-                        for row in cast(Sequence[object], rows)
-                    },
+                    and (
+                        [
+                            cast(Sequence[object], row)[0]
+                            for row in cast(Sequence[object], rows)
+                        ]
+                        == [str(n) for n in COUNTS] + ['infinity']
+                    )
                 )
-                == len(cast(Sequence[object], rows))
             )
-        )
-    ),
-    # ensure_11
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (tuple, list))
-                    and len(cast(Sequence[object], row)) == 3
-                    and finite_real((score := cast(Sequence[object], row)[2]))
-                    and (score >= 100)
-                    for row in cast(Sequence[object], rows)
-                ),
+        ),
+        ensure_04=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (tuple, list))
+                            and len(cast(Sequence[object], row)) == 3
+                            for row in cast(Sequence[object], rows)
+                        ),
+                    )
+                )
             )
-        )
-    ),
-    # ensure_12
-    (
-        lambda rows, result: not result
-        or (
-            isinstance(rows, (list, tuple))
-            and all(
-                (
-                    isinstance(row, (tuple, list))
-                    and len(cast(Sequence[object], row)) == 3
-                    and finite_real((z := cast(Sequence[object], row)[1]))
-                    and finite_real((score := cast(Sequence[object], row)[2]))
-                    and (score >= 16 * z)
-                    for row in cast(Sequence[object], rows)
-                ),
+        ),
+        ensure_08=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and bool(cast(Sequence[object], rows))
+                    and isinstance(
+                        (row := cast(Sequence[object], rows)[0]),
+                        (tuple, list),
+                    )
+                    and (len(cast(Sequence[object], row)) == 3)
+                    and (cast(Sequence[object], row)[0] == str(COUNTS[0]))
+                )
             )
-        )
-    ),
+        ),
+        ensure_09=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and bool(cast(Sequence[object], rows))
+                    and isinstance(
+                        (row := cast(Sequence[object], rows)[-1]),
+                        (tuple, list),
+                    )
+                    and (len(cast(Sequence[object], row)) == 3)
+                    and (cast(Sequence[object], row)[0] == 'infinity')
+                )
+            )
+        ),
+        ensure_10=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (tuple, list))
+                            and len(cast(Sequence[object], row)) == 3
+                            and isinstance(cast(Sequence[object], row)[0], str)
+                            for row in cast(Sequence[object], rows)
+                        ),
+                    )
+                    and (
+                        len(
+                            {
+                                cast(Sequence[object], row)[0]
+                                for row in cast(Sequence[object], rows)
+                            },
+                        )
+                        == len(cast(Sequence[object], rows))
+                    )
+                )
+            )
+        ),
+    )
 )
 
 
-_DEAL_POLICY_04: Final[DealPolicyValidRows] = (
-    DealPolicyValidRows(*_DEAL_ARGS_04)
+@dataclass(frozen=True, slots=True)
+class DealPolicyValidRowsScores:
+    """Typed scores predicates."""
+
+    ensure_05: _PolicyValidator8
+    ensure_06: _PolicyValidator8
+    ensure_07: _PolicyValidator8
+    ensure_11: _PolicyValidator8
+    ensure_12: _PolicyValidator8
+
+
+_DEAL_POLICY_04_SCORES: Final[DealPolicyValidRowsScores] = (
+    DealPolicyValidRowsScores(
+        ensure_05=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (tuple, list))
+                            and len(cast(Sequence[object], row)) == 3
+                            and finite_real(cast(Sequence[object], row)[1])
+                            and finite_real(cast(Sequence[object], row)[2])
+                            for row in cast(Sequence[object], rows)
+                        ),
+                    )
+                )
+            )
+        ),
+        ensure_06=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (tuple, list))
+                            and len(cast(Sequence[object], row)) == 3
+                            and finite_real(
+                                (z := cast(Sequence[object], row)[1]),
+                            )
+                            and (z >= 0)
+                            for row in cast(Sequence[object], rows)
+                        ),
+                    )
+                )
+            )
+        ),
+        ensure_07=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (tuple, list))
+                            and len(cast(Sequence[object], row)) == 3
+                            and finite_real(
+                                (z := cast(Sequence[object], row)[1]),
+                            )
+                            and finite_real(
+                                (score := cast(Sequence[object], row)[2]),
+                            )
+                            and math.isclose(
+                                score,
+                                100 + 16 * z,
+                                rel_tol=0,
+                                abs_tol=1e-12,
+                            )
+                            for row in cast(Sequence[object], rows)
+                        ),
+                    )
+                )
+            )
+        ),
+        ensure_11=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (tuple, list))
+                            and len(cast(Sequence[object], row)) == 3
+                            and finite_real(
+                                (score := cast(Sequence[object], row)[2]),
+                            )
+                            and (score >= 100)
+                            for row in cast(Sequence[object], rows)
+                        ),
+                    )
+                )
+            )
+        ),
+        ensure_12=(
+            lambda rows, result: (
+                not result
+                or (
+                    isinstance(rows, (list, tuple))
+                    and all(
+                        (
+                            isinstance(row, (tuple, list))
+                            and len(cast(Sequence[object], row)) == 3
+                            and finite_real(
+                                (z := cast(Sequence[object], row)[1]),
+                            )
+                            and finite_real(
+                                (score := cast(Sequence[object], row)[2]),
+                            )
+                            and (score >= 16 * z)
+                            for row in cast(Sequence[object], rows)
+                        ),
+                    )
+                )
+            )
+        ),
+    )
 )
 
 
@@ -770,18 +701,18 @@ _DEAL_POLICY_04: Final[DealPolicyValidRows] = (
 # A false result still accepts malformed inputs; a true result must satisfy
 # the same individual schema and arithmetic obligations as before.
 @deal.ensure(_DEAL_POLICY_04.ensure_01)
-@deal.ensure(_DEAL_POLICY_04.ensure_02)
+@deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_02)
 @deal.ensure(_DEAL_POLICY_04.ensure_03)
-@deal.ensure(_DEAL_POLICY_04.ensure_04)
-@deal.ensure(_DEAL_POLICY_04.ensure_05)
-@deal.ensure(_DEAL_POLICY_04.ensure_06)
-@deal.ensure(_DEAL_POLICY_04.ensure_07)
+@deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_04)
+@deal.ensure(_DEAL_POLICY_04_SCORES.ensure_05)
+@deal.ensure(_DEAL_POLICY_04_SCORES.ensure_06)
+@deal.ensure(_DEAL_POLICY_04_SCORES.ensure_07)
 # Retain independent endpoint, uniqueness, and affine-scale assertions.
-@deal.ensure(_DEAL_POLICY_04.ensure_08)
-@deal.ensure(_DEAL_POLICY_04.ensure_09)
-@deal.ensure(_DEAL_POLICY_04.ensure_10)
-@deal.ensure(_DEAL_POLICY_04.ensure_11)
-@deal.ensure(_DEAL_POLICY_04.ensure_12)
+@deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_08)
+@deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_09)
+@deal.ensure(_DEAL_POLICY_04_INVENTORY.ensure_10)
+@deal.ensure(_DEAL_POLICY_04_SCORES.ensure_11)
+@deal.ensure(_DEAL_POLICY_04_SCORES.ensure_12)
 def valid_rows(rows: object) -> bool:
     """Validate Hoeflin reference-table structure and numerical domain.
 
@@ -827,95 +758,84 @@ type _PolicyValidator9 = Callable[[list[tuple[str, float, float]]], bool | str]
 class DealPolicyThresholds(NamedTuple):
     """Immutable named validators for thresholds callable boundaries."""
 
-    post_01: _PolicyValidator7
-    post_02: _PolicyValidator9
+    post_01: _PolicyValidator7 = lambda result: isinstance(result, list)
+    post_02: _PolicyValidator9 = lambda result: (
+        not result or len(result) == len(COUNTS) + 1
+    )
+    post_06: _PolicyValidator9 = lambda result: (
+        not result
+        or abs(result[-1][1] - Q * math.sqrt(RHO))
+        <= max(1e-14, 2e-14 * max(abs(result[-1][1]), abs(Q * math.sqrt(RHO))))
+    )
+    post_10: _PolicyValidator9 = lambda result: (
+        not result
+        or abs(result[0][1] - Q)
+        <= max(1e-12, 1e-12 * max(abs(result[0][1]), abs(Q)))
+    )
+    post_11: _PolicyValidator9 = lambda result: (
+        not result or result[-1][2] == 100 + 16 * result[-1][1]
+    )
+
+
+_DEAL_POLICY_05: Final[DealPolicyThresholds] = DealPolicyThresholds()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyThresholdsCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
     post_03: _PolicyValidator9
     post_04: _PolicyValidator9
     post_05: _PolicyValidator9
-    post_06: _PolicyValidator9
     post_07: _PolicyValidator9
     post_08: _PolicyValidator9
     post_09: _PolicyValidator9
-    post_10: _PolicyValidator9
-    post_11: _PolicyValidator9
 
 
-_DEAL_ARGS_05: Final[
-    tuple[
-        _PolicyValidator7, _PolicyValidator9, _PolicyValidator9,
-        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
-        _PolicyValidator9, _PolicyValidator9, _PolicyValidator9,
-        _PolicyValidator9, _PolicyValidator9,
-    ]
-] = (
-    # post_01
-    (lambda result: isinstance(result, list)),
-    # post_02
-    (lambda result: not result or len(result) == len(COUNTS) + 1),
-    # Runtime class checks widen the inspected value to object; no schema
-    # or narrower type is asserted, and Deal still evaluates isinstance.
-    # post_03
-    (
-        lambda result: all(
-            (
-                isinstance(cast(object, row), tuple) and len(row) == 3
-                for row in result
-            ),
-        )
-    ),
-    # post_04
-    (lambda result: all(0 <= row[1] <= Q + 2e-14 for row in result)),
-    # post_05
-    (
-        lambda result: all(
-            (abs(row[2] - (100 + 16 * row[1])) <= 1e-12 for row in result),
-        )
-    ),
-    # post_06
-    (
-        lambda result: not result
-        or abs(result[-1][1] - Q * math.sqrt(RHO))
-        <= max(1e-14, 2e-14 * max(abs(result[-1][1]), abs(Q * math.sqrt(RHO))))
-    ),
-    # post_07
-    (
-        lambda result: not result
-        or [row[0] for row in result]
-        == [str(n) for n in COUNTS] + ['infinity']
-    ),
-    # post_08
-    (
-        lambda result: all(
-            (
-                result[i][1] + 1e-14 >= result[i + 1][1]
-                for i in range(len(result) - 1)
-            ),
-        )
-    ),
-    # post_09
-    (
-        lambda result: all(
-            (
-                result[i][2] + 1e-12 >= result[i + 1][2]
-                for i in range(len(result) - 1)
-            ),
-        )
-    ),
-    # post_10
-    (
-        lambda result: not result
-        or abs(result[0][1] - Q)
-        <= max(1e-12, 1e-12 * max(abs(result[0][1]), abs(Q)))
-    ),
-    # post_11
-    (
-        lambda result: not result or result[-1][2] == 100 + 16 * result[-1][1]
-    ),
-)
-
-
-_DEAL_POLICY_05: Final[DealPolicyThresholds] = (
-    DealPolicyThresholds(*_DEAL_ARGS_05)
+_DEAL_POLICY_05_COLLECTION: Final[DealPolicyThresholdsCollectionChecks] = (
+    DealPolicyThresholdsCollectionChecks(
+        # Runtime class checks widen the inspected value to object; no schema
+        # or narrower type is asserted, and Deal still evaluates isinstance.
+        post_03=(
+            lambda result: all(
+                (
+                    isinstance(cast(object, row), tuple) and len(row) == 3
+                    for row in result
+                ),
+            )
+        ),
+        post_04=(
+            lambda result: all(0 <= row[1] <= Q + 2e-14 for row in result)
+        ),
+        post_05=(
+            lambda result: all(
+                (abs(row[2] - (100 + 16 * row[1])) <= 1e-12 for row in result),
+            )
+        ),
+        post_07=(
+            lambda result: (
+                not result
+                or [row[0] for row in result]
+                == [str(n) for n in COUNTS] + ['infinity']
+            )
+        ),
+        post_08=(
+            lambda result: all(
+                (
+                    result[i][1] + 1e-14 >= result[i + 1][1]
+                    for i in range(len(result) - 1)
+                ),
+            )
+        ),
+        post_09=(
+            lambda result: all(
+                (
+                    result[i][2] + 1e-12 >= result[i + 1][2]
+                    for i in range(len(result) - 1)
+                ),
+            )
+        ),
+    )
 )
 
 
@@ -936,16 +856,16 @@ _DEAL_POLICY_05: Final[DealPolicyThresholds] = (
 # Every threshold-table entry preserves the expected label, independent
 # positive-scale bounds and exact IQ = 100 + 16 z conversion.
 @deal.post(_DEAL_POLICY_05.post_02)
-@deal.post(_DEAL_POLICY_05.post_03)
-@deal.post(_DEAL_POLICY_05.post_04)
-@deal.post(_DEAL_POLICY_05.post_05)
+@deal.post(_DEAL_POLICY_05_COLLECTION.post_03)
+@deal.post(_DEAL_POLICY_05_COLLECTION.post_04)
+@deal.post(_DEAL_POLICY_05_COLLECTION.post_05)
 # The nonnegative power is equivalent to sqrt(RHO) at the guarded
 # covariance-domain boundary; it avoids a Deal 4.24.6 AST compiler bug.
 @deal.post(_DEAL_POLICY_05.post_06)
 # Independent algebraic, extremal-domain and table-integrity laws.
-@deal.post(_DEAL_POLICY_05.post_07)
-@deal.post(_DEAL_POLICY_05.post_08)
-@deal.post(_DEAL_POLICY_05.post_09)
+@deal.post(_DEAL_POLICY_05_COLLECTION.post_07)
+@deal.post(_DEAL_POLICY_05_COLLECTION.post_08)
+@deal.post(_DEAL_POLICY_05_COLLECTION.post_09)
 @deal.post(_DEAL_POLICY_05.post_10)
 @deal.post(_DEAL_POLICY_05.post_11)
 def thresholds() -> list[tuple[str, float, float]]:
@@ -1011,7 +931,7 @@ _DEAL_POLICY_06: Final[DealPolicyCheckClose] = DealPolicyCheckClose(
 @deal.pre(_DEAL_POLICY_01.guard_pre_eight_counts)
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_sorted)
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_unique)
-@deal.pre(_DEAL_POLICY_01.guard_pre_counts_positive_integers)
+@deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_counts_positive_integers)
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_unit_interval)
 @deal.pre(_DEAL_POLICY_01.guard_pre_quantile_in_domain)
 def check_close(actual: float, expected: float, label: str) -> None:
@@ -1152,7 +1072,7 @@ _DEAL_POLICY_VERIFIER_OUTPUTS: Final[DealPolicyVerifierOutputs] = (
 @deal.pre(_DEAL_POLICY_01.guard_pre_eight_counts)
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_sorted)
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_unique)
-@deal.pre(_DEAL_POLICY_01.guard_pre_counts_positive_integers)
+@deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_counts_positive_integers)
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_unit_interval)
 @deal.pre(_DEAL_POLICY_01.guard_pre_quantile_in_domain)
 def verify_csv(rows: list[tuple[str, float, float]]) -> None:
@@ -1203,7 +1123,7 @@ def verify_csv(rows: list[tuple[str, float, float]]) -> None:
 @deal.pre(_DEAL_POLICY_01.guard_pre_eight_counts)
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_sorted)
 @deal.pre(_DEAL_POLICY_01.guard_pre_counts_unique)
-@deal.pre(_DEAL_POLICY_01.guard_pre_counts_positive_integers)
+@deal.pre(_DEAL_POLICY_01_COLLECTION.guard_pre_counts_positive_integers)
 @deal.pre(_DEAL_POLICY_01.guard_pre_rho_in_unit_interval)
 @deal.pre(_DEAL_POLICY_01.guard_pre_quantile_in_domain)
 def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
@@ -1266,7 +1186,7 @@ def verify_source_values(rows: list[tuple[str, float, float]]) -> None:
 @deal.pre(_DEAL_POLICY_01.closed_eight_counts)
 @deal.pre(_DEAL_POLICY_01.closed_counts_ordered)
 @deal.pre(_DEAL_POLICY_01.closed_counts_distinct)
-@deal.pre(_DEAL_POLICY_01.closed_counts_positive_exact_integers)
+@deal.pre(_DEAL_POLICY_01_COLLECTION.closed_counts_positive_exact_integers)
 @deal.pre(_DEAL_POLICY_01.closed_rho_unit_domain)
 @deal.pre(lambda: len(FIELDS) == 3 and len(set(FIELDS)) == 3)
 def verify_examples() -> None:
@@ -1332,7 +1252,7 @@ def verify_examples() -> None:
 @deal.pre(_DEAL_POLICY_01.closed_eight_counts)
 @deal.pre(_DEAL_POLICY_01.closed_counts_ordered)
 @deal.pre(_DEAL_POLICY_01.closed_counts_distinct)
-@deal.pre(_DEAL_POLICY_01.closed_counts_positive_exact_integers)
+@deal.pre(_DEAL_POLICY_01_COLLECTION.closed_counts_positive_exact_integers)
 @deal.pre(_DEAL_POLICY_01.closed_rho_unit_domain)
 @deal.pre(_DEAL_POLICY_01.closed_finite_q_domain)
 def main() -> None:

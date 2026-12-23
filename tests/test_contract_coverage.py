@@ -45,74 +45,53 @@ type _PolicyValidator1 = Callable[[object], bool]
 class DealPolicyCoverageTestGuards(NamedTuple):
     """Protect source coverage, historical inputs, and audit infrastructure."""
 
-    pre_protected_history: _PolicyValidator1
-    post_protected_history: _PolicyValidator1
-    post_reference_inputs: _PolicyValidator1
-    post_returns_none: _PolicyValidator1
-    pre_coverage_checker: _PolicyValidator1
-    pre_lint_checker: _PolicyValidator1
-    pre_negative_fixture: _PolicyValidator1
-    pre_division_fixture: _PolicyValidator1
-    pre_coverage_tests: _PolicyValidator1
-    pre_conftest: _PolicyValidator1
-    pre_contract_workflow: _PolicyValidator1
-    pre_agent_policy: _PolicyValidator1
-    pre_dev_requirements: _PolicyValidator1
-    pre_numeric_library: _PolicyValidator1
-    pre_statistics_library: _PolicyValidator1
-    pre_simulation_source: _PolicyValidator1
-    pre_provenance_source: _PolicyValidator1
-
-
-_DEAL_ARGS_TEST_GUARDS: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1,
-    ]
-] = (
-    # pre_protected_history
-    lambda _: protected_history_intact(),
-    # post_protected_history
-    lambda result: protected_history_intact(),
-    # post_reference_inputs
-    lambda result: reference_inputs_intact(),
-    # post_returns_none
-    lambda result: result is None,
-    # pre_coverage_checker
-    lambda _: CONTRACT_AUDITOR_PATH.is_file(),
-    # pre_lint_checker
-    lambda _: STATIC_LINT_PATH.is_file(),
-    # pre_negative_fixture
-    lambda _: CONTRACT_NEGATIVE_PATH.is_file(),
-    # pre_division_fixture
-    lambda _: DIVISION_PROBE_PATH.is_file(),
-    # pre_coverage_tests
-    lambda _: COVERAGE_TEST_PATH.is_file(),
-    # pre_conftest
-    lambda _: CONFTEST_PATH.is_file(),
-    # pre_contract_workflow
-    lambda _: CONTRACT_WORKFLOW_PATH.is_file(),
-    # pre_agent_policy
-    lambda _: AGENT_POLICY_PATH.is_file(),
-    # pre_dev_requirements
-    lambda _: DEV_REQUIREMENTS_PATH.is_file(),
-    # pre_numeric_library
-    lambda _: NUMERIC_LIBRARY_PATH.is_file(),
-    # pre_statistics_library
-    lambda _: STATISTICS_LIBRARY_PATH.is_file(),
-    # pre_simulation_source
-    lambda _: SIMULATION_SOURCE_PATH.is_file(),
-    # pre_provenance_source
-    lambda _: PROVENANCE_SOURCE_PATH.is_file(),
-)
+    pre_protected_history: _PolicyValidator1 = lambda _: (
+        protected_history_intact()
+    )
+    post_protected_history: _PolicyValidator1 = lambda result: (
+        protected_history_intact()
+    )
+    post_reference_inputs: _PolicyValidator1 = lambda result: (
+        reference_inputs_intact()
+    )
+    post_returns_none: _PolicyValidator1 = lambda result: result is None
+    pre_coverage_checker: _PolicyValidator1 = lambda _: (
+        CONTRACT_AUDITOR_PATH.is_file()
+    )
+    pre_lint_checker: _PolicyValidator1 = lambda _: STATIC_LINT_PATH.is_file()
+    pre_negative_fixture: _PolicyValidator1 = lambda _: (
+        CONTRACT_NEGATIVE_PATH.is_file()
+    )
+    pre_division_fixture: _PolicyValidator1 = lambda _: (
+        DIVISION_PROBE_PATH.is_file()
+    )
+    pre_coverage_tests: _PolicyValidator1 = lambda _: (
+        COVERAGE_TEST_PATH.is_file()
+    )
+    pre_conftest: _PolicyValidator1 = lambda _: CONFTEST_PATH.is_file()
+    pre_contract_workflow: _PolicyValidator1 = lambda _: (
+        CONTRACT_WORKFLOW_PATH.is_file()
+    )
+    pre_agent_policy: _PolicyValidator1 = lambda _: AGENT_POLICY_PATH.is_file()
+    pre_dev_requirements: _PolicyValidator1 = lambda _: (
+        DEV_REQUIREMENTS_PATH.is_file()
+    )
+    pre_numeric_library: _PolicyValidator1 = lambda _: (
+        NUMERIC_LIBRARY_PATH.is_file()
+    )
+    pre_statistics_library: _PolicyValidator1 = lambda _: (
+        STATISTICS_LIBRARY_PATH.is_file()
+    )
+    pre_simulation_source: _PolicyValidator1 = lambda _: (
+        SIMULATION_SOURCE_PATH.is_file()
+    )
+    pre_provenance_source: _PolicyValidator1 = lambda _: (
+        PROVENANCE_SOURCE_PATH.is_file()
+    )
 
 
 _DEAL_POLICY_TEST_GUARDS: Final[DealPolicyCoverageTestGuards] = (
-    DealPolicyCoverageTestGuards(*_DEAL_ARGS_TEST_GUARDS)
+    DealPolicyCoverageTestGuards()
 )
 
 
@@ -406,6 +385,7 @@ def test_every_repository_python_function_has_a_real_contract(
             'write_csv',
         },
         'verification/contract_ast.py': {'is_contract', 'audit_function'},
+        'verification/default_policy_ast.py': {'default_policy_members'},
         'library/python/numeric.py': {
             'exact_python_int', 'finite_real', 'parse_random_seeds',
         },
@@ -413,7 +393,7 @@ def test_every_repository_python_function_has_a_real_contract(
             'audit_file',
             'python_files',
         },
-        'reporting/provenance.py': {'digest', 'dump'},
+        'reporting/content_provenance.py': {'digest', 'dump'},
         'library/python/statistics_schema.py': {'sample_identifiers'},
         'library/python/statistics_moments.py': {'moment_result'},
         'library/python/statistics_events.py': {'event_result'},
@@ -857,14 +837,15 @@ def test_python_source_enumeration_rejects_ignored_and_outside_files(
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_statistics_library)
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
+@pytest.mark.parametrize('defaulted', [False, True])
 def test_tuple_policy_preserves_lambda_identity(
-    coverage_checker: CoverageChecker, tmp_path: Path,
+    coverage_checker: CoverageChecker, tmp_path: Path, defaulted: bool,
 ) -> None:
-    """Reject duplicated predicates and malformed tuple policy declarations.
+    """Reject duplicates and malformed defaulted or positional policies.
 
-    The fixed schema and typed argument slots must agree in order and arity.
-    Compare two independently named fields and one inline expression to
-    ensure that three copies of the same mathematical predicate count once.
+    Compare two named fields and one inline expression to ensure three
+    copies of the same predicate count once. A positional policy needs
+    matching typed argument slots; a defaulted policy forbids overrides.
     """
     path = tmp_path / 'tuple_policy.py'
     source = (
@@ -884,6 +865,22 @@ def test_tuple_policy_preserves_lambda_identity(
         '@deal.post(lambda result: result > 0)\n'
         'def checked():\n    return 1\n'
     )
+    if defaulted:
+        source = (
+            source[:source.index('    positive:')]
+            + (
+                '    positive: Callable[[int], bool] = '
+                'lambda result: result > 0\n'
+            )
+            + (
+                '    repeated: Callable[[int], bool] = '
+                'lambda result: result > 0\n'
+            )
+            + source[source.index('_DEAL_POLICY_PROBE: Final'):].replace(
+                'DealPolicyProbe(*_DEAL_ARGS_PROBE)',
+                'DealPolicyProbe()',
+            )
+        )
     path.write_text(source, encoding='utf-8')
     report = coverage_checker.audit_file(path)
     (row,) = report['function_contracts']
@@ -892,12 +889,28 @@ def test_tuple_policy_preserves_lambda_identity(
     _CHECK.assertEqual(row['duplicate_contract_count'], 2)
     _CHECK.assertEqual(report['duplicated'], [row])
     # Independently invalidate the constructor, annotation, and field lookup.
+    malformed = (
+        (
+            ('DealPolicyProbe()', 'DealPolicyProbe(lambda result: False)'),
+            (
+                'DealPolicyProbe()',
+                'DealPolicyProbe(positive=lambda result: False)',
+            ),
+            ('    repeated: Callable[[int], bool] = lambda result: result > 0',
+             '    repeated: Callable[[int], bool]'),
+            ('    repeated: Callable[[int], bool] = lambda result: result > 0',
+             '    shadow = 1'),
+        )
+        if defaulted else (
+            ('*_DEAL_ARGS_PROBE)', '*other)'),
+            ('bool]]] =', 'str]]] ='),
+            ('lambda result: result > 0, lambda result: result > 0,',
+             'lambda result: result > 0,'),
+        )
+    )
     for original, replacement in (
-        ('*_DEAL_ARGS_PROBE)', '*other)'),
-        ('bool]]] =', 'str]]] ='),
+        *malformed,
         ('_DEAL_POLICY_PROBE.positive)', '_DEAL_POLICY_PROBE.absent)'),
-        ('lambda result: result > 0, lambda result: result > 0,',
-         'lambda result: result > 0,'),
     ):
         path.write_text(
             source.replace(original, replacement), encoding='utf-8',

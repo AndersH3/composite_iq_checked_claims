@@ -114,82 +114,68 @@ type _PartialMomentValidator2 = Callable[
 class DealPolicyPartialMoment(NamedTuple):
     """Guard bounded sample vectors and exact block-summary invariants."""
 
-    sample_array: Callable[[Mapping[str, object]], bool | str]
-    nonempty_vector: _PartialMomentValidator1
-    floating_samples: _PartialMomentValidator1
-    block_budget: _PartialMomentValidator1
-    mse_shape: _PartialMomentValidator1
-    floating_mse: _PartialMomentValidator1
-    rare_domain: _PartialMomentValidator1
-    count_conserved: _PartialMomentValidator2
-    counts_bounded: _PartialMomentValidator2
-    absent_rare_counts: _PartialMomentValidator2
-    absent_mse_sum: _PartialMomentValidator2
-
-
-_DEAL_ARGS_03: Final[
-    tuple[
-        Callable[[Mapping[str, object]], bool | str], _PartialMomentValidator1,
-        _PartialMomentValidator1, _PartialMomentValidator1,
-        _PartialMomentValidator1, _PartialMomentValidator1,
-        _PartialMomentValidator1, _PartialMomentValidator2,
-        _PartialMomentValidator2, _PartialMomentValidator2,
-        _PartialMomentValidator2,
-    ]
-] = (
-    # sample_array
-    lambda _: isinstance(_['values'], np.ndarray),
-    # nonempty_vector
-    lambda _: _['values'].ndim == 1 and _['values'].size >= 1,
-    # floating_samples
-    lambda _: np.issubdtype(_['values'].dtype, np.floating),
-    # block_budget
-    lambda _: _['values'].size <= 2000000,
-    # mse_shape
-    (
-        lambda _: _['mse'] is None
+    sample_array: Callable[[Mapping[str, object]], bool | str] = lambda _: (
+        isinstance(_['values'], np.ndarray)
+    )
+    nonempty_vector: _PartialMomentValidator1 = lambda _: (
+        _['values'].ndim == 1 and _['values'].size >= 1
+    )
+    floating_samples: _PartialMomentValidator1 = lambda _: np.issubdtype(
+        _['values'].dtype, np.floating,
+    )
+    block_budget: _PartialMomentValidator1 = lambda _: (
+        _['values'].size <= 2000000
+    )
+    mse_shape: _PartialMomentValidator1 = lambda _: (
+        _['mse'] is None
         or (
             isinstance(cast(object, _['mse']), np.ndarray)
             and _['mse'].shape == _['values'].shape
         )
-    ),
-    # floating_mse
-    (
-        lambda _: _['mse'] is None
-        or np.issubdtype(_['mse'].dtype, np.floating)
-    ),
-    # rare_domain
-    (
-        lambda _: _['rare_threshold'] is None
+    )
+    floating_mse: _PartialMomentValidator1 = lambda _: (
+        _['mse'] is None or np.issubdtype(_['mse'].dtype, np.floating)
+    )
+    rare_domain: _PartialMomentValidator1 = lambda _: (
+        _['rare_threshold'] is None
         or (
             isinstance(_['rare_threshold'], float)
             and math.isfinite(_['rare_threshold'])
             and (_['rare_threshold'] > 3)
         )
-    ),
-    # count_conserved
-    lambda _: _['result']['n'] == _['values'].size,
-    # counts_bounded
-    (
-        lambda _: all(
-            (
-                exact_python_int(count) and 0 <= count <= _['values'].size
-                for count in _['result']['counts']
-            ),
-        )
-    ),
-    # absent_rare_counts
-    (
-        lambda _: _['rare_threshold'] is not None
-        or _['result']['counts'] == (0, 0, 0)
-    ),
-    # absent_mse_sum
-    lambda _: _['mse'] is not None or _['result']['mse_sum'] == 0,
-)
+    )
+    count_conserved: _PartialMomentValidator2 = lambda _: (
+        _['result']['n'] == _['values'].size
+    )
+    absent_rare_counts: _PartialMomentValidator2 = lambda _: (
+        _['rare_threshold'] is not None or _['result']['counts'] == (0, 0, 0)
+    )
+    absent_mse_sum: _PartialMomentValidator2 = lambda _: (
+        _['mse'] is not None or _['result']['mse_sum'] == 0
+    )
 
 
-_DEAL_POLICY_03: Final[DealPolicyPartialMoment] = (
-    DealPolicyPartialMoment(*_DEAL_ARGS_03)
+_DEAL_POLICY_03: Final[DealPolicyPartialMoment] = DealPolicyPartialMoment()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyPartialMomentCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    counts_bounded: _PartialMomentValidator2
+
+
+_DEAL_POLICY_03_COLLECTION: Final[DealPolicyPartialMomentCollectionChecks] = (
+    DealPolicyPartialMomentCollectionChecks(
+        counts_bounded=(
+            lambda _: all(
+                (
+                    exact_python_int(count) and 0 <= count <= _['values'].size
+                    for count in _['result']['counts']
+                ),
+            )
+        ),
+    )
 )
 
 
@@ -204,7 +190,7 @@ _DEAL_POLICY_03: Final[DealPolicyPartialMoment] = (
 @deal.post(_DEAL_POLICY_01.post_09)
 @deal.post(_DEAL_POLICY_01.post_10)
 @deal.post(_DEAL_POLICY_01.post_11)
-@deal.ensure(_DEAL_POLICY_03.counts_bounded)
+@deal.ensure(_DEAL_POLICY_03_COLLECTION.counts_bounded)
 @deal.ensure(_DEAL_POLICY_03.absent_rare_counts)
 @deal.post(_DEAL_POLICY_01.post_14)
 @deal.ensure(_DEAL_POLICY_03.absent_mse_sum)
@@ -280,55 +266,44 @@ type _MergeMomentsValidator2 = Callable[
 class DealPolicyMergeMoments(NamedTuple):
     """Guard merge inputs and exact sample, tail and moment conservation."""
 
-    nonnegative_summaries: _MergeMomentsValidator1
-    nested_result_counts: _MergeMomentsValidator1
-    merge_method: _PolicyValidator1
-    nonempty_parts: Callable[[Mapping[str, object]], bool | str]
+    nonnegative_summaries: _MergeMomentsValidator1 = lambda result: (
+        result['n'] > 0 and result['m2'] >= 0 and (result['mse_sum'] >= 0)
+    )
+    nested_result_counts: _MergeMomentsValidator1 = lambda result: (
+        0
+        <= result['counts'][2]
+        <= result['counts'][1]
+        <= result['counts'][0]
+        <= result['n']
+    )
+    merge_method: _PolicyValidator1 = lambda _: (
+        _['method'] in ('chan', 'two_pass')
+    )
+    nonempty_parts: Callable[[Mapping[str, object]], bool | str] = lambda _: (
+        isinstance(_['parts'], list)
+        and bool(cast(Sequence[object], _['parts']))
+    )
+
+
+_DEAL_POLICY_06: Final[DealPolicyMergeMoments] = DealPolicyMergeMoments()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyMergeMomentsPartialDomains:
+    """Typed partial domains predicates."""
+
     part_schema: _PolicyValidator1
     positive_sizes: _PolicyValidator1
     finite_summaries: _PolicyValidator1
     nonnegative_parts: _PolicyValidator1
     triple_counts: _PolicyValidator1
     nested_part_counts: _PolicyValidator1
-    sample_conservation: _MergeMomentsValidator2
-    tail_conservation: _MergeMomentsValidator2
-    mse_conservation: _MergeMomentsValidator2
-    two_pass_mean: _MergeMomentsValidator2
 
 
-_DEAL_ARGS_06: Final[
-    tuple[
-        _MergeMomentsValidator1, _MergeMomentsValidator1, _PolicyValidator1,
-        Callable[[Mapping[str, object]], bool | str], _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _MergeMomentsValidator2,
-        _MergeMomentsValidator2, _MergeMomentsValidator2,
-        _MergeMomentsValidator2,
-    ]
-] = (
-    # nonnegative_summaries
-    (
-        lambda result: result['n'] > 0
-        and result['m2'] >= 0
-        and (result['mse_sum'] >= 0)
-    ),
-    # nested_result_counts
-    (
-        lambda result: 0
-        <= result['counts'][2]
-        <= result['counts'][1]
-        <= result['counts'][0]
-        <= result['n']
-    ),
-    # merge_method
-    lambda _: _['method'] in ('chan', 'two_pass'),
-    # nonempty_parts
-    (
-        lambda _: isinstance(_['parts'], list)
-        and bool(cast(Sequence[object], _['parts']))
-    ),
-    # part_schema
-    (
+_DEAL_POLICY_06_PARTIAL_DOMAINS: Final[
+    DealPolicyMergeMomentsPartialDomains
+] = DealPolicyMergeMomentsPartialDomains(
+    part_schema=(
         lambda _: all(
             (
                 isinstance(cast(object, item), dict)
@@ -337,8 +312,7 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # positive_sizes
-    (
+    positive_sizes=(
         lambda _: all(
             (
                 exact_python_int(item['n']) and item['n'] > 0
@@ -346,8 +320,7 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # finite_summaries
-    (
+    finite_summaries=(
         lambda _: all(
             (
                 math.isfinite(item['mean'])
@@ -357,19 +330,15 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # nonnegative_parts
-    (
+    nonnegative_parts=(
         lambda _: all(
-            (
-                item['m2'] >= 0 and item['mse_sum'] >= 0
-                for item in _['parts']
-            ),
+            (item['m2'] >= 0 and item['mse_sum'] >= 0 for item in _['parts']),
         )
     ),
-    # triple_counts
-    lambda _: all(len(item['counts']) == 3 for item in _['parts']),
-    # nested_part_counts
-    (
+    triple_counts=(
+        lambda _: all(len(item['counts']) == 3 for item in _['parts'])
+    ),
+    nested_part_counts=(
         lambda _: all(
             (
                 item['counts'][0]
@@ -380,57 +349,70 @@ _DEAL_ARGS_06: Final[
             ),
         )
     ),
-    # sample_conservation
-    lambda _: _['result']['n'] == sum(item['n'] for item in _['parts']),
-    # tail_conservation
-    (
-        lambda _: _['result']['counts']
-        == tuple(
-            (
-                sum((item['counts'][i] for item in _['parts']))
-                for i in range(3)
-            ),
-        )
-    ),
-    # mse_conservation
-    (
-        lambda _: math.isclose(
-            _['result']['mse_sum'],
-            math.fsum(item['mse_sum'] for item in _['parts']),
-            rel_tol=1e-13,
-            abs_tol=1e-12,
-        )
-    ),
-    # two_pass_mean
-    (
-        lambda _: _['method'] != 'two_pass'
-        or _['result']['mean']
-        == math.fsum(item['n'] * item['mean'] for item in _['parts'])
-        / _['result']['n']
-    ),
 )
 
 
-_DEAL_POLICY_06: Final[DealPolicyMergeMoments] = (
-    DealPolicyMergeMoments(*_DEAL_ARGS_06)
+@dataclass(frozen=True, slots=True)
+class DealPolicyMergeMomentsConservation:
+    """Typed conservation predicates."""
+
+    sample_conservation: _MergeMomentsValidator2
+    tail_conservation: _MergeMomentsValidator2
+    mse_conservation: _MergeMomentsValidator2
+    two_pass_mean: _MergeMomentsValidator2
+
+
+_DEAL_POLICY_06_CONSERVATION: Final[DealPolicyMergeMomentsConservation] = (
+    DealPolicyMergeMomentsConservation(
+        sample_conservation=(
+            lambda _: _['result']['n'] == sum(item['n'] for item in _['parts'])
+        ),
+        tail_conservation=(
+            lambda _: (
+                _['result']['counts']
+                == tuple(
+                    (
+                        sum((item['counts'][i] for item in _['parts']))
+                        for i in range(3)
+                    ),
+                )
+            )
+        ),
+        mse_conservation=(
+            lambda _: math.isclose(
+                _['result']['mse_sum'],
+                math.fsum(item['mse_sum'] for item in _['parts']),
+                rel_tol=1e-13,
+                abs_tol=1e-12,
+            )
+        ),
+        two_pass_mean=(
+            lambda _: (
+                _['method'] != 'two_pass'
+                or _['result']['mean']
+                == math.fsum(item['n'] * item['mean'] for item in _['parts'])
+                / _['result']['n']
+            )
+        ),
+    )
 )
 
 
 @deal.pre(_DEAL_POLICY_06.merge_method)
 @deal.pre(_DEAL_POLICY_06.nonempty_parts)
-@deal.pre(_DEAL_POLICY_06.part_schema)
-@deal.pre(_DEAL_POLICY_06.positive_sizes)
-@deal.pre(_DEAL_POLICY_06.finite_summaries)
-@deal.pre(_DEAL_POLICY_06.nonnegative_parts)
-@deal.pre(_DEAL_POLICY_06.triple_counts)
-@deal.pre(_DEAL_POLICY_06.nested_part_counts)
-@deal.ensure(_DEAL_POLICY_06.sample_conservation)
+@deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.part_schema)
+@deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.positive_sizes)
+@deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.finite_summaries)
+@deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.nonnegative_parts)
+@deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.triple_counts)
+@deal.pre(_DEAL_POLICY_06_PARTIAL_DOMAINS.nested_part_counts)
+@deal.ensure(_DEAL_POLICY_06_CONSERVATION.sample_conservation)
 @deal.post(_DEAL_POLICY_06.nonnegative_summaries)
 @deal.post(_DEAL_POLICY_01.post_09)
-@deal.ensure(_DEAL_POLICY_06.tail_conservation)
-@deal.ensure(_DEAL_POLICY_06.mse_conservation)
+@deal.ensure(_DEAL_POLICY_06_CONSERVATION.tail_conservation)
+@deal.ensure(_DEAL_POLICY_06_CONSERVATION.mse_conservation)
 @deal.post(_DEAL_POLICY_06.nested_result_counts)
-@deal.ensure(_DEAL_POLICY_06.two_pass_mean)
+@deal.ensure(_DEAL_POLICY_06_CONSERVATION.two_pass_mean)
 @deal.raises(ValueError, TypeError, OverflowError, KeyError)
 @deal.has('network')
 def merge_moments(

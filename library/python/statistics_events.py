@@ -5,10 +5,10 @@ expressions; this module is part of the canonical statistics package.
 Researcher/requester: Anders Hellström. AI-assisted refactoring.
 """
 
-import json
 import math
 import numbers
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Final, NamedTuple, SupportsIndex, TypedDict, cast
 
 import deal
@@ -18,6 +18,7 @@ from library.python.numeric import exact_python_int
 from library.python.statistics_schema import (
     EVENT_META,
     TOWERS,
+    metadata_projection,
     sample_identifiers,
 )
 
@@ -67,92 +68,65 @@ type _PolicyValidator12 = (
 class DealPolicyConditionalWilson(NamedTuple):
     """Immutable named validators for conditional wilson."""
 
-    pre_01: _PolicyValidator10
-    pre_02: _PolicyValidator10
-    pre_03: _PolicyValidator10
-    pre_04: _PolicyValidator10
-    ensure_01: _PolicyValidator11
-    ensure_02: _PolicyValidator11
-    ensure_03: _PolicyValidator11
-    ensure_04: _PolicyValidator12
-    ensure_05: _PolicyValidator12
-    ensure_06: _PolicyValidator11
-    ensure_07: _PolicyValidator11
-    ensure_08: _PolicyValidator11
-
-
-_DEAL_ARGS_07: Final[
-    tuple[
-        _PolicyValidator10, _PolicyValidator10, _PolicyValidator10,
-        _PolicyValidator10, _PolicyValidator11, _PolicyValidator11,
-        _PolicyValidator11, _PolicyValidator12, _PolicyValidator12,
-        _PolicyValidator11, _PolicyValidator11, _PolicyValidator11,
-    ]
-] = (
-    # pre_01
-    (lambda both, selected: exact_python_int(both)),
-    # pre_02
-    (lambda both, selected: exact_python_int(selected)),
-    # pre_03
-    (lambda both, selected: both >= 0),
-    # pre_04
-    (lambda both, selected: both <= selected),
-    # ensure_01
-    (
-        lambda both, selected, result: selected != 0
-        or result == (None, None, None)
-    ),
-    # ensure_02
-    (
-        lambda both, selected, result: selected == 0
-        or result[0] == both / selected
-    ),
-    # ensure_03
-    (
-        lambda both, selected, result: selected == 0
-        or all(isinstance(value, float) for value in result)
-    ),
-    # ensure_04
-    (
-        lambda both, selected, result: selected == 0
+    pre_01: _PolicyValidator10 = lambda both, selected: exact_python_int(both)
+    pre_02: _PolicyValidator10 = lambda both, selected: exact_python_int(
+        selected,
+    )
+    pre_03: _PolicyValidator10 = lambda both, selected: both >= 0
+    pre_04: _PolicyValidator10 = lambda both, selected: both <= selected
+    ensure_01: _PolicyValidator11 = lambda both, selected, result: (
+        selected != 0 or result == (None, None, None)
+    )
+    ensure_02: _PolicyValidator11 = lambda both, selected, result: (
+        selected == 0 or result[0] == both / selected
+    )
+    ensure_04: _PolicyValidator12 = lambda both, selected, result: (
+        selected == 0
         or (
             result[1] is not None
             and result[0] is not None
             and (0 <= result[1] <= result[0])
         )
-    ),
-    # ensure_05
-    (
-        lambda both, selected, result: selected == 0
+    )
+    ensure_05: _PolicyValidator12 = lambda both, selected, result: (
+        selected == 0
         or (
             result[0] is not None
             and result[2] is not None
             and (result[0] <= result[2] <= 1)
         )
-    ),
-    # ensure_06
-    (
-        lambda both, selected, result: selected == 0
-        or both != 0
-        or result[1] == 0
-    ),
-    # ensure_07
-    (
-        lambda both, selected, result: selected == 0
-        or both != selected
-        or result[2] == 1
-    ),
-    # ensure_08
-    (
-        lambda both, selected, result: selected == 0
-        or both != 0
-        or (result[2] is not None and result[2] > 0)
-    ),
-)
+    )
+    ensure_06: _PolicyValidator11 = lambda both, selected, result: (
+        selected == 0 or both != 0 or result[1] == 0
+    )
+    ensure_07: _PolicyValidator11 = lambda both, selected, result: (
+        selected == 0 or both != selected or result[2] == 1
+    )
+    ensure_08: _PolicyValidator11 = lambda both, selected, result: (
+        selected == 0 or both != 0 or (result[2] is not None and result[2] > 0)
+    )
 
 
 _DEAL_POLICY_07: Final[DealPolicyConditionalWilson] = (
-    DealPolicyConditionalWilson(*_DEAL_ARGS_07)
+    DealPolicyConditionalWilson()
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyConditionalWilsonCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    ensure_03: _PolicyValidator11
+
+
+_DEAL_POLICY_07_COLLECTION: Final[
+    DealPolicyConditionalWilsonCollectionChecks
+] = DealPolicyConditionalWilsonCollectionChecks(
+    ensure_03=(
+        lambda both, selected, result: (
+            selected == 0 or all(isinstance(value, float) for value in result)
+        )
+    ),
 )
 
 
@@ -163,7 +137,7 @@ _DEAL_POLICY_07: Final[DealPolicyConditionalWilson] = (
 @deal.post(_EVENT_SHAPE.interval)
 @deal.ensure(_DEAL_POLICY_07.ensure_01)
 @deal.ensure(_DEAL_POLICY_07.ensure_02)
-@deal.ensure(_DEAL_POLICY_07.ensure_03)
+@deal.ensure(_DEAL_POLICY_07_COLLECTION.ensure_03)
 # Bounds must independently establish defined endpoints before comparing
 # them. A prior decorator cannot narrow the result inside this validator.
 @deal.ensure(_DEAL_POLICY_07.ensure_04)
@@ -247,132 +221,79 @@ type _PolicyValidator15 = Callable[[EventEstimates], bool | str]
 class DealPolicyEventEstimates(NamedTuple):
     """Immutable named validators for event estimates."""
 
-    pre_01: _PolicyValidator13
-    pre_02: _PolicyValidator13
-    pre_03: _PolicyValidator13
-    pre_04: _PolicyValidator13
-    ensure_01: _PolicyValidator14
-    post_01: _PolicyValidator15
-    post_02: _PolicyValidator15
-    post_03: _PolicyValidator15
-    post_04: _PolicyValidator15
-    ensure_02: _PolicyValidator14
-    ensure_03: _PolicyValidator14
-    post_05: _PolicyValidator15
-    post_06: _PolicyValidator15
-    post_07: _PolicyValidator15
-    post_08: _PolicyValidator15
-    post_09: _PolicyValidator15
-    post_10: _PolicyValidator15
-
-
-_DEAL_ARGS_08: Final[
-    tuple[
-        _PolicyValidator13, _PolicyValidator13, _PolicyValidator13,
-        _PolicyValidator13, _PolicyValidator14, _PolicyValidator15,
-        _PolicyValidator15, _PolicyValidator15, _PolicyValidator15,
-        _PolicyValidator14, _PolicyValidator14, _PolicyValidator15,
-        _PolicyValidator15, _PolicyValidator15, _PolicyValidator15,
-        _PolicyValidator15, _PolicyValidator15,
-    ]
-] = (
-    # pre_01
-    (lambda n, counts, meta: exact_python_int(n) and n >= 2),
-    # pre_02
-    (
-        lambda n, counts, meta: isinstance(counts, (tuple, list))
-        and len(counts) == 4
-    ),
-    # pre_03
-    (lambda n, counts, meta: isinstance(meta, dict)),
-    # pre_04
-    (
-        lambda n, counts, meta: {'p_a', 'p_b', 'theory_joint'} <= meta.keys()
-    ),
-    # ensure_01
-    (
-        lambda n, counts, meta, result: result['neither']
+    pre_01: _PolicyValidator13 = lambda n, counts, meta: (
+        exact_python_int(n) and n >= 2
+    )
+    pre_02: _PolicyValidator13 = lambda n, counts, meta: (
+        isinstance(counts, (tuple, list)) and len(counts) == 4
+    )
+    pre_03: _PolicyValidator13 = lambda n, counts, meta: isinstance(meta, dict)
+    pre_04: _PolicyValidator13 = lambda n, counts, meta: (
+        {'p_a', 'p_b', 'theory_joint'} <= meta.keys()
+    )
+    ensure_01: _PolicyValidator14 = lambda n, counts, meta, result: (
+        result['neither']
         + result['a_only']
         + result['b_only']
         + result['both']
         == n
-    ),
-    # post_01
-    (
-        lambda result: min(
+    )
+    post_01: _PolicyValidator15 = lambda result: (
+        min(
             result['neither'],
             result['a_only'],
             result['b_only'],
             result['both'],
         )
         >= 0
-    ),
-    # post_02
-    (
-        lambda result: result['marginal_a']
-        == result['a_only'] + result['both']
-    ),
-    # post_03
-    (
-        lambda result: result['marginal_b']
-        == result['b_only'] + result['both']
-    ),
-    # post_04
-    (
-        lambda result: result['union_count']
+    )
+    post_02: _PolicyValidator15 = lambda result: (
+        result['marginal_a'] == result['a_only'] + result['both']
+    )
+    post_03: _PolicyValidator15 = lambda result: (
+        result['marginal_b'] == result['b_only'] + result['both']
+    )
+    post_04: _PolicyValidator15 = lambda result: (
+        result['union_count']
         == result['a_only'] + result['b_only'] + result['both']
-    ),
-    # ensure_02
-    (
-        lambda n, counts, meta, result: result['joint'] == result['both'] / n
-    ),
-    # ensure_03
-    (
-        lambda n, counts, meta, result: result['union']
-        == result['union_count'] / n
-    ),
-    # post_05
-    (
-        lambda result: 0
+    )
+    ensure_02: _PolicyValidator14 = lambda n, counts, meta, result: (
+        result['joint'] == result['both'] / n
+    )
+    ensure_03: _PolicyValidator14 = lambda n, counts, meta, result: (
+        result['union'] == result['union_count'] / n
+    )
+    post_05: _PolicyValidator15 = lambda result: (
+        0
         <= result['joint_low']
         <= result['joint']
         <= result['joint_high']
         <= 1
-    ),
-    # post_06
-    (
-        lambda result: 0
+    )
+    post_06: _PolicyValidator15 = lambda result: (
+        0
         <= result['union_low']
         <= result['union']
         <= result['union_high']
         <= 1
-    ),
-    # post_07
-    (
-        lambda result: 0
+    )
+    post_07: _PolicyValidator15 = lambda result: (
+        0
         <= result['exact_joint_low']
         <= result['joint']
         <= result['exact_joint_high']
         <= 1
-    ),
-    # post_08
-    (
-        lambda result: result['marginal_a'] != 0
-        or result['conditional_b_given_a'] is None
-    ),
-    # post_09
-    (
-        lambda result: result['marginal_b'] != 0
-        or result['conditional_a_given_b'] is None
-    ),
-    # post_10
-    (lambda result: result['mean_error_se'] >= 0),
-)
+    )
+    post_08: _PolicyValidator15 = lambda result: (
+        result['marginal_a'] != 0 or result['conditional_b_given_a'] is None
+    )
+    post_09: _PolicyValidator15 = lambda result: (
+        result['marginal_b'] != 0 or result['conditional_a_given_b'] is None
+    )
+    post_10: _PolicyValidator15 = lambda result: result['mean_error_se'] >= 0
 
 
-_DEAL_POLICY_08: Final[DealPolicyEventEstimates] = (
-    DealPolicyEventEstimates(*_DEAL_ARGS_08)
-)
+_DEAL_POLICY_08: Final[DealPolicyEventEstimates] = DealPolicyEventEstimates()
 
 
 @deal.pre(_DEAL_POLICY_08.pre_01)
@@ -530,63 +451,27 @@ type EventRecordValidator = Callable[[dict[str, object]], bool | str]
 class DealPolicyEventResult(NamedTuple):
     """Immutable named validators for event result."""
 
-    pre_01: _PolicyValidator16
-    pre_02: _PolicyValidator16
-    pre_03: _PolicyValidator16
-    ensure_01: _PolicyValidator17
-    ensure_02: _PolicyValidator17
-    ensure_03: _PolicyValidator17
-    post_02: EventRecordValidator
-    post_03: EventRecordValidator
-    ensure_04: _PolicyValidator17
-    ensure_05: _PolicyValidator17
-    post_04: EventRecordValidator
-    post_05: EventRecordValidator
-
-
-_DEAL_ARGS_09: Final[
-    tuple[
-        _PolicyValidator16, _PolicyValidator16, _PolicyValidator16,
-        _PolicyValidator17, _PolicyValidator17, _PolicyValidator17,
-        EventRecordValidator, EventRecordValidator, _PolicyValidator17,
-        _PolicyValidator17, EventRecordValidator, EventRecordValidator,
-    ]
-] = (
-    # pre_01
-    (
-        lambda meta, counts: isinstance(meta, dict)
-        and meta.keys() >= EVENT_META
-    ),
-    # pre_02
-    (lambda meta, counts: meta['project'] == TOWERS),
-    # pre_03
-    (
-        lambda meta, counts: isinstance(counts, (tuple, list))
-        and len(counts) == 4
-    ),
-    # ensure_01
-    (
-        lambda meta, counts, result: sum(int(count) for count in counts)
-        == result['n_samples']
-    ),
-    # ensure_02
-    (
-        lambda meta, counts, result: (
+    pre_01: _PolicyValidator16 = lambda meta, counts: (
+        isinstance(meta, dict) and meta.keys() >= EVENT_META
+    )
+    pre_02: _PolicyValidator16 = lambda meta, counts: meta['project'] == TOWERS
+    pre_03: _PolicyValidator16 = lambda meta, counts: (
+        isinstance(counts, (tuple, list)) and len(counts) == 4
+    )
+    ensure_02: _PolicyValidator17 = lambda meta, counts, result: (
+        (
             result['neither'],
             result['a_only'],
             result['b_only'],
             result['both'],
         )
         == tuple(counts)
-    ),
-    # ensure_03
-    (
-        lambda meta, counts, result: result['joint']
-        == int(counts[3]) / sample_identifiers(meta)[0]
-    ),
-    # post_02
-    (
-        lambda result: isinstance(result['joint_low'], float)
+    )
+    ensure_03: _PolicyValidator17 = lambda meta, counts, result: (
+        result['joint'] == int(counts[3]) / sample_identifiers(meta)[0]
+    )
+    post_02: EventRecordValidator = lambda result: (
+        isinstance(result['joint_low'], float)
         and isinstance(result['joint'], float)
         and isinstance(result['joint_high'], float)
         and (
@@ -596,10 +481,9 @@ _DEAL_ARGS_09: Final[
             <= result['joint_high']
             <= 1
         )
-    ),
-    # post_03
-    (
-        lambda result: isinstance(result['union_low'], float)
+    )
+    post_03: EventRecordValidator = lambda result: (
+        isinstance(result['union_low'], float)
         and isinstance(result['union'], float)
         and isinstance(result['union_high'], float)
         and (
@@ -609,42 +493,53 @@ _DEAL_ARGS_09: Final[
             <= result['union_high']
             <= 1
         )
-    ),
-    # ensure_04
-    (
-        lambda meta, counts, result: result['conditional_b_given_a']
+    )
+    ensure_04: _PolicyValidator17 = lambda meta, counts, result: (
+        result['conditional_b_given_a']
         == (
             int(counts[3]) / (int(counts[1]) + int(counts[3]))
             if int(counts[1]) + int(counts[3])
             else None
         )
-    ),
-    # ensure_05
-    (
-        lambda meta, counts, result: result['conditional_a_given_b']
+    )
+    ensure_05: _PolicyValidator17 = lambda meta, counts, result: (
+        result['conditional_a_given_b']
         == (
             int(counts[3]) / (int(counts[2]) + int(counts[3]))
             if int(counts[2]) + int(counts[3])
             else None
         )
-    ),
-    # post_04
-    (
-        lambda result: exact_python_int(result['a_only'])
+    )
+    post_04: EventRecordValidator = lambda result: (
+        exact_python_int(result['a_only'])
         and exact_python_int(result['both'])
         and (result['marginal_a'] == result['a_only'] + result['both'])
-    ),
-    # post_05
-    (
-        lambda result: exact_python_int(result['b_only'])
+    )
+    post_05: EventRecordValidator = lambda result: (
+        exact_python_int(result['b_only'])
         and exact_python_int(result['both'])
         and (result['marginal_b'] == result['b_only'] + result['both'])
-    ),
-)
+    )
 
 
-_DEAL_POLICY_09: Final[DealPolicyEventResult] = (
-    DealPolicyEventResult(*_DEAL_ARGS_09)
+_DEAL_POLICY_09: Final[DealPolicyEventResult] = DealPolicyEventResult()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyEventResultCollectionChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    ensure_01: _PolicyValidator17
+
+
+_DEAL_POLICY_09_COLLECTION: Final[DealPolicyEventResultCollectionChecks] = (
+    DealPolicyEventResultCollectionChecks(
+        ensure_01=(
+            lambda meta, counts, result: (
+                sum(int(count) for count in counts) == result['n_samples']
+            )
+        ),
+    )
 )
 
 
@@ -652,7 +547,7 @@ _DEAL_POLICY_09: Final[DealPolicyEventResult] = (
 @deal.pre(_DEAL_POLICY_09.pre_02)
 @deal.pre(_DEAL_POLICY_09.pre_03)
 @deal.post(_EVENT_SHAPE.metadata)
-@deal.ensure(_DEAL_POLICY_09.ensure_01)
+@deal.ensure(_DEAL_POLICY_09_COLLECTION.ensure_01)
 @deal.ensure(_DEAL_POLICY_09.ensure_02)
 @deal.ensure(_DEAL_POLICY_09.ensure_03)
 @deal.post(_DEAL_POLICY_09.post_02)
@@ -680,16 +575,7 @@ def event_result(
         )
     n = sample_identifiers(meta)[0]
     estimates = event_estimates(n, counts, meta)
-    row: dict[str, object] = {
-        key: (
-            int(value)
-            if not isinstance(value, bool)
-            and isinstance(value, numbers.Integral)
-            else float(value) if isinstance(value, numbers.Real) else value
-        )
-        for key, value in meta.items()
-    }
-    json.dumps(row, allow_nan=False)
+    row = metadata_projection(meta)
     # Metadata can include additional JSON-compatible fields; advertise the
     # heterogeneous mapping rather than claiming a closed TypedDict schema.
     # Retain the metadata keys, insertion order and flat JSON schema.

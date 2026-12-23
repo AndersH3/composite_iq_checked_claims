@@ -35,6 +35,7 @@ try:
         policy_members,
         tuple_policy_members,
     )
+    from verification.default_policy_ast import default_policy_members
 except ImportError:
     if _INSERTED_PATH:
         sys.path.remove(_REPOSITORY_PATH)
@@ -43,7 +44,7 @@ except ImportError:
 __all__ = [
     'ROOT', 'CONTRACTS', 'FunctionAudit', 'FileAudit', 'AuditArguments',
     'audit_file', 'audit_function', 'is_contract', 'python_files',
-    'policy_members', 'tuple_policy_members', 'main',
+    'policy_members', 'tuple_policy_members', 'default_policy_members', 'main',
 ]
 
 ROOT: Final[Path] = Path(__file__).resolve().parents[1]
@@ -255,14 +256,33 @@ def audit_file(path: Path) -> FileAudit:
             case ast.AnnAssign(target=ast.Name(id=name)) if name.startswith(
                 '_DEAL_POLICY_',
             ):
+                preceding = tree.body[index - 1] if index else statement
+                # A directly preceding NamedTuple class supplies defaults.
+                # Even malformed overrides must use the default-policy
+                # checker rather than falling through to keyword validation.
+                defaulted = (
+                    isinstance(preceding, ast.ClassDef)
+                    and isinstance(statement.value, ast.Call)
+                    and isinstance(statement.value.func, ast.Name)
+                    and statement.value.func.id == preceding.name
+                    and any(
+                        isinstance(field, ast.AnnAssign)
+                        and field.value is not None for field in preceding.body
+                    )
+                )
                 policies[name] = (
-                    tuple_policy_members(
+                    default_policy_members(preceding, statement)
+                    if defaulted
+                    else tuple_policy_members(
                         tree.body[index - 2] if index >= 2 else statement,
-                        tree.body[index - 1] if index >= 2 else statement,
-                        statement,
+                        preceding, statement,
                     )
                     if isinstance(statement.value, ast.Call)
-                    and statement.value.args else policy_members(statement)
+                    and statement.value.args
+                    else default_policy_members(preceding, statement)
+                    if isinstance(statement.value, ast.Call)
+                    and not statement.value.keywords
+                    else policy_members(statement)
                 )
             case ast.FunctionDef() | ast.AsyncFunctionDef():
                 for decorator in statement.decorator_list:

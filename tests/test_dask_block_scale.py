@@ -15,6 +15,7 @@ import json
 import math
 import runpy
 from collections.abc import Callable, Mapping, Sized
+from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
 from json import JSONDecodeError
@@ -26,9 +27,10 @@ import deal
 import numpy as np
 import pytest
 from conftest import (
+    HOEFLIN_SYNTHETIC_MODEL,
+    SCALAR_APPROX,
     protected_history_intact,
     reference_inputs_intact,
-    scalar_approx,
 )
 from dask.delayed import Delayed
 from dask.distributed import Future
@@ -62,156 +64,102 @@ _CHECK: Final[TestCase] = TestCase()
 class DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
-    post_returns_none: Callable[[object], bool]
-    post_protected_history: Callable[[object], bool]
-    post_reference_inputs: Callable[[object], bool]
-    closed_eight_block_counts: Callable[[], bool]
-    closed_three_projects: Callable[[], bool]
-    closed_trials_minimum: Callable[[], bool]
-    closed_unique_battery_counts: Callable[[], bool]
-    closed_positive_battery_counts: Callable[[], bool]
-    closed_ordered_battery_counts: Callable[[], bool]
-    closed_enough_base_seeds: Callable[[], bool]
-    closed_distinct_base_seeds: Callable[[], bool]
-    closed_valid_default_chunk: Callable[[], bool]
-    closed_eight_default_replicates: Callable[[], bool]
-    closed_minimum_default_chunk: Callable[[], bool]
-    closed_five_million_default_trials: Callable[[], bool]
-    closed_half_million_default_chunk: Callable[[], bool]
-    closed_one_hundred_base_seeds: Callable[[], bool]
-    closed_one_hundred_distinct_seeds: Callable[[], bool]
-    closed_minimum_replicates: Callable[[], bool]
-    closed_nonempty_seed_catalog: Callable[[], bool]
-    closed_first_seed_is_int: Callable[[], bool]
-    closed_first_seed_in_range: Callable[[], bool]
-    closed_project_order: Callable[[], bool]
-    closed_positive_default_chunk: Callable[[], bool]
-
-
-_DEAL_ARGS_01: Final[
-    tuple[
-        Callable[[object], bool], Callable[[object], bool],
-        Callable[[object], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool], Callable[[], bool], Callable[[], bool],
-        Callable[[], bool],
-    ]
-] = (
-    # post_returns_none
-    (
-        lambda result: result is None
-    ),
-    # post_protected_history
-    (
-        lambda result: protected_history_intact()
-    ),
-    # post_reference_inputs
-    (
-        lambda result: reference_inputs_intact()
-    ),
-    # closed_eight_block_counts
-    (
-        lambda: len(block_simulations.COUNTS) == 8
-    ),
-    # closed_three_projects
-    (
-        lambda: len(simulate.PROJECTS) == 3
-    ),
-    # closed_trials_minimum
-    (
-        lambda: simulate.DEFAULT_TRIALS >= 5_000_000
-    ),
-    # closed_unique_battery_counts
-    (
-        lambda: len(block_simulations.COUNTS)
-        == len(set(block_simulations.COUNTS))
-    ),
-    # closed_positive_battery_counts
-    (
-        lambda: all(
-            exact_python_int(n) and n > 0 for n in block_simulations.COUNTS
-        )
-    ),
-    # closed_ordered_battery_counts
-    (
-        lambda: tuple(block_simulations.COUNTS)
+    post_returns_none: Callable[[object], bool] = lambda result: result is None
+    post_protected_history: Callable[[object], bool] = lambda result: (
+        protected_history_intact()
+    )
+    post_reference_inputs: Callable[[object], bool] = lambda result: (
+        reference_inputs_intact()
+    )
+    closed_eight_block_counts: Callable[[], bool] = lambda: (
+        len(block_simulations.COUNTS) == 8
+    )
+    closed_three_projects: Callable[[], bool] = lambda: (
+        len(simulate.PROJECTS) == 3
+    )
+    closed_trials_minimum: Callable[[], bool] = lambda: (
+        simulate.DEFAULT_TRIALS >= 5_000_000
+    )
+    closed_unique_battery_counts: Callable[[], bool] = lambda: (
+        len(block_simulations.COUNTS) == len(set(block_simulations.COUNTS))
+    )
+    closed_ordered_battery_counts: Callable[[], bool] = lambda: (
+        tuple(block_simulations.COUNTS)
         == tuple(sorted(block_simulations.COUNTS))
-    ),
-    # closed_enough_base_seeds
-    (
-        lambda: len(simulate.SEEDS) >= simulate.DEFAULT_REPLICATES
-    ),
-    # closed_distinct_base_seeds
-    (
-        lambda: len(set(simulate.SEEDS)) == len(simulate.SEEDS)
-    ),
-    # closed_valid_default_chunk
-    (
-        lambda: 0 < simulate.DEFAULT_CHUNK <= simulate.DEFAULT_TRIALS
-    ),
-    # closed_eight_default_replicates
-    (
-        lambda: simulate.DEFAULT_REPLICATES == 8
-    ),
-    # closed_minimum_default_chunk
-    (
-        lambda: simulate.DEFAULT_CHUNK >= 250_000
-    ),
-    # closed_five_million_default_trials
-    (
-        lambda: simulate.DEFAULT_TRIALS == 5_000_000
-    ),
-    # closed_half_million_default_chunk
-    (
-        lambda: simulate.DEFAULT_CHUNK == 500_000
-    ),
-    # closed_one_hundred_base_seeds
-    (
-        lambda: len(simulate.SEEDS) == 100
-    ),
-    # closed_one_hundred_distinct_seeds
-    (
-        lambda: len(set(simulate.SEEDS)) == 100
-    ),
-    # closed_minimum_replicates
-    (
-        lambda: simulate.DEFAULT_REPLICATES >= 4
-    ),
-    # closed_nonempty_seed_catalog
-    (
-        lambda: len(simulate.SEEDS) >= 1
-    ),
-    # closed_first_seed_is_int
-    (
-        lambda: exact_python_int(simulate.SEEDS[0])
-    ),
-    # closed_first_seed_in_range
-    (
-        lambda: 0 <= simulate.SEEDS[0] < 2**32
-    ),
-    # closed_project_order
-    (
-        lambda: tuple(simulate.PROJECTS)
+    )
+    closed_enough_base_seeds: Callable[[], bool] = lambda: (
+        len(simulate.SEEDS) >= simulate.DEFAULT_REPLICATES
+    )
+    closed_distinct_base_seeds: Callable[[], bool] = lambda: (
+        len(set(simulate.SEEDS)) == len(simulate.SEEDS)
+    )
+    closed_valid_default_chunk: Callable[[], bool] = lambda: (
+        0 < simulate.DEFAULT_CHUNK <= simulate.DEFAULT_TRIALS
+    )
+    closed_eight_default_replicates: Callable[[], bool] = lambda: (
+        simulate.DEFAULT_REPLICATES == 8
+    )
+    closed_minimum_default_chunk: Callable[[], bool] = lambda: (
+        simulate.DEFAULT_CHUNK >= 250_000
+    )
+    closed_five_million_default_trials: Callable[[], bool] = lambda: (
+        simulate.DEFAULT_TRIALS == 5_000_000
+    )
+    closed_half_million_default_chunk: Callable[[], bool] = lambda: (
+        simulate.DEFAULT_CHUNK == 500_000
+    )
+    closed_one_hundred_base_seeds: Callable[[], bool] = lambda: (
+        len(simulate.SEEDS) == 100
+    )
+    closed_one_hundred_distinct_seeds: Callable[[], bool] = lambda: (
+        len(set(simulate.SEEDS)) == 100
+    )
+    closed_minimum_replicates: Callable[[], bool] = lambda: (
+        simulate.DEFAULT_REPLICATES >= 4
+    )
+    closed_nonempty_seed_catalog: Callable[[], bool] = lambda: (
+        len(simulate.SEEDS) >= 1
+    )
+    closed_first_seed_is_int: Callable[[], bool] = lambda: exact_python_int(
+        simulate.SEEDS[0],
+    )
+    closed_first_seed_in_range: Callable[[], bool] = lambda: (
+        0 <= simulate.SEEDS[0] < 2**32
+    )
+    closed_project_order: Callable[[], bool] = lambda: (
+        tuple(simulate.PROJECTS)
         == (
             'hoeflin-ferguson',
             'towers-multiple-test-admissions',
             'sequential-conditional-means',
         )
-    ),
-    # closed_positive_default_chunk
-    (
-        lambda: simulate.DEFAULT_CHUNK > 0
-    ),
-)
+    )
+    closed_positive_default_chunk: Callable[[], bool] = lambda: (
+        simulate.DEFAULT_CHUNK > 0
+    )
 
 
 _DEAL_POLICY_01: Final[
     DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams
-] = DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams(*_DEAL_ARGS_01)
+] = DealPolicyTestCenteredBlockMomentMergeAndSeededSubstreams()
+
+
+@dataclass(frozen=True, slots=True)
+class DealPolicyBlockMergeStreamChecks:
+    """Typed collection and nested-scope predicate checks."""
+
+    closed_positive_battery_counts: Callable[[], bool]
+
+
+_DEAL_POLICY_01_COLLECTION: Final[
+    DealPolicyBlockMergeStreamChecks
+] = DealPolicyBlockMergeStreamChecks(
+    closed_positive_battery_counts=(
+        lambda: all(
+            exact_python_int(n) and n > 0 for n in block_simulations.COUNTS
+        )
+    ),
+)
 
 
 @deal.pre(protected_history_intact)
@@ -235,7 +183,7 @@ _DEAL_POLICY_01: Final[
     _DEAL_POLICY_01.closed_unique_battery_counts,
 )
 @deal.pre(
-    _DEAL_POLICY_01.closed_positive_battery_counts,
+    _DEAL_POLICY_01_COLLECTION.closed_positive_battery_counts,
 )
 @deal.pre(
     _DEAL_POLICY_01.closed_ordered_battery_counts,
@@ -261,11 +209,11 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     _CHECK.assertEqual(merged['n'], len(combined))
     _CHECK.assertEqual(
         merged['mean'],
-        scalar_approx(float(combined.mean()), abs=1e-10),
+        SCALAR_APPROX(float(combined.mean()), abs=1e-10),
     )
     _CHECK.assertEqual(
         merged['m2'] / (merged['n'] - 1),
-        scalar_approx(float(combined.var(ddof=1)), abs=1e-10),
+        SCALAR_APPROX(float(combined.var(ddof=1)), abs=1e-10),
     )
     # Check the second strategy against the independent raw-sample oracle,
     # including unequal block sizes, nonzero MSE and nested event counts.
@@ -280,11 +228,11 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
         _CHECK.assertEqual(summary['n'], len(combined))
         _CHECK.assertEqual(
             summary['mean'],
-            scalar_approx(float(combined.mean()), rel=0, abs=1e-09),
+            SCALAR_APPROX(float(combined.mean()), rel=0, abs=1e-09),
         )
         _CHECK.assertEqual(
             summary['m2'] / (summary['n'] - 1),
-            scalar_approx(float(combined.var(ddof=1)), rel=1e-09, abs=1e-09),
+            SCALAR_APPROX(float(combined.var(ddof=1)), rel=1e-09, abs=1e-09),
         )
         raw_mse: object = cast(object, np.sum(np.square(combined - 1_000_000)))
         if not isinstance(raw_mse, (float, np.float64)):
@@ -320,7 +268,7 @@ def test_centered_block_moment_merge_and_seeded_substreams() -> None:
     _DEAL_POLICY_01.closed_unique_battery_counts,
 )
 @deal.pre(
-    _DEAL_POLICY_01.closed_positive_battery_counts,
+    _DEAL_POLICY_01_COLLECTION.closed_positive_battery_counts,
 )
 @deal.pre(
     _DEAL_POLICY_01.closed_ordered_battery_counts,
@@ -368,11 +316,7 @@ def test_seeded_worker_substreams_and_case_finalization() -> None:
         'n_samples': 2000,
         'replicate': 1,
         'seed': 20261114,
-        'n': 2,
-        'theory_mean': 0.0,
-        'theory_variance': 1.0,
-        'theory_sd': 0.8**0.5,
-        'theory_mse': 0.25,
+        **HOEFLIN_SYNTHETIC_MODEL,
     }
     finalized = block_simulations.finish_moment(meta, [first, third], 2)
     _CHECK.assertEqual(finalized['n_samples'], 2000)
@@ -429,7 +373,7 @@ def test_seeded_worker_substreams_and_case_finalization() -> None:
     _DEAL_POLICY_01.closed_unique_battery_counts,
 )
 @deal.pre(
-    _DEAL_POLICY_01.closed_positive_battery_counts,
+    _DEAL_POLICY_01_COLLECTION.closed_positive_battery_counts,
 )
 @deal.pre(
     _DEAL_POLICY_01.closed_ordered_battery_counts,
@@ -452,11 +396,7 @@ def test_finalized_rare_count_contract_detects_corruption() -> None:
         'n_samples': 2000,
         'replicate': 1,
         'seed': 20261114,
-        'n': 2,
-        'theory_mean': 0.0,
-        'theory_variance': 1.0,
-        'theory_sd': 0.8**0.5,
-        'theory_mse': 0.25,
+        **HOEFLIN_SYNTHETIC_MODEL,
     }
     selected = (2, 'population')
     # A separately corrupted returned rare count must fail its ensure even
@@ -930,11 +870,11 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
         for row in sq
         if (row['r'], row['k'], row['mode']) == (2, 10, 'conditional')
     )
-    _CHECK.assertEqual(example['theory_mean_iq'], scalar_approx(1675 / 12))
+    _CHECK.assertEqual(example['theory_mean_iq'], SCALAR_APPROX(1675 / 12))
     theory_sd = example['theory_sd_iq']
     _CHECK.assertIsInstance(theory_sd, float)
     theory_sd = cast(float, theory_sd)
-    _CHECK.assertEqual(theory_sd ** 2, scalar_approx(475 / 16))
+    _CHECK.assertEqual(theory_sd ** 2, SCALAR_APPROX(475 / 16))
 
 
 @deal.pre(protected_history_intact)
@@ -991,8 +931,8 @@ def test_worker_event_finalization_rejects_invalid_individual_blocks() -> None:
         ),
         (7, 1, 1, 1),
     )
-    _CHECK.assertEqual(finished['joint'], scalar_approx(0.1))
-    _CHECK.assertEqual(finished['union'], scalar_approx(0.3))
+    _CHECK.assertEqual(finished['joint'], SCALAR_APPROX(0.1))
+    _CHECK.assertEqual(finished['union'], SCALAR_APPROX(0.3))
     # Both corruptions retain the same aggregate cells and nominal size.
     negative: list[dict[int, block_simulations.EventCounts]] = [
         {1: (4, -1, 0, 0)},
@@ -1022,54 +962,27 @@ type _PolicyValidator1 = Callable[[pytest.CaptureFixture[str]], bool | str]
 class DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(NamedTuple):
     """Immutable named validators for the following callable boundary."""
 
-    pre_01: _PolicyValidator1
-    pre_02: _PolicyValidator1
-    pre_03: Callable[[object], bool | str]
-    pre_09: _PolicyValidator1
-    pre_10: _PolicyValidator1
-    pre_11: _PolicyValidator1
-    pre_12: _PolicyValidator1
-    pre_13: _PolicyValidator1
-    pre_14: _PolicyValidator1
-    pre_15: _PolicyValidator1
-
-
-_DEAL_ARGS_02: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator1, Callable[[object], bool | str],
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1,
-    ]
-] = (
-    # pre_01
-    (lambda capsys: protected_history_intact()),
-    # pre_02
-    (lambda capsys: reference_inputs_intact()),
-    # pre_03
-    (lambda capsys: capsys is not None),
-    # pre_09
-    (lambda capsys: simulate.DEFAULT_TRIALS > 1000000),
-    # pre_10
-    (lambda capsys: simulate.DEFAULT_REPLICATES == 8),
-    # pre_11
-    (lambda capsys: simulate.DEFAULT_CHUNK == 500000),
-    # pre_12
-    (lambda capsys: simulate.DEFAULT_TRIALS == 5000000),
-    # pre_13
-    (lambda capsys: len(simulate.SEEDS) >= 8),
-    # pre_14
-    (lambda capsys: len(set(simulate.SEEDS[:8])) == 8),
-    # pre_15
-    (lambda capsys: len(simulate.PROJECTS) == 3),
-)
+    pre_01: _PolicyValidator1 = lambda capsys: protected_history_intact()
+    pre_02: _PolicyValidator1 = lambda capsys: reference_inputs_intact()
+    pre_03: Callable[[object], bool | str] = lambda capsys: capsys is not None
+    pre_09: _PolicyValidator1 = lambda capsys: (
+        simulate.DEFAULT_TRIALS > 1000000
+    )
+    pre_10: _PolicyValidator1 = lambda capsys: simulate.DEFAULT_REPLICATES == 8
+    pre_11: _PolicyValidator1 = lambda capsys: simulate.DEFAULT_CHUNK == 500000
+    pre_12: _PolicyValidator1 = lambda capsys: (
+        simulate.DEFAULT_TRIALS == 5000000
+    )
+    pre_13: _PolicyValidator1 = lambda capsys: len(simulate.SEEDS) >= 8
+    pre_14: _PolicyValidator1 = lambda capsys: (
+        len(set(simulate.SEEDS[:8])) == 8
+    )
+    pre_15: _PolicyValidator1 = lambda capsys: len(simulate.PROJECTS) == 3
 
 
 _DEAL_POLICY_02: Final[
     DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2
-] = (
-    DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2(*_DEAL_ARGS_02)
-)
+] = DealPolicyTestDryRunReportsScalingWithoutTouchingPublis2()
 
 
 @deal.pre(

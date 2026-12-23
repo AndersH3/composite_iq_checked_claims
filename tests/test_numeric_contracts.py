@@ -17,12 +17,12 @@ from conftest import (
     HOEFLIN_THRESHOLDS_PATH,
     NUMERIC_LIBRARY_PATH,
     ROOT,
+    SCALAR_APPROX,
     TOWERS_ADMISSIONS_PATH,
     HoeflinNumbers,
     TowersNumbers,
     protected_history_intact,
     reference_inputs_intact,
-    scalar_approx,
 )
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -50,117 +50,84 @@ type _PolicyValidator1 = Callable[[object], bool]
 class DealPolicyTestVarianceRejectsInvalidDomain(NamedTuple):
     """Immutable named validators for test variance rejects invalid domain."""
 
-    pre_protected_history: _PolicyValidator1
-    post_protected_history: _PolicyValidator1
-    post_reference_inputs: _PolicyValidator1
-    post_returns_none: _PolicyValidator1
-    pre_analyses_hoeflin_ferg_rify_calculations_py_file: _PolicyValidator1
-    pre_towers_verifier_py_file: _PolicyValidator1
-    pre_analyses_hoeflin_ferg__data_thresholds_csv_file: _PolicyValidator1
-    pre_towers_admission_csv_file: _PolicyValidator1
-    pre_towers_followup_grid_csv_file: _PolicyValidator1
-    pre_library_python_numeric_py_file: _PolicyValidator1
-    pre_tests_conftest_py_file: _PolicyValidator1
-    pre_requirements_dev_txt_file: _PolicyValidator1
-    pre_property_example_budget: _PolicyValidator1
-    pre_property_deterministic: _PolicyValidator1
-    pre_analyses_hoeflin_ferguson_readme_md_file: _PolicyValidator1
-    pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file: _PolicyValidator1
-    pre_analyses_hoeflin_ferguson_data_directory: _PolicyValidator1
-
-
-_DEAL_ARGS_01: Final[
-    tuple[
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1, _PolicyValidator1,
-        _PolicyValidator1, _PolicyValidator1,
-    ]
-] = (
-    # pre_protected_history
-    (lambda _: protected_history_intact()),
-    # post_protected_history
-    (lambda result: protected_history_intact()),
-    # post_reference_inputs
-    (lambda result: reference_inputs_intact()),
-    # post_returns_none
-    (lambda result: result is None),
-    # pre_analyses_hoeflin_ferg_rify_calculations_py_file
-    (
+    pre_protected_history: _PolicyValidator1 = lambda _: (
+        protected_history_intact()
+    )
+    post_protected_history: _PolicyValidator1 = lambda result: (
+        protected_history_intact()
+    )
+    post_reference_inputs: _PolicyValidator1 = lambda result: (
+        reference_inputs_intact()
+    )
+    post_returns_none: _PolicyValidator1 = lambda result: result is None
+    pre_analyses_hoeflin_ferg_rify_calculations_py_file: _PolicyValidator1 = (
         lambda _: ROOT.joinpath(
             'analyses',
             'hoeflin-ferguson',
             'scripts',
             'verify_calculations.py',
         ).is_file()
-    ),
-    # pre_towers_verifier_py_file
-    (
-        lambda _: ROOT.joinpath(
-            'analyses',
-            'towers-multiple-test-admissions',
-            'scripts',
-            'verify_calculations.py',
-        ).is_file()
-    ),
-    # pre_analyses_hoeflin_ferg__data_thresholds_csv_file
-    (
+    )
+    pre_towers_verifier_py_file: _PolicyValidator1 = lambda _: ROOT.joinpath(
+        'analyses',
+        'towers-multiple-test-admissions',
+        'scripts',
+        'verify_calculations.py',
+    ).is_file()
+    pre_analyses_hoeflin_ferg__data_thresholds_csv_file: _PolicyValidator1 = (
         lambda _: HOEFLIN_THRESHOLDS_PATH.is_file()
-    ),
-    # pre_towers_admission_csv_file
-    (
-        lambda _: TOWERS_ADMISSIONS_PATH.is_file()
-    ),
-    # pre_towers_followup_grid_csv_file
-    (
-        lambda _: ROOT.joinpath(
+    )
+    pre_towers_admission_csv_file: _PolicyValidator1 = lambda _: (
+        TOWERS_ADMISSIONS_PATH.is_file()
+    )
+    pre_towers_followup_grid_csv_file: _PolicyValidator1 = lambda _: (
+        ROOT.joinpath(
             'analyses',
             'towers-multiple-test-admissions',
             'data',
             'followup_grid.csv',
         ).is_file()
-    ),
-    # pre_library_python_numeric_py_file
-    (
-        lambda _: NUMERIC_LIBRARY_PATH.is_file()
-    ),
-    # pre_tests_conftest_py_file
-    (
-        lambda _: CONFTEST_PATH.is_file()
-    ),
-    # pre_requirements_dev_txt_file
-    (
-        lambda _: DEV_REQUIREMENTS_PATH.is_file()
-    ),
-    # pre_property_example_budget
-    (lambda _: PROPERTY.max_examples == 40),
-    # pre_property_deterministic
-    (lambda _: PROPERTY.derandomize is True),
-    # pre_analyses_hoeflin_ferguson_readme_md_file
-    (
+    )
+    pre_library_python_numeric_py_file: _PolicyValidator1 = lambda _: (
+        NUMERIC_LIBRARY_PATH.is_file()
+    )
+    pre_tests_conftest_py_file: _PolicyValidator1 = lambda _: (
+        CONFTEST_PATH.is_file()
+    )
+    pre_requirements_dev_txt_file: _PolicyValidator1 = lambda _: (
+        DEV_REQUIREMENTS_PATH.is_file()
+    )
+    pre_property_example_budget: _PolicyValidator1 = lambda _: (
+        PROPERTY.max_examples == 40
+    )
+    pre_property_deterministic: _PolicyValidator1 = lambda _: (
+        PROPERTY.derandomize is True
+    )
+    pre_analyses_hoeflin_ferguson_readme_md_file: _PolicyValidator1 = (
         lambda _: ROOT.joinpath(
-            'analyses', 'hoeflin-ferguson', 'README.md',
+            'analyses',
+            'hoeflin-ferguson',
+            'README.md',
         ).is_file()
-    ),
-    # pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file
-    (
+    )
+    pre_analyses_hoeflin_ferg_site_iq_analysis_tex_file: _PolicyValidator1 = (
         lambda _: ROOT.joinpath(
-            'analyses', 'hoeflin-ferguson', 'composite_iq_analysis.tex',
+            'analyses',
+            'hoeflin-ferguson',
+            'composite_iq_analysis.tex',
         ).is_file()
-    ),
-    # pre_analyses_hoeflin_ferguson_data_directory
-    (
+    )
+    pre_analyses_hoeflin_ferguson_data_directory: _PolicyValidator1 = (
         lambda _: ROOT.joinpath(
-            'analyses', 'hoeflin-ferguson', 'data',
+            'analyses',
+            'hoeflin-ferguson',
+            'data',
         ).is_dir()
-    ),
-)
+    )
 
 
 _DEAL_POLICY_01: Final[DealPolicyTestVarianceRejectsInvalidDomain] = (
-    DealPolicyTestVarianceRejectsInvalidDomain(*_DEAL_ARGS_01)
+    DealPolicyTestVarianceRejectsInvalidDomain()
 )
 
 
@@ -315,11 +282,11 @@ def test_variance_between_independent_and_identical_limits(
     _CHECK.assertLessEqual(rho - 2e-15, factor)
     _CHECK.assertEqual(
         hoeflin.variance_factor(n, 0.0),
-        scalar_approx(1 / n, abs=2e-15),
+        SCALAR_APPROX(1 / n, abs=2e-15),
     )
     _CHECK.assertEqual(
         hoeflin.variance_factor(n, 1.0),
-        scalar_approx(1.0, abs=2e-15),
+        SCALAR_APPROX(1.0, abs=2e-15),
     )
 
 
@@ -411,11 +378,11 @@ def test_one_test_is_unaffected_by_intertest_correlation(
     """
     _CHECK.assertEqual(
         hoeflin.variance_factor(1, rho),
-        scalar_approx(1.0, abs=2e-15),
+        SCALAR_APPROX(1.0, abs=2e-15),
     )
     _CHECK.assertEqual(
         hoeflin.mean_threshold(1, rho, quantile),
-        scalar_approx(quantile, abs=2e-14),
+        SCALAR_APPROX(quantile, abs=2e-14),
     )
 
 
@@ -455,7 +422,7 @@ def test_corrected_hundred_test_threshold_and_stored_table(
     roundoff drift.
     """
     z = hoeflin.mean_threshold(100, 0.6, float(norm.isf(1e-6)))
-    _CHECK.assertEqual(z, scalar_approx(3.69423953831691, abs=2e-13))
+    _CHECK.assertEqual(z, SCALAR_APPROX(3.69423953831691, abs=2e-13))
     _CHECK.assertFalse(math.isclose(z, 3.71, abs_tol=0.001))
     rows = hoeflin.thresholds()
     hoeflin.verify_csv(rows)
@@ -711,7 +678,7 @@ def test_independent_gaussian_tail_factorizes(
     """
     _CHECK.assertEqual(
         towers.joint_tail(a, b, 0.0),
-        scalar_approx(norm.sf(a) * norm.sf(b), abs=1e-14),
+        SCALAR_APPROX(norm.sf(a) * norm.sf(b), abs=1e-14),
     )
 
 
@@ -760,7 +727,7 @@ def test_joint_tail_is_symmetric_and_bounded(
     result = towers.joint_tail(a, b, rho)
     _CHECK.assertEqual(
         result,
-        scalar_approx(towers.joint_tail(b, a, rho), abs=1e-14),
+        SCALAR_APPROX(towers.joint_tail(b, a, rho), abs=1e-14),
     )
     _CHECK.assertTrue(0 <= result <= min(norm.sf(a), norm.sf(b)) + 1e-14)
 
@@ -813,7 +780,7 @@ def test_admission_reference_overlaps(
     accurately.
     """
     result = towers.joint_tail(float(norm.isf(p_a)), float(norm.isf(p_b)), 0.7)
-    _CHECK.assertEqual(result, scalar_approx(expected, abs=1e-14))
+    _CHECK.assertEqual(result, SCALAR_APPROX(expected, abs=1e-14))
 
 
 # Typed predicates for test_higher_correlation_increases_mixed_overlap;
