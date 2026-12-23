@@ -186,9 +186,10 @@ The jobs use no cloud artifact or cache services. Back up evidence before
 destroying an ephemeral guest. Do not publish unreviewed logs, credentials
 or internal paths.
 
-Place the explicitly accepted, complete native baseline directory at
-`$HOME/validation-logs/repository-refactor-20261128/accepted-baseline`
-(for example, a symlink to an immutable extracted archive directory).
+Keep each accepted complete native baseline in its own real directory.
+For R88 the gate uses
+`$HOME/validation-logs/repository-refactor-20261128/accepted-baseline-r88`;
+the original `accepted-baseline` directory remains the R83 evidence.
 The gate verifies both complete pip-freeze inventories and each report
 against the exact tracked Python inventory at its recorded Git commit.
 With the requester's 2026-12-23 approval, additive module splits may add
@@ -264,14 +265,20 @@ negative-control gates, which still must pass without exception.
 ## Runner-first validation (2026-12-23)
 
 The extended analysis job first runs the candidate's complete mandatory
-checks. If computer5 has no accepted baseline directory, it measures
-the previously accepted R83 commit
-`0775549c1cb8fc7bccd7ec741ffca12999f27347` in a disposable detached
-worktree using the same two installed analysis environments. The native
-evidence and its archive are retained on computer5. Only a successful
-R83 calibration is registered as the accepted baseline; existing
-baseline evidence is never overwritten, and a failed candidate never
-becomes a baseline. The unchanged comparator then checks exact source
-inventory, dependencies, raw results, controls, and 50% actionable targets.
-Computer10 remains an independent verification machine, not the first
-test of a new draft. No GitHub-hosted job or artifact storage is introduced.
+checks. The explicitly accepted R88 commit is
+`025f9a291ad1ce37a06ea93f3a8e6865517f9f25`, independently confirmed
+on computer5 (run 51459854419) and computer10 (R88 native archive).
+The admission-only branch runs a dedicated computer5 job to recheck
+R83-to-R88 and copy the existing R88 evidence into the versioned baseline
+directory. It is not a new lint-reduction cycle. Both source runs and
+their archives remain intact. If the original evidence is missing, a
+normal future candidate job can measure only the explicitly accepted
+R88 source in a disposable detached worktree, with the same two installed
+analysis environments. Existing evidence is never overwritten.
+
+The unchanged comparator requires the exact source inventory, dependency
+environment, raw results, reviewed controls and mandatory gates, and
+enforces the 50% actionable thresholds against R88: at most 27 Pylint,
+12 Prospector, and zero for the other actionable series. Computer10
+remains an independent verification machine, not the first test of a
+new draft. No GitHub-hosted job or artifact storage is introduced.

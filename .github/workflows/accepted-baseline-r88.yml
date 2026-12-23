@@ -1,0 +1,37 @@
+name: Admit independently verified R88 baseline
+
+# Administrative admission of the already validated source, not a new
+# candidate or a way to bypass the regular 50% reduction workflow.
+on:
+  push:
+    branches: [baseline/accepted-r88-20261223]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: computer5-iq-baseline-r88
+  cancel-in-progress: false
+
+jobs:
+  admit-r88:
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/baseline/accepted-r88-20261223' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [computer5-iq]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node.js 24
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify all tracked shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-files -z '*.sh' | xargs -0 -r shellcheck --severity=warning
+          bash -n scripts/calibrate_computer5_baseline.sh
+          bash -n scripts/compare_lint_cycles.sh
+      - name: Register R88 after independently verified evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/calibrate_computer5_baseline.sh --reuse-only \
+            "$HOME/validation-logs/repository-refactor-20261128"

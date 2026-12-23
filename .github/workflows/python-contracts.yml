@@ -196,7 +196,7 @@ jobs:
           printf 'Local native evidence: %s.tar.gz\n' "$run"
           exit "$status"
 
-      - name: Calibrate the already accepted R83 on computer5 if absent
+      - name: Admit or calibrate the independently accepted R88 on computer5
         shell: bash
         run: |
           set -euo pipefail
@@ -211,7 +211,7 @@ jobs:
           set -euo pipefail
           root="$HOME/validation-logs/repository-refactor-20261128"
           run="$root/actions-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          baseline="$root/accepted-baseline"
+          baseline="$root/accepted-baseline-r88"
           test -d "$baseline" || { echo 'No accepted baseline: calibration only, not a reduction pass'; exit 2; }
           bash -n scripts/compare_lint_cycles.sh
           bash scripts/compare_lint_cycles.sh "$baseline" "$run" \
