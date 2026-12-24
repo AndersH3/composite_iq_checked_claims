@@ -182,7 +182,7 @@ The existing concrete future-vector PSD/PD iff covers future
 dimension at least two.
 
 The separate MathComp-Analysis 1.18.0 source
-`analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v`
+`proofs/rocq/analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v`
 specializes `normal_prob_conjugate` to the observed sample mean
 and proposes a **normalized posterior probability measure**,
 with parameter identities `c*S_n/d_n(c)` and

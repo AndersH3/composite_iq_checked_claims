@@ -28,12 +28,12 @@ jobs:
         shell: bash
         run: |
           if grep -nE '^[[:space:]]*(Admitted|Axiom|Axioms|Parameter|Parameters|Conjecture|Abort)[[:space:].:]' \
-             analyses/sequential-conditional-means/formalml/*.v; then
+             proofs/rocq/analyses/sequential-conditional-means/formalml/*.v; then
             echo 'FormalML Gaussian CE cannot use new axioms or placeholders.' >&2
             exit 1
           fi
-          test "$(grep -Ec '^[[:space:]]*Theorem ' analyses/sequential-conditional-means/formalml/GaussianResidualConditionalExpectation.v)" -ge 2
-          test "$(grep -Ec '^[[:space:]]*Theorem ' analyses/sequential-conditional-means/formalml/GaussianProductConditionalExpectation.v)" -ge 2
+          test "$(grep -Ec '^[[:space:]]*Theorem ' proofs/rocq/analyses/sequential-conditional-means/formalml/GaussianResidualConditionalExpectation.v)" -ge 2
+          test "$(grep -Ec '^[[:space:]]*Theorem ' proofs/rocq/analyses/sequential-conditional-means/formalml/GaussianProductConditionalExpectation.v)" -ge 2
 
       - name: Verify FormalML measure-theoretic Gaussian CE proof with Rocq 9.2
         shell: bash
@@ -63,14 +63,14 @@ jobs:
               rocq/ProbTheory/ConditionalExpectation.vo \
               rocq/ProbTheory/ProductSpace.vo
             mkdir -p /tmp/formalml-gaussian
-            cp /workspace/analyses/sequential-conditional-means/formalml/GaussianResidualConditionalExpectation.v /tmp/formalml-gaussian/
-            cp /workspace/analyses/sequential-conditional-means/formalml/GaussianProductConditionalExpectation.v /tmp/formalml-gaussian/
-            cp /workspace/analyses/sequential-conditional-means/formalml/AuditResidualAssumptions.v /tmp/formalml-gaussian/
-            cp /workspace/analyses/sequential-conditional-means/formalml/AuditProductAssumptions.v /tmp/formalml-gaussian/
-            cp /workspace/analyses/sequential-conditional-means/formalml/ProductLawIndependence.v /tmp/formalml-gaussian/
-            cp /workspace/analyses/sequential-conditional-means/formalml/JointLawConditionalExpectation.v /tmp/formalml-gaussian/
-            cp /workspace/analyses/sequential-conditional-means/formalml/AuditProductLawIndependence.v /tmp/formalml-gaussian/
-            cp /workspace/analyses/sequential-conditional-means/formalml/AuditJointLawConditionalExpectation.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/GaussianResidualConditionalExpectation.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/GaussianProductConditionalExpectation.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/AuditResidualAssumptions.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/AuditProductAssumptions.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/ProductLawIndependence.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/JointLawConditionalExpectation.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/AuditProductLawIndependence.v /tmp/formalml-gaussian/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/formalml/AuditJointLawConditionalExpectation.v /tmp/formalml-gaussian/
             cd /tmp/formalml-gaussian
             opam exec -- rocq compile -R /tmp/FormalML/rocq FormalML GaussianResidualConditionalExpectation.v
             opam exec -- rocq compile -R /tmp/FormalML/rocq FormalML GaussianProductConditionalExpectation.v

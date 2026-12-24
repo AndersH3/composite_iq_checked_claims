@@ -6,7 +6,7 @@
 
 **AI disclosure:** OpenAI ChatGPT assisted theorem specifications, proofs, refactoring and this audit; only successful Rocq 9.2 kernel checks at an exact source SHA establish the formal statements.
 
-The new shared [`SampleContrastCauchy.v`](SampleContrastCauchy.v) adds **142 Rocq-9.2-checked proof scripts**: two canonical finite centered-cross/Cauchy–Schwarz bridges, 136 explicit inequalities for pairs of sixteen four-test score contrasts, and four general consequences covering zero variance, uncorrelatedness and the sharp two-sided AM–GM covariance bounds. The [source-ordered register](../../rocq/PROOF_REFACTOR_SAMPLE_CAUCHY.md) distinguishes the one reusable inequality from its related contrast specializations.
+The new shared [`SampleContrastCauchy.v`](SampleContrastCauchy.v) adds **142 Rocq-9.2-checked proof scripts**: two canonical finite centered-cross/Cauchy–Schwarz bridges, 136 explicit inequalities for pairs of sixteen four-test score contrasts, and four general consequences covering zero variance, uncorrelatedness and the sharp two-sided AM–GM covariance bounds. The [source-ordered register](../PROOF_REFACTOR_SAMPLE_CAUCHY.md) distinguishes the one reusable inequality from its related contrast specializations.
 
 All statements apply to **finite weighted samples** with nonnegative occurrence weights and positive total mass where required. They support `pf:moments` / G01 and composite-covariance feasibility in the Hoeflin/Ferguson, Towers and Sequential volumes, but do not prove the general random-variable version of Cauchy–Schwarz, Gaussian conditioning, normal tails, independent binomial laws, chi-square sampling pivots, confidence coverage or empirical IQ assumptions. No standalone probability model or duplicate finite-sum recursion was added.
 
@@ -34,7 +34,7 @@ probability engine. It proves **159** documented theorems and introduces
 cross-covariance and ideal heterogeneous Bernoulli diagnostics.
 The [Rocq 9.2 proof workflow](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43847174190) passed at exact commit `469f2cb2ed`.
 The authoritative per-proof review is
-[`PROOF_REFACTOR_LIST_POOLING.md`](../../rocq/PROOF_REFACTOR_LIST_POOLING.md).
+[`PROOF_REFACTOR_LIST_POOLING.md`](../PROOF_REFACTOR_LIST_POOLING.md).
 The canonical build totals **36 modules and 2,947 proof scripts**.
 Only deterministic finite-list and hypothetical parameter algebra is
 certified; independent sampling distributions, Gaussian/chi-square
@@ -86,7 +86,7 @@ positive-denominator ratio theorems) and
 variance identities). They reuse Stdlib real algebra, Field, Psatz and Ring;
 there is no new recursive summation, binomial sampling engine or Gaussian
 distribution axiom. Kernel evidence is linked from the
-[formalization README](../../rocq/README.md). General probability-law and
+[formalization README](../README.md). General probability-law and
 confidence-coverage theorems remain separate obligations.
 
 The new `TrivariateSchur.v` is the canonical generic 3×3 covariance
@@ -97,9 +97,9 @@ instantiate the shared results. Gaussian probability laws remain unproved.
 
 Only genuinely report-neutral mathematical modules are owned **once** under this directory: `FiniteSum`, `FiniteUnion`, `FiniteMoments`, `FiniteBridge`, finite two-cell and nested projection, finite conditional covariance/residual, `TwoObservationSchur`, and `TwoStratumAssociation` (44 exact report-neutral Simpson-effect identities and inequalities), and `TwoStratumReversal` (50 necessary-and-sufficient pooled association, conditional-rate and selection-ignorability threshold criteria). They reuse Rocq's maintained Stdlib List, Reals, Lra, Psatz, and ring/field tactics. No new axioms, alternative summation recursion or Gaussian oracle are introduced.
 
-Report-specific lemmas and models remain with their reports: [Hoeflin/Ferguson](../../analyses/hoeflin-ferguson/rocq/), [Towers admissions](../../analyses/towers-multiple-test-admissions/rocq/), and [Sequential conditional means](../../analyses/sequential-conditional-means/rocq/).
+Report-specific lemmas and models remain grouped by report in the centralized proof tree: [Hoeflin/Ferguson](../analyses/hoeflin-ferguson/), [Towers admissions](../analyses/towers-multiple-test-admissions/), and [Sequential conditional means](../analyses/sequential-conditional-means/), and [IQ test differences](../analyses/iq-test-differences/).
 
-The canonical 35-module dependency order is encoded in [`scripts/compile_rocq.sh`](../../scripts/compile_rocq.sh). It copies each uniquely named source into a clean temporary workspace and runs `rocq compile` in that order. From the repository root:
+The canonical 35-module dependency order is encoded in [`scripts/compile_rocq.sh`](../../../scripts/compile_rocq.sh). It copies each uniquely named source into a clean temporary workspace and runs `rocq compile` in that order. From the repository root:
 
 ```sh
 bash scripts/check_rocq_documentation.sh

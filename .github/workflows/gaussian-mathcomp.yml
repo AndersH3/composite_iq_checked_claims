@@ -21,11 +21,11 @@ jobs:
         shell: bash
         run: |
           if grep -nE '^[[:space:]]*(Admitted|Axiom|Axioms|Parameter|Parameters|Conjecture|Abort)[[:space:].:]' \
-            analyses/sequential-conditional-means/mathcomp/*.v; then
+            proofs/rocq/analyses/sequential-conditional-means/mathcomp/*.v; then
             echo 'No extra axioms or unfinished Gaussian probability proofs are allowed.' >&2
             exit 1
           fi
-          test "$(grep -c '^Theorem ' analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v)" -eq 6
+          test "$(grep -c '^Theorem ' proofs/rocq/analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v)" -eq 6
 
       - name: Compile, independently check and audit Gaussian probability measures
         shell: bash
@@ -39,12 +39,12 @@ jobs:
             opam exec -- coqc --version
             opam install -y -j 3 rocq-core.9.2.0 rocq-runtime.9.2.0 rocq-stdlib.9.2.0 coq-core.9.2.0 rocq-mathcomp-analysis.1.18.0
             mkdir -p /tmp/gaussian-mathcomp
-            cp /workspace/analyses/sequential-conditional-means/mathcomp/*.v /tmp/gaussian-mathcomp/
+            cp /workspace/proofs/rocq/analyses/sequential-conditional-means/mathcomp/*.v /tmp/gaussian-mathcomp/
             cd /tmp/gaussian-mathcomp
             opam exec -- rocq --version
             # One ordered inventory drives compilation and matching audits.
             # Pending calculus is intentionally excluded.
-            manifest=/workspace/analyses/sequential-conditional-means/mathcomp/verified-modules.txt
+            manifest=/workspace/proofs/rocq/analyses/sequential-conditional-means/mathcomp/verified-modules.txt
             test -s "$manifest"
             while IFS= read -r module; do
               opam exec -- rocq compile "$module.v"

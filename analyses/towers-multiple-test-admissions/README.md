@@ -13,6 +13,8 @@ Each project has a full mathematical XeLaTeX/KOMA-Script analytical book and a s
 
 ## Reports
 
+[Formal Rocq proof sources and register](../../proofs/rocq/analyses/towers-multiple-test-admissions/README.md).
+
 - [Mathematical analysis (XeLaTeX)](towers_admissions_analysis.tex); [published PDF](output/pdf/towers_admissions_analysis.pdf).
 - [Python/Dask simulation report (XeLaTeX)](towers_simulations.tex); [published PDF](output/pdf/towers_simulations.pdf).
 

@@ -6,9 +6,21 @@
 
 This repository examines composite IQ scores, multiple-test admissions, sequential conditional means, and IQ score discrepancies under explicitly stated statistical models. **The maintained computational stack is Python, Dask, NumPy/SciPy, and Deal. Rocq is used for separately scoped mathematical proofs.** The former discontinued alternate-engine simulation and verification implementation has been removed from the current tree; its historical revisions remain accessible through Git history. No retired proof run is evidence that current Python is formally verified.
 
+## Formal proof sources
+
+All formal sources and proof registers are organized in
+[`proofs/`](proofs/README.md). [Rocq](proofs/rocq/README.md) contains the
+canonical shared library, the four report-specific module collections,
+and the FormalML, MathComp and QBS Rocq developments. The
+[Lean](proofs/lean/README.md) and [Isabelle](proofs/isabelle/README.md)
+directories are reserved; neither is used as evidence of formal verification.
+The [R88 baseline](verification/R88_ACCEPTED_BASELINE.md) is independently
+validated; the source relocation preserves proof bytes and does not claim a
+fresh kernel replay.
+
 ## Eight reports
 
-The fourth analysis has an executed new-seed production Dask campaign (400 million synthetic rows). Historical computer10 validation passed Deal contract coverage, static lint, 122 tests, and the [45-module Rocq 9.3.0 verification](rocq/README.md#computer10-canonical-kernel-verification--november-26-2026). This does not assert complete continuous-probability formalization or verification of future source revisions.
+The fourth analysis has an executed new-seed production Dask campaign (400 million synthetic rows). Historical computer10 validation passed Deal contract coverage, static lint, 122 tests, and the [45-module Rocq 9.3.0 verification](proofs/rocq/README.md#computer10-canonical-kernel-verification--november-26-2026). This does not assert complete continuous-probability formalization or verification of future source revisions.
 
 | Analysis | Mathematical report | Simulation methods and results |
 |---|---|---|
@@ -46,7 +58,7 @@ The simulation command executes a **new** Monte Carlo campaign and rewrites its 
 
 ## Contracts, proofs and scope
 
-Every maintained Python file starts with a purpose-explaining module docstring and every named function (including nested helpers, tests and Dask tasks) must have meaningful function-specific documentation. The AST coverage audit rejects missing or trivially short docstrings. All tracked shell scripts are ShellChecked before execution. Every maintained named Python function, including Python/Dask implementations, tests and fixtures, must have **at least 15 distinct, meaningful Deal decorators**. This is a minimum (**>=15**), never an exact-count restriction; more are allowed and appropriate where they describe substantive properties. The contract-coverage checker enforces the numeric floor separately for every named function, not merely as a file-wide aggregate. Deal checks, static lint and property tests verify selected code properties, not the statistical validity of the underlying model or the numerical correctness of unverified external libraries. The [Rocq corpus](rocq/README.md) checks explicitly stated finite and algebraic theorems under their premises, not a general Gaussian sampling law, numerical error certificate, or empirically observed human IQ distribution.
+Every maintained Python file starts with a purpose-explaining module docstring and every named function (including nested helpers, tests and Dask tasks) must have meaningful function-specific documentation. The AST coverage audit rejects missing or trivially short docstrings. All tracked shell scripts are ShellChecked before execution. Every maintained named Python function, including Python/Dask implementations, tests and fixtures, must have **at least 15 distinct, meaningful Deal decorators**. This is a minimum (**>=15**), never an exact-count restriction; more are allowed and appropriate where they describe substantive properties. The contract-coverage checker enforces the numeric floor separately for every named function, not merely as a file-wide aggregate. Deal checks, static lint and property tests verify selected code properties, not the statistical validity of the underlying model or the numerical correctness of unverified external libraries. The [Rocq corpus](proofs/rocq/README.md) checks explicitly stated finite and algebraic theorems under their premises, not a general Gaussian sampling law, numerical error certificate, or empirically observed human IQ distribution.
 
 The mathematical reports distinguish deductions from model assumptions and observed simulation results. In particular, simulations do not prove a one-in-a-million empirical tail probability, admissions fractions in a real organization, independent test administrations, or a real-world latent-ability model.
 

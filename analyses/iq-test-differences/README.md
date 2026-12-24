@@ -7,7 +7,7 @@
 - [Mathematical report (XeLaTeX)](iq_test_differences.tex) / [PDF](output/pdf/iq_test_differences.pdf)
 - [Simulation report (XeLaTeX)](iq_difference_simulations.tex) / [PDF](output/pdf/iq_difference_simulations.pdf)
 - [Dask/Deal block experiment](simulate.py)
-- [Rocq proof register](rocq/README.md)
+- [Rocq proof register](../../proofs/rocq/analyses/iq-test-differences/README.md)
 
 Source revisions: [IQ-test-differences](https://github.com/AndersH3/IQ-test-differences/tree/a5590de96de6c6e66e9eaa278e44b33e2e2d14c5) and [Simulation2](https://github.com/AndersH3/Simulation2/tree/6577b79297b4e6be2577732a2d97138c86678a95). The first supplies joint-normal order statistics, mixtures and conditioning; the second distinguishes independent-person and correlated-test absolute discrepancies. No original repository is modified.
 
@@ -51,4 +51,4 @@ The published verified baseline is `8d2f76afb5fbbae250eb4d21c893d5e2cc4bda8d`. N
 
 ### Follow-up computer10 verification
 
-At `0b22b3f64c6429d04071b5c5f56028e86a3b8301`, all 45 canonical Rocq modules and both new weighted-mixture certificates passed (18 IQ algebra scripts, 3,699 registered scripts overall). Deal coverage remained 139/139 functions with 2,217 decorators; static lint and 122 tests passed. The isolated smoke run did not alter production assets; the full refactored Dask campaign exited zero in 25.76 s wall clock, 379% CPU and 421,100 KiB maximum RSS. Both books rebuilt locally. Exact new campaign hashes and generated assets await publication; the separate probability-library proofs have not been compiled in this environment. See the [validation record](../../rocq/CONTINUATION_20261126.md) and [isolated library environment](../../rocq/PROBABILITY_LIBRARY_VALIDATION.md).
+At `0b22b3f64c6429d04071b5c5f56028e86a3b8301`, all 45 canonical Rocq modules and both new weighted-mixture certificates passed (18 IQ algebra scripts, 3,699 registered scripts overall). Deal coverage remained 139/139 functions with 2,217 decorators; static lint and 122 tests passed. The isolated smoke run did not alter production assets; the full refactored Dask campaign exited zero in 25.76 s wall clock, 379% CPU and 421,100 KiB maximum RSS. Both books rebuilt locally. Exact new campaign hashes and generated assets await publication; the separate probability-library proofs have not been compiled in this environment. See the [validation record](../../proofs/rocq/CONTINUATION_20261126.md) and [isolated library environment](../../proofs/rocq/PROBABILITY_LIBRARY_VALIDATION.md).

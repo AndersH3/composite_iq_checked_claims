@@ -4,7 +4,7 @@
 
 **Author:** Anders Hellström.
 
-> **D033x canonical ownership:** Generic finite sums, moments, event bridges and covariance/projection modules are now stored in [`library/rocq/`](../library/rocq/README.md). The Hoeflin, Admissions/FourCellBridge and SequentialReport/EquicorrelationSpectral/EquicorrelationVectors/EquicorrelationInverseVectors/Rounding/Counterexample proof modules live in their corresponding `analyses/*/rocq/` folders, rather than in the previous flat `rocq/` directory. The [canonical compile script](../scripts/compile_rocq.sh) preserves module names and proof order; older flat paths mentioned in historical audit entries refer to the formerly colocated modules.
+> **D033x canonical ownership:** Generic finite sums, moments, event bridges and covariance/projection modules are now stored in [`proofs/rocq/library/`](library/README.md). The Hoeflin, Admissions/FourCellBridge and SequentialReport/EquicorrelationSpectral/EquicorrelationVectors/EquicorrelationInverseVectors/Rounding/Counterexample proof modules live in their corresponding `analyses/*/rocq/` folders, rather than in the previous flat `rocq/` directory. The [canonical compile script](../../scripts/compile_rocq.sh) preserves module names and proof order; older flat paths mentioned in historical audit entries refer to the formerly colocated modules.
 
 
 This audit covers all **seven Rocq modules** in the Hoeflin/Ferguson and Towers formalization, including the shared finite-sum, event-to-moment and four-cell interpretation bridge modules.
@@ -310,7 +310,7 @@ three small mathematical library-backed proofs committed beforehand.
 | `FiniteUnion.finite_prob_as_filtered_mass` | `FiniteSum.finite_sum_filter`, `finite_sum_ext` | Event mass equals the sum of weights on outcomes selected by `List.filter`, with no extra normalization assumptions |
 | `FiniteUnion.finite_prob_event_ext_on_samples` | `FiniteSum.finite_sum_ext_in` | Event predicates need agree only on the finite sample's support |
 
-The new [`scripts/check_rocq_documentation.sh`](../scripts/check_rocq_documentation.sh)
+The new [`scripts/check_rocq_documentation.sh`](../../scripts/check_rocq_documentation.sh)
 is a reproducible *static documentation policy check*, not a proof
 checker. It verifies the explanatory header and the adjacent,
 declaration-named, substantive doc comments for all seven modules.
@@ -403,7 +403,7 @@ retain their explicit sign and normalization hypotheses.
 
 The [full proof-by-proof register](PROOF_REFACTOR_REGISTER.md)
 now lists all 336 scripts and records a decision on each.
-The [CI documentation checker](../scripts/check_rocq_documentation.sh)
+The [CI documentation checker](../../scripts/check_rocq_documentation.sh)
 compares register names in source order, verifies every declaration's
 extensive `(** ... *)` comment and the module-level headers, and then
 runs the pinned Rocq 9.2 kernel verification. No `Axiom`,

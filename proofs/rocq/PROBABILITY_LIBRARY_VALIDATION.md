@@ -69,7 +69,7 @@ set -o pipefail
 
 opam exec --switch=gaussian-rocq-9.2 -- rocq --version
 opam list --switch=gaussian-rocq-9.2 --installed
-cp "${PROJECT:?Reinitialize PROJECT}/analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v" \
+cp "${PROJECT:?Reinitialize PROJECT}/proofs/rocq/analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v" \
   "${LOGDIR:?Reinitialize LOGDIR}/mathcomp/" &&
 cd "$LOGDIR/mathcomp" &&
 opam exec --switch=gaussian-rocq-9.2 -- \
@@ -134,7 +134,7 @@ If both required library targets pass:
 
 ~~~bash
 mkdir -p "$LOGDIR/formalml-gaussian"
-cp "$PROJECT"/analyses/sequential-conditional-means/formalml/*.v "$LOGDIR/formalml-gaussian/"
+cp "$PROJECT"/proofs/rocq/analyses/sequential-conditional-means/formalml/*.v "$LOGDIR/formalml-gaussian/"
 cd "$LOGDIR/formalml-gaussian"
 opam exec --switch=gaussian-rocq-9.2 -- \
   rocq compile -R "$LOGDIR/FormalML/rocq" FormalML GaussianResidualConditionalExpectation.v \
@@ -158,7 +158,7 @@ The researcher supplied successful computer10 compilation logs for the residual 
 Reuse the existing working validation directory. Do not reapply D195. With PROJECT and LOGDIR initialized:
 
 ~~~bash
-cp "$PROJECT"/analyses/sequential-conditional-means/formalml/Audit{Residual,Product}Assumptions.v \
+cp "$PROJECT"/proofs/rocq/analyses/sequential-conditional-means/formalml/Audit{Residual,Product}Assumptions.v \
   "$LOGDIR/project-gaussian/" &&
 cd "$LOGDIR/project-gaussian" &&
 set -o pipefail &&

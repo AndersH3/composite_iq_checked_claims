@@ -42,7 +42,7 @@ documented declarations, at D050 source revision
 `20801d4a693adb0582133876d1a8d41c2ba48bcf`.
 
 The separate MathComp-Analysis 1.18.0
-[normalized posterior-measure bridge](../analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v)
+[normalized posterior-measure bridge](analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v)
 contains three candidate proofs. These are **not** counted among the 56
 until the dedicated MathComp workflow succeeds. Even a successful
 normalized posterior proof for a sample-mean observation is not yet a
@@ -75,7 +75,7 @@ Only the pinned Rocq 9.2 kernel can verify these exact propositions.
 
 At source revision [`87227eef93b3`](https://github.com/AndersH3/composite_iq_checked_claims/commit/87227eef93b33fabc36d1fe76b1bbcff426d49e1), the [pinned Rocq 9.2 kernel workflow](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43982923903) passed **3,378 proof scripts in 39 modules**, with **3,365 theorem/helper proofs and 3,686 documented declarations**. This is the previous 3,258-script D048x baseline plus 120, not 120 additional independent stochastic probability results.
 
-The new [UnequalHistoryLinearPrediction.v](../analyses/sequential-conditional-means/rocq/UnequalHistoryLinearPrediction.v)
+The new [UnequalHistoryLinearPrediction.v](analyses/sequential-conditional-means/UnequalHistoryLinearPrediction.v)
 module adds 120 explicitly documented statements on unequal initial test
 scores: next-score candidate regression from the score *sum*, future expected
 totals, inclusive averages, innovation corrections and affine IQ scale
@@ -93,7 +93,7 @@ independent-sampling, coverage or psychometric validity theorems.
 
 **AI disclosure:** These proposed finite-sample proofs and this source mapping were prepared with OpenAI ChatGPT assistance; Rocq's pinned kernel, not the proof count or this documentation, determines proof status.
 
-[`SampleContrastCauchy.v`](../library/rocq/SampleContrastCauchy.v) contains **142 Rocq-9.2-checked theorem scripts** beyond D047x, mapped to shared `pf:moments` (G01), G12 weighted pooling, and the multiple-test-composite covariance restrictions used across all six reports. The central result is `sample_covariance_cauchy_schwarz` under nonnegative weights and strictly positive mass. The 136 individual four-test contrast bounds are related **specializations**, not 136 unrelated sampling laws. The four further general implications show that zero empirical variance forces zero covariance and that the covariance lies between ±half the sum of two empirical variances.
+[`SampleContrastCauchy.v`](library/SampleContrastCauchy.v) contains **142 Rocq-9.2-checked theorem scripts** beyond D047x, mapped to shared `pf:moments` (G01), G12 weighted pooling, and the multiple-test-composite covariance restrictions used across all six reports. The central result is `sample_covariance_cauchy_schwarz` under nonnegative weights and strictly positive mass. The 136 individual four-test contrast bounds are related **specializations**, not 136 unrelated sampling laws. The four further general implications show that zero empirical variance forces zero covariance and that the covariance lies between ±half the sum of two empirical variances.
 
 The [exact proof-by-proof audit](PROOF_REFACTOR_SAMPLE_CAUCHY.md) is maintained separately from historical source registers. The D048x historical deterministic corpus checkpoint was **3,258 proof scripts in 38 modules** (D047x baseline 3,116 plus 142); the 142-proof source passed the pinned Rocq 9.2 kernel on commit `9d069baf779c8e351b06a98bfb14667080752f13` ([workflow](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43918132367)). This work does not establish positive-definite Gaussian constructions, normal probabilities, independent draws, model validity, interval coverage or a new retired native implementation campaign.
 
@@ -110,7 +110,7 @@ verification, Python/Deal contracts, and numerical integration checks.
 
 **Author:** Anders Hellström. **AI disclosure:** OpenAI ChatGPT assisted statement design, polynomial expansion, proof scripting and this register. Kernel compilation at an exact source revision—not text or code generation—determines proof status.
 
-The new shared [`FourContrastCovariance.v`](../library/rocq/FourContrastCovariance.v) has **169 explicit theorem proofs and 3 definitions**. Fourteen general matrix-bilinearity/quadratic identities and 136 exact variance/covariance evaluations of 16 meaningful score contrasts establish the symbolic contraction algebra. The remaining 19 proofs establish actual finite-list covariance linearity, four-test sample covariance and variance matrix bridges, nonnegative empirical covariance quadratic forms under nonnegative sample weights and positive mass, six applied composite-score formulas, and four-score sample mean linearity.
+The new shared [`FourContrastCovariance.v`](library/FourContrastCovariance.v) has **169 explicit theorem proofs and 3 definitions**. Fourteen general matrix-bilinearity/quadratic identities and 136 exact variance/covariance evaluations of 16 meaningful score contrasts establish the symbolic contraction algebra. The remaining 19 proofs establish actual finite-list covariance linearity, four-test sample covariance and variance matrix bridges, nonnegative empirical covariance quadratic forms under nonnegative sample weights and positive mass, six applied composite-score formulas, and four-score sample mean linearity.
 
 For the shared report proposition `pf:moments` (G01) this provides a direct **deterministic four-score finite-sample analogue** of `Var(w^T X)=w^T Sigma w` and `E(w^T X)=w^T mu`, plus the constructive positive-semidefinite sample covariance result. The D046x pooling results underpin the moment calculations (G12). The 136 evaluations are *related specializations* of one symmetric polynomial, not 136 independent scientific discoveries.
 
@@ -119,7 +119,7 @@ For the shared report proposition `pf:moments` (G01) this provides a direct **de
 ## D046x — 159 checked arbitrary-list pooling and covariance theorems
 
 The Rocq 9.2 kernel [passed at exact commit `469f2cb2ed`](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43847174190)
-with the new shared [`ListPoolingAlgebra.v`](../library/rocq/ListPoolingAlgebra.v).
+with the new shared [`ListPoolingAlgebra.v`](library/ListPoolingAlgebra.v).
 There are **159** new theorem proofs and **16** definitions extending G12
 (`sm:pooling`) to arbitrary finite lists of group summaries, with
 partition/ordering invariance, exact ANOVA and pooled corrected sums,
@@ -141,7 +141,7 @@ unproved. **AI disclosure:** OpenAI ChatGPT assisted theorem specification, Rocq
 
 On [exact Rocq 9.2 CI run](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43832111166) at
 [commit `028d427d74`](https://github.com/AndersH3/composite_iq_checked_claims/commit/028d427d74a6fd8d81d9060d1feaa68aecbf96db),
-the shared [`StratifiedBernoulli.v`](../library/rocq/StratifiedBernoulli.v)
+the shared [`StratifiedBernoulli.v`](library/StratifiedBernoulli.v)
 contributes **185 new theorem proofs** (170 exact polynomial identities and
 15 explicit inequalities/bounds) plus **9 documented definitions**.
 
@@ -172,10 +172,10 @@ accepted by the pinned Rocq kernel.
 The full [Rocq 9.2 proof workflow](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43819739947) succeeded at exact source head
 [`491ad9bbe79d2a1e8b6739885248ef06657cb307`](https://github.com/AndersH3/composite_iq_checked_claims/commit/491ad9bbe79d2a1e8b6739885248ef06657cb307),
 including the strict source-order documentation audit. The shared
-[`ThreeGroupPooling.v`](../library/rocq/ThreeGroupPooling.v) adds **39** theorems
+[`ThreeGroupPooling.v`](library/ThreeGroupPooling.v) adds **39** theorems
 about three-batch weighted centers, second moments, nonnegative dispersion,
 and the exact **two-stage ANOVA corrected-sum-of-squares identity**.
-[`TwoRatePrecision.v`](../library/rocq/TwoRatePrecision.v) adds **72**
+[`TwoRatePrecision.v`](library/TwoRatePrecision.v) adds **72**
 theorems on heterogeneous pass probabilities, contrast variance,
 count expectations, the sharp one-quarter variance bound, and exact
 rate/count sensitivity. They reuse `PooledMomentsAlgebra`,
@@ -200,10 +200,10 @@ The documentation and source-ownership checks passed at that exact head.
 
 | Canonical shared module | New checked theorems | Report use |
 |---|---:|---|
-| [`WilsonScoreAlgebra.v`](../library/rocq/WilsonScoreAlgebra.v) | **36** | Exact Wilson quadratic score completion, nonnegative radicands, root certificates, interval inversion, complement symmetry; `sm:wilson` |
-| [`SamplingPrecision.v`](../library/rocq/SamplingPrecision.v) | **45** | Bernoulli variance, expected counts, event-frequency error, strict rare-event precision and inverse sample-size behavior; `sm:binomial`, `sm:rare` |
-| [`ConditionalRatioStability.v`](../library/rocq/ConditionalRatioStability.v) | **30** | Positive-denominator conditional fractions, rate bounds, exact cross-product comparisons and numerator/denominator sensitivity; `tw:events`, `tw:quantization` (partial), `sm:conditional-count` (algebra only) |
-| [`PooledMomentsAlgebra.v`](../library/rocq/PooledMomentsAlgebra.v) | **31** | Exact two-batch weighted means, corrected within/between sums of squares and unbiased sample-variance decomposition; `sm:pooling` (two batches) |
+| [`WilsonScoreAlgebra.v`](library/WilsonScoreAlgebra.v) | **36** | Exact Wilson quadratic score completion, nonnegative radicands, root certificates, interval inversion, complement symmetry; `sm:wilson` |
+| [`SamplingPrecision.v`](library/SamplingPrecision.v) | **45** | Bernoulli variance, expected counts, event-frequency error, strict rare-event precision and inverse sample-size behavior; `sm:binomial`, `sm:rare` |
+| [`ConditionalRatioStability.v`](library/ConditionalRatioStability.v) | **30** | Positive-denominator conditional fractions, rate bounds, exact cross-product comparisons and numerator/denominator sensitivity; `tw:events`, `tw:quantization` (partial), `sm:conditional-count` (algebra only) |
+| [`PooledMomentsAlgebra.v`](library/PooledMomentsAlgebra.v) | **31** | Exact two-batch weighted means, corrected within/between sums of squares and unbiased sample-variance decomposition; `sm:pooling` (two batches) |
 | **Total** | **142** | Shared across the six reports; do not multiply this count by import appearances |
 
 **Important boundaries:** Theorems in these modules prove deterministic real
@@ -227,7 +227,7 @@ The [six-report mathematical proof register](SIX_REPORT_PROOF_OBLIGATIONS.md) sc
 
 ## D041x — trivariate Schur covariance identities and three pairwise conditioning orders
 
-The shared [`TrivariateSchur.v`](../library/rocq/TrivariateSchur.v)
+The shared [`TrivariateSchur.v`](library/TrivariateSchur.v)
 provides **27 mathematical theorems** on the 3×3 covariance determinant,
 Schur-residual covariance product, exact singularity criteria, positive and
 negative determinant sign thresholds, strict/weak Cauchy–Schwarz bounds and
@@ -235,7 +235,7 @@ zero-residual consequences. The algebraic identity
 `(u*w-q²)*(v*w-r²) - (p*w-q*r)² = w*det(C)`
 is the central invariant. Strict sign equivalences require `w>0`.
 
-The Towers-specific [`ThreeTestSchur.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestSchur.v)
+The Towers-specific [`ThreeTestSchur.v`](analyses/towers-multiple-test-admissions/ThreeTestSchur.v)
 instantiates these 27 distinct conditions for each of **AB given C, AC given B,
 and BC given A** (**81 further proof scripts**). It reuses the generic module
 without an independent matrix, distribution or probability-integration engine.
@@ -248,13 +248,13 @@ claims, 28 modules** once the pinned kernel and documentation checks pass.
 
 ## D040x — sharp necessary-and-sufficient reversal thresholds
 
-The shared [`TwoStratumReversal.v`](../library/rocq/TwoStratumReversal.v)
+The shared [`TwoStratumReversal.v`](library/TwoStratumReversal.v)
 adds **50 theorem proofs** about pooled association sign thresholds,
 conditioned independence in both strata, elimination of a between-group
 association when either pass-rate gap vanishes, and the exact sign of a
 cross-multiplied conditional admission-rate contrast.
 
-The Towers-specialized [`ThreeTestReversalCriteria.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestReversalCriteria.v)
+The Towers-specialized [`ThreeTestReversalCriteria.v`](analyses/towers-multiple-test-admissions/ThreeTestReversalCriteria.v)
 adds **75 bridge theorem proofs** (25 per pair AB/AC/BC) using the
 eight-outcome model. These identify the selected and nonselected raw
 contingency determinants, give sharp pooled-dependence threshold
@@ -269,12 +269,12 @@ for **2,242 kernel-checkable proofs across 26 Rocq modules**.
 
 ## D039x — exact within/between selection association decomposition
 
-The shared [`TwoStratumAssociation.v`](../library/rocq/TwoStratumAssociation.v)
+The shared [`TwoStratumAssociation.v`](library/TwoStratumAssociation.v)
 adds **44 new real-algebra theorems** about pooled 2×2 association,
 selected and nonselected four-cell determinants, relative marginal pass-rate
 gaps, exact factorization, positivity and negation conditions.
 
-The Towers-owned [`ThreeTestSelectionDecomposition.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestSelectionDecomposition.v)
+The Towers-owned [`ThreeTestSelectionDecomposition.v`](analyses/towers-multiple-test-admissions/ThreeTestSelectionDecomposition.v)
 adds **60 report-specific theorems**: for AB conditioned on C, AC conditioned
 on B, and BC conditioned on A. They connect the original eight-atom model,
 the already checked pairwise admissions associations and an exact
@@ -287,7 +287,7 @@ claimed by these finite-algebra identities.
 
 ## D038x — third-test conditioning, selection and Simpson reversal
 
-The Towers specialized [`ThreeTestConditionalStrata.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestConditionalStrata.v)
+The Towers specialized [`ThreeTestConditionalStrata.v`](analyses/towers-multiple-test-admissions/ThreeTestConditionalStrata.v)
 adds **126 theorem scripts** and **eight certified model-construction
 proofs**, for 134 additional proof scripts. A single
 `normalized_four_stratum` normalizer converts four nonnegative raw
@@ -312,7 +312,7 @@ ratio denominators in the theorem statements are part of the claims.
 
 ## Canonical library migration (D033x)
 
-**There are no longer duplicate theorem source files under `rocq/`.** Report-independent mathematical proofs are maintained only under [`library/rocq/`](../library/rocq/README.md); the Hoeflin/Ferguson, Towers admissions and Sequential conditional-means theorem modules are owned by their respective [report folders](../library/README.md). The compile manifest [`scripts/compile_rocq.sh`](../scripts/compile_rocq.sh) assembles the unique sources in the *original dependency order*, so the original eighteen module names, theorem names, exact propositions and 1,682 baseline proof scripts remain unchanged; a nineteenth Sequential sensitivity module adds 55 new scripts. The full [documentation and source-path audit](../scripts/check_rocq_documentation.sh) checks canonical ownership.
+**There are no duplicate theorem source files.** Report-independent mathematical proofs are maintained only under [`proofs/rocq/library/`](library/README.md); the Hoeflin/Ferguson, Towers admissions and Sequential conditional-means theorem modules remain grouped by report in the [centralized proof tree](../README.md). The compile manifest [`scripts/compile_rocq.sh`](../../scripts/compile_rocq.sh) assembles the unique sources in the *original dependency order*, so the original eighteen module names, theorem names, exact propositions and 1,682 baseline proof scripts remain unchanged; a nineteenth Sequential sensitivity module adds 55 new scripts. The full [documentation and source-path audit](../../scripts/check_rocq_documentation.sh) checks canonical ownership.
 
 ## Sequential conditional-means sensitivity (D035x)
 
@@ -355,11 +355,11 @@ sh scripts/compile_rocq.sh
 ```
 
 The GitHub Actions workflow at
-[rocq-proofs.yml](../.github/workflows/rocq-proofs.yml) compiles the
+[rocq-proofs.yml](../../.github/workflows/rocq-proofs.yml) compiles the
 whole proof scripts with a pinned `rocq/rocq-prover:9.2.0` image.
 Compilation performs kernel checking, not merely parsing or syntax linting.
 The workflow also runs
-[`scripts/check_rocq_documentation.sh`](../scripts/check_rocq_documentation.sh)
+[`scripts/check_rocq_documentation.sh`](../../scripts/check_rocq_documentation.sh)
 to require an explanatory header in each module and a declaration-specific
 proof comment with mathematical meaning, explicit statement, assumptions,
 proof method, library reuse and scope. The checker is a shell CI utility using Python's standard library and can
@@ -741,7 +741,7 @@ usual nonnegativity and normalization requirements still apply.
 The [proof-script register](PROOF_REFACTOR_REGISTER.md) now lists
 **336 scripts individually and in source order**, including these
 four additions and the refactored extensionality theorem. The
-[documentation and inventory checker](../scripts/check_rocq_documentation.sh)
+[documentation and inventory checker](../../scripts/check_rocq_documentation.sh)
 enforces the module headers, declaration-specific comments and
 register completeness before Rocq 9.2 compilation. The 15 remaining
 structural inductions are unchanged and have an explicit refactoring
@@ -1062,7 +1062,7 @@ are retained where required by the underlying generic fold,
 
 | Report claim | Rocq statement(s) | Scope and qualification |
 |---|---|---|
-| [Hoeflin variance equation](../analyses/hoeflin-ferguson/analysis.md): average of distinct pairwise correlations suffices | `pair_average_variance`, `equicorrelation_variance`, `variance_alternative_form`, `equal_weight_variance_from_finite_covariances` | The last theorem derives the exact arbitrary-n equal-weight identity from finite probability weights, unit component variances, and an average off-diagonal covariance; identical pairwise correlations are unnecessary |
+| [Hoeflin variance equation](../../analyses/hoeflin-ferguson/analysis.md): average of distinct pairwise correlations suffices | `pair_average_variance`, `equicorrelation_variance`, `variance_alternative_form`, `equal_weight_variance_from_finite_covariances` | The last theorem derives the exact arbitrary-n equal-weight identity from finite probability weights, unit component variances, and an average off-diagonal covariance; identical pairwise correlations are unnecessary |
 | Equal-weight variance at \(n=1\), \(\rho=0\), \(\rho=1\) | `one_test_variance`, `independent_tests_variance`, `perfectly_correlated_variance` | Exact real identities |
 | Positive variance, variance between \(\rho\) and 1, sensitivity to average correlation | `variance_strictly_positive`, `variance_at_least_correlation`, `variance_at_most_one`, `variance_nondecreasing_in_correlation`, `variance_gap_to_limiting_correlation` | Explicit \(n\ge 1\), \(0\le\rho\le1\) or weaker hypotheses; does not validate observed correlations |
 | Equal-weight variance sensitivity to battery size and population correlation | `variance_decreases_with_test_count`, `variance_strictly_decreases_with_test_count`, `variance_correlation_sensitivity`, `variance_of_two_equicorrelated_tests`, `variance_of_three_equicorrelated_tests` | These are exact algebraic monotonicity formulas at fixed correlation; they are not a claim that adding real-world tests leaves correlation fixed |
@@ -1108,7 +1108,7 @@ are retained where required by the underlying generic fold,
 | Unit-variance pairwise covariance bounded by −1 and +1 | `covariance_at_most_half_sum_of_variances`, `covariance_at_least_negative_half_sum_of_variances`, `covariance_of_unit_variance_scores_bounded`, `average_of_two_unit_variance_scores_bounded` | Derived from positivity of the finite variance of score differences and sums; normalized nonnegative sample weights are essential |
 | Feasible interval for the **average** pairwise correlation | `feasible_average_pair_correlation_lower_bound`, `covariance_row_sum_bounded_by_count`, `unordered_covariance_sum_bounded_by_pair_count`, `feasible_average_pair_correlation_upper_bound`, `feasible_average_pair_correlation_interval` | For a finite battery of n > 1 unit-variance scores, proves −1/(n−1) ≤ ρ̄ ≤ 1 without equal individual pairwise correlations |
 | Standardization and IQ-style reporting variance | `variance_of_standardized_score`, `variance_of_iq_reporting_scale` | Requires nonzero divisor whose square equals the finite-model variance; does not establish norms or psychometric validity |
-| [Towers event identity](../analyses/towers-multiple-test-admissions/analysis.md): union \(=p_A+p_B-J\) | `inclusion_exclusion`, `union_complement` | Derived from a four-cell finite probability space |
+| [Towers event identity](../../analyses/towers-multiple-test-admissions/analysis.md): union \(=p_A+p_B-J\) | `inclusion_exclusion`, `union_complement` | Derived from a four-cell finite probability space |
 | Union and joint Fréchet bounds | `union_bound`, `union_at_most_one`, `union_at_least_first`, `union_at_least_second`, `both_at_most_first`, `both_at_most_second`, `frechet_lower_bound` | Any events, without a Gaussian model or independence |
 | Distribution-free admission refinements | `exactly_one_nonnegative`, `exactly_one_at_most_either`, `union_equal_marginal_lower_bound`, `union_equal_marginal_upper_bound`, `excess_marginal_mass_forces_overlap`, `independent_equal_marginal_union` | Bounds and special-case identities require only explicit four-cell probabilities, with independence stated when used |
 | Positive-marginal independence characterization | `independence_iff_conditional_B_equals_marginal`, `independence_iff_conditional_A_equals_marginal` | Both directions follow from earlier conditional numerator identities; a positive conditioning marginal is required and no empirical independence is asserted |

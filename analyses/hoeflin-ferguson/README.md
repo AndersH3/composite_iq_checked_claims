@@ -13,6 +13,8 @@ Each project has a full mathematical XeLaTeX/KOMA-Script analytical book and a s
 
 ## Reports
 
+[Formal Rocq proof sources and register](../../proofs/rocq/analyses/hoeflin-ferguson/README.md).
+
 - [Mathematical analysis (XeLaTeX)](composite_iq_analysis.tex); [published PDF](output/pdf/composite_iq_analysis.pdf).
 - [Python/Dask simulation report (XeLaTeX)](hoeflin_simulations.tex); [published PDF](output/pdf/hoeflin_simulations.pdf).
 

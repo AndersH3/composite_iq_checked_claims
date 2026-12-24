@@ -15,7 +15,7 @@ ROOT=$(CDPATH="" cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 # The same ordered source inventory is consumed by the documentation audit.
-manifest="$ROOT/rocq/canonical-modules.txt"
+manifest="$ROOT/proofs/rocq/canonical-modules.txt"
 test -s "$manifest"
 while IFS= read -r relative; do
   f="$ROOT/$relative"

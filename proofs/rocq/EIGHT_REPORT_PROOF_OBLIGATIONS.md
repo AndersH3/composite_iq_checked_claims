@@ -16,14 +16,14 @@ Audit baseline: `e790af0559c716596d2d251af32057879689672c` (November 27, 2026). 
 
 | Volume | Source | Detailed index |
 |---|---|---|
-| HF-M | [composite_iq_analysis.tex](../analyses/hoeflin-ferguson/composite_iq_analysis.tex) | [HOEFLIN](report-audit/HOEFLIN.md) |
-| HF-S | [hoeflin_simulations.tex](../analyses/hoeflin-ferguson/hoeflin_simulations.tex) | [HOEFLIN](report-audit/HOEFLIN.md) |
-| TW-M | [towers_admissions_analysis.tex](../analyses/towers-multiple-test-admissions/towers_admissions_analysis.tex) | [TOWERS](report-audit/TOWERS.md) |
-| TW-S | [towers_simulations.tex](../analyses/towers-multiple-test-admissions/towers_simulations.tex) | [TOWERS](report-audit/TOWERS.md) |
-| SQ-M | [sequential_conditional_means.tex](../analyses/sequential-conditional-means/sequential_conditional_means.tex) | [SEQUENTIAL](report-audit/SEQUENTIAL.md) |
-| SQ-S | [sequential_simulations.tex](../analyses/sequential-conditional-means/sequential_simulations.tex) | [SEQUENTIAL](report-audit/SEQUENTIAL.md) |
-| IQ-M | [iq_test_differences.tex](../analyses/iq-test-differences/iq_test_differences.tex) | [IQ-DIFFERENCES](report-audit/IQ-DIFFERENCES.md) |
-| IQ-S | [iq_difference_simulations.tex](../analyses/iq-test-differences/iq_difference_simulations.tex) | [IQ-DIFFERENCES](report-audit/IQ-DIFFERENCES.md) |
+| HF-M | [composite_iq_analysis.tex](../../analyses/hoeflin-ferguson/composite_iq_analysis.tex) | [HOEFLIN](report-audit/HOEFLIN.md) |
+| HF-S | [hoeflin_simulations.tex](../../analyses/hoeflin-ferguson/hoeflin_simulations.tex) | [HOEFLIN](report-audit/HOEFLIN.md) |
+| TW-M | [towers_admissions_analysis.tex](../../analyses/towers-multiple-test-admissions/towers_admissions_analysis.tex) | [TOWERS](report-audit/TOWERS.md) |
+| TW-S | [towers_simulations.tex](../../analyses/towers-multiple-test-admissions/towers_simulations.tex) | [TOWERS](report-audit/TOWERS.md) |
+| SQ-M | [sequential_conditional_means.tex](../../analyses/sequential-conditional-means/sequential_conditional_means.tex) | [SEQUENTIAL](report-audit/SEQUENTIAL.md) |
+| SQ-S | [sequential_simulations.tex](../../analyses/sequential-conditional-means/sequential_simulations.tex) | [SEQUENTIAL](report-audit/SEQUENTIAL.md) |
+| IQ-M | [iq_test_differences.tex](../../analyses/iq-test-differences/iq_test_differences.tex) | [IQ-DIFFERENCES](report-audit/IQ-DIFFERENCES.md) |
+| IQ-S | [iq_difference_simulations.tex](../../analyses/iq-test-differences/iq_difference_simulations.tex) | [IQ-DIFFERENCES](report-audit/IQ-DIFFERENCES.md) |
 
 ## Source inventory
 

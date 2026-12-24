@@ -12,6 +12,6 @@ Computer10 kernel compilation on Rocq 9.3.0 reached `iq_range_pair_square_bound`
 
 The second computer10 compilation at `6f167731968e9eca8c9c755dbf18eb0a7dd21629` passed the explicit finite-sum application and stopped at `iq_gap_heterogeneous_variance_nonnegative`, specifically automated difference-square positivity. Thus the first 13 declarations were accepted in this module. This patch uses Stdlib `Rle_0_sqr` explicitly in both remaining square arguments and normalizes the pooling identity to the library's exact notation. The next computer10 run at 799af85 compiled all 45 canonical modules with Rocq 9.3.0, including all 16 IQ algebra scripts. Continuous probability obligations remain separate and open.
 
-See the [canonical verification record](../../../rocq/README.md#computer10-canonical-kernel-verification--november-26-2026) for the scope and revision of the successful run.
+See the [canonical verification record](../../README.md#computer10-canonical-kernel-verification--november-26-2026) for the scope and revision of the successful run.
 
 Two new weighted-scale Jensen certificates strengthen the finite-mixture non-identification argument. Both compiled at `0b22b3f64c6429d04071b5c5f56028e86a3b8301` on Rocq 9.3.0, bringing the verified IQ algebra inventory to 18 declarations. The MathComp density-factorization candidates and FormalML transfer are separate probability-library modules.

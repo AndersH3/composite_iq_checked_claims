@@ -7,9 +7,9 @@
 > **D053–D056 kernel-verified continuation (November 17, 2026):**
 > The [pinned Rocq 9.2 run](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/44153123270)
 > accepted **105 additional** report-relevant theorems in three
-> canonical source modules: [GaussianInnovationBounds.v](../analyses/sequential-conditional-means/rocq/GaussianInnovationBounds.v)
-> (43), [GaussianBatchBalance.v](../analyses/sequential-conditional-means/rocq/GaussianBatchBalance.v)
-> (30), and [GaussianFiniteHistoryPosterior.v](../analyses/sequential-conditional-means/rocq/GaussianFiniteHistoryPosterior.v)
+> canonical source modules: [GaussianInnovationBounds.v](analyses/sequential-conditional-means/GaussianInnovationBounds.v)
+> (43), [GaussianBatchBalance.v](analyses/sequential-conditional-means/GaussianBatchBalance.v)
+> (30), and [GaussianFiniteHistoryPosterior.v](analyses/sequential-conditional-means/GaussianFiniteHistoryPosterior.v)
 > (32). They map to the sequential conditional-means book's general
 > initial-`n` predictor formula, exact inclusive averaging, signed
 > covariance-domain feasibility, conditional Schur variance, arbitrary
@@ -26,7 +26,7 @@
 
 > **D046x verified continuation (November 16, 2026).**
 > The [159 new Rocq 9.2 kernel-checked statements](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43847174190) in
-> [`ListPoolingAlgebra.v`](../library/rocq/ListPoolingAlgebra.v)
+> [`ListPoolingAlgebra.v`](library/ListPoolingAlgebra.v)
 > extend `sm:pooling` (G12) to arbitrary finite lists of group summaries,
 > with exact weighted ANOVA, centered cross-products and covariance.
 > They also supply deterministic heterogeneous Bernoulli rate/variance
@@ -40,9 +40,9 @@
 >
 > **D044x kernel-checked extension (November 16, 2026).** The
 > [full six-volume obligation register](SIX_REPORT_PROOF_OBLIGATIONS.md)
-> maps **111 additional** proofs: [39 three-group pooling theorems](../library/rocq/ThreeGroupPooling.v)
+> maps **111 additional** proofs: [39 three-group pooling theorems](library/ThreeGroupPooling.v)
 > including iterative within/between corrected SS, and
-> [72 two-rate precision theorems](../library/rocq/TwoRatePrecision.v)
+> [72 two-rate precision theorems](library/TwoRatePrecision.v)
 > covering rate contrasts, expectation/variance expressions and sharp
 > Bernoulli variance bounds. [Rocq 9.2 kernel CI](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43819739947)
 > verified **2,603 scripts in 34 modules**. These prove exact algebraic
@@ -54,10 +54,10 @@
 > **D043x kernel-checked update (November 16, 2026):** The
 > [six-volume register](SIX_REPORT_PROOF_OBLIGATIONS.md) now tracks **142
 > additional** substantive real-algebra theorems in four canonical modules:
-> [Wilson score](../library/rocq/WilsonScoreAlgebra.v) (36),
-> [sampling precision](../library/rocq/SamplingPrecision.v) (45),
-> [conditional ratios](../library/rocq/ConditionalRatioStability.v) (30),
-> and [pooled moments](../library/rocq/PooledMomentsAlgebra.v) (31).
+> [Wilson score](library/WilsonScoreAlgebra.v) (36),
+> [sampling precision](library/SamplingPrecision.v) (45),
+> [conditional ratios](library/ConditionalRatioStability.v) (30),
+> and [pooled moments](library/PooledMomentsAlgebra.v) (31).
 > [Pinned Rocq 9.2 build](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/43812796040)
 > compiled the full 32-module source and checked 2,492 proof scripts on
 > commit `955379823a469ff57e8eb5f2320994697c7d5ef0`.
@@ -77,9 +77,9 @@
 
 The inventory is organized **by the claims in the actual report sources**, not by every theorem that happens to have been proved in Rocq. Thus the audit discriminates relevant proof work from the large general-purpose covariance library. It covers three reports and the sequential report's two included proof appendices:
 
-- [Hoeflin/Ferguson composite-score report](../analyses/hoeflin-ferguson/composite_iq_analysis.tex).
-- [Towers multiple-test admissions report](../analyses/towers-multiple-test-admissions/towers_admissions_analysis.tex).
-- [Sequential conditional-means report](../analyses/sequential-conditional-means/sequential_conditional_means.tex), its [foundational theorems](../analyses/sequential-conditional-means/theorem_foundations.tex), and [numerical proof certificates](../analyses/sequential-conditional-means/exact_numeric_certificates.tex).
+- [Hoeflin/Ferguson composite-score report](../../analyses/hoeflin-ferguson/composite_iq_analysis.tex).
+- [Towers multiple-test admissions report](../../analyses/towers-multiple-test-admissions/towers_admissions_analysis.tex).
+- [Sequential conditional-means report](../../analyses/sequential-conditional-means/sequential_conditional_means.tex), its [foundational theorems](../../analyses/sequential-conditional-means/theorem_foundations.tex), and [numerical proof certificates](../../analyses/sequential-conditional-means/exact_numeric_certificates.tex).
 
 ### D041x — algebraic trivariate Schur conditions for Towers and Sequential covariance models
 
@@ -108,11 +108,11 @@ The Towers report's dependence and union claims motivate the general finite
 `t_selected * t_other * pooled_association =
 (t_selected+t_other) * within_component + between_component`.
 The 44 new report-independent theorems under
-[`TwoStratumAssociation.v`](../library/rocq/TwoStratumAssociation.v)
+[`TwoStratumAssociation.v`](library/TwoStratumAssociation.v)
 prove this polynomial identity, two conditional marginal-rate gap formulas,
 sign equivalences and criteria for positive or negative association reversal.
 
-A further 60 new [Towers-specific bridge theorems](../analyses/towers-multiple-test-admissions/rocq/ThreeTestSelectionDecomposition.v)
+A further 60 new [Towers-specific bridge theorems](analyses/towers-multiple-test-admissions/ThreeTestSelectionDecomposition.v)
 specialize the decomposition to AB given C, AC given B and BC given A,
 using the actual eight Boolean admission cells. They identify the pooled
 association with existing `Admissions` / `ThreeTestPairBridge` proofs,
@@ -127,7 +127,7 @@ proved only after Rocq 9.2 accepts the exact final source head.
 
 ### D040x — formal sharp reversal thresholds and conditional independence
 
-The 50 generic [`TwoStratumReversal.v`](../library/rocq/TwoStratumReversal.v)
+The 50 generic [`TwoStratumReversal.v`](library/TwoStratumReversal.v)
 theorems give necessary-and-sufficient criteria for the sign of pooled
 two-test association, expressed as a comparison between between-group
 selection association and the negative weighted within-stratum term.
@@ -135,7 +135,7 @@ They also characterize when conditional independence in both groups
 implies pooled independence, and when at least one route's selected and
 nonselected admission rates must agree.
 
-The 75 [`ThreeTestReversalCriteria.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestReversalCriteria.v)
+The 75 [`ThreeTestReversalCriteria.v`](analyses/towers-multiple-test-admissions/ThreeTestReversalCriteria.v)
 theorems specialize these statements to AB given C, AC given B, and
 BC given A. They formally connect the tests' exact eight-atom
 cross-product determinants to the population-level association and
@@ -154,7 +154,7 @@ continuous Gaussian tail probabilities.
 
 **Author:** Anders Hellström. **AI disclosure:** OpenAI ChatGPT assisted statement design, polynomial expansion, proof scripting and this register. Kernel compilation at an exact source revision—not text or code generation—determines proof status.
 
-The new shared [`FourContrastCovariance.v`](../library/rocq/FourContrastCovariance.v) has **169 explicit theorem proofs and 3 definitions**. Fourteen general matrix-bilinearity/quadratic identities and 136 exact variance/covariance evaluations of 16 meaningful score contrasts establish the symbolic contraction algebra. The remaining 19 proofs establish actual finite-list covariance linearity, four-test sample covariance and variance matrix bridges, nonnegative empirical covariance quadratic forms under nonnegative sample weights and positive mass, six applied composite-score formulas, and four-score sample mean linearity.
+The new shared [`FourContrastCovariance.v`](library/FourContrastCovariance.v) has **169 explicit theorem proofs and 3 definitions**. Fourteen general matrix-bilinearity/quadratic identities and 136 exact variance/covariance evaluations of 16 meaningful score contrasts establish the symbolic contraction algebra. The remaining 19 proofs establish actual finite-list covariance linearity, four-test sample covariance and variance matrix bridges, nonnegative empirical covariance quadratic forms under nonnegative sample weights and positive mass, six applied composite-score formulas, and four-score sample mean linearity.
 
 For the shared report proposition `pf:moments` (G01) this provides a direct **deterministic four-score finite-sample analogue** of `Var(w^T X)=w^T Sigma w` and `E(w^T X)=w^T mu`, plus the constructive positive-semidefinite sample covariance result. The D046x pooling results underpin the moment calculations (G12). The 136 evaluations are *related specializations* of one symmetric polynomial, not 136 independent scientific discoveries.
 
@@ -195,7 +195,7 @@ The `SequentialReport.v` module now has **seven definitions and 37 Rocq 9.2 kern
 
 ### D035x — sequential parameter sensitivity and explained variance
 
-The specialized [`SequentialSensitivity.v`](../analyses/sequential-conditional-means/rocq/SequentialSensitivity.v)
+The specialized [`SequentialSensitivity.v`](analyses/sequential-conditional-means/SequentialSensitivity.v)
 adds **55 explicitly documented mathematical statements** tied to the report's
 `prop:domain`, `thm:equicorrelated-conditioning`, `thm:multiple-mean`,
 `thm:multiple-sd`, and population/conditional-SD formulas. These are
@@ -254,7 +254,7 @@ The report gives labelled equations rather than a separate list of theorem envir
 
 ### D036x — three-route admissions (Towers multiple-test extension)
 
-The Towers-specific [`ThreeTestAdmissions.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestAdmissions.v)
+The Towers-specific [`ThreeTestAdmissions.v`](analyses/towers-multiple-test-admissions/ThreeTestAdmissions.v)
 uses **eight exhaustive Boolean outcomes** and the canonical `FiniteSum` /
 `FiniteUnion` probability engines. Its 55 named proof scripts establish
 three-event exact-overlap and count formulas for the logical generalization
@@ -272,7 +272,7 @@ normal integral or empirical psychometric parameters.
 The Towers report's two-test formulas are connected to the three-test model
 using the **three certified** `TwoEventModel` projections
 `pair_AB3`, `pair_AC3` and `pair_BC3` from
-[`ThreeTestPairBridge.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestPairBridge.v).
+[`ThreeTestPairBridge.v`](analyses/towers-multiple-test-admissions/ThreeTestPairBridge.v).
 Each projection sums out the omitted Boolean admission outcome while retaining
 eight-atom nonnegativity and unit total mass. The **84 report-specific
 bridge theorems** tie pairwise marginal success, intersection, exclusive
@@ -290,7 +290,7 @@ conditioning or measured psychometric correlations.
 
 The Towers report's admitted-by-any-test and overlap formulas depend
 on the interaction among multiple test results. The new
-[`ThreeTestConditionalStrata.v`](../analyses/towers-multiple-test-admissions/rocq/ThreeTestConditionalStrata.v)
+[`ThreeTestConditionalStrata.v`](analyses/towers-multiple-test-admissions/ThreeTestConditionalStrata.v)
 derives six explicit conditional two-test models, distinguishing
 AB|C and AB|not-C, AC|B and AC|not-B, BC|A and BC|not-A.
 Conditional masses are obtained by dividing the relevant four
@@ -415,7 +415,7 @@ This phase proposes **26 further Rocq theorems**, bringing D032x to **45 named t
 
 ### D033x — central reusable libraries and report-specific proof ownership
 
-The eighteen Rocq proof modules have been moved, *without copying their source bodies*, into one central report-independent [mathematical library](../library/rocq/README.md) and three specialized theorem directories: `analyses/hoeflin-ferguson/rocq/` (Hoeflin); `analyses/towers-multiple-test-admissions/rocq/` (Admissions and FourCellBridge); and `analyses/sequential-conditional-means/rocq/` (SequentialReport, the three equicorrelation spectral/vector modules, ReportRounding and ReportCounterexample). The exact module and theorem names are preserved and 1,682 scripts remain in the proof register. The new [clean compile script](../scripts/compile_rocq.sh) assembles precisely one copy of each module before the pinned Rocq 9.2 kernel check. Report-independent finite covariance theorems have one canonical owner in `library/rocq/`, while the report-dependent equicorrelation spectral/vector proofs have one canonical owner in the Sequential proof folder. Source relocation does not create additional mathematical theorems and does not establish Gaussian conditioning or empirical IQ validity.
+The eighteen Rocq proof modules have been moved, *without copying their source bodies*, into one central report-independent [mathematical library](library/README.md) and three specialized theorem directories: `proofs/rocq/analyses/hoeflin-ferguson/` (Hoeflin); `proofs/rocq/analyses/towers-multiple-test-admissions/` (Admissions and FourCellBridge); and `proofs/rocq/analyses/sequential-conditional-means/` (SequentialReport, the three equicorrelation spectral/vector modules, ReportRounding and ReportCounterexample). The exact module and theorem names are preserved and 1,682 scripts remain in the proof register. The new [clean compile script](../../scripts/compile_rocq.sh) assembles precisely one copy of each module before the pinned Rocq 9.2 kernel check. Report-independent finite covariance theorems have one canonical owner in `library/rocq/`, while the report-dependent equicorrelation spectral/vector proofs have one canonical owner in the Sequential proof folder. Source relocation does not create additional mathematical theorems and does not establish Gaussian conditioning or empirical IQ validity.
 
 ## Appendix — Complete AI disclosure
 

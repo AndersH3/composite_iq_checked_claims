@@ -20,7 +20,7 @@ The canonical code consists of [numeric helpers](../library/python/numeric.py), 
 
 The intentionally failing [Deal negative fixture](../tests/fixtures/contract_negative_control.py) must cause exactly the specified DEL012 diagnostic. It is not production code, and deleting the fixture invalidates the static-lint acceptance gate. Other tests use fixed numerical examples and deliberately invalid records.
 
-[Rocq](../rocq/README.md) checks explicit formal algebraic propositions under their assumptions. It does not certify Python floating-point accuracy, independent random draws or empirical psychometric population assumptions.
+[Rocq](../proofs/rocq/README.md) checks explicit formal algebraic propositions under their assumptions. It does not certify Python floating-point accuracy, independent random draws or empirical psychometric population assumptions.
 
 The discontinued alternate simulation and compiler code is not maintained in the active tree; its earlier source and campaign data are available through Git history, not current Python verification.
 

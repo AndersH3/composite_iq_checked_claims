@@ -17,7 +17,7 @@ All maintained Python and Python/Dask functions, including test helpers and fixt
 
 Deal contracts specify input domains, output invariants, exceptions and effects of maintained Python source. A deliberately incorrect negative-control fixture is expected to produce exactly one specified static-lint diagnostic; deleting or ignoring it invalidates the acceptance gate. Property and runtime tests exercise selected finite inputs; they are not proofs of arbitrary numerical software or pseudorandom generator independence.
 
-Rocq uses a separate pinned 9.2 GitHub Actions workflow to kernel-check explicitly stated mathematical propositions; see [formal proof inventory](../rocq/README.md). Its finite statistical algebra is not a proof of Gaussian conditioning, confidence coverage or population psychometric validity.
+Rocq uses a separate pinned 9.2 GitHub Actions workflow to kernel-check explicitly stated mathematical propositions; see [formal proof inventory](../proofs/rocq/README.md). Its finite statistical algebra is not a proof of Gaussian conditioning, confidence coverage or population psychometric validity.
 
 The discontinued discontinued alternate-engine compiler sources and recorded native campaigns were removed from the working tree. Their contents remain accessible through Git history, but those earlier results are not current-source verification for Python/Dask/Deal.
 

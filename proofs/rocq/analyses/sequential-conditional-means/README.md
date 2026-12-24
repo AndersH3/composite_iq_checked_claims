@@ -48,7 +48,7 @@ unequal-score Gaussian likelihood through its sample mean; four
 covariance proofs establish full PSD/PD necessity and sufficiency for
 concrete future-score lists of length at least two, plus the one-future-score variance PSD/PD iff and both singular endpoints.
 
-A separate [MathComp normalized posterior measure module](../mathcomp/GaussianPosteriorMeasure.v)
+A separate [MathComp normalized posterior measure module](mathcomp/GaussianPosteriorMeasure.v)
 uses the maintained Gaussian conjugacy theorem. All six theorems were
 locally kernel-compiled on computer10 at revision `9f5a5508fcb0e5fc8b079fe4090c10aa0a7ef0e1`
 on November 27, 2026, with Rocq 9.2 and MathComp-Analysis 1.18.0.
@@ -71,7 +71,7 @@ to **negative** admissible correlations using the exact eigenvalue
 It deliberately reuses canonical finite-list Cauchy-Schwarz and
 equicorrelation spectral lemmas.
 
-The separate [Gaussian conditioning mathematical derivation](../../../rocq/GAUSSIAN_CONDITIONING_THEOREM.md)
+The separate [Gaussian conditioning mathematical derivation](../../GAUSSIAN_CONDITIONING_THEOREM.md)
 distinguishes those kernels from the additional multivariate normal
 independence/disintegration and conditional-expectation theorems needed
 for complete formalization. Existing Gaussian normal-probability results
@@ -91,7 +91,7 @@ scores**, predicted future-batch totals, inclusive means, outcome innovations,
 and shifts of the baseline/score scale. It reuses the original
 `SequentialReport.sequential_d`; no separate finite-sum algorithm, covariance
 library or numerical model is implemented. The exact source-order theorem audit
-is [PROOF_REFACTOR_UNEQUAL_HISTORY.md](../../../rocq/PROOF_REFACTOR_UNEQUAL_HISTORY.md).
+is [PROOF_REFACTOR_UNEQUAL_HISTORY.md](../../PROOF_REFACTOR_UNEQUAL_HISTORY.md).
 
 These related linearity and calibration identities are not 106 independent
 Gaussian regression laws. In particular, the *probabilistic* assertion that this
@@ -100,9 +100,9 @@ distributional and empirical assumptions. The source must pass the Rocq 9.2
 kernel and documentation/source-ownership workflows before any formalized claim
 can be considered established.
 
-The report-local Rocq modules (SequentialReport.v, SequentialSensitivity.v, EquicorrelationSpectral.v, EquicorrelationVectors.v, EquicorrelationInverseVectors.v, ReportRounding.v, ReportCounterexample.v, UnequalHistoryLinearPrediction.v) formalize sequential regression algebra, equicorrelation vectors, sensitivity, rounding certificates and finite counterexamples with explicit hypotheses, reusing the [canonical shared mathematical library](../../../library/rocq/README.md). They contain separate explanations of every definition, theorem and proof strategy. The full source-order register and six-volume proof-obligation ledger are maintained in the central Rocq documentation.
+The report-local Rocq modules (SequentialReport.v, SequentialSensitivity.v, EquicorrelationSpectral.v, EquicorrelationVectors.v, EquicorrelationInverseVectors.v, ReportRounding.v, ReportCounterexample.v, UnequalHistoryLinearPrediction.v) formalize sequential regression algebra, equicorrelation vectors, sensitivity, rounding certificates and finite counterexamples with explicit hypotheses, reusing the [canonical shared mathematical library](../../library/README.md). They contain separate explanations of every definition, theorem and proof strategy. The full source-order register and six-volume proof-obligation ledger are maintained in the central Rocq documentation.
 
-Numerical reference calculations are implemented in [Python](../../../reporting/simulate.py) with NumPy/SciPy where appropriate. [Dask](../../../reporting/simulate.py) constructs the maintained Monte Carlo workflow and Deal specifies selected source-level contracts. These numerical computations and Rocq proofs address different propositions.
+Numerical reference calculations are implemented in [Python](../../../../reporting/simulate.py) with NumPy/SciPy where appropriate. [Dask](../../../../reporting/simulate.py) constructs the maintained Monte Carlo workflow and Deal specifies selected source-level contracts. These numerical computations and Rocq proofs address different propositions.
 
 No formal proof of Gaussian pseudorandom sampling, individual test-taking behavior, tail calibration, external numerical library implementations or empirical IQ validity is implied by checking finite algebraic identities.
 

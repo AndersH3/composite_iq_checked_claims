@@ -16,7 +16,7 @@ a conditional-Gaussian or normalization axiom.
 - Rocq 9.2.0 in `rocq/rocq-prover:9.2.0`.
 - MathComp-Analysis **1.18.0**, installed by opam using
   `rocq-mathcomp-analysis.1.18.0`.
-- Source: `analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v`.
+- Source (current path): `proofs/rocq/analyses/sequential-conditional-means/mathcomp/GaussianPosteriorMeasure.v`.
 - Workflow: `.github/workflows/gaussian-mathcomp.yml`.
 - All new probability-theory declarations have extensive adjacent comments.
   The workflow rejects `Admitted`, `Axiom`, `Parameter` and related

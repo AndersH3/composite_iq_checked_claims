@@ -18,7 +18,7 @@ from pathlib import Path
 
 # The compiler and documentation audit consume the same source inventory.
 # Preserve module basenames as the stable keys for historical proof registers.
-manifest = Path("rocq/canonical-modules.txt")
+manifest = Path("proofs/rocq/canonical-modules.txt")
 manifest_paths = [Path(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
 paths_by_module = {path.stem: path for path in manifest_paths}
 if not manifest_paths or len(paths_by_module) != len(manifest_paths):
@@ -27,11 +27,11 @@ if any(path.suffix != ".v" or path.is_absolute() or ".." in path.parts for path 
     raise SystemExit("Invalid canonical Rocq manifest path")
 modules = tuple(paths_by_module)
 canonical = set(paths_by_module.values())
-present = set(Path("library/rocq").glob("*.v"))
+present = set(Path("proofs/rocq/library").glob("*.v"))
 for project in ("hoeflin-ferguson", "towers-multiple-test-admissions",
                 "sequential-conditional-means", "iq-test-differences"):
-    present.update(Path("analyses", project, "rocq").glob("*.v"))
-present.update(Path("rocq").glob("*.v"))
+    present.update(Path("proofs/rocq/analyses", project).glob("*.v"))
+present.update(Path("proofs/rocq").glob("*.v"))
 if present != canonical:
     missing = sorted(map(str, canonical - present))
     extra = sorted(map(str, present - canonical))
@@ -55,11 +55,11 @@ issues = []
 total = 0
 theorems = 0
 total_scripts = 0
-refactor_register = Path("rocq/PROOF_REFACTOR_REGISTER.md").read_text(encoding="utf-8")
-list_pooling_register = Path("rocq/PROOF_REFACTOR_LIST_POOLING.md").read_text(encoding="utf-8")
-sample_cauchy_register = Path("rocq/PROOF_REFACTOR_SAMPLE_CAUCHY.md").read_text(encoding="utf-8")
-unequal_history_register = Path("rocq/PROOF_REFACTOR_UNEQUAL_HISTORY.md").read_text(encoding="utf-8")
-gaussian_register = Path("rocq/PROOF_REFACTOR_GAUSSIAN.md").read_text(encoding="utf-8")
+refactor_register = Path("proofs/rocq/PROOF_REFACTOR_REGISTER.md").read_text(encoding="utf-8")
+list_pooling_register = Path("proofs/rocq/PROOF_REFACTOR_LIST_POOLING.md").read_text(encoding="utf-8")
+sample_cauchy_register = Path("proofs/rocq/PROOF_REFACTOR_SAMPLE_CAUCHY.md").read_text(encoding="utf-8")
+unequal_history_register = Path("proofs/rocq/PROOF_REFACTOR_UNEQUAL_HISTORY.md").read_text(encoding="utf-8")
+gaussian_register = Path("proofs/rocq/PROOF_REFACTOR_GAUSSIAN.md").read_text(encoding="utf-8")
 proof_decl = re.compile(
     r"^[ \t]*(?:(?:Local|Global)\s+)?"
     r"(?:Theorem|Lemma|Example|Definition|Fixpoint|Record)\s+"

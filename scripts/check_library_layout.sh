@@ -7,17 +7,25 @@ python="${1:-python3}"
 
 for source in \
   library/python/numeric.py library/python/statistics.py library/python/moments.py \
-  library/rocq/FiniteSum.v library/rocq/FiniteConditionalCovariance.v \
-  library/rocq/ListPoolingAlgebra.v library/rocq/FourContrastCovariance.v \
-  library/rocq/SampleContrastCauchy.v \
+  proofs/rocq/library/FiniteSum.v proofs/rocq/library/FiniteConditionalCovariance.v \
+  proofs/rocq/library/ListPoolingAlgebra.v proofs/rocq/library/FourContrastCovariance.v \
+  proofs/rocq/library/SampleContrastCauchy.v \
   reporting/simulate.py reporting/assets.py reporting/provenance.py
 do
   test -f "$source" || { echo "Missing canonical source: $source" >&2; exit 1; }
 done
 
+# Every maintained proof belongs to the language-specific tree. Reject
+# stray tracked Rocq modules rather than silently ignoring them.
+outside_proofs=$(git ls-files -- '*.v' ':(exclude)proofs/rocq/**')
+if [[ -n "$outside_proofs" ]]; then
+  printf 'Rocq sources outside proofs/rocq:\n%s\n' "$outside_proofs" >&2
+  exit 1
+fi
+
 for project in hoeflin-ferguson towers-multiple-test-admissions sequential-conditional-means iq-test-differences
 do
-  test -d "analyses/$project/rocq" || exit 1
+  test -d "proofs/rocq/analyses/$project" || exit 1
   if test -d "analyses/$project/scripts"; then
     # Inspect the actual import statement, not the formatting of its
     # imported names. This accepts grouped and multiline imports without

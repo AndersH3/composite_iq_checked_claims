@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           if grep -nE '^[[:space:]]*(Admitted|Axiom|Axioms|Parameter|Parameters|Conjecture|Abort)[[:space:].:]' \
-             library/rocq/*.v analyses/*/rocq/*.v; then
+             proofs/rocq/library/*.v proofs/rocq/analyses/*/*.v; then
             echo 'Proof placeholders or extra axioms are forbidden.' >&2
             exit 1
           fi

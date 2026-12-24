@@ -4,9 +4,9 @@
 
 > **AI disclosure:** OpenAI ChatGPT/Codex materially assisted theorem selection, Rocq proof scripts and commentary. Mathematical proof status depends exclusively on Rocq 9.2 kernel validation of the exact source revision.
 
-The report-local Rocq modules (Hoeflin.v) formalize composite-score algebra, equicorrelation, threshold scaling and finite-model identities with explicit hypotheses, reusing the [canonical shared mathematical library](../../../library/rocq/README.md). They contain separate explanations of every definition, theorem and proof strategy. The full source-order register and six-volume proof-obligation ledger are maintained in the central Rocq documentation.
+The report-local Rocq modules (Hoeflin.v) formalize composite-score algebra, equicorrelation, threshold scaling and finite-model identities with explicit hypotheses, reusing the [canonical shared mathematical library](../../library/README.md). They contain separate explanations of every definition, theorem and proof strategy. The full source-order register and six-volume proof-obligation ledger are maintained in the central Rocq documentation.
 
-Numerical reference calculations are implemented in [Python](../scripts/verify_calculations.py) with NumPy/SciPy where appropriate. [Dask](../../../reporting/simulate.py) constructs the maintained Monte Carlo workflow and Deal specifies selected source-level contracts. These numerical computations and Rocq proofs address different propositions.
+Numerical reference calculations are implemented in [Python](../../../../analyses/hoeflin-ferguson/scripts/verify_calculations.py) with NumPy/SciPy where appropriate. [Dask](../../../../reporting/simulate.py) constructs the maintained Monte Carlo workflow and Deal specifies selected source-level contracts. These numerical computations and Rocq proofs address different propositions.
 
 No formal proof of Gaussian pseudorandom sampling, individual test-taking behavior, tail calibration, external numerical library implementations or empirical IQ validity is implied by checking finite algebraic identities.
 

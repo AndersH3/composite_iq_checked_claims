@@ -112,3 +112,17 @@ human-readable source anchor and reason. Any changed source blob or new
 diagnostic remains actionable unless individually reviewed again under the
 same approved policy. Raw analyzer logs, negative controls and flags are
 unchanged.
+
+## Formal proof source ownership (2026-12-24)
+
+All maintained formal proof sources are located under `proofs/` in
+language-specific subdirectories. `proofs/rocq/` contains the canonical
+shared mathematical library (`library/`), report-specific modules
+(`analyses/`), the ordered manifest and the specialized FormalML,
+MathComp and QBS Rocq developments. Keep theorem reuse and the canonical
+dependency order intact. `proofs/lean/` and `proofs/isabelle/` are
+reserved locations; they do not change the requirement for Rocq-checked
+formal results or reactivate retired toolchains. The Python and XeLaTeX
+shared libraries remain under `library/`. Preserve historical proof and
+numerical evidence; use the relocation map for earlier source paths.
+
