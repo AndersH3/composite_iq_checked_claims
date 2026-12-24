@@ -130,7 +130,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd().joinpath("tests")))
 from deal._cached_property import cached_property
 from deal.linter._contract import Contract
-from verification.deal_lint_compat import compile_fixed_locations
+from verification.deal_compile import compile_fixed_locations
 from flake8.main.cli import main
 Contract.bytecode = cached_property(compile_fixed_locations)
 raise SystemExit(main())'

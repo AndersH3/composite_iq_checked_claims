@@ -22,6 +22,7 @@ from library.python.statistics_schema import (
     SEQUENTIAL,
     metadata_projection,
     sample_identifiers,
+    sequential_case_key,
 )
 
 
@@ -691,27 +692,10 @@ def moment_result(
             )
         row['observed_sd'] = estimates['observed_sd'] * float(scale)
     else:
-        r, k, mode = (meta.get('r'), meta.get('k'), meta.get('mode'))
-        if (
-            isinstance(r, bool)
-            or not isinstance(r, numbers.Integral)
-            or isinstance(k, bool)
-            or not isinstance(k, numbers.Integral)
-        ):
-            raise ValueError(
-                'Sequential metadata must identify its starting block and '
-                'count',
-            )
-        if (
-            int(r) < 1
-            or int(k) < 0
-            or not isinstance(mode, str)
-            or not mode
-        ):
-            raise ValueError(
-                'Sequential metadata must identify its starting block and '
-                'count',
-            )
+        sequential_case_key(
+            meta,
+            'Sequential metadata must identify its starting block and count',
+        )
         # The common kernel already validates these model parameters.
         # Narrow their normalized values independently for the IQ transform.
         theory = row['theory_mean'], row['theory_variance']

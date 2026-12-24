@@ -345,3 +345,116 @@ def metadata_projection(meta: Mapping[str, object]) -> dict[str, object]:
     }
     json.dumps(row, allow_nan=False)
     return row
+
+
+# The moment constructor and replicate pool must accept the same identity
+# domain, including NumPy integral scalars but not Boolean or float values.
+type _SequentialKey = tuple[int, int, str]
+type _SequentialKeyPost = Callable[[_SequentialKey], bool]
+type _SequentialKeyRelation = Callable[
+    [Mapping[str, object], str, _SequentialKey], bool,
+]
+
+
+class DealPolicySequentialCaseKey(NamedTuple):
+    """Validate normalized case identity without changing failure messages."""
+
+    message: Callable[[Mapping[str, object], str], bool] = (
+        lambda meta, message: bool(message)
+    )
+    tuple_result: Callable[[object], bool] = (
+        lambda result: isinstance(result, tuple)
+    )
+    three_cells: _SequentialKeyPost = lambda result: len(result) == 3
+    exact_r: _SequentialKeyPost = lambda result: exact_python_int(result[0])
+    exact_k: _SequentialKeyPost = lambda result: exact_python_int(result[1])
+    positive_r: _SequentialKeyPost = lambda result: result[0] >= 1
+    nonnegative_k: _SequentialKeyPost = lambda result: result[1] >= 0
+    text_mode: _SequentialKeyPost = (
+        lambda result: isinstance(cast(object, result[2]), str)
+    )
+    nonempty_mode: _SequentialKeyPost = lambda result: bool(result[2])
+    input_r: _SequentialKeyRelation = (
+        lambda meta, message, result: (
+            isinstance(meta.get('r'), numbers.Integral)
+            and not isinstance(meta.get('r'), bool)
+        )
+    )
+    input_k: _SequentialKeyRelation = (
+        lambda meta, message, result: (
+            isinstance(meta.get('k'), numbers.Integral)
+            and not isinstance(meta.get('k'), bool)
+        )
+    )
+    r_value: _SequentialKeyRelation = (
+        lambda meta, message, result: result[0] == meta.get('r')
+    )
+    k_value: _SequentialKeyRelation = (
+        lambda meta, message, result: result[1] == meta.get('k')
+    )
+    mode_identity: _SequentialKeyRelation = (
+        lambda meta, message, result: result[2] is meta.get('mode')
+    )
+
+
+_DEAL_POLICY_SEQUENTIAL_KEY: Final[DealPolicySequentialCaseKey] = (
+    DealPolicySequentialCaseKey()
+)
+
+
+# Contract: Require a nonempty boundary-specific validation error message.
+@deal.pre(_DEAL_POLICY_SEQUENTIAL_KEY.message)
+# Contract: Return an immutable tuple of normalized case coordinates.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.tuple_result)
+# Contract: Preserve all three coordinates of a sequential case.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.three_cells)
+# Contract: Starting block uses an exact Python integer.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.exact_r)
+# Contract: Additional count uses an exact Python integer.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.exact_k)
+# Contract: Starting block must be strictly positive.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.positive_r)
+# Contract: Additional count must be nonnegative.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.nonnegative_k)
+# Contract: The mode coordinate is a string.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.text_mode)
+# Contract: The mode coordinate cannot be empty.
+@deal.post(_DEAL_POLICY_SEQUENTIAL_KEY.nonempty_mode)
+# Contract: Successful starting-block inputs are non-Boolean integral values.
+@deal.ensure(_DEAL_POLICY_SEQUENTIAL_KEY.input_r)
+# Contract: Successful additional-count inputs are non-Boolean integral values.
+@deal.ensure(_DEAL_POLICY_SEQUENTIAL_KEY.input_k)
+# Contract: The normalized starting block preserves its numeric value.
+@deal.ensure(_DEAL_POLICY_SEQUENTIAL_KEY.r_value)
+# Contract: The normalized additional count preserves its numeric value.
+@deal.ensure(_DEAL_POLICY_SEQUENTIAL_KEY.k_value)
+# Contract: Preserve the exact original mode string object.
+@deal.ensure(_DEAL_POLICY_SEQUENTIAL_KEY.mode_identity)
+# Contract: Invalid metadata raises the established boundary exception.
+@deal.raises(ValueError, TypeError, OverflowError)
+# Contract: Permit Dask transport without performing external I/O.
+@deal.has('network')
+def sequential_case_key(
+    meta: Mapping[str, object], message: str,
+) -> _SequentialKey:
+    """Validate sequential metadata and normalize the pooling identity.
+
+    Do not coerce text, floating-point values, or Booleans into counts.
+    The caller supplies its existing exception text; the moment and
+    pooling boundaries retain their respective observable error messages.
+    """
+    r, k, mode = meta.get('r'), meta.get('k'), meta.get('mode')
+    if (
+        isinstance(r, bool)
+        or not isinstance(r, numbers.Integral)
+        or isinstance(k, bool)
+        or not isinstance(k, numbers.Integral)
+    ):
+        raise ValueError(message)
+    normalized_r = int(r)
+    if normalized_r < 1:
+        raise ValueError(message)
+    normalized_k = int(k)
+    if normalized_k < 0 or not isinstance(mode, str) or not mode:
+        raise ValueError(message)
+    return normalized_r, normalized_k, mode

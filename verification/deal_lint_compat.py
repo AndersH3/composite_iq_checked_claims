@@ -9,325 +9,29 @@ Requesting researcher: Anders Hellström. AI-assisted implementation.
 
 import ast
 from collections.abc import Callable, Mapping
-from importlib import import_module
-from types import CodeType, MappingProxyType
-from typing import Final, NamedTuple, Protocol, cast, runtime_checkable
+from typing import Final, NamedTuple, cast
 
 import deal
-from deal.linter._contract import Category, Contract
+from deal.linter._contract import Contract
 
 from verification.check_contract_coverage import (
     default_policy_members,
     policy_members,
     tuple_policy_members,
 )
-
-
-# AST location attributes are present only on locatable node subclasses.
-# Check the writable structural boundary before updating a single endpoint.
-@runtime_checkable
-class _LineEndpoint(Protocol):
-    """Writable end-line metadata of a located Python AST node."""
-
-    end_lineno: int | None
-
-
-@runtime_checkable
-class _ColumnEndpoint(Protocol):
-    """Writable end-column metadata of a located Python AST node."""
-
-    end_col_offset: int | None
-
-
-# Typed predicates for compile_fixed_locations; input and result types
-# mirror its signature.
-# Preserve the complete original lambda and its runtime argument names.
-# The runtime class check accepts an arbitrary object before any domain check.
-# Runtime class checks widen the inspected value to object; no schema
-# or narrower type is asserted, and Deal still evaluates isinstance.
-# Runtime return-class validation must be able to inspect an arbitrary
-# object.
-type _CompileFixedLocationsCombinedCheck1 = Callable[[object], bool | str]
-type _CompileFixedLocationsCombinedCheck2 = Callable[[Contract], bool | str]
-type _CompileFixedLocationsCombinedCheck3 = Callable[[CodeType], bool | str]
-
-
-class DealPolicyCompileFixedLocationsCombined(NamedTuple):
-    """Typed immutable validators for compile fixed locations."""
-
-    pre_01: _CompileFixedLocationsCombinedCheck1
-    pre_02: _CompileFixedLocationsCombinedCheck2
-    pre_03: _CompileFixedLocationsCombinedCheck2
-    pre_04: _CompileFixedLocationsCombinedCheck2
-    pre_05: _CompileFixedLocationsCombinedCheck2
-    pre_06: _CompileFixedLocationsCombinedCheck2
-    pre_07: _CompileFixedLocationsCombinedCheck2
-    pre_08: _CompileFixedLocationsCombinedCheck2
-    pre_09: _CompileFixedLocationsCombinedCheck2
-    pre_10: _CompileFixedLocationsCombinedCheck2
-    pre_11: _CompileFixedLocationsCombinedCheck2
-    post_12: _CompileFixedLocationsCombinedCheck1
-    post_13: _CompileFixedLocationsCombinedCheck3
-    post_14: _CompileFixedLocationsCombinedCheck3
-    post_15: _CompileFixedLocationsCombinedCheck3
-    post_16: _CompileFixedLocationsCombinedCheck3
-    post_17: _CompileFixedLocationsCombinedCheck3
-    post_18: _CompileFixedLocationsCombinedCheck3
-    post_19: _CompileFixedLocationsCombinedCheck3
-
-
-_DEAL_ARGS_COMPAT_01_COMBINED: Final[
-    tuple[
-        _CompileFixedLocationsCombinedCheck1,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck2,
-        _CompileFixedLocationsCombinedCheck1,
-        _CompileFixedLocationsCombinedCheck3,
-        _CompileFixedLocationsCombinedCheck3,
-        _CompileFixedLocationsCombinedCheck3,
-        _CompileFixedLocationsCombinedCheck3,
-        _CompileFixedLocationsCombinedCheck3,
-        _CompileFixedLocationsCombinedCheck3,
-        _CompileFixedLocationsCombinedCheck3,
-    ]
-] = (
-    # pre_01
-    lambda contract: isinstance(contract, Contract),
-    # pre_02
-    lambda contract: isinstance(cast(object, contract.category), Category),
-    # pre_03
-    lambda contract: isinstance(cast(object, contract.args), tuple),
-    # pre_04
-    lambda contract: isinstance(cast(object, contract.kwargs), tuple),
-    # pre_05
-    lambda contract: isinstance(cast(object, contract.context), dict),
-    # pre_06
-    lambda contract: isinstance(
-        cast(object, contract.func_args), ast.arguments,
-    ),
-    # pre_07
-    lambda contract: isinstance(cast(object, contract.line), int),
-    # pre_08
-    lambda contract: contract.line >= 0,
-    # pre_09
-    lambda contract: isinstance(cast(object, contract.module), ast.Module),
-    # pre_10
-    lambda contract: isinstance(cast(object, contract.module.body), list),
-    # pre_11
-    lambda contract: bool(contract.module.body),
-    # post_12
-    lambda result: isinstance(result, CodeType),
-    # post_13
-    lambda result: result.co_filename == '<ast>',
-    # post_14
-    lambda result: result.co_name == '<module>',
-    # post_15
-    lambda result: result.co_argcount == 0,
-    # post_16
-    lambda result: result.co_posonlyargcount == 0,
-    # post_17
-    lambda result: result.co_kwonlyargcount == 0,
-    # post_18
-    lambda result: result.co_nlocals == 0,
-    # post_19
-    lambda result: bool(result.co_code),
+from verification.native_policy_source import (
+    _NODE_KINDS,
+    SourceNode,
+    _AttributeNode,
+    _BodyNode,
+    _CallNode,
+    _KeywordNode,
+    _NameNode,
+    _TupleNode,
+    _ValueNode,
+    imported_source_for,
+    native_policy_reference,
 )
-
-
-_DEAL_POLICY_COMPAT_01: Final[DealPolicyCompileFixedLocationsCombined] = (
-    DealPolicyCompileFixedLocationsCombined(*_DEAL_ARGS_COMPAT_01_COMBINED)
-)
-
-
-# Contract: Before call: contract is an instance of Contract.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_01)
-# Contract: Before call: contract.category is an instance of Category.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_02)
-# Contract: Before call: contract.args is an instance of tuple.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_03)
-# Contract: Before call: contract.kwargs is an instance of tuple.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_04)
-# Contract: Before call: contract.context is an instance of dict.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_05)
-# Contract: Before call: contract.func_args is an instance of ast.arguments.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_06)
-# Contract: Before call: contract.line is an instance of int.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_07)
-# Contract: Before call: contract.line is at least 0.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_08)
-# Contract: Before call: contract.module is an instance of ast.Module.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_09)
-# Contract: Before call: contract.module.body is an instance of list.
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_10)
-# Contract: Before call: contract.module.body is truthy (nonempty or nonzero).
-@deal.pre(_DEAL_POLICY_COMPAT_01.pre_11)
-# Contract: On return: result is an instance of CodeType.
-@deal.post(_DEAL_POLICY_COMPAT_01.post_12)
-# Contract: On return: result.co_filename equals '<ast>'.
-@deal.post(_DEAL_POLICY_COMPAT_01.post_13)
-# Contract: On return: result.co_name equals '<module>'.
-@deal.post(_DEAL_POLICY_COMPAT_01.post_14)
-# Contract: On return: result.co_argcount equals 0.
-@deal.post(_DEAL_POLICY_COMPAT_01.post_15)
-# Contract: On return: result.co_posonlyargcount equals 0.
-@deal.post(_DEAL_POLICY_COMPAT_01.post_16)
-# Contract: On return: result.co_kwonlyargcount equals 0.
-@deal.post(_DEAL_POLICY_COMPAT_01.post_17)
-# Contract: On return: result.co_nlocals equals 0.
-@deal.post(_DEAL_POLICY_COMPAT_01.post_18)
-# Contract: On return: result.co_code is truthy (nonempty or nonzero).
-@deal.post(_DEAL_POLICY_COMPAT_01.post_19)
-# Contract: Permit only these exception types to escape: SyntaxError,
-#   ValueError, TypeError.
-@deal.raises(SyntaxError, ValueError, TypeError)
-# Contract: Allow only these declared Deal effects: import.
-@deal.has('import')
-def compile_fixed_locations(contract: Contract) -> CodeType:
-    """Compile full Deal contract AST, repairing source-location ranges only.
-
-    Invariant: all executable AST nodes, lambda argument annotations, external
-    dependencies, effect contracts and computed validator expressions are
-    preserved unchanged. Only impossible location end markers are corrected.
-    The compiled module is ordinary top-level Python bytecode.
-    """
-    module = ast.fix_missing_locations(contract.module)
-    for node in ast.walk(module):
-        start_line = cast(object, getattr(node, 'lineno', None))
-        end_line = cast(object, getattr(node, 'end_lineno', None))
-        if start_line is None or end_line is None:
-            continue
-        if not isinstance(start_line, int) or not isinstance(end_line, int):
-            raise TypeError('AST line locations must be integers')
-        if end_line < start_line:
-            # AST declares location attributes only on some subclasses.
-            # The preceding getattr checks establish the attribute exists.
-            if not isinstance(node, _LineEndpoint):
-                raise TypeError('Expected writable AST end-line metadata')
-            node.end_lineno = start_line
-            end_line = start_line
-        start_col = cast(object, getattr(node, 'col_offset', None))
-        end_col = cast(object, getattr(node, 'end_col_offset', None))
-        if (
-            start_line == end_line
-            and start_col is not None
-            and end_col is not None
-        ):
-            if not isinstance(start_col, int) or not isinstance(end_col, int):
-                raise TypeError('AST column locations must be integers')
-            if end_col < start_col:
-                if not isinstance(node, _ColumnEndpoint):
-                    raise TypeError(
-                        'Expected writable AST end-column metadata',
-                    )
-                node.end_col_offset = start_col
-    return compile(module, filename='<ast>', mode='exec')
-
-
-# Astroid 3.3.11 does not publish a PEP 561 typed distribution. Expose
-# only the source-node operations used by the pinned resolution hook.
-# The runtime checks below retain actual nominal class identities.
-@runtime_checkable
-class SourceNode(Protocol):
-    """Pinned source node metadata and its exact text rendering operation."""
-
-    parent: object
-    lineno: int | None
-    col_offset: int | None
-    end_lineno: int | None
-    end_col_offset: int | None
-    as_string: Callable[[], str]
-
-
-@runtime_checkable
-class _AttributeNode(Protocol):
-    """An attribute expression exposes its base and unqualified field."""
-
-    expr: object
-    attrname: str
-
-
-@runtime_checkable
-class _NameNode(Protocol):
-    """Name references support source-level lexical definition lookup."""
-
-    name: str
-    lookup: Callable[[str], tuple[object, list[object]]]
-
-
-@runtime_checkable
-class _ValueNode(Protocol):
-    """Assignment or keyword node carrying one original value expression."""
-
-    value: object
-
-
-@runtime_checkable
-class _CallNode(Protocol):
-    """Constructor call provides its ordered keyword expression nodes."""
-
-    keywords: list[object]
-    args: list[object]
-
-
-@runtime_checkable
-class _BodyNode(Protocol):
-    """Source statement sequence retaining the original lexical order."""
-
-    body: list[object]
-
-
-@runtime_checkable
-class _TupleNode(Protocol):
-    """Original tuple value nodes in the declared positional order."""
-
-    elts: list[object]
-
-
-@runtime_checkable
-class _KeywordNode(Protocol):
-    """A constructor keyword retains its exact name and value expression."""
-
-    arg: str | None
-    value: object
-
-
-# The dynamic module namespace contains unrelated objects. Select exactly
-# the nominal classes required by the resolver and validate every
-# value before exposing the read-only, class-typed registry. This ensures
-# exact class identity checks are meaningful to strict type checkers.
-_NODE_CLASS_NAMES = (
-    'Attribute', 'Name', 'AssignName', 'AnnAssign',
-    'Call', 'Keyword', 'Lambda', 'Tuple', 'ClassDef',
-)
-_raw_node_namespace: Mapping[str, object] = cast(
-    Mapping[str, object], vars(import_module('astroid.nodes')),
-)
-_selected_node_types = {
-    name: _raw_node_namespace.get(name) for name in _NODE_CLASS_NAMES
-}
-if not all(isinstance(value, type) for value in _selected_node_types.values()):
-    raise TypeError('Expected pinned astroid source node classes')
-_NODE_TYPES: Final[Mapping[str, type[object]]] = MappingProxyType(
-    cast(Mapping[str, type[object]], _selected_node_types),
-)
-# Classify the pinned node types by object identity, not by spelling,
-# inheritance, or a metaclass-defined equality/hash operation. The forward
-# registry keeps those class objects alive, making their identities stable.
-# A reverse registry gives the resolver one nominal vocabulary for both
-# source and result nodes, without widening acceptance to subclasses.
-_NODE_KINDS: Final[Mapping[int, str]] = MappingProxyType(
-    {id(node_class): name for name, node_class in _NODE_TYPES.items()},
-)
-if len(_NODE_KINDS) != len(_NODE_CLASS_NAMES):
-    raise TypeError('Expected distinct pinned astroid node classes')
 
 # The pinned private hook already resolves a direct named lambda into its
 # definition. The original implementation handles every non-policy node.
@@ -341,12 +45,14 @@ _raw_resolver: object = cast(object, _resolver_descriptor.__func__)
 if not callable(_raw_resolver):
     raise TypeError('Expected the pinned Deal source resolver')
 _UPSTREAM_RESOLVER: Final[Callable[[SourceNode], object]] = cast(
-    Callable[[SourceNode], object], _raw_resolver,
+    Callable[[SourceNode], object],
+    _raw_resolver,
 )
 
 
 type _ResolveTupleMemberCombinedCheck1 = Callable[
-    [SourceNode, str, ast.AnnAssign], bool | str,
+    [SourceNode, str, ast.AnnAssign],
+    bool | str,
 ]
 type _ResolveTupleMemberCombinedCheck2 = Callable[[SourceNode], bool | str]
 
@@ -370,7 +76,8 @@ class DealPolicyResolveTupleMemberCombined(NamedTuple):
     post_column: _ResolveTupleMemberCombinedCheck2
     post_text: _ResolveTupleMemberCombinedCheck2
     ensure_preceding: Callable[
-        [SourceNode, str, ast.AnnAssign, SourceNode], bool | str,
+        [SourceNode, str, ast.AnnAssign, SourceNode],
+        bool | str,
     ]
 
 
@@ -486,11 +193,13 @@ _DEAL_POLICY_TUPLE_RESOLUTION: Final[DealPolicyResolveTupleMemberCombined] = (
 @deal.ensure(_DEAL_POLICY_TUPLE_RESOLUTION.ensure_preceding)
 # Contract: Permit only these exception types to escape: ValueError, TypeError,
 #   SyntaxError, AttributeError.
-@deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+@deal.raises(ValueError, TypeError, SyntaxError, AttributeError, OSError)
 # Contract: Allow only these declared Deal effects: read, import, global.
 @deal.has('read', 'import', 'global')
 def resolve_tuple_member(
-    assignment: SourceNode, name: str, parsed: ast.AnnAssign,
+    assignment: SourceNode,
+    name: str,
+    parsed: ast.AnnAssign,
 ) -> SourceNode:
     """Return the original validator in the defining immutable tuple.
 
@@ -521,14 +230,17 @@ def resolve_tuple_member(
     if len(schema_nodes) != 1 or len(argument_nodes) != 1:
         raise ValueError('Invalid tuple policy source declarations')
     members = tuple_policy_members(
-        schema_nodes[0], argument_nodes[0], parsed,
+        schema_nodes[0],
+        argument_nodes[0],
+        parsed,
     )
     if name not in members:
         raise ValueError('Unresolved Deal tuple policy field')
     validators = arguments.value.elts
     original = validators[tuple(members).index(name)]
     if _NODE_KINDS.get(id(type(original))) == 'Lambda' and isinstance(
-        original, SourceNode,
+        original,
+        SourceNode,
     ):
         return original
     raise ValueError('Missing original Deal tuple policy lambda')
@@ -551,7 +263,8 @@ class DealPolicyDefaultResolution(NamedTuple):
     )
     source_scope: Callable[[SourceNode, str, ast.AnnAssign], bool | str] = (
         lambda assignment, name, parsed: isinstance(
-            assignment.parent, _BodyNode,
+            assignment.parent,
+            _BodyNode,
         )
     )
     source_line: Callable[[SourceNode, str, ast.AnnAssign], bool | str] = (
@@ -560,7 +273,8 @@ class DealPolicyDefaultResolution(NamedTuple):
         )
     )
     result_node: Callable[[object], bool | str] = lambda result: isinstance(
-        result, SourceNode,
+        result,
+        SourceNode,
     )
     lambda_kind: Callable[[SourceNode], bool | str] = lambda result: (
         _NODE_KINDS.get(id(type(result))) == 'Lambda'
@@ -578,7 +292,8 @@ class DealPolicyDefaultResolution(NamedTuple):
         result.col_offset is not None and result.col_offset >= 0
     )
     precedes_instance: Callable[
-        [SourceNode, str, ast.AnnAssign, SourceNode], bool | str,
+        [SourceNode, str, ast.AnnAssign, SourceNode],
+        bool | str,
     ] = lambda assignment, name, parsed, result: (
         assignment.lineno is not None
         and result.lineno is not None
@@ -626,11 +341,13 @@ _DEAL_POLICY_DEFAULT_RESOLUTION: Final[DealPolicyDefaultResolution] = (
 @deal.ensure(_DEAL_POLICY_DEFAULT_RESOLUTION.precedes_instance)
 # Contract: Permit only these exception types to escape: ValueError, TypeError,
 #   SyntaxError, AttributeError.
-@deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+@deal.raises(ValueError, TypeError, SyntaxError, AttributeError, OSError)
 # Contract: Allow only these declared Deal effects: read, import, global.
 @deal.has('read', 'import', 'global')
 def resolve_default_member(
-    assignment: SourceNode, name: str, parsed: ast.AnnAssign,
+    assignment: SourceNode,
+    name: str,
+    parsed: ast.AnnAssign,
 ) -> SourceNode:
     """Return the original astroid lambda from a defaulted policy field.
 
@@ -670,7 +387,8 @@ def resolve_default_member(
 type _ResolvePolicyMemberCombinedCheck1 = Callable[[object], bool | str]
 type _ResolvePolicyMemberCombinedCheck2 = Callable[[SourceNode], bool | str]
 type _ResolvePolicyMemberCombinedCheck3 = Callable[
-    [SourceNode, SourceNode], bool | str,
+    [SourceNode, SourceNode],
+    bool | str,
 ]
 
 
@@ -866,7 +584,7 @@ _DEAL_POLICY_COMPAT_04: Final[DealPolicyResolvePolicyMemberCombined] = (
 @deal.ensure(_DEAL_POLICY_COMPAT_04.ensure_other_attribute)
 # Contract: Permit only these exception types to escape: ValueError, TypeError,
 #   SyntaxError, AttributeError.
-@deal.raises(ValueError, TypeError, SyntaxError, AttributeError)
+@deal.raises(ValueError, TypeError, SyntaxError, AttributeError, OSError)
 # Contract: Allow only these declared Deal effects: read, import, global.
 @deal.has('read', 'import', 'global')
 def resolve_policy_member(node: SourceNode) -> SourceNode:
@@ -889,6 +607,10 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
         if not isinstance(resolved, SourceNode):
             raise TypeError('Expected the original astroid node')
         return resolved
+    source = imported_source_for(node)
+    if source is not None:
+        reference = native_policy_reference(source, node.attrname)
+        return resolve_policy_member(reference)
     _, definitions = node.expr.lookup(node.expr.name)
     if len(definitions) != 1 or not (
         _NODE_KINDS.get(id(type(definitions[0]))) == 'AssignName'
@@ -912,15 +634,18 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
     preceding = (
         assignment.parent.body[assignment.parent.body.index(assignment) - 1]
         if isinstance(assignment.parent, _BodyNode)
-        and assignment.parent.body.index(assignment) > 0 else None
+        and assignment.parent.body.index(assignment) > 0
+        else None
     )
     declared = (
         ast.parse(preceding.as_string()).body
         if _NODE_KINDS.get(id(type(preceding))) == 'ClassDef'
-        and isinstance(preceding, SourceNode) else []
+        and isinstance(preceding, SourceNode)
+        else []
     )
     defaulted = (
-        len(declared) == 1 and isinstance(declared[0], ast.ClassDef)
+        len(declared) == 1
+        and isinstance(declared[0], ast.ClassDef)
         and any(
             isinstance(field, ast.AnnAssign) and field.value is not None
             for field in declared[0].body
@@ -928,18 +653,24 @@ def resolve_policy_member(node: SourceNode) -> SourceNode:
     )
     if defaulted or assignment.value.args or not assignment.value.keywords:
         resolve_record = (
-            resolve_default_member if defaulted or not assignment.value.args
+            resolve_default_member
+            if defaulted or not assignment.value.args
             else resolve_tuple_member
         )
         return resolve_record(assignment, node.attrname, parsed[0])
     if node.attrname not in policy_members(parsed[0]):
         raise ValueError('Unresolved Deal policy field')
-    for keyword in assignment.value.keywords:
-        if (
-            isinstance(keyword, _KeywordNode)
+    original = next(
+        (
+            keyword.value
+            for keyword in assignment.value.keywords
+            if isinstance(keyword, _KeywordNode)
             and keyword.arg == node.attrname
             and _NODE_KINDS.get(id(type(keyword.value))) == 'Lambda'
             and isinstance(keyword.value, SourceNode)
-        ):
-            return keyword.value
-    raise ValueError('Missing original Deal policy lambda')
+        ),
+        None,
+    )
+    if original is None:
+        raise ValueError('Missing original Deal policy lambda')
+    return original

@@ -689,7 +689,7 @@ class DealPolicyReferenceData(NamedTuple):
     )
     post_05: _PolicyValidator6 = lambda result: (
         len(result['sources'])
-        == (1 if result['project'] == PROJECTS[1] else 0)
+        == (2 if result['project'] == PROJECTS[1] else 0)
     )
     ensure_06: Callable[[str, ReferenceData], bool | str] = (
         lambda project, result: result['project'] == project
@@ -782,7 +782,7 @@ _DEAL_POLICY_02_COLLECTION: Final[DealPolicyReferenceDataCollectionChecks] = (
 # Contract: On return: the number of items in result['cases'] equals 5 if
 #   result['project'] == PROJECTS[1] else 0.
 @deal.post(_DEAL_POLICY_02.post_04)
-# Contract: On return: the number of items in result['sources'] equals 1 if
+# Contract: On return: the number of items in result['sources'] equals 2 if
 #   result['project'] == PROJECTS[1] else 0.
 @deal.post(_DEAL_POLICY_02.post_05)
 # Contract: Input/output relation: result['project'] equals project.
@@ -832,11 +832,17 @@ def reference_data(project: str) -> ReferenceData:
         joint_tail, checked_cases = _checked_reference_exports(
             cast(Mapping[str, object], runpy.run_path(str(script_path))),
         )
-        sources.append(
+        # Account for both the compatibility facade and the exact
+        # defining implementation of the reference integral.
+        sources.extend(
             {
-                'path': script_path.relative_to(ROOT).as_posix(),
-                'sha256': digest(script_path),
-            },
+                'path': path.relative_to(ROOT).as_posix(),
+                'sha256': digest(path),
+            }
+            for path in (
+                script_path,
+                ROOT.joinpath('library', 'python', 'towers_analytic.py'),
+            )
         )
         # A fixed nominal 2% threshold is not the same as an OR rule that
         # admits 2% overall. Solve the latter against the reference integral.

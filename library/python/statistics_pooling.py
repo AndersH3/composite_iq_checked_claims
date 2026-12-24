@@ -26,6 +26,7 @@ from library.python.statistics_schema import (
     TOWERS,
     ObjectValidator,
     sample_identifiers,
+    sequential_case_key,
 )
 
 # Preserve the contracted moment-pooling callable on the existing API.
@@ -778,24 +779,9 @@ def pool_rows(
                 'Replicate project does not match the requested analysis',
             )
         if project == SEQUENTIAL:
-            r, k, mode = row.get('r'), row.get('k'), row.get('mode')
-            if (
-                isinstance(r, bool)
-                or not isinstance(r, numbers.Integral)
-                or isinstance(k, bool)
-                or not isinstance(k, numbers.Integral)
-            ):
-                raise ValueError(
-                    'Invalid sequential case identity',
-                )
-            if (
-                int(r) < 1
-                or int(k) < 0
-                or not isinstance(mode, str)
-                or not mode
-            ):
-                raise ValueError('Invalid sequential case identity')
-            key: tuple[int] | tuple[int, int, str] = (int(r), int(k), mode)
+            key: tuple[int] | tuple[int, int, str] = sequential_case_key(
+                row, 'Invalid sequential case identity',
+            )
         else:
             index = row.get('n' if project == HOEFLIN else 'case_index')
             if (

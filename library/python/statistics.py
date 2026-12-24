@@ -4,6 +4,7 @@ Moment, event and replicate calculations are implemented in dedicated
 modules, with the same contracted function identities exposed here.
 """
 
+from library.python import statistics_schema
 from library.python.statistics_events import (
     EventEstimates,
     event_estimates,
@@ -38,18 +39,19 @@ from library.python.statistics_pooling import (
     replicate_partition as _replicate_partition,
 )
 from library.python.statistics_schema import (
-    COMMON,
     EVENT_CASE_FIELDS,
     EVENT_META,
-    HOEFLIN,
-    MOMENT_META,
-    PROJECTS,
-    SEQUENTIAL,
-    TOWERS,
     AdmissionRow,
     GridRow,
     sample_identifiers,
 )
+
+COMMON = statistics_schema.COMMON
+HOEFLIN = statistics_schema.HOEFLIN
+MOMENT_META = statistics_schema.MOMENT_META
+PROJECTS = statistics_schema.PROJECTS
+SEQUENTIAL = statistics_schema.SEQUENTIAL
+TOWERS = statistics_schema.TOWERS
 
 _event_estimates = event_estimates
 _moment_estimates = moment_estimates

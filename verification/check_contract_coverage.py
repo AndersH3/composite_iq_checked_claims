@@ -8,6 +8,7 @@ import argparse
 import ast
 import json
 import sys
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, cast
@@ -36,6 +37,12 @@ try:
         tuple_policy_members,
     )
     from verification.default_policy_ast import default_policy_members
+    from verification.imported_policy_ast import (
+        imported_policies,
+        policy_import_statements,
+        policy_members_at,
+        resolve_function_decorators,
+    )
 except ImportError:
     if _INSERTED_PATH:
         sys.path.remove(_REPOSITORY_PATH)
@@ -235,19 +242,19 @@ _DEAL_POLICY_RESOLVE: Final[DealPolicyResolveLocalContracts] = (
 @deal.post(_DEAL_POLICY_RESOLVE.post_12)
 # Contract: The module's type-ignore list must remain a list.
 @deal.post(_DEAL_POLICY_RESOLVE.post_13)
-# Contract: Preserve value and type failures from the structural policy audit.
-@deal.raises(ValueError, TypeError)
-# Contract: Permit AST helper imports but no external file or network I/O.
-@deal.has('import')
+# Contract: Preserve malformed or unreadable source failures during audit.
+@deal.raises(ValueError, TypeError, OSError, SyntaxError)
+# Contract: Permit AST helper imports and reading owned policy source.
+@deal.has('read', 'import')
 def _resolve_local_contracts(
     tree: ast.Module, aliases: set[str],
 ) -> ast.Module:
-    """Resolve local immutable policy references without importing source."""
+    """Resolve local and owned imported policies without source execution."""
     # Resolve the maintained module-level Final lambda predicates into
     # their original expressions before computing structural identity.
-    # Only preceding, explicitly immutable bindings and direct top-level
-    # decorators are in scope. Do not execute imports or guess nested
-    # bindings; arbitrary Python semantic equivalence is not decidable here.
+    # Only preceding, explicitly immutable bindings, owned imports and
+    # direct top-level decorators are in scope. Do not execute source;
+    # arbitrary Python semantic equivalence is not decidable here.
     named_predicates: dict[str, ast.Lambda] = {}
     policies: dict[str, dict[str, ast.Lambda]] = {}
     for index, statement in enumerate(tree.body):
@@ -261,61 +268,40 @@ def _resolve_local_contracts(
             case ast.AnnAssign(target=ast.Name(id=name)) if name.startswith(
                 '_DEAL_POLICY_',
             ):
-                preceding = tree.body[index - 1] if index else statement
-                # A directly preceding NamedTuple class supplies defaults.
-                # Even malformed overrides must use the default-policy
-                # checker rather than falling through to keyword validation.
-                defaulted = (
-                    isinstance(preceding, ast.ClassDef)
-                    and isinstance(statement.value, ast.Call)
-                    and isinstance(statement.value.func, ast.Name)
-                    and statement.value.func.id == preceding.name
-                    and any(
-                        isinstance(field, ast.AnnAssign)
-                        and field.value is not None for field in preceding.body
-                    )
-                )
-                policies[name] = (
-                    default_policy_members(preceding, statement)
-                    if defaulted
-                    else tuple_policy_members(
-                        tree.body[index - 2] if index >= 2 else statement,
-                        preceding, statement,
-                    )
-                    if isinstance(statement.value, ast.Call)
-                    and statement.value.args
-                    else default_policy_members(preceding, statement)
-                    if isinstance(statement.value, ast.Call)
-                    and not statement.value.keywords
-                    else policy_members(statement)
-                )
+                if name in policies:
+                    raise ValueError('Repeated Deal policy binding')
+                policies[name] = policy_members_at(tree, index)
+            case ast.ImportFrom() | ast.Try():
+                for declaration in policy_import_statements(statement):
+                    imported = imported_policies(declaration)
+                    if policies.keys() & imported.keys():
+                        raise ValueError('Repeated imported Deal policy')
+                    policies.update(imported)
             case ast.FunctionDef() | ast.AsyncFunctionDef():
-                for decorator in statement.decorator_list:
-                    if not (
-                        isinstance(decorator, ast.Call)
-                        and is_contract(decorator, aliases)
-                        and decorator.args
-                    ):
-                        continue
-                    predicate = decorator.args[0]
-                    match predicate:
-                        case ast.Name(id=name) if name in named_predicates:
-                            decorator.args[0] = named_predicates[name]
-                        case ast.Attribute(
-                            value=ast.Name(id=name), attr=member,
-                        ) if name.startswith('_DEAL_POLICY_'):
-                            # Missing policy or member remains a hard failure.
-                            if member not in policies.get(name, {}):
-                                raise ValueError(
-                                    'Unresolved Deal policy member',
-                                )
-                            decorator.args[0] = policies[name][member]
-                        case _:
-                            # Unrelated expressions are retained.
-                            pass
+                resolve_function_decorators(
+                    statement, aliases, named_predicates, policies,
+                )
             case _:
                 # Nonbinding statements cannot introduce named validators.
                 pass
+    # Count bindings throughout the consumer, not only earlier decorators.
+    # A later write or alternate import must not counterfeit a resolved
+    # immutable record. Count explicit deletion as a binding violation.
+    bindings = Counter(
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name)
+        and isinstance(node.ctx, (ast.Store, ast.Del))
+        and node.id.startswith('_DEAL_POLICY_')
+    )
+    bindings.update(
+        alias.asname or alias.name
+        for alias in ast.walk(tree)
+        if isinstance(alias, ast.alias)
+        and (alias.asname or alias.name).startswith('_DEAL_POLICY_')
+    )
+    if any(bindings[name] != 1 for name in policies):
+        raise ValueError('Repeated Deal policy binding')
     return tree
 
 

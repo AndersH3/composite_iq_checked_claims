@@ -31,13 +31,7 @@ git rev-parse HEAD > "$run_dir/source-commit.txt"
 status=0
 if make lint PYTHON="$python" \
     2>&1 | tee "$run_dir/deal-lint-r$revision.log" &&
-    "$python" -m pytest -vv \
-    tests/test_numeric_contracts.py \
-    tests/test_static_lint_contracts.py \
-    tests/test_contract_coverage.py \
-    tests/test_sequential_arbitrary_n.py \
-    tests/test_dask_block_scale.py \
-    tests/test_dask_simulations.py \
+    "$python" -m pytest -vv tests \
     2>&1 | tee "$run_dir/statistics-test-r$revision.log" &&
     /usr/bin/time -v make check PYTHON="$python" \
     PROSPECTOR_PYTHON="$prospector_python" \

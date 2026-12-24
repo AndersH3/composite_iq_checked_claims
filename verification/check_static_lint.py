@@ -73,11 +73,13 @@ sys.path.insert(0, {str(ROOT.joinpath("tests"))!r})
 sys.path.insert(0, {str(ROOT)!r})
 from deal._cached_property import cached_property
 from deal.linter._contract import Contract
-from verification.deal_lint_compat import (
-    compile_fixed_locations, resolve_policy_member,
+from verification.deal_compile import (
+    compile_fixed_locations, module_with_policy_context,
 )
+from verification.deal_lint_compat import resolve_policy_member
 from deal._cli._main import main
 
+Contract.module = cached_property(module_with_policy_context)
 Contract.bytecode = cached_property(compile_fixed_locations)
 Contract._resolve_name = staticmethod(resolve_policy_member)
 raise SystemExit(main(sys.argv[1:]))

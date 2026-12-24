@@ -1568,5 +1568,245 @@
     "code": "R0903",
     "anchor": "_NormalGenerator",
     "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "fdccd1d8c898e66ea3f98988a4226c0d683de85f",
+    "line": 78,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_VerifierArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "fdccd1d8c898e66ea3f98988a4226c0d683de85f",
+    "line": 852,
+    "column": 36,
+    "code": "C0123",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "fdccd1d8c898e66ea3f98988a4226c0d683de85f",
+    "line": 1046,
+    "column": 23,
+    "code": "C0123",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "fdccd1d8c898e66ea3f98988a4226c0d683de85f",
+    "line": 852,
+    "column": 36,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "fdccd1d8c898e66ea3f98988a4226c0d683de85f",
+    "line": 1046,
+    "column": 23,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/towers-multiple-test-admissions/scripts/verify_calculations.py",
+    "blob": "6e9dc2416d222059383329a20e2e46d36e270cdd",
+    "line": 87,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_VerifierArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/towers_row_schema.py",
+    "blob": "e59fdc15c5e39b265801adf5b12304f5c3f3a2b5",
+    "line": 174,
+    "column": 36,
+    "code": "C0123",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "pylint",
+    "path": "library/python/towers_row_schema.py",
+    "blob": "e59fdc15c5e39b265801adf5b12304f5c3f3a2b5",
+    "line": 368,
+    "column": 23,
+    "code": "C0123",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "c0d7ccb32aacca68a0a517e2b6781b21a51f7f60",
+    "line": 264,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/test_static_lint_contracts.py",
+    "blob": "01ed4574eef0d028dab0ae2240917737e55c63ac",
+    "line": 60,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "LintChecker",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/test_static_lint_contracts.py",
+    "blob": "01ed4574eef0d028dab0ae2240917737e55c63ac",
+    "line": 76,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "DivisionProbe",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "61c60c7de2ffdd9a3e1cb27b309a0b9864cd7747",
+    "line": 68,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_compile.py",
+    "blob": "2b7cfedca96afd066549560db59ab49d9540d0f2",
+    "line": 23,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_LineEndpoint",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/deal_compile.py",
+    "blob": "2b7cfedca96afd066549560db59ab49d9540d0f2",
+    "line": 30,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_ColumnEndpoint",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 36,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "SourceNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 48,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_AttributeNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 56,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NameNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 64,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_ValueNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 71,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_CallNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 79,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_BodyNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 86,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_TupleNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/native_policy_source.py",
+    "blob": "aba08901d2d17937750c48cee330f1143e3a669e",
+    "line": 93,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_KeywordNode",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/towers_row_schema.py",
+    "blob": "e59fdc15c5e39b265801adf5b12304f5c3f3a2b5",
+    "line": 174,
+    "column": 36,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "prospector-coherent",
+    "path": "library/python/towers_row_schema.py",
+    "blob": "e59fdc15c5e39b265801adf5b12304f5c3f3a2b5",
+    "line": 368,
+    "column": 23,
+    "code": "unidiomatic-typecheck",
+    "anchor": "type(key) is str",
+    "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
   }
 ]
