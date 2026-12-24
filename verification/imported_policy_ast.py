@@ -833,7 +833,7 @@ _DEAL_POLICY_BOOTSTRAP_IMPORTS: Final[DealPolicyBootstrapImports] = (
 @deal.post(_DEAL_POLICY_BOOTSTRAP_IMPORTS.ordered)
 # Contract: Retain the positive lines of the original imports.
 @deal.post(_DEAL_POLICY_BOOTSTRAP_IMPORTS.lines)
-# Contract: Retain nonnegative column locations.
+# Contract: Retain the original nonnegative column locations.
 @deal.post(_DEAL_POLICY_BOOTSTRAP_IMPORTS.columns)
 # Contract: A standalone from-import returns itself.
 @deal.ensure(_DEAL_POLICY_BOOTSTRAP_IMPORTS.direct)
