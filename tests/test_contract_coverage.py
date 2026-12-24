@@ -535,6 +535,8 @@ def test_every_repository_python_function_has_a_real_contract(
         # Reviewed interface-only parser namespace, moved byte-for-byte.
         'reporting/simulation_arguments.py',
         'library/python/statistics.py',
+        # Reviewed import-only facade: six schema aliases and export names.
+        'library/python/statistics_project_exports.py',
     }
     for path in files:
         report = coverage_checker.audit_file(path)

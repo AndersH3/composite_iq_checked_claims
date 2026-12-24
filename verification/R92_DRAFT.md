@@ -96,3 +96,20 @@ finalizer docstring. BasedPyright 1.40.2 binder source explicitly
 supports the chosen annotated literal assignment and both augmented
 assignment forms. Native full validation on computer5 and independent
 computer10 verification are still required before acceptance.
+
+## Third candidate: source-ownership test correction
+
+Computer5 run [51518907422](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/51518907422)
+failed the same independent regression in both Python and full native
+validation: 163 passed, one failed. Python 3.12 static Deal lint passed.
+The new statistics_project_exports module was absent from the explicit
+import-only source ownership inventory; thus the full analyzer suite
+and actionable comparison did not run. Review confirms it has a module
+purpose docstring, one import, six simple alias assignments and a literal
+export list, no function, lambda, class or call. Add only its exact path
+to the existing reviewed import-only inventory. All remaining test AST,
+decorators, minimum contract requirements and analyzer inventories are
+unchanged. This is not an analyzer exclusion. The new file remains fully
+analyzed, and any named function must satisfy every mandatory contract.
+Local Python 3.12/3.13 syntax and exact test AST comparison passed.
+R91 remains the independently accepted baseline pending further native results.
