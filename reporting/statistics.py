@@ -4,8 +4,8 @@ Canonical implementation: library.python.statistics. Do not add computations
 here; Hoeflin/Ferguson, Towers and Sequential statistics share the same code.
 """
 
-from library.python import statistics_project_exports
 from library.python import statistics as canonical_statistics
+from library.python import statistics_project_exports
 
 COMMON = canonical_statistics.COMMON
 HOEFLIN = canonical_statistics.HOEFLIN

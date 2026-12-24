@@ -113,3 +113,36 @@ unchanged. This is not an analyzer exclusion. The new file remains fully
 analyzed, and any named function must satisfy every mandatory contract.
 Local Python 3.12/3.13 syntax and exact test AST comparison passed.
 R91 remains the independently accepted baseline pending further native results.
+
+## Third native result and fourth candidate
+
+Computer5 run [51525042981](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/51525042981)
+at `fee51c66645fc0a71b54512fba277b0cc575d7a2` passed all 164
+runtime tests, Python 3.12 static Deal lint, and the complete mandatory
+make-check and exact annotated BasedPyright control gate. It failed the
+native reduction comparator. The supplied archive is 129065 bytes,
+SHA-256 `9f8b66eff2b79e05c2ad6a1a5ef6a19c7669977cad0b14966329bbf48538a61e`.
+The raw Pylint count was 55, raw Prospector 603, coherent Prospector 25,
+Ruff 2, Flake8 0/0 and annotated BasedPyright 3 (controls only).
+Actionable Pylint 13 = two R0801 + eleven W0611; actionable coherent
+Prospector 11 = the same eleven unused-import reports; actionable Ruff
+1 = I001 in reporting/statistics.py. The previous D103 is absent.
+The accepted R91 baseline and targets are unchanged.
+
+Bind the canonical facade's exported names explicitly to their source
+module members rather than relying on Pylint's unused-import inference
+from augmented export lists. No callable wrapper or replacement class
+is introduced. Preserve the original alias identities, private
+compatibility names and both public export lists, including ordering.
+Apply Ruff's exact reported import-order correction to the reporting
+facade. All analyzer configuration, tests, contract requirements,
+diagnostic reviews and negative controls remain unchanged from the
+third candidate.
+
+Local Python 3.12 and 3.13 compilation, pinned Pyflakes checker
+(3.4.0), and an isolated synthetic-module import/identity comparison
+of all 29 canonical and ten reporting exports against R91 passed.
+Both edited facades remain import/assignment-only with no functions,
+classes, calls, or predicates. Synthetic-module checks do not establish
+real-library runtime or native analyzer success. Full native runtimes,
+type checkers, raw analyzer counts and comparator results are pending.
