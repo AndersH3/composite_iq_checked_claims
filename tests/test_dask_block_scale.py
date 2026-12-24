@@ -1992,7 +1992,7 @@ _DEAL_POLICY_SCHEDULER_MOCKS: Final[DealPolicySchedulerMocks] = (
 @deal.post(_DEAL_POLICY_SCHEDULER_MOCKS.client_exit)
 # Contract: Protected historical evidence remains intact.
 @deal.post(_DEAL_POLICY_SCHEDULER_MOCKS.history)
-# Contract: Reference inputs remain intact.
+# Contract: The recorded reference inputs remain intact.
 @deal.post(_DEAL_POLICY_SCHEDULER_MOCKS.reference)
 # Contract: Construct mock handles without changing physical report files.
 @deal.has('read', 'import', 'network')
@@ -2087,7 +2087,7 @@ _DEAL_POLICY_DIAGNOSTIC: Final[DealPolicyDiagnosticLifecycle] = (
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.args)
 # Contract: Require the actual mock handle inventory.
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.handles)
-# Contract: Exercise the distributed backend.
+# Contract: Exercise only the distributed scheduler backend.
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.distributed)
 # Contract: Keep exactly twelve samples in the control graph.
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.trial_count)
@@ -2095,7 +2095,7 @@ _DEAL_POLICY_DIAGNOSTIC: Final[DealPolicyDiagnosticLifecycle] = (
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.chunk_count)
 # Contract: Keep one replicate in the control graph.
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.replicates)
-# Contract: Use one mock worker.
+# Contract: Configure precisely one mock worker process.
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.workers)
 # Contract: The initial arguments must omit the optional diagnostic flags.
 @deal.pre(_DEAL_POLICY_DIAGNOSTIC.no_diagnostics)

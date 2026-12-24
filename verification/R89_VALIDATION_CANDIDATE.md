@@ -79,3 +79,27 @@ Computer5 self-hosted workflow jobs to succeed on the same commit,
 including the complete actionable comparison with accepted R88. Then
 execute the independent pinned-commit native validation on Computer10.
 Do not admit the candidate until both sources of evidence agree.
+
+## First computer5 run and exact corrective follow-up
+
+[Run 51479181087](https://github.com/AndersH3/composite_iq_checked_claims/actions/runs/51479181087)
+validated initial candidate `0e8400bc2d70bf02f7b4181adb4b75243e0b5000`.
+Python 3.12 static Deal lint and the Python 3.13 runtime job succeeded,
+including 163 tests and all three Dask scheduler smoke runs. Extended
+analysis confirmed the Prospector raw/coherent counts (553/18), all
+strict Mypy/Deal-compatible type checks, Flake8, and BasedPyright's
+exact deliberate control. Its full gate failed before comparison:
+five decorator explanations had fewer than five words, and Bandit
+1.9.4's informational progress output for more than 50 files prefixed
+the JSON stream.
+
+The corrective follow-up expands those five comments without changing
+either Python AST. Bandit uses its quiet output mode to prevent the
+progress display from corrupting its JSON; the source inventory,
+security checks, severities, thresholds, and original exit-code/JSON
+validation remain unchanged. A local comparison confirmed all three
+Bandit findings exactly, and the quiet output is valid JSON with no
+scan errors. The exact comment gate now reports 3,707 of 3,707 documented
+decorators. The failed run and its native evidence remain preserved.
+The corrected commit still requires all three native jobs and the
+actual R88 comparison before independent Computer10 execution.

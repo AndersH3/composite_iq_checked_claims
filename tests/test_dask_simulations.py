@@ -3035,9 +3035,9 @@ _DEAL_POLICY_READ_RETAINED: Final[DealPolicyReadRetainedAssets] = (
 @deal.post(_DEAL_POLICY_READ_RETAINED.mapping)
 # Contract: Preserve the required top-level schema.
 @deal.post(_DEAL_POLICY_READ_RETAINED.fields)
-# Contract: Pooled evidence is nonempty.
+# Contract: The recorded pooled evidence is nonempty.
 @deal.post(_DEAL_POLICY_READ_RETAINED.pooled)
-# Contract: Replicate evidence is nonempty.
+# Contract: The recorded replicate evidence is nonempty.
 @deal.post(_DEAL_POLICY_READ_RETAINED.replicas)
 # Contract: Each pooled row is a mapping.
 @deal.post(_DEAL_POLICY_READ_RETAINED.pooled_schema)

@@ -136,7 +136,10 @@ Contract.bytecode = cached_property(compile_fixed_locations)
 raise SystemExit(main())'
 run_check flake8 baseline 1 "$python" -c "$flake8_bootstrap" --isolated --jobs=1 --extend-ignore=DEL --max-complexity=10 --statistics "${files[@]}"
 run_check pyflakes gate 1 "$python" -m pyflakes "${files[@]}"
-run_check bandit baseline 1 "$python" -m bandit -f json "${files[@]}"
+# Bandit 1.9.4 enables an informational Rich progress bar when the
+# inventory exceeds 50 files. Quiet mode disables that stdout progress
+# display, not any checks or findings in the JSON report.
+run_check bandit baseline 1 "$python" -m bandit --quiet -f json "${files[@]}"
 run_check vulture baseline 3 "$python" -m vulture --min-confidence 60 "${files[@]}"
 # Resolve Radon's installed console entry point in the selected environment.
 radon=$("$python" -c 'import sysconfig; print(sysconfig.get_path("scripts") + "/radon")')
