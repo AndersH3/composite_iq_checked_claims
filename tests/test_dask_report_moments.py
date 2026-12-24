@@ -5,7 +5,7 @@ Researcher/requester: Anders Hellström. AI-assisted implementation.
 
 import copy
 import csv
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 from typing import Final, NamedTuple, cast
@@ -21,6 +21,7 @@ from conftest import (
     reference_inputs_intact,
 )
 from dask.delayed import Delayed
+from dask_reference_fixture import _DEAL_POLICY_TEST_ROW_SCHEMA
 from test_dask_simulations import (
     _ASSET_SOURCE_PATH,
     _BLOCK_SOURCE_PATH,
@@ -35,7 +36,13 @@ from test_dask_simulations import (
 )
 
 from library.python.numeric import exact_python_int
-from reporting import assets, simulate, statistics
+from reporting import (
+    assets,
+    simulate,
+    simulation_hoeflin_array,
+    simulation_sequential_array,
+    statistics,
+)
 from reporting.block_simulations import compute
 from reporting.simulate import GraphConfig
 
@@ -418,17 +425,22 @@ def _moment_rows_fixture(
         if project == HOEFLIN
         else simulate.graph_sequential
     )
+    owner = (
+        simulation_hoeflin_array
+        if project == HOEFLIN
+        else simulation_sequential_array
+    )
     # Independently reject a missing operation or an eager/non-array
     # return before real graph construction proceeds. These controls use
     # the actual production graph builder, not a mock of its validation.
     with (
-        patch.object(simulate, '_NEW_GENERATOR', return_value=object()),
+        patch.object(owner, '_NEW_GENERATOR', return_value=object()),
         pytest.raises(TypeError, match='must expose standard_normal'),
     ):
         builder(small_config)
     invalid_draw = Mock(return_value=object())
     with patch.object(
-        simulate,
+        owner,
         '_NEW_GENERATOR',
         return_value=Mock(standard_normal=invalid_draw),
     ), pytest.raises(TypeError, match='must return public Array'):
@@ -444,7 +456,7 @@ def _moment_rows_fixture(
     # An opaque result from the reduction operation must also fail during
     # construction, rather than resolve an invalid summary on a worker.
     with (
-        patch.object(simulate, '_ARRAY_MEAN', return_value=object()),
+        patch.object(owner, '_ARRAY_MEAN', return_value=object()),
         pytest.raises(
             TypeError,
             match='Dask reductions must return public Array objects',
@@ -473,20 +485,7 @@ def _moment_rows_fixture(
     _CHECK.assertEqual(resolved, second)
     if len(resolved) != (8 if project == HOEFLIN else 24):
         raise AssertionError
-    _CHECK.assertTrue(
-        all(
-            (
-                isinstance(item, dict)
-                and all(
-                    (
-                        isinstance(key, str)
-                        for key in cast(Mapping[object, object], item)
-                    ),
-                )
-                for item in resolved
-            ),
-        ),
-    )
+    _CHECK.assertTrue(_DEAL_POLICY_TEST_ROW_SCHEMA.textual_keys(resolved))
     # The preceding complete key/container check justifies this schema
     # cast; numerical cells are checked individually before arithmetic.
     first = cast(tuple[dict[str, object], ...], resolved)

@@ -196,14 +196,14 @@ jobs:
           printf 'Local native evidence: %s.tar.gz\n' "$run"
           exit "$status"
 
-      - name: Verify independently accepted R89 baseline
+      - name: Verify independently accepted R90 baseline
         shell: bash
         run: |
           set -euo pipefail
           root="$HOME/validation-logs/repository-refactor-20261128"
-          baseline="$root/accepted-baseline-r89"
+          baseline="$root/accepted-baseline-r90"
           test -d "$baseline"
-          test "$(cat "$baseline/source-commit.txt")" = 3c13ccc872faab7c8c20385c62b5080ee74ee30b
+          test "$(cat "$baseline/source-commit.txt")" = 0a1c6389fafc57f9359991bd70429d2b073bc93d
           test "$(cat "$baseline/exit-status.txt")" = 0
 
       - name: Enforce actionable 50 percent gate against accepted baseline
@@ -212,8 +212,8 @@ jobs:
           set -euo pipefail
           root="$HOME/validation-logs/repository-refactor-20261128"
           run="$root/actions-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          baseline="$root/accepted-baseline-r89"
-          test -d "$baseline" || { echo 'No accepted R89 baseline: admission required'; exit 2; }
+          baseline="$root/accepted-baseline-r90"
+          test -d "$baseline" || { echo 'No accepted R90 baseline: admission required'; exit 2; }
           bash -n scripts/compare_lint_cycles.sh
           bash scripts/compare_lint_cycles.sh "$baseline" "$run" \
             2>&1 | tee "$run/50-percent-gate.txt"

@@ -3,7 +3,7 @@
 Researcher/requester: Anders Hellström. AI-assisted implementation.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from functools import partial
 from typing import Final, NamedTuple, cast
 
@@ -14,7 +14,10 @@ from conftest import (
     protected_history_intact,
     reference_inputs_intact,
 )
-from dask_reference_fixture import towers_reference_task
+from dask_reference_fixture import (
+    _DEAL_POLICY_TEST_ROW_SCHEMA,
+    towers_reference_task,
+)
 from test_dask_block_scale import (
     _CHECK,
     _DEAL_POLICY_01,
@@ -319,20 +322,7 @@ def test_seeded_block_simulations_match_analytic_reference_laws() -> None:
     resolved = cast(tuple[object, ...], raw_resolved)
     if len(resolved) != 37:
         raise AssertionError
-    _CHECK.assertTrue(
-        all(
-            (
-                isinstance(item, dict)
-                and all(
-                    (
-                        isinstance(key, str)
-                        for key in cast(Mapping[object, object], item)
-                    ),
-                )
-                for item in resolved
-            ),
-        ),
-    )
+    _CHECK.assertTrue(_DEAL_POLICY_TEST_ROW_SCHEMA.textual_keys(resolved))
     # Checked container/key schema only; each arithmetic operand is
     # independently narrowed rather than reusing production projections.
     rows = cast(tuple[dict[str, object], ...], resolved)

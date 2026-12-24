@@ -30,6 +30,7 @@ from reporting.document_layout import (
     REQUIRED_PACKAGES,
     inspect_author,
     inspect_layout,
+    pdf_pages_from_info,
 )
 from reporting.provenance import (
     CalledProcessError,
@@ -50,6 +51,7 @@ from reporting.retained_evidence import (
     RetainedData,
     retained_data,
 )
+from reporting.simulation_arguments import _DEAL_POLICY_COMMAND_ARGUMENTS
 
 # Preserve the public book-inventory API for document rebuild callers.
 __all__ = [
@@ -265,13 +267,7 @@ def build_document(
         directory, stem, pdf, info,
         ROOT.joinpath('library', 'latex', 'report_style.tex'),
     )
-    pages = int(
-        next(
-            line.split(':', 1)[1]
-            for line in info.splitlines()
-            if line.startswith('Pages:')
-        ),
-    )
+    pages = pdf_pages_from_info(pdf, info)
     render = directory.joinpath('tmp', 'pdfs', 'contextual-attribution', stem)
     # Remove stale page images before the document-only visual QA run.
     render_report_pages(pdf, render, clean_stale=True)
@@ -501,12 +497,6 @@ def record_revision(
 # Typed predicates for main; input and result types mirror its signature.
 # Deal binds defaults and keyword arguments into the exact
 # short-signature record.
-class _R75BoundMainPre(TypedDict):
-    """Exact bound pre argument record for main."""
-
-    argv: list[str] | None
-
-
 # Shared exact callable signatures for record fields and tuple slots.
 type _PolicyValidator8 = Callable[[object], bool]
 
@@ -544,7 +534,6 @@ _DEAL_POLICY_05: Final[DealPolicyMain] = DealPolicyMain()
 class DealPolicyMainCollectionChecks:
     """Typed collection and nested-scope predicate checks."""
 
-    argv_strings: Callable[[_R75BoundMainPre], bool | str]
     document_pairs: _PolicyValidator8
     analysis_directories: _PolicyValidator8
     package_names: _PolicyValidator8
@@ -553,21 +542,6 @@ class DealPolicyMainCollectionChecks:
 
 _DEAL_POLICY_05_COLLECTION: Final[DealPolicyMainCollectionChecks] = (
     DealPolicyMainCollectionChecks(
-        argv_strings=(
-            lambda _: (
-                _['argv'] is None
-                or (
-                    isinstance(cast(object, _['argv']), list)
-                    and all(
-                        (
-                            isinstance(cast(object, arg), str)
-                            and '\x00' not in arg
-                            for arg in _['argv']
-                        ),
-                    )
-                )
-            )
-        ),
         document_pairs=(
             lambda _: all(
                 (
@@ -604,7 +578,7 @@ _DEAL_POLICY_05_COLLECTION: Final[DealPolicyMainCollectionChecks] = (
 #   (bound args['argv'] is an instance of list; and for every arg in bound
 #   args['argv'], (arg is an instance of str; and '\x00' does not belong to
 #   arg)).
-@deal.pre(_DEAL_POLICY_05_COLLECTION.argv_strings)
+@deal.pre(_DEAL_POLICY_COMMAND_ARGUMENTS.argv_strings)
 # Contract: Before call: ROOT is an existing directory.
 @deal.pre(_DEAL_POLICY_05.repository_exists)
 # Contract: Before call: CAMPAIGN is an existing file.

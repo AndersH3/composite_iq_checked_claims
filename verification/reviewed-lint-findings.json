@@ -1808,5 +1808,35 @@
     "code": "unidiomatic-typecheck",
     "anchor": "type(key) is str",
     "reason": "The verifier explicitly requires native string CSV keys in both its acceptance predicate and its postcondition; accepting str subclasses would broaden that documented boundary."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/rebuild_proofs.py",
+    "blob": "f4ac8e9cb0ff1fff3e213da0af060044a2ffe9c9",
+    "line": 69,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_RebuildArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulation_arguments.py",
+    "blob": "d3af266e74d2d1ba9c349c80f5934d29a0223c86",
+    "line": 19,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_SimulationArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulation_model.py",
+    "blob": "f992f69bdf097f7f8cdb1abd21ef04363152fee0",
+    "line": 214,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
   }
 ]

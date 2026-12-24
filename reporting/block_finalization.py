@@ -14,6 +14,7 @@ import deal
 from library.python.moments import MomentSummary, merge_moments
 from library.python.numeric import exact_python_int
 from library.python.statistics import event_result, moment_result
+from library.python.statistics_events import _DEAL_POLICY_09
 
 # Ordered cells correspond to neither, A only, B only, and both.
 # Integers are exact sample counts, not estimated probabilities.
@@ -550,19 +551,10 @@ _DEAL_ARGS_05: Final[
         and isinstance(result['union'], float)
         and (0 <= result['joint'] <= result['union'] <= 1)
     ),
-    # ensure_06
+    # ensure_06: reuse the identical canonical joint interval check.
     (
-        lambda meta, parts, index, reference, result: isinstance(
-            result['joint_low'], float,
-        )
-        and isinstance(result['joint'], float)
-        and isinstance(result['joint_high'], float)
-        and (
-            0
-            <= result['joint_low']
-            <= result['joint']
-            <= result['joint_high']
-            <= 1
+        lambda meta, parts, index, reference, result: (
+            _DEAL_POLICY_09.post_02(result)
         )
     ),
 )

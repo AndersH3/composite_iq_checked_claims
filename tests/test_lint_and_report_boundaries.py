@@ -28,7 +28,7 @@ from test_static_lint_contracts import (
     _lint_checker_fixture,
 )
 
-from reporting import provenance
+from reporting import document_layout, provenance
 from reporting.provenance import executable_path
 
 # Imported fixture definitions are exposed for pytest discovery.
@@ -572,6 +572,11 @@ def test_report_pdf_text_preserves_poppler_modes(tmp_path: Path) -> None:
             as run,
         ):
             observed = provenance.report_pdf_text(pdf, first_page=first_page)
+            if not first_page:
+                _CHECK.assertEqual(
+                    document_layout.pdf_pages_from_info(pdf, observed.stdout),
+                    2,
+                )
         discover.assert_called_once_with(name)
         run.assert_called_once_with(
             argv, cwd=None, env=None, stdout=subprocess.PIPE,

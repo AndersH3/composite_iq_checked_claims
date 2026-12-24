@@ -517,8 +517,10 @@ def test_every_repository_python_function_has_a_real_contract(
         'library/python/statistics_moments.py': {'moment_result'},
         'library/python/statistics_events.py': {'event_result'},
         'library/python/statistics_pooling.py': {'pool_rows'},
-        'reporting/simulate.py': {
+        'reporting/simulation_reference.py': {
             'reference_data', 'checked_reference_joint',
+        },
+        'reporting/simulate.py': {
             '_campaign_arguments', '_campaign_graph',
             '_compute_campaign_manifest',
         },

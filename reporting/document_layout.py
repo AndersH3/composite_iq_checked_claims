@@ -13,6 +13,7 @@ from typing import Final, NamedTuple
 
 import deal
 
+from library.python.numeric import exact_python_int
 from reporting.provenance import (
     CalledProcessError,
     SubprocessError,
@@ -449,3 +450,173 @@ def inspect_author(
             'Author must be the name alone in source and title page: ' + stem,
         )
     return author
+
+
+# Poppler emits a single positive decimal page-count field in pdfinfo.
+# Both callers already obtain the metadata with report_pdf_text.
+type _PageInfoInput = Callable[[Path, str], bool]
+type _PageInfoRelation = Callable[[Path, str, int], bool]
+
+
+class DealPolicyPageCount(NamedTuple):
+    """Keep the PDF source intact and parse its exact page-count field."""
+
+    path_type: Callable[[object, str], bool]
+    absolute_path: _PageInfoInput
+    pdf_suffix: _PageInfoInput
+    existing_file: _PageInfoInput
+    nonempty_file: _PageInfoInput
+    metadata_type: Callable[[Path, object], bool]
+    nonempty_metadata: _PageInfoInput
+    normalized_lines: _PageInfoInput
+    no_nul: _PageInfoInput
+    one_page_field: _PageInfoInput
+    decimal_field: _PageInfoInput
+    positive: Callable[[int], bool]
+    matches_metadata: _PageInfoRelation
+    preserved: _PageInfoRelation
+
+
+_DEAL_ARGS_PAGE_COUNT: Final[
+    tuple[
+        Callable[[object, str], bool],
+        _PageInfoInput,
+        _PageInfoInput,
+        _PageInfoInput,
+        _PageInfoInput,
+        Callable[[Path, object], bool],
+        _PageInfoInput,
+        _PageInfoInput,
+        _PageInfoInput,
+        _PageInfoInput,
+        _PageInfoInput,
+        Callable[[int], bool],
+        _PageInfoRelation,
+        _PageInfoRelation,
+    ]
+] = (
+    # path_type
+    (
+        lambda pdf, info: (
+            isinstance(pdf, Path)
+        )
+    ),
+    # absolute_path
+    (
+        lambda pdf, info: pdf.is_absolute()
+    ),
+    # pdf_suffix
+    (
+        lambda pdf, info: pdf.suffix == '.pdf'
+    ),
+    # existing_file
+    (
+        lambda pdf, info: pdf.is_file()
+    ),
+    # nonempty_file
+    (
+        lambda pdf, info: pdf.stat().st_size > 0
+    ),
+    # metadata_type
+    (
+        lambda pdf, info: (
+            isinstance(info, str)
+        )
+    ),
+    # nonempty_metadata
+    (
+        lambda pdf, info: bool(info.strip())
+    ),
+    # normalized_lines
+    (
+        lambda pdf, info: '\r' not in info
+    ),
+    # no_nul
+    (
+        lambda pdf, info: '\x00' not in info
+    ),
+    # one_page_field
+    (
+        lambda pdf, info: sum(
+            line.startswith('Pages:') for line in info.splitlines()
+        ) == 1
+    ),
+    # decimal_field
+    (
+        lambda pdf, info: all(
+            line.partition(':')[2].strip().isdecimal()
+            for line in info.splitlines() if line.startswith('Pages:')
+        )
+    ),
+    # positive
+    (
+        lambda result: result > 0
+    ),
+    # matches_metadata
+    (
+        lambda pdf, info, result: all(
+            int(line.partition(':')[2]) == result
+            for line in info.splitlines() if line.startswith('Pages:')
+        )
+    ),
+    # preserved
+    (
+        lambda pdf, info, result: pdf.is_file()
+    ),
+)
+
+
+_DEAL_POLICY_PAGE_COUNT: Final[DealPolicyPageCount] = (
+    DealPolicyPageCount(*_DEAL_ARGS_PAGE_COUNT)
+)
+
+
+# Contract: Before call: the PDF path is a Path instance.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.path_type)
+# Contract: Before call: the PDF path is absolute.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.absolute_path)
+# Contract: Before call: the path has the PDF filename suffix.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.pdf_suffix)
+# Contract: Before call: the referenced PDF file exists.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.existing_file)
+# Contract: Before call: the source PDF contains bytes.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.nonempty_file)
+# Contract: Before call: captured Poppler metadata is textual.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.metadata_type)
+# Contract: Before call: metadata has a nonwhitespace character.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.nonempty_metadata)
+# Contract: Before call: Poppler metadata uses normalized line endings.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.normalized_lines)
+# Contract: Before call: no literal NUL appears in metadata.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.no_nul)
+# Contract: Before call: exactly one line names the page count.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.one_page_field)
+# Contract: Before call: the page-count field consists of decimal digits.
+@deal.pre(_DEAL_POLICY_PAGE_COUNT.decimal_field)
+# Contract: On return: the count has the exact Python integer type.
+@deal.post(exact_python_int)
+# Contract: On return: the PDF page count is positive.
+@deal.post(_DEAL_POLICY_PAGE_COUNT.positive)
+# Contract: Input/output relation: the value equals the metadata field.
+@deal.ensure(_DEAL_POLICY_PAGE_COUNT.matches_metadata)
+# Contract: Input/output relation: the inspected PDF still exists.
+@deal.ensure(_DEAL_POLICY_PAGE_COUNT.preserved)
+# Contract: Permit filesystem or malformed metadata errors to escape.
+@deal.raises(OSError, ValueError)
+# Contract: Read source metadata, permitting Dask worker transport.
+@deal.has('read', 'network')
+def pdf_pages_from_info(pdf: Path, info: str) -> int:
+    """Return the exact page count from already captured Poppler metadata.
+
+    Callers avoid a second pdfinfo subprocess. Reject a disappeared PDF
+    rather than recording metadata for a nonexistent source artifact.
+    """
+    if not pdf.is_file():
+        raise FileNotFoundError(pdf)
+    page_line = next(
+        (line for line in info.splitlines() if line.startswith('Pages:')),
+        None,
+    )
+    if page_line is None:
+        raise ValueError(f'Poppler omitted the page count for {pdf}')
+    return int(page_line.partition(':')[2])

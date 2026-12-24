@@ -25,6 +25,17 @@ from library.python.statistics_schema import (
     sample_identifiers,
 )
 
+# Explicit interface for shared graph/data-policy ownership.
+__all__ = [
+    'EventEstimates',
+    'EventRecordValidator',
+    'EventReturnShape',
+    '_DEAL_POLICY_09',
+    'conditional_wilson',
+    'event_estimates',
+    'event_result',
+]
+
 
 # Preserve the two shared return-shape obligations at the local audit
 # boundary: the existing auditor resolves only local named predicates.

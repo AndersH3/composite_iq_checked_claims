@@ -27,7 +27,7 @@ from library.python.numeric import (
     RANDOM_SEED_PATH,
     exact_python_int,
 )
-from reporting import simulate
+from reporting import simulate, simulation_block_graphs
 from reporting.provenance import (
     CalledProcessError,
     SubprocessError,
@@ -336,7 +336,12 @@ def test_cli_rejects_invalid_tasks_and_optional_diagnostics(
     # Malformed external factories must be rejected before starting graphs
     # or writing a report, even in the no-execution planning mode.
     invalid_task_factory = Mock(return_value=Mock(return_value=object()))
-    with patch.object(simulate, 'delayed', new=invalid_task_factory):
+    with (
+        patch.object(simulate, 'delayed', new=invalid_task_factory),
+        patch.object(
+            simulation_block_graphs, 'delayed', new=invalid_task_factory,
+        ),
+    ):
         with pytest.raises(
             TypeError, match='reference graph must contain Delayed',
         ):

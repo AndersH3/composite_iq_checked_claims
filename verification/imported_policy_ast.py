@@ -31,6 +31,19 @@ _POLICY_MODULES: Final = {
     'test_dask_simulations': 'tests/test_dask_simulations.py',
     'library.python.towers_analytic': 'library/python/towers_analytic.py',
     'library.python.towers_row_schema': 'library/python/towers_row_schema.py',
+    # Explicit owners of the original, shared simulation graph predicates.
+    'reporting.simulation_arguments': 'reporting/simulation_arguments.py',
+    'library.python.statistics_events': 'library/python/statistics_events.py',
+    'dask_reference_fixture': 'tests/dask_reference_fixture.py',
+    'reporting.simulation_hoeflin_array': (
+        'reporting/simulation_hoeflin_array.py'
+    ),
+    'reporting.simulation_sequential_array': (
+        'reporting/simulation_sequential_array.py'
+    ),
+    'reporting.simulation_towers_array': (
+        'reporting/simulation_towers_array.py'
+    ),
 }
 
 

@@ -5,7 +5,7 @@ numerical-law tests. Researcher/requester: Anders Hellström.
 AI-assisted implementation.
 """
 
-from collections.abc import Callable, Sized
+from collections.abc import Callable, Mapping, Sized
 from typing import Final, NamedTuple, cast
 
 import deal
@@ -15,6 +15,12 @@ from dask.highlevelgraph import HighLevelGraph
 
 from reporting import simulate
 from reporting.block_simulations import delayed
+
+# Explicit interface for shared graph/data-policy ownership.
+__all__ = [
+    '_DEAL_POLICY_TEST_ROW_SCHEMA',
+    'towers_reference_task',
+]
 
 
 class DealPolicyReferenceTask(NamedTuple):
@@ -110,3 +116,33 @@ def towers_reference_task(project: str) -> Delayed:
     if not isinstance(raw_reference, Delayed):
         raise AssertionError
     return raw_reference
+
+
+class DealPolicyTestRowSchema(NamedTuple):
+    """Independently check the container and textual keys of resolved rows."""
+
+    textual_keys: Callable[[tuple[object, ...]], bool]
+
+
+_DEAL_ARGS_TEST_ROW_SCHEMA: Final[
+    tuple[
+        Callable[[tuple[object, ...]], bool],
+    ]
+] = (
+    # textual_keys
+    (
+        lambda rows: all(
+            isinstance(item, dict)
+            and all(
+                isinstance(key, str)
+                for key in cast(Mapping[object, object], item)
+            )
+            for item in rows
+        )
+    ),
+)
+
+
+_DEAL_POLICY_TEST_ROW_SCHEMA: Final[DealPolicyTestRowSchema] = (
+    DealPolicyTestRowSchema(*_DEAL_ARGS_TEST_ROW_SCHEMA)
+)

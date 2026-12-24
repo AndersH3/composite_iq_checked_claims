@@ -35,7 +35,8 @@ from test_dask_simulations import (
 )
 
 from library.python.numeric import exact_python_int
-from reporting import assets, simulate, statistics
+from library.python.statistics_schema import EVENT_CASE_FIELDS
+from reporting import assets, simulate, simulation_towers_array, statistics
 from reporting.block_simulations import compute, delayed
 from reporting.simulate import GraphConfig
 
@@ -342,19 +343,11 @@ def test_towers_graph_rejects_malformed_lazy_projection(
     select = delayed(getitem, pure=True)
     cases = select(reference, 'cases')
     case = select(cases, 0)
+    # Corrupt the label by name; do not depend on its positional index.
     projections = [
-        select(case, key)
-        for key in (
-            'case_index',
-            'label',
-            'p_a',
-            'p_b',
-            'theory_joint',
-            'cutoff_a',
-            'cutoff_b',
-        )
+        object() if key == 'label' else select(case, key)
+        for key in EVENT_CASE_FIELDS
     ]
-    projections[1] = object()
     broken_select = Mock(
         side_effect=[
             cases,
@@ -365,7 +358,9 @@ def test_towers_graph_rejects_malformed_lazy_projection(
         ],
     )
     with (
-        patch.object(simulate, 'delayed', return_value=broken_select),
+        patch.object(
+            simulation_towers_array, 'delayed', return_value=broken_select,
+        ),
         pytest.raises(
             TypeError, match='case projections must be Delayed',
         ),
