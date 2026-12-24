@@ -56,3 +56,17 @@ function must have at least 15 distinct contracts, with no missing or
 undocumented function. Native validation and exact per-category comparison
 are mandatory; the candidate is not accepted until the independent
 computer10 evidence has also been reviewed.
+
+## Python 3.12 runtime compatibility correction
+
+The initial computer5 job for Python 3.12 exposed the runtime Deal
+validator's inability to inspect the built-in `bool` signature when
+walking imported immutable policy definitions. Replace the two existing
+bare `bool` postconditions with typed policy members checking whether the
+returned dictionary has keys. This retains their nonempty-result semantics,
+the original number of distinct contracts, and explicit explanatory comments.
+Local focused checks verify both resolvers with the Python 3.12 signature
+failure simulated, and check truth-value equivalence on empty and nonempty
+mappings. Local Pylint and coherent Prospector still report 55 and 16
+findings respectively before the unchanged exact reviews and controls.
+The repaired source must pass all three computer5 jobs.

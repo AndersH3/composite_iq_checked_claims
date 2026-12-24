@@ -27,6 +27,7 @@ class DealPolicyDefaultSource(NamedTuple):
     public_fields: Callable[[dict[str, ast.Lambda]], bool | str]
     lambda_values: Callable[[dict[str, ast.Lambda]], bool | str]
     unique_nodes: Callable[[dict[str, ast.Lambda]], bool | str]
+    nonempty: Callable[[dict[str, ast.Lambda]], bool | str]
     ordered_fields: Callable[
         [ast.stmt, ast.stmt, dict[str, ast.Lambda]], bool | str,
     ]
@@ -49,6 +50,7 @@ _DEAL_ARGS_DEFAULT_SOURCE: Final[
         Callable[[object, ast.stmt], bool | str],
         Callable[[ast.stmt, object], bool | str],
         Callable[[object], bool | str],
+        Callable[[dict[str, ast.Lambda]], bool | str],
         Callable[[dict[str, ast.Lambda]], bool | str],
         Callable[[dict[str, ast.Lambda]], bool | str],
         Callable[[dict[str, ast.Lambda]], bool | str],
@@ -83,6 +85,8 @@ _DEAL_ARGS_DEFAULT_SOURCE: Final[
             len({id(item) for item in result.values()}) == len(result)
         )
     ),
+    # nonempty: a mapping is truthy exactly when it contains keys.
+    (lambda result: bool(result.keys())),
     # ordered_fields
     (
         lambda record, binding, result: (
@@ -159,8 +163,8 @@ _DEAL_POLICY_DEFAULT_SOURCE: Final[DealPolicyDefaultSource] = (
 # Contract: On return: the number of items in {id(item) for item in
 #   result.values()} equals the number of items in result.
 @deal.post(_DEAL_POLICY_DEFAULT_SOURCE.unique_nodes)
-# Contract: On return: the result is truthy (nonempty or nonzero).
-@deal.post(bool)
+# Contract: On return: the predicate mapping contains at least one key.
+@deal.post(_DEAL_POLICY_DEFAULT_SOURCE.nonempty)
 # Contract: Input/output relation: (record is an instance of ast.ClassDef; and
 #   tuple(result) equals tuple((item.target.id for item in record.body if
 #   isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)))).

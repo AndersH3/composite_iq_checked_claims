@@ -282,6 +282,7 @@ class DealPolicyTuplePolicyMembersCombined(NamedTuple):
     post_mapping: Callable[[object], bool | str]
     post_names: _TuplePolicyMembersCombinedCheck2
     post_unique: _TuplePolicyMembersCombinedCheck2
+    post_nonempty: _TuplePolicyMembersCombinedCheck2
     post_values: _TuplePolicyMembersCombinedCheck2
     ensure_fields: _TuplePolicyMembersCombinedCheck3
     ensure_length: _TuplePolicyMembersCombinedCheck3
@@ -295,7 +296,8 @@ _DEAL_ARGS_TUPLE_AUDIT_COMBINED: Final[
         _TuplePolicyMembersCombinedCheck1, _TuplePolicyMembersCombinedCheck1,
         _TuplePolicyMembersCombinedCheck1, Callable[[object], bool | str],
         _TuplePolicyMembersCombinedCheck2, _TuplePolicyMembersCombinedCheck2,
-        _TuplePolicyMembersCombinedCheck2, _TuplePolicyMembersCombinedCheck3,
+        _TuplePolicyMembersCombinedCheck2, _TuplePolicyMembersCombinedCheck2,
+        _TuplePolicyMembersCombinedCheck3,
         _TuplePolicyMembersCombinedCheck3, _TuplePolicyMembersCombinedCheck3,
         _TuplePolicyMembersCombinedCheck3,
     ]
@@ -318,6 +320,8 @@ _DEAL_ARGS_TUPLE_AUDIT_COMBINED: Final[
     ),
     # post_unique
     lambda result: len({id(node) for node in result.values()}) == len(result),
+    # post_nonempty: a mapping is truthy exactly when it contains keys.
+    lambda result: bool(result.keys()),
     # post_values
     lambda result: all(
         isinstance(cast(object, node), ast.Lambda) for node in result.values()
@@ -396,8 +400,8 @@ _DEAL_POLICY_TUPLE_AUDIT: Final[DealPolicyTuplePolicyMembersCombined] = (
 # Contract: On return: the number of items in {id(node) for node in
 #   result.values()} equals the number of items in result.
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_unique)
-# Contract: On return: the result is truthy (nonempty or nonzero).
-@deal.post(bool)
+# Contract: On return: the predicate mapping contains at least one key.
+@deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_nonempty)
 # Contract: On return: for every node in the values of result, node is an
 #   instance of ast.Lambda.
 @deal.post(_DEAL_POLICY_TUPLE_AUDIT.post_values)
