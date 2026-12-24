@@ -8,6 +8,7 @@ Researcher/requester: Anders Hellström. AI-assisted refactoring.
 import csv
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 from typing import Final, NamedTuple, cast
 
@@ -22,6 +23,24 @@ from reporting.asset_formatting import (
     write_csv,
     write_table,
 )
+
+
+class SequentialFiniteView(NamedTuple):
+    """Column and title configuration shared by a finite-law table pair."""
+
+    stem: str
+    headings: tuple[str, ...]
+    fields: tuple[str, ...]
+    conditional_title: str
+    population_title: str
+
+
+class SequentialTableTarget(NamedTuple):
+    """One member of the conditional/population finite-law table pair."""
+
+    mode: str
+    stem: str
+    title: str
 
 
 class MomentTablePublication(NamedTuple):
@@ -569,28 +588,28 @@ def write_sequential_tables(
     finite = [
         row for row in pooled if row['mode'] in {'population', 'conditional'}
     ]
-    for mode in ('population', 'conditional'):
-        for r in (1, 2, 3):
-            write_csv(
-                directory.joinpath(mode + '-r' + str(r) + '.csv'),
-                [
-                    row
-                    for row in finite
-                    if row['mode'] == mode and row['r'] == r
-                ],
-            )
+    # Cartesian inventory of (law mode, start count), in the original order.
+    for case in product(('population', 'conditional'), (1, 2, 3)):
+        write_csv(
+            directory.joinpath(case[0] + '-r' + str(case[1]) + '.csv'),
+            [
+                row
+                for row in finite
+                if row['mode'] == case[0] and row['r'] == case[1]
+            ],
+        )
     # The finite-law mean and SD views share the same row-selection and
     # formatting algorithm. Only titles, headers, and numerical columns vary.
     # Generate each conditional/population pair before its inclusion link.
-    for stem, headings, fields, conditional_title, population_title in (
-        (
+    for view in (
+        SequentialFiniteView(
             'means',
             ('Target IQ', 'Observed IQ', 'MC SE (IQ)', '$|z_{mean}|$'),
             ('theory_mean_iq', 'mean_iq', 'mean_se_iq', 'mean_error_se'),
             'Conditional centres after the observed IQ-150 block',
             'Whole-battery population centres',
         ),
-        (
+        SequentialFiniteView(
             'sds',
             ('Target SD', 'Observed SD', '95\\% lower', '95\\% upper'),
             ('theory_sd_iq', 'sd_iq', 'sd_low_iq', 'sd_high_iq'),
@@ -598,13 +617,17 @@ def write_sequential_tables(
             'Whole-battery population SD (IQ points)',
         ),
     ):
-        for mode, filename, title in (
-            ('conditional', stem, conditional_title),
-            ('population', 'population-' + stem, population_title),
+        for target in (
+            SequentialTableTarget(
+                'conditional', view.stem, view.conditional_title,
+            ),
+            SequentialTableTarget(
+                'population', 'population-' + view.stem, view.population_title,
+            ),
         ):
             write_table(
-                directory.joinpath(filename + '.tex'),
-                ['$r$', '$k$', *headings],
+                directory.joinpath(target.stem + '.tex'),
+                ['$r$', '$k$', *view.headings],
                 [
                     [
                         format_number(count_fields(row, ('r',))['r']),
@@ -614,18 +637,18 @@ def write_sequential_tables(
                         format_number(
                             float(numeric_fields(row, (key,))[key]), 4,
                         )
-                        for key in fields
+                        for key in view.fields
                     ]
                     for row in finite
-                    if row['mode'] == mode
+                    if row['mode'] == target.mode
                 ],
-                title,
+                target.title,
             )
-        with directory.joinpath(stem + '.tex').open(
+        with directory.joinpath(view.stem + '.tex').open(
             'a', encoding='utf-8',
         ) as stream:
             stream.write(
-                '\\input{simulation-data/population-' + stem + '.tex}\n',
+                '\\input{simulation-data/population-' + view.stem + '.tex}\n',
             )
     write_table(
         directory.joinpath('limits.tex'),

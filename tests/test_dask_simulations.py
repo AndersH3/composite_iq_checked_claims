@@ -16,6 +16,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import partial
+from json import JSONDecodeError
 from operator import getitem, methodcaller
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, cast
@@ -39,6 +40,7 @@ from scipy.stats import binomtest
 
 from library.python.numeric import exact_python_int
 from library.python.statistics import (
+    MomentEstimateRequest,
     event_estimates,
     moment_estimates,
     sample_identifiers,
@@ -1218,7 +1220,9 @@ def test_nested_hoeflin_tail_counts_and_observation_domains_are_enforced(
     expected = statistics.moment_result(
         moment_meta, 0.0, 1.0, counts=(2, 1, 0),
     )
-    estimates = moment_estimates(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta)
+    estimates = moment_estimates(
+        MomentEstimateRequest(3, 0.0, 1.0, 0.0, (2, 1, 0), moment_meta),
+    )
     _CHECK.assertEqual(len(estimates), 21)
     scale = moment_meta['theory_sd']
     _CHECK.assertIsInstance(scale, float)
@@ -1321,7 +1325,11 @@ def test_moment_summary_rejects_invalid_scales_and_original_real_domains(
     tiny_negative = Fraction(-1, 10**400)
     _CHECK.assertEqual(float(tiny_negative), 0.0)
     with pytest.raises(ValueError, match='nonnegative'):
-        moment_estimates(3, 0.0, tiny_negative, 0.0, (0, 0, 0), moment_meta)
+        moment_estimates(
+            MomentEstimateRequest(
+                3, 0.0, tiny_negative, 0.0, (0, 0, 0), moment_meta,
+            ),
+        )
     # Check both signed endpoints: rounding outside either endpoint must
     # not admit an observation. The closed interval admits exact endpoints.
     beyond_bound = Fraction(10**12) + Fraction(1, 10**20)
@@ -1329,16 +1337,26 @@ def test_moment_summary_rejects_invalid_scales_and_original_real_domains(
         outside = sign * beyond_bound
         _CHECK.assertEqual(float(outside), sign * 1000000000000.0)
         with pytest.raises(ValueError, match='bounded real'):
-            moment_estimates(3, outside, 1.0, 0.0, (0, 0, 0), moment_meta)
+            moment_estimates(
+                MomentEstimateRequest(
+                    3, outside, 1.0, 0.0, (0, 0, 0), moment_meta,
+                ),
+            )
         endpoint = Fraction(sign * 10**12)
         at_bound = moment_estimates(
-            3, endpoint, 1.0, 0.0, (0, 0, 0), moment_meta,
+            MomentEstimateRequest(
+                3, endpoint, 1.0, 0.0, (0, 0, 0), moment_meta,
+            ),
         )
         _CHECK.assertEqual(at_bound['mean'], sign * 1000000000000.0)
     # Boolean and text-valued estimates are not mathematical observations.
     for invalid in (True, '0.0', None, float('inf')):
         with pytest.raises(ValueError):
-            moment_estimates(3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta)
+            moment_estimates(
+                MomentEstimateRequest(
+                    3, invalid, 1.0, 0.0, (0, 0, 0), moment_meta,
+                ),
+            )
 
 
 # Contract: Before call: the protected historical artifacts remain intact.
@@ -1473,6 +1491,98 @@ def test_nonfinite_numbers_cannot_be_formatted_as_report_evidence(
 # Preserve the complete original lambda and its runtime argument names.
 
 
+# These independent projection checks require no temporary file or key fixture.
+class DealPolicyProjection(NamedTuple):
+    """Guard the public scalar and exact-count projection boundaries."""
+
+    available: Callable[[], bool] = lambda: (
+        callable(assets.numeric_fields) and callable(assets.count_fields)
+    )
+
+
+_DEAL_POLICY_PROJECTION: Final[DealPolicyProjection] = DealPolicyProjection()
+
+
+# Contract: Before call: the protected historical artifacts remain intact.
+@deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
+# Contract: Before call: the reference input files retain their recorded
+#   integrity.
+@deal.pre(_DEAL_POLICY_01.guard_pre_reference_inputs)
+# Contract: The numeric and exact-count projection APIs are callable.
+@deal.pre(_DEAL_POLICY_PROJECTION.available)
+# Contract: On return: the protected historical artifacts remain intact.
+@deal.post(_DEAL_POLICY_01.guard_post_protected_history)
+# Contract: On return: the reference input files retain their recorded
+#   integrity.
+@deal.post(_DEAL_POLICY_01.guard_post_reference_inputs)
+# Contract: On return: result is identical to None.
+@deal.post(_DEAL_POLICY_01.guard_post_returns_none)
+# Contract: Allow only these declared Deal effects: network, read, write.
+@deal.has('network', 'read', 'write')
+# Independently guard source ownership, input integrity and required
+# test infrastructure.
+# Contract: Before call: the number of items in {HOEFLIN, TOWERS, SEQUENTIAL}
+#   equals 3.
+@deal.pre(_DEAL_POLICY_01.guard_pre_three_distinct_projects)
+# Contract: Before call: ROOT.joinpath('reporting', 'block_simulations.py') is
+#   an existing file.
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_block_simulations_py_file)
+# Contract: Before call: SIMULATION_SOURCE_PATH is an existing file.
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_simulate_py_file)
+# Contract: Before call: ROOT.joinpath('reporting', 'assets.py') is an existing
+#   file.
+@deal.pre(_DEAL_POLICY_01.guard_pre_reporting_assets_py_file)
+# Contract: Before call: statistics.moment_result is callable.
+@deal.pre(_DEAL_POLICY_01.guard_pre_moment_result_callable)
+# Contract: Before call: statistics.event_result is callable.
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_event_result_callable)
+# Contract: Before call: statistics.pool_rows is callable.
+@deal.pre(_DEAL_POLICY_01.guard_pre_statistics_pool_rows_callable)
+# Contract: Before call: assets.write_assets is callable.
+@deal.pre(_DEAL_POLICY_01.guard_pre_assets_write_assets_callable)
+def test_count_and_numeric_projection_preserve_exact_domains() -> None:
+    """Check ordered scalar projections without converting integer counts."""
+    # Numeric calculations must not coerce an exact count into binary64,
+    # confuse a Boolean with an integer, or discard the chosen field order.
+    numeric_source: dict[str, object] = {
+        'count': 2**53 + 1,
+        'rate': 0.125,
+        'label': 'case',
+        'missing': None,
+    }
+    numeric_before = copy.deepcopy(numeric_source)
+    selected = assets.numeric_fields(numeric_source, ('rate', 'count'))
+    _CHECK.assertEqual(tuple(selected), ('rate', 'count'))
+    _CHECK.assertEqual(selected['count'], 2 ** 53 + 1)
+    if not exact_python_int(selected['count']):
+        raise AssertionError
+    _CHECK.assertEqual(selected['rate'], 0.125)
+    _CHECK.assertIsNot(selected, numeric_source)
+    _CHECK.assertEqual(numeric_source, numeric_before)
+    # The count projection is stricter than the real-valued projection.
+    # In particular, a representable float is not evidence of an exact count.
+    count_source: dict[str, object] = {'count': 2**53 + 1, 'zero': 0}
+    counts = assets.count_fields(count_source, ('zero', 'count'))
+    _CHECK.assertEqual(tuple(counts), ('zero', 'count'))
+    _CHECK.assertEqual(counts, {'zero': 0, 'count': 2 ** 53 + 1})
+    _CHECK.assertIs(counts['count'], count_source['count'])
+    _CHECK.assertIsNot(counts, count_source)
+    _CHECK.assertEqual(
+        assets.format_number(counts['count']),
+        '$9007199254740993$',
+    )
+    for invalid_count in (0.5, 1.0, -1, True, '1', None, float('inf')):
+        with pytest.raises((TypeError, ValueError, deal.PreContractError)):
+            assets.count_fields({'count': invalid_count}, ('count',))
+    for malformed in ('0.125', True, None, float('nan'), float('inf')):
+        invalid_row = dict(numeric_source, rate=malformed)
+        with pytest.raises((TypeError, deal.PreContractError)):
+            assets.numeric_fields(invalid_row, ('rate',))
+    for invalid_fields in ((), ('rate', 'rate'), ('absent',), ('_meta',)):
+        with pytest.raises((KeyError, ValueError, deal.PreContractError)):
+            assets.numeric_fields(numeric_source, invalid_fields)
+
+
 @pytest.mark.parametrize('invalid_key', [1, None, ('column',)])
 # Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_01.guard_pre_protected_history)
@@ -1561,45 +1671,6 @@ def test_csv_writer_preserves_numeric_rows_and_rejects_heterogeneous_schema(
     _CHECK.assertEqual(source, original)
     _CHECK.assertEqual(assets.public_scalar_rows([]), [])
     _CHECK.assertEqual(assets.public_scalar_rows([{'_hidden': 1}]), [{}])
-    # Numeric calculations must not coerce an exact count into binary64,
-    # confuse a Boolean with an integer, or discard the chosen field order.
-    numeric_source: dict[str, object] = {
-        'count': 2**53 + 1,
-        'rate': 0.125,
-        'label': 'case',
-        'missing': None,
-    }
-    numeric_before = copy.deepcopy(numeric_source)
-    selected = assets.numeric_fields(numeric_source, ('rate', 'count'))
-    _CHECK.assertEqual(tuple(selected), ('rate', 'count'))
-    _CHECK.assertEqual(selected['count'], 2 ** 53 + 1)
-    if not exact_python_int(selected['count']):
-        raise AssertionError
-    _CHECK.assertEqual(selected['rate'], 0.125)
-    _CHECK.assertIsNot(selected, numeric_source)
-    _CHECK.assertEqual(numeric_source, numeric_before)
-    # The count projection is stricter than the real-valued projection.
-    # In particular, a representable float is not evidence of an exact count.
-    count_source: dict[str, object] = {'count': 2**53 + 1, 'zero': 0}
-    counts = assets.count_fields(count_source, ('zero', 'count'))
-    _CHECK.assertEqual(tuple(counts), ('zero', 'count'))
-    _CHECK.assertEqual(counts, {'zero': 0, 'count': 2 ** 53 + 1})
-    _CHECK.assertIs(counts['count'], count_source['count'])
-    _CHECK.assertIsNot(counts, count_source)
-    _CHECK.assertEqual(
-        assets.format_number(counts['count']),
-        '$9007199254740993$',
-    )
-    for invalid_count in (0.5, 1.0, -1, True, '1', None, float('inf')):
-        with pytest.raises((TypeError, ValueError, deal.PreContractError)):
-            assets.count_fields({'count': invalid_count}, ('count',))
-    for malformed in ('0.125', True, None, float('nan'), float('inf')):
-        invalid_row = dict(numeric_source, rate=malformed)
-        with pytest.raises((TypeError, deal.PreContractError)):
-            assets.numeric_fields(invalid_row, ('rate',))
-    for invalid_fields in ((), ('rate', 'rate'), ('absent',), ('_meta',)):
-        with pytest.raises((KeyError, ValueError, deal.PreContractError)):
-            assets.numeric_fields(numeric_source, invalid_fields)
     # Parameterized negative cases exercise the runtime precondition, just
     # as the numeric domain tests do, without a statically invalid literal
     # call in the positive Deal lint inventory.
@@ -2864,6 +2935,181 @@ type _PolicyValidator6 = Callable[[Path, pytest.MonkeyPatch], bool | str]
 type _PolicyValidator7 = Callable[[Path, pytest.MonkeyPatch, None], bool | str]
 
 
+type _RetainedPost = Callable[[assets.AssetData], bool]
+
+
+class DealPolicyReadRetainedAssets(NamedTuple):
+    """Verify the independent retained JSON schema before report generation."""
+
+    path: Callable[[object], bool]
+    directory: Callable[[Path], bool]
+    exists: Callable[[Path], bool]
+    mapping: Callable[[object], bool]
+    fields: _RetainedPost
+    pooled: _RetainedPost
+    replicas: _RetainedPost
+    pooled_schema: _RetainedPost
+    replicas_schema: _RetainedPost
+    config: _RetainedPost
+    optional_sources: _RetainedPost
+    history: _RetainedPost
+    reference: _RetainedPost
+
+
+_DEAL_ARGS_READ_RETAINED: Final[
+    tuple[
+        Callable[[object], bool],
+        Callable[[Path], bool],
+        Callable[[Path], bool],
+        Callable[[object], bool],
+        _RetainedPost,
+        _RetainedPost,
+        _RetainedPost,
+        _RetainedPost,
+        _RetainedPost,
+        _RetainedPost,
+        _RetainedPost,
+        _RetainedPost,
+        _RetainedPost,
+    ]
+] = (
+    # path
+    lambda retained: isinstance(
+        retained, Path,
+    ),
+    # directory
+    lambda retained: retained.is_dir(),
+    # exists
+    lambda retained: retained.joinpath(
+        'summary.json',
+    ).is_file(),
+    # mapping
+    lambda result: isinstance(result, dict),
+    # fields
+    lambda result: (
+        {'pooled', 'replicates', 'config'} <= result.keys()
+    ),
+    # pooled
+    lambda result: bool(result['pooled']),
+    # replicas
+    lambda result: bool(result['replicates']),
+    # pooled_schema
+    lambda result: all(
+        isinstance(cast(object, row), dict) for row in result['pooled']
+    ),
+    # replicas_schema
+    lambda result: all(
+        isinstance(cast(object, row), dict) for row in result['replicates']
+    ),
+    # config
+    lambda result: isinstance(
+        cast(object, result['config']), dict,
+    ),
+    # optional_sources
+    lambda result: (
+        'sources' not in result
+        or all(
+            isinstance(cast(object, source), dict)
+            for source in result['sources']
+        )
+    ),
+    # history
+    lambda result: protected_history_intact(),
+    # reference
+    lambda result: reference_inputs_intact(),
+)
+
+
+_DEAL_POLICY_READ_RETAINED: Final[DealPolicyReadRetainedAssets] = (
+    DealPolicyReadRetainedAssets(*_DEAL_ARGS_READ_RETAINED)
+)
+
+
+# Contract: Require a path representing the retained evidence directory.
+@deal.pre(_DEAL_POLICY_READ_RETAINED.path)
+# Contract: The retained evidence directory must exist.
+@deal.pre(_DEAL_POLICY_READ_RETAINED.directory)
+# Contract: Its original summary JSON file must exist.
+@deal.pre(_DEAL_POLICY_READ_RETAINED.exists)
+# Contract: Decode a mapping, not a replacement observation.
+@deal.post(_DEAL_POLICY_READ_RETAINED.mapping)
+# Contract: Preserve the required top-level schema.
+@deal.post(_DEAL_POLICY_READ_RETAINED.fields)
+# Contract: Pooled evidence is nonempty.
+@deal.post(_DEAL_POLICY_READ_RETAINED.pooled)
+# Contract: Replicate evidence is nonempty.
+@deal.post(_DEAL_POLICY_READ_RETAINED.replicas)
+# Contract: Each pooled row is a mapping.
+@deal.post(_DEAL_POLICY_READ_RETAINED.pooled_schema)
+# Contract: Each replicate row is a mapping.
+@deal.post(_DEAL_POLICY_READ_RETAINED.replicas_schema)
+# Contract: The original configuration remains a mapping.
+@deal.post(_DEAL_POLICY_READ_RETAINED.config)
+# Contract: Optional source provenance remains a list of mappings.
+@deal.post(_DEAL_POLICY_READ_RETAINED.optional_sources)
+# Contract: Historical evidence must not change during decoding.
+@deal.post(_DEAL_POLICY_READ_RETAINED.history)
+# Contract: Reference inputs must remain intact after decoding.
+@deal.post(_DEAL_POLICY_READ_RETAINED.reference)
+# Contract: Permit the original decode and assertion failures.
+@deal.raises(
+    AssertionError, OSError, KeyError, ValueError, TypeError, JSONDecodeError,
+)
+# Contract: The retained data reader never writes simulation evidence.
+@deal.has('read', 'import', 'network')
+def _read_retained_asset_data(retained: Path) -> assets.AssetData:
+    """Read and independently check the retained summary without mutation."""
+    # Check the decoded input schema before supplying it to the actual
+    # writer. Preserve every original field, including optional metadata.
+    raw: object = cast(
+        object,
+        json.loads(
+            retained.joinpath('summary.json').read_text(encoding='utf-8'),
+        ),
+    )
+    if not isinstance(raw, dict):
+        raise AssertionError
+    record = cast(dict[object, object], raw)
+    _CHECK.assertTrue(all(isinstance(key, str) for key in record))
+    for field in ('pooled', 'replicates'):
+        group = record[field]
+        if not isinstance(group, list):
+            raise AssertionError
+        elements = cast(list[object], group)
+        for element in elements:
+            _CHECK.assertIsInstance(element, dict)
+            row_mapping = cast(dict[object, object], element)
+            _CHECK.assertTrue(
+                all(isinstance(key, str) for key in row_mapping),
+            )
+    configuration = record['config']
+    _CHECK.assertIsInstance(configuration, dict)
+    config_mapping = cast(dict[object, object], configuration)
+    _CHECK.assertTrue(all(isinstance(key, str) for key in config_mapping))
+    if 'sources' in record:
+        sources = record['sources']
+        _CHECK.assertIsInstance(sources, list)
+        entries = cast(list[object], sources)
+        for entry in entries:
+            _CHECK.assertIsInstance(entry, dict)
+            source_mapping = cast(dict[object, object], entry)
+            _CHECK.assertTrue(
+                all(
+                    (
+                        isinstance(key, str) and isinstance(value, str)
+                        for key, value in source_mapping.items()
+                    ),
+                ),
+            )
+    if 'diagnostics_passed' in record:
+        _CHECK.assertIsInstance(record['diagnostics_passed'], bool)
+    if 'diagnostic_tail' in record:
+        _CHECK.assertIsInstance(record['diagnostic_tail'], (int, float))
+    # The preceding checks cover the outer AssetData schema and its
+    # nested mapping keys. Writer contracts still validate numeric cells.
+    return cast(assets.AssetData, record)
+
+
 # Regression for the retained campaign: no new random draws are needed
 # to verify that its generated report text agrees with its observed counts.
 # Typed predicates for test_hoeflin_retained_rare_count_range; input and
@@ -2943,8 +3189,8 @@ _DEAL_POLICY_10: Final[DealPolicyTestHoeflinRetainedRareCountRange] = (
 # Contract: On return: result is identical to None.
 @deal.post(_DEAL_POLICY_01.guard_post_returns_none)
 # Contract: Allow only these declared Deal effects: network, read, write,
-#   global.
-@deal.has('network', 'read', 'write', 'global')
+#   global, import.
+@deal.has('network', 'read', 'write', 'global', 'import')
 # Contract: On return: the protected historical artifacts remain intact.
 @deal.post(_DEAL_POLICY_01.guard_post_protected_history)
 # Contract: On return: the reference input files retain their recorded
@@ -2969,55 +3215,7 @@ def test_hoeflin_retained_rare_count_range(
     byte-for-byte with the checked-in versions.
     """
     retained = ROOT.joinpath('analyses', HOEFLIN, 'simulation-data')
-    # Check the decoded input schema before supplying it to the actual
-    # writer. Preserve every original field, including optional metadata.
-    raw: object = cast(
-        object,
-        json.loads(
-            retained.joinpath('summary.json').read_text(encoding='utf-8'),
-        ),
-    )
-    if not isinstance(raw, dict):
-        raise AssertionError
-    record = cast(dict[object, object], raw)
-    _CHECK.assertTrue(all(isinstance(key, str) for key in record))
-    for field in ('pooled', 'replicates'):
-        group = record[field]
-        if not isinstance(group, list):
-            raise AssertionError
-        elements = cast(list[object], group)
-        for element in elements:
-            _CHECK.assertIsInstance(element, dict)
-            row_mapping = cast(dict[object, object], element)
-            _CHECK.assertTrue(
-                all(isinstance(key, str) for key in row_mapping),
-            )
-    configuration = record['config']
-    _CHECK.assertIsInstance(configuration, dict)
-    config_mapping = cast(dict[object, object], configuration)
-    _CHECK.assertTrue(all(isinstance(key, str) for key in config_mapping))
-    if 'sources' in record:
-        sources = record['sources']
-        _CHECK.assertIsInstance(sources, list)
-        entries = cast(list[object], sources)
-        for entry in entries:
-            _CHECK.assertIsInstance(entry, dict)
-            source_mapping = cast(dict[object, object], entry)
-            _CHECK.assertTrue(
-                all(
-                    (
-                        isinstance(key, str) and isinstance(value, str)
-                        for key, value in source_mapping.items()
-                    ),
-                ),
-            )
-    if 'diagnostics_passed' in record:
-        _CHECK.assertIsInstance(record['diagnostics_passed'], bool)
-    if 'diagnostic_tail' in record:
-        _CHECK.assertIsInstance(record['diagnostic_tail'], (int, float))
-    # The preceding checks cover the outer AssetData schema and its
-    # nested mapping keys. Writer contracts still validate numeric cells.
-    data = cast(assets.AssetData, record)
+    data = _read_retained_asset_data(retained)
     with retained.joinpath('moments.csv').open(
         encoding='utf-8', newline='',
     ) as stream:

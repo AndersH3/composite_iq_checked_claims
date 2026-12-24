@@ -7,8 +7,7 @@ Researcher/requester: Anders Hellström. AI-assisted refactoring.
 
 import csv
 import json
-import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NamedTuple, cast
@@ -16,6 +15,13 @@ from typing import Final, NamedTuple, cast
 import deal
 
 from library.python.numeric import exact_python_int, finite_real
+from reporting.asset_discussion import (
+    NarrativeInputs,
+    append_seed_provenance,
+    hoeflin_discussion,
+    sequential_discussion,
+    towers_discussion,
+)
 from reporting.asset_event_tables import (
     write_towers_tables,
 )
@@ -522,210 +528,21 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
     pooled = public_scalar_rows(data['pooled'])
     replicas = public_scalar_rows(data['replicates'])
     write_csv(directory.joinpath('replicate-records.csv'), replicas)
-    max_mean, max_event, ratios, variance_ratios = _asset_diagnostics(
-        pooled, replicas,
+    diagnostics = _asset_diagnostics(pooled, replicas)
+    # Each project writes its original tables and computes its narrative
+    # before adding common seed provenance and diagnostic macros.
+    narrative = NarrativeInputs(
+        directory, pooled, replicas, config, diagnostics.sd_ratios,
     )
-    rare_min, rare_max = 0, 0
-
-    # Generate each narrative in the same branch as its tables. This keeps
-    # the calibrated and rare-event records scoped to the Towers branch
-    # and makes their definite assignment explicit without dummy records.
-    # A changed trial count or seed configuration cannot leave stale text.
     if project == 'hoeflin-ferguson':
-        write_hoeflin_tables(directory, pooled, replicas, config)
-        # Hoeflin's narrative concerns the eight pooled battery sizes,
-        # not the individual replicate counts used by the Towers writer.
-        rare_counts = [
-            count_fields(row, ('count_rare',))['count_rare'] for row in pooled
-        ]
-        rare_min, rare_max = min(rare_counts), max(rare_counts)
-        first = next(row for row in pooled if row['n'] == 1)
-        last = next(row for row in pooled if row['n'] == 1000)
-        first_numbers = numeric_fields(first, ('mse',))
-        last_numbers = numeric_fields(last, ('mse', 'observed_sd'))
-        discussion = (
-            r'\subsection{Specific observations in the recorded run}'
-            + '\n'
-            + 'At $n=1$ and $n=1000$, the observed factor-prediction MSEs are '
-            + format_number(first_numbers['mse'])
-            + ' and '
-            + format_number(last_numbers['mse'])
-            + ', respectively. The raw-mean SD at $n=1000$ is '
-            + format_number(last_numbers['observed_sd'])
-            + (
-                r', close to its positive correlation floor $\sqrt{0.6}$; '
-                r'the decreasing MSE concerns recovery of the simulated '
-                r'factor, not removal of population differences. '
-            )
-            + 'The pooled rare count ranges from '
-            + str(rare_min)
-            + ' to '
-            + str(rare_max)
-            + (
-                r' across the eight coupled sizes. A count on this scale '
-                r'is sensitive to individual extreme draws; the exact '
-                r'intervals quantify that uncertainty. The shared draws '
-                r'prevent adding these eight counts as independent '
-                r'evidence.'
-            )
-            + '\n'
-        )
+        narrative_result = hoeflin_discussion(narrative)
     elif project == 'towers-multiple-test-admissions':
-        calibrated, rare_case, rare_min, rare_max = write_towers_tables(
-            directory, pooled, replicas,
-        )
-        nominal = next(row for row in pooled if row['label'] == 'E2')
-        nominal_numbers = numeric_fields(nominal, ('union',))
-        calibrated_numbers = numeric_fields(
-            calibrated,
-            (
-                'union_low',
-                'theory_union',
-                'union_high',
-                'union',
-                'mean_error_se',
-            ),
-        )
-        target_inside = (
-            calibrated_numbers['union_low']
-            <= calibrated_numbers['theory_union']
-            <= calibrated_numbers['union_high']
-        )
-        discussion = (
-            r'\subsection{Specific observations in the recorded run}'
-            + '\n'
-            + 'The nominal E2 rule admits '
-            + str(nominal['union_count'])
-            + ' of '
-            + str(nominal['n_samples'])
-            + ' pairs ('
-            + format_number(100 * nominal_numbers['union'], 4)
-            + r'\%), while OR2 admits '
-            + str(calibrated['union_count'])
-            + ' ('
-            + format_number(100 * calibrated_numbers['union'], 4)
-            + r'\%). The latter is '
-            + format_number(calibrated_numbers['mean_error_se'], 3)
-            + (
-                ' binomial standard errors from its fixed model target. '
-                'The target '
-            )
-            + ('is inside' if target_inside else 'is outside')
-            + (
-                r" this run's displayed 95\% Wilson interval. Such a "
-                r'pointwise interval can miss a known target in a '
-                r'correctly specified simulation; the much more '
-                r'conservative, predeclared implementation diagnostic '
-                r'still passes. The cutoff and seeds were not retuned.'
-            )
-            + '\n\n'
-            + 'For Rare, '
-            + str(rare_case['both'])
-            + ' joint passes occur among '
-            + str(rare_case['marginal_a'])
-            + (
-                ' passers of A. Thus the conditional estimate is based on '
-                'that small actual denominator, not the full '
-            )
-            + str(rare_case['n_samples'])
-            + (
-                ' pairs. The conditional interval and the separate exact '
-                'joint interval make the loss of rare-event precision '
-                'visible.'
-            )
-            + '\n'
-        )
+        narrative_result = towers_discussion(narrative)
     else:
-        write_sequential_tables(directory, pooled, replicas, config)
-        selected = next(
-            row
-            for row in pooled
-            if row['r'] == 2
-            and row['k'] == 10
-            and row['mode'] == 'conditional'
-        )
-        limit = next(
-            row
-            for row in pooled
-            if row['r'] == 1 and row['mode'] == 'conditional_limit'
-        )
-        selected_numbers = numeric_fields(
-            selected, ('mean_iq', 'sd_iq', 'theory_mean_iq', 'theory_sd_iq'),
-        )
-        limit_numbers = numeric_fields(limit, ('mean_iq', 'mean_error_se'))
-        discussion = (
-            r'\subsection{Specific observations in the recorded run}'
-            + '\n'
-            + (
-                'With two observed IQ-150 scores and ten future scores, '
-                'the simulated actual-mean centre is '
-            )
-            + format_number(selected_numbers['mean_iq'], 4)
-            + ' IQ and its outcome SD is '
-            + format_number(selected_numbers['sd_iq'], 4)
-            + ' IQ, compared with targets '
-            + format_number(selected_numbers['theory_mean_iq'], 4)
-            + ' and '
-            + format_number(selected_numbers['theory_sd_iq'], 4)
-            + (
-                '. These SD units describe a single actual mean, not its '
-                'Monte Carlo estimation error. '
-            )
-            + 'For the one-start limiting law, the observed centre '
-            + format_number(limit_numbers['mean_iq'], 4)
-            + ' differs from target 130 by '
-            + format_number(limit_numbers['mean_error_se'], 3)
-            + (
-                ' Monte Carlo standard errors. This small '
-                'centre-estimation discrepancy is distinct from the '
-                'limiting outcome SD of approximately 7.35 IQ\\@. '
-                'The largest '
-                'relative SD discrepancy over all laws is '
-            )
-            + format_number(100 * max(ratios, default=0), 4)
-            + (
-                r'\%; pointwise 95\% intervals are not simultaneous '
-                r'guarantees across all 24 laws.'
-            )
-            + '\n'
-        )
-    # Catalog provenance belongs to the generated discussion, not to a
-    # manually edited seed label. Historical and small test records without
-    # a catalog retain their original byte representation.
-    seed_source = config.get('seed_source')
-    if seed_source is not None:
-        seed_digest = (
-            cast(Mapping[object, object], seed_source).get('sha256')
-            if isinstance(seed_source, Mapping)
-            else None
-        )
-        root_values = cast(Sequence[object], config.get('seeds'))
-        if (
-            not isinstance(seed_digest, str)
-            or re.fullmatch('[0-9a-f]{64}', seed_digest) is None
-            or not isinstance(root_values, (list, tuple))
-            or len(root_values) != replicate_count
-            or not all(
-                isinstance(root, int)
-                and exact_python_int(root)
-                and 0 <= root < 2**32
-                for root in root_values
-            )
-        ):
-            raise ValueError('Expected catalog digest and ordered roots')
-        discussion += (
-            '\n'
-            + r'\par\begingroup\raggedright\noindent'
-            + r'\textbf{Executed seed provenance.} '
-            + 'Ordered root seeds: '
-            + ', '.join(str(root) for root in root_values)
-            + '. Catalog SHA-256: '
-            + r'\nolinkurl{'
-            + seed_digest
-            + '}. The values above are tied to this executed campaign.'
-            + r'\par\endgroup'
-            + '\n'
-        )
+        narrative_result = sequential_discussion(narrative)
+    discussion = append_seed_provenance(
+        narrative_result.discussion, config, replicate_count,
+    )
     directory.joinpath('results-discussion.tex').write_text(
         discussion, encoding='utf-8',
     )
@@ -737,12 +554,16 @@ def write_assets(project: str, data: AssetData) -> AssetBuild:
         'SimReplicates': str(replicate_count),
         'SimPooledTrials': f'{trials * replicate_count:,}'.replace(',', r'\,'),
         'SimChunk': f'{chunk:,}'.replace(',', r'\,'),
-        'SimMaxMeanSE': f'{max_mean:.3f}',
-        'SimMaxVarianceRatio': f'{max(variance_ratios, default=0):.6f}',
-        'SimRareMin': str(rare_min),
-        'SimRareMax': str(rare_max),
-        'SimMaxEventSE': f'{max_event:.3f}',
-        'SimMaxSDRelativeError': f'{max(ratios, default=0):.6f}',
+        'SimMaxMeanSE': f'{diagnostics.max_mean:.3f}',
+        'SimMaxVarianceRatio': (
+            f'{max(diagnostics.variance_ratios, default=0):.6f}'
+        ),
+        'SimRareMin': str(narrative_result.rare_min),
+        'SimRareMax': str(narrative_result.rare_max),
+        'SimMaxEventSE': f'{diagnostics.max_event:.3f}',
+        'SimMaxSDRelativeError': (
+            f'{max(diagnostics.sd_ratios, default=0):.6f}'
+        ),
     }
     directory.joinpath('macros.tex').write_text(
         '% Computed by the Dask report task; display rounding only.\n'

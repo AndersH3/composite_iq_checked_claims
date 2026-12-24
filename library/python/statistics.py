@@ -13,7 +13,9 @@ from library.python.statistics_events import (
     conditional_wilson as _conditional_wilson,
 )
 from library.python.statistics_moments import (
+    MomentEstimateRequest,
     MomentEstimates,
+    SequentialIQRequest,
     moment_estimates,
     moment_result,
 )
@@ -67,7 +69,9 @@ __all__ = [
     'GridRow',
     'sample_identifiers',
     '_sequential_iq_fields',
+    'MomentEstimateRequest',
     'MomentEstimates',
+    'SequentialIQRequest',
     'moment_estimates',
     'moment_result',
     '_conditional_wilson',

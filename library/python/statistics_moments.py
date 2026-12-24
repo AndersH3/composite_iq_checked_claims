@@ -15,6 +15,7 @@ import deal
 from scipy.stats import binomtest, chi2, norm
 
 from library.python.numeric import exact_python_int
+from library.python.statistics_moment_inputs import moment_inputs
 from library.python.statistics_schema import (
     HOEFLIN,
     MOMENT_META,
@@ -23,15 +24,22 @@ from library.python.statistics_schema import (
     sample_identifiers,
 )
 
-# Shared exact callable signatures for record fields and tuple slots.
-type _PolicyValidator5 = (
-    Callable[[int, float, float, float, float, float], bool | str]
-)
-type _PolicyValidator6 = (
-    Callable[
-        [int, float, float, float, float, float, dict[str, float]], bool | str,
-    ]
-)
+
+class SequentialIQRequest(NamedTuple):
+    """Fixed moment inputs for the affine IQ-scale transformation."""
+
+    n: int
+    mean: float
+    mu: float
+    variance: float
+    v: float
+    se: float
+
+
+type _PolicyValidator5 = Callable[[SequentialIQRequest], bool | str]
+type _PolicyValidator6 = Callable[
+    [SequentialIQRequest, dict[str, float]], bool | str,
+]
 
 
 # Sequential reporting uses a single affine IQ scale. Keeping the
@@ -43,56 +51,55 @@ type _PolicyValidator6 = (
 class DealPolicySequentialIqFields(NamedTuple):
     """Immutable named validators for sequential iq fields."""
 
-    pre_01: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
-        exact_python_int(n) and n >= 2
+    pre_01: _PolicyValidator5 = lambda request: (
+        exact_python_int(request.n) and request.n >= 2
     )
-    pre_02: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
-        math.isfinite(mean)
+    pre_02: _PolicyValidator5 = lambda request: (
+        math.isfinite(request.mean)
     )
-    pre_03: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
-        math.isfinite(mu)
+    pre_03: _PolicyValidator5 = lambda request: (
+        math.isfinite(request.mu)
     )
-    pre_04: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
-        math.isfinite(variance) and variance >= 0
+    pre_04: _PolicyValidator5 = lambda request: (
+        math.isfinite(request.variance) and request.variance >= 0
     )
-    pre_05: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
-        math.isfinite(v) and v >= 0
+    pre_05: _PolicyValidator5 = lambda request: (
+        math.isfinite(request.v) and request.v >= 0
     )
-    pre_06: _PolicyValidator5 = lambda n, mean, mu, variance, v, se: (
-        math.isfinite(se) and se >= 0
+    pre_06: _PolicyValidator5 = lambda request: (
+        math.isfinite(request.se) and request.se >= 0
     )
     ensure_01: _PolicyValidator6 = (
-        lambda n, mean, mu, variance, v, se, result: (
-            result['mean_iq'] == 100 + 15 * mean
+        lambda request, result: (
+            result['mean_iq'] == 100 + 15 * request.mean
         )
     )
     ensure_02: _PolicyValidator6 = (
-        lambda n, mean, mu, variance, v, se, result: (
-            result['theory_mean_iq'] == 100 + 15 * mu
+        lambda request, result: (
+            result['theory_mean_iq'] == 100 + 15 * request.mu
         )
     )
     ensure_03: _PolicyValidator6 = (
-        lambda n, mean, mu, variance, v, se, result: (
-            result['sd_iq'] == 15 * math.sqrt(variance)
+        lambda request, result: (
+            result['sd_iq'] == 15 * math.sqrt(request.variance)
         )
     )
     ensure_04: _PolicyValidator6 = (
-        lambda n, mean, mu, variance, v, se, result: (
-            result['theory_sd_iq'] == 15 * math.sqrt(v)
+        lambda request, result: (
+            result['theory_sd_iq'] == 15 * math.sqrt(request.v)
         )
     )
     ensure_05: _PolicyValidator6 = (
-        lambda n, mean, mu, variance, v, se, result: (
-            result['mean_se_iq'] == 15 * se
+        lambda request, result: (
+            result['mean_se_iq'] == 15 * request.se
         )
     )
     post_01: Callable[[dict[str, float]], bool | str] = lambda result: (
         0 <= result['sd_low_iq'] <= result['sd_high_iq']
     )
-    ensure_06: _PolicyValidator6 = (
-        lambda n, mean, mu, variance, v, se, result: (
-            variance != 0 or result['sd_low_iq'] == result['sd_high_iq'] == 0
-        )
+    ensure_06: _PolicyValidator6 = lambda request, result: (
+        request.variance != 0
+        or result['sd_low_iq'] == result['sd_high_iq'] == 0
     )
 
 
@@ -139,7 +146,7 @@ _DEAL_POLICY_02: Final[DealPolicySequentialIqFields] = (
 # Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def sequential_iq_fields(
-    n: int, mean: float, mu: float, variance: float, v: float, se: float,
+    request: SequentialIQRequest,
 ) -> dict[str, float]:
     """Convert standardized sequential moments to IQ units and SD bounds.
 
@@ -148,6 +155,7 @@ def sequential_iq_fields(
     uses SciPy chi-square quantiles with n minus one degrees of freedom.
     Preserve zero-width intervals for a deterministic observed sample.
     """
+    n, mean, mu, variance, v, se = request
     low = math.sqrt((n - 1) * variance / float(chi2.ppf(0.975, n - 1)))
     high = math.sqrt((n - 1) * variance / float(chi2.ppf(0.025, n - 1)))
     return {
@@ -192,27 +200,21 @@ class MomentEstimates(TypedDict):
     theory_rate_rare: float
 
 
-# Shared exact callable signatures for record fields and tuple slots.
-type _PolicyValidator7 = (
-    Callable[
-        [int, object, object, object, Sequence[object], Mapping[str, object]],
-        bool | str,
-    ]
-)
-type _PolicyValidator8 = (
-    Callable[
-        [
-            int,
-            object,
-            object,
-            object,
-            Sequence[object],
-            Mapping[str, object],
-            MomentEstimates,
-        ],
-        bool | str,
-    ]
-)
+class MomentEstimateRequest(NamedTuple):
+    """Raw observation and model inputs, validated by the moment kernel."""
+
+    n: int
+    mean: object
+    variance: object
+    mse: object
+    counts: Sequence[object]
+    meta: Mapping[str, object]
+
+
+type _PolicyValidator7 = Callable[[MomentEstimateRequest], bool | str]
+type _PolicyValidator8 = Callable[
+    [MomentEstimateRequest, MomentEstimates], bool | str,
+]
 type _PolicyValidator9 = Callable[[MomentEstimates], bool | str]
 
 
@@ -224,52 +226,52 @@ type _PolicyValidator9 = Callable[[MomentEstimates], bool | str]
 class DealPolicyMomentEstimates(NamedTuple):
     """Immutable named validators for moment estimates."""
 
-    pre_01: _PolicyValidator7 = lambda n, mean, variance, mse, counts, meta: (
-        exact_python_int(n) and n >= 2
+    pre_01: _PolicyValidator7 = lambda request: (
+        exact_python_int(request.n) and request.n >= 2
     )
-    pre_02: _PolicyValidator7 = lambda n, mean, variance, mse, counts, meta: (
+    pre_02: _PolicyValidator7 = lambda request: (
         isinstance(
-            counts,
+            request.counts,
             (tuple, list),
         )
-        and len(counts) == 3
+        and len(request.counts) == 3
     )
-    pre_03: _PolicyValidator7 = lambda n, mean, variance, mse, counts, meta: (
-        isinstance(meta, dict)
-        and {'theory_mean', 'theory_variance'} <= meta.keys()
+    pre_03: _PolicyValidator7 = lambda request: (
+        isinstance(request.meta, dict)
+        and {'theory_mean', 'theory_variance'} <= request.meta.keys()
     )
     ensure_01: _PolicyValidator8 = (
-        lambda n, mean, variance, mse, counts, meta, result: (
+        lambda request, result: (
             (
                 result['count2'],
                 result['count3'],
                 result['count_rare'],
             )
-            == tuple(counts)
+            == tuple(request.counts)
         )
     )
     ensure_02: _PolicyValidator8 = (
-        lambda n, mean, variance, mse, counts, meta, result: (
+        lambda request, result: (
             0
             <= result['count_rare']
             <= result['count3']
             <= result['count2']
-            <= n
+            <= request.n
         )
     )
     ensure_03: _PolicyValidator8 = (
-        lambda n, mean, variance, mse, counts, meta, result: (
-            result['rate2'] == result['count2'] / n
+        lambda request, result: (
+            result['rate2'] == result['count2'] / request.n
         )
     )
     ensure_04: _PolicyValidator8 = (
-        lambda n, mean, variance, mse, counts, meta, result: (
-            result['rate3'] == result['count3'] / n
+        lambda request, result: (
+            result['rate3'] == result['count3'] / request.n
         )
     )
     ensure_05: _PolicyValidator8 = (
-        lambda n, mean, variance, mse, counts, meta, result: (
-            result['rate_rare'] == result['count_rare'] / n
+        lambda request, result: (
+            result['rate_rare'] == result['count_rare'] / request.n
         )
     )
     post_01: _PolicyValidator9 = lambda result: math.isfinite(result['mean'])
@@ -349,12 +351,7 @@ _DEAL_POLICY_03: Final[DealPolicyMomentEstimates] = DealPolicyMomentEstimates()
 # Contract: Allow only these declared Deal effects: network.
 @deal.has('network')
 def moment_estimates(
-    n: int,
-    mean: object,
-    variance: object,
-    mse: object,
-    counts: Sequence[object],
-    meta: Mapping[str, object],
+    request: MomentEstimateRequest,
 ) -> MomentEstimates:
     """Calculate common moment estimates from checked real observations.
 
@@ -364,92 +361,42 @@ def moment_estimates(
     depend on floating-point conversion. Preserve the existing SciPy
     confidence intervals and deterministic-law tolerance.
     """
-    raw = (
-        mean,
-        variance,
-        mse,
-        meta.get('theory_mean'),
-        meta.get('theory_variance'),
+    n = request.n
+    inputs = moment_inputs(
+        n, (request.mean, request.variance, request.mse),
+        request.counts, request.meta,
     )
-    values: list[float] = []
-    for index, value in enumerate(raw):
-        # Check the type before converting exactly once, and retain the
-        # original real-domain bounds before rounding to binary64.
-        # A tiny negative Fraction or longdouble must not become a valid
-        # zero variance merely by underflow. Compare the Real itself to
-        # exact integer endpoints; reject all invalid types and values
-        # through the same diagnostic while preserving short circuiting.
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, numbers.Real)
-            or not math.isfinite(numeric := float(value))
-            or value < -(10**12)
-            or not value <= 10**12
-        ):
-            raise ValueError(
-                'Moment inputs must be finite bounded real values',
-            )
-        if index in (1, 2, 4) and value < 0:
-            raise ValueError(
-                'Variances and mean squared errors must be nonnegative',
-            )
-        values.append(numeric)
-    observed_mean, observed_variance, observed_mse = (
-        values[0], values[1], values[2],
-    )
-    mu, v = values[3], values[4]
-    if observed_variance < 0 or observed_mse < 0 or v < 0:
-        raise ValueError(
-            'Variances and mean squared errors must be nonnegative',
-        )
-    tails: list[int] = []
-    for count in counts:
-        # Normalize only actual integral values; the conversion runs once
-        # after the type check, with both failures sharing one diagnostic.
-        if (
-            isinstance(count, bool)
-            or not isinstance(count, numbers.Integral)
-            or not 0 <= (exact := int(count)) <= n
-        ):
-            raise ValueError(
-                'Tail counts must be nonnegative integers bounded by the '
-                'sample size',
-            )
-        tails.append(exact)
-    if len(tails) != 3:
-        raise ValueError('Exactly three nested tail counts are required')
-    c2, c3, cr = tails[0], tails[1], tails[2]
-    if not c2 >= c3 >= cr:
-        raise ValueError('Nested threshold counts are inconsistent')
-    se = math.sqrt(v / n)
+    se = math.sqrt(inputs.theory_variance / n)
     if se == 0 and (
-        abs(observed_mean - mu) > 1e-8 or observed_variance > 1e-8
+        abs(inputs.mean - inputs.theory_mean) > 1e-8 or inputs.variance > 1e-8
     ):
         raise ValueError(
             'A deterministic law produced nonconstant moment summaries',
         )
-    rare = binomtest(cr, n).proportion_ci(
+    rare = binomtest(inputs.count_rare, n).proportion_ci(
         confidence_level=0.95, method='exact',
     )
-    interval2 = binomtest(c2, n).proportion_ci(
+    interval2 = binomtest(inputs.count2, n).proportion_ci(
         confidence_level=0.95, method='wilson',
     )
-    interval3 = binomtest(c3, n).proportion_ci(
+    interval3 = binomtest(inputs.count3, n).proportion_ci(
         confidence_level=0.95, method='wilson',
     )
     return {
-        'mean': observed_mean,
-        'variance': observed_variance,
-        'mse': observed_mse,
+        'mean': inputs.mean,
+        'variance': inputs.variance,
+        'mse': inputs.mse,
         'mean_se': se,
-        'mean_error_se': abs(observed_mean - mu) / se if se else 0.0,
-        'observed_sd': math.sqrt(observed_variance),
-        'count2': c2,
-        'count3': c3,
-        'count_rare': cr,
-        'rate2': c2 / n,
-        'rate3': c3 / n,
-        'rate_rare': cr / n,
+        'mean_error_se': (
+            abs(inputs.mean - inputs.theory_mean) / se if se else 0.0
+        ),
+        'observed_sd': math.sqrt(inputs.variance),
+        'count2': inputs.count2,
+        'count3': inputs.count3,
+        'count_rare': inputs.count_rare,
+        'rate2': inputs.count2 / n,
+        'rate3': inputs.count3 / n,
+        'rate_rare': inputs.count_rare / n,
         'rare_low': float(rare.low),
         'rare_high': float(rare.high),
         'rate2_low': float(interval2.low),
@@ -703,7 +650,9 @@ def moment_result(
             'Moment metadata must identify a complete moment case',
         )
     n = sample_identifiers(meta)[0]
-    estimates = moment_estimates(n, mean, variance, mse, counts, meta)
+    estimates = moment_estimates(
+        MomentEstimateRequest(n, mean, variance, mse, counts, meta),
+    )
     row = metadata_projection(meta)
     # Merge the derived values in their historical order, then apply
     # the project-specific unit transformation without changing metadata.
@@ -775,12 +724,14 @@ def moment_result(
             )
         row.update(
             sequential_iq_fields(
-                n,
-                estimates['mean'],
-                float(theory[0]),
-                estimates['variance'],
-                float(theory[1]),
-                estimates['mean_se'],
+                SequentialIQRequest(
+                    n,
+                    estimates['mean'],
+                    float(theory[0]),
+                    estimates['variance'],
+                    float(theory[1]),
+                    estimates['mean_se'],
+                ),
             ),
         )
     return row

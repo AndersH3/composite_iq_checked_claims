@@ -9,7 +9,6 @@ XeLaTeX/BibTeX and Poppler perform rendering and Dask schedules tasks.
 import argparse
 import csv
 import json
-import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -27,6 +26,11 @@ from dask.multiprocessing import RemoteException
 from library.python.numeric import exact_python_int
 from reporting import provenance
 from reporting.block_simulations import compute, delayed
+from reporting.document_layout import (
+    REQUIRED_PACKAGES,
+    inspect_author,
+    inspect_layout,
+)
 from reporting.provenance import (
     CalledProcessError,
     SubprocessError,
@@ -110,29 +114,6 @@ class RevisionRecord(TypedDict):
     matplotlib_used: bool
     retained_dask_data: RetainedData
     sources: list[InputDigest]
-
-
-REQUIRED_PACKAGES = (
-    'fontspec',
-    'unicode-math',
-    'tcolorbox',
-    'tabularray',
-    'hyperref',
-    'bookmark',
-    'mathtools',
-    'microtype',
-    'scrlayer-scrpage',
-    'cleveref',
-    'amsthm',
-    'booktabs',
-    'graphicx',
-    'float',
-    'enumitem',
-    'scrhack',
-    'listings',
-    'natbib',
-    'xurl',
-)
 
 
 type _PolicyValidator1 = Callable[[object], bool | str]
@@ -277,103 +258,13 @@ def build_document(
         directory, ROOT.joinpath('reporting'), stem,
         evidence.joinpath(stem + '.build.txt'), force=True,
     )
-    log = directory.joinpath('output', 'pdf', stem + '.log').read_text(
-        encoding='utf-8',
-    )
-    # Validate actual compiler inputs rather than trusting a comment or README.
-    inputs = directory.joinpath('output', 'pdf', stem + '.fls').read_text(
-        encoding='utf-8',
-    )
-    loaded = {
-        Path(line[6:]).name
-        for line in inputs.splitlines()
-        if line.startswith('INPUT ')
-    }
-    if 'scrbook.cls' not in loaded or 'This is XeTeX' not in log:
-        raise ValueError(
-            'Report did not use XeLaTeX and KOMA-Script scrbook: ' + stem,
-        )
-    missing = [
-        name for name in REQUIRED_PACKAGES if name + '.sty' not in loaded
-    ]
-    if missing:
-        raise ValueError('Missing required report packages: ' + repr(missing))
-    # Geometry reports the actual four outer margins in TeX points. Sixteen
-    # millimetres is 45.5244 pt to the log's precision; check both dimensions.
-    horizontal = re.search(
-        r'\* h-part:\(L,W,R\)=\(([\d.]+)pt, [\d.]+pt, ([\d.]+)pt\)', log,
-    )
-    vertical = re.search(
-        r'\* v-part:\(T,H,B\)=\(([\d.]+)pt, [\d.]+pt, ([\d.]+)pt\)', log,
-    )
-    if horizontal is None or vertical is None:
-        raise ValueError('Missing actual geometry margin record: ' + stem)
-    margins = [
-        float(value) for value in horizontal.groups() + vertical.groups()
-    ]
-    if not all(abs(value - 45.5244) < 0.001 for value in margins):
-        raise ValueError('Report does not have four 16 mm margins: ' + stem)
-    toc = directory.joinpath('output', 'pdf', stem + '.toc').read_text(
-        encoding='utf-8',
-    )
-    chapters = [
-        line for line in toc.splitlines() if '\\contentsline {chapter}' in line
-    ]
-    if (
-        not chapters
-        or 'AI disclosure' not in chapters[-1]
-        or 'appendix.' not in chapters[-1]
-    ):
-        raise ValueError(
-            'Full AI disclosure is not the final appendix chapter: ' + stem,
-        )
-    # Only the final XeLaTeX log is checked: intermediate passes legitimately
-    # have unresolved references before BibTeX/latexmk resolve dependencies.
-    diagnostics = re.findall(
-        r'(?:Overfull|Underfull) \\[hv]box[^\n]*'
-        r'|Missing character:[^\n]*'
-        r'|[^\n]*(?:undefined references|undefined citations|multiply defined'
-        r'|Citation[^\n]*undefined|Reference[^\n]*undefined)[^\n]*',
-        log,
-    )
-    if diagnostics:
-        raise ValueError(
-            'Unresolved typesetting diagnostics for '
-            + stem
-            + ': '
-            + repr(diagnostics),
-        )
+    margins = inspect_layout(directory.joinpath('output', 'pdf'), stem)
     pdf = directory.joinpath('output', 'pdf', stem + '.pdf')
     info = report_pdf_text(pdf, first_page=False).stdout
-    author = next(
-        (
-            line.split(':', 1)[1].strip()
-            for line in info.splitlines()
-            if line.startswith('Author:')
-        ),
-        '',
+    author = inspect_author(
+        directory, stem, pdf, info,
+        ROOT.joinpath('library', 'latex', 'report_style.tex'),
     )
-    if author != 'Anders Hellström':
-        raise ValueError('Incorrect PDF author metadata: ' + stem)
-    title = report_pdf_text(pdf, first_page=True).stdout
-    # The centralized metadata command is the sole author declaration.
-    # Check both the calling book and the shared template rather than require
-    # books to duplicate the author declaration removed during refactoring.
-    source = directory.joinpath(stem + '.tex').read_text(encoding='utf-8')
-    template = ROOT.joinpath('library', 'latex', 'report_style.tex').read_text(
-        encoding='utf-8',
-    )
-    declarations = re.findall(r'\\author\{([^\n]*)\}', template)
-    title_lines = [line.strip() for line in title.splitlines() if line.strip()]
-    if (
-        declarations != [r'\ProjectAuthor']
-        or source.count(r'\ProjectReportMetadata{') != 1
-        or re.search(r'\\author\s*\{', source) is not None
-        or title_lines.count('Anders Hellström') != 1
-    ):
-        raise ValueError(
-            'Author must be the name alone in source and title page: ' + stem,
-        )
     pages = int(
         next(
             line.split(':', 1)[1]

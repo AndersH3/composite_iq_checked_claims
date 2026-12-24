@@ -6,15 +6,18 @@ Researcher/requester: Anders Hellström. AI-assisted refactoring.
 """
 
 import math
-import numbers
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, NamedTuple, SupportsIndex, TypedDict, cast
+from typing import Final, NamedTuple, SupportsIndex, cast
 
 import deal
 from scipy.stats import binomtest
 
 from library.python.numeric import exact_python_int
+from library.python.statistics_event_inputs import (
+    EventCountFields,
+    event_inputs,
+)
 from library.python.statistics_schema import (
     EVENT_META,
     TOWERS,
@@ -191,7 +194,7 @@ def conditional_wilson(
     return both / selected, float(interval.low), float(interval.high)
 
 
-class EventEstimates(TypedDict):
+class EventEstimates(EventCountFields):
     """Derived event statistics independent of arbitrary case metadata.
 
     Counts are exact Python integers. Conditional probabilities and phi
@@ -199,13 +202,6 @@ class EventEstimates(TypedDict):
     these fields in the historical flat record.
     """
 
-    neither: int
-    a_only: int
-    b_only: int
-    both: int
-    marginal_a: int
-    marginal_b: int
-    union_count: int
     joint: float
     union: float
     theory_union: float
@@ -395,65 +391,35 @@ def event_estimates(
     helper for both directions. Preserve the original floating operation
     order and exact integer conservation checks.
     """
-    # Mixed signed and unsigned NumPy scalars can promote a sum to float.
-    # Validate each cell before converting, and sum only exact Python integers.
-    cells: list[int] = []
-    for count in counts:
-        if isinstance(count, bool) or not isinstance(count, numbers.Integral):
-            raise ValueError(
-                'Four event cells must be a nonnegative integer partition '
-                'of the sample',
-            )
-        exact_count = int(count)
-        if not 0 <= exact_count <= n:
-            raise ValueError(
-                'Four event cells must be a nonnegative integer partition '
-                'of the sample',
-            )
-        cells.append(exact_count)
-    if len(cells) != 4 or sum(cells) != n:
-        raise ValueError(
-            'Four event cells must be a nonnegative integer partition of '
-            'the sample',
-        )
-    # Model probabilities must be real values, not coercible text.
-    probabilities: list[float] = []
-    for key in ('p_a', 'p_b', 'theory_joint'):
-        value = meta.get(key)
-        if isinstance(value, bool) or not isinstance(value, numbers.Real):
-            raise ValueError(
-                'Theoretical event probabilities must be real numbers',
-            )
-        probabilities.append(float(value))
-    pa, pb, j = probabilities[0], probabilities[1], probabilities[2]
-    if (
-        not all(math.isfinite(value) for value in (pa, pb, j))
-        or not 0 < pa < 1
-        or not 0 < pb < 1
-        or not max(0, pa + pb - 1) <= j <= min(pa, pb)
-    ):
-        raise ValueError(
-            'Theoretical event probabilities violate their domain',
-        )
-    neither, aonly, bonly, both = cells[0], cells[1], cells[2], cells[3]
-    na, nb, nu = aonly + both, bonly + both, aonly + bonly + both
-    joint, union, theory_union = both / n, nu / n, pa + pb - j
-    jci = binomtest(both, n).proportion_ci(
-        confidence_level=0.95, method='wilson',
+    # Normalize the exact partition and model together. The checked record
+    # keeps their identities explicit throughout the interval calculations.
+    inputs = event_inputs(n, counts, meta)
+    rates = (
+        inputs['both'] / n,
+        inputs['union_count'] / n,
+        inputs['p_a'] + inputs['p_b'] - inputs['joint'],
     )
-    uci = binomtest(nu, n).proportion_ci(
-        confidence_level=0.95, method='wilson',
+    intervals = (
+        binomtest(inputs['both'], n).proportion_ci(
+            confidence_level=0.95, method='wilson',
+        ),
+        binomtest(inputs['union_count'], n).proportion_ci(
+            confidence_level=0.95, method='wilson',
+        ),
+        binomtest(inputs['both'], n).proportion_ci(
+            confidence_level=0.95, method='exact',
+        ),
     )
-    exact = binomtest(both, n).proportion_ci(
-        confidence_level=0.95, method='exact',
-    )
-    b_given_a, a_low, a_high = conditional_wilson(both, na)
-    a_given_b, b_low, b_high = conditional_wilson(both, nb)
+    a_cond = conditional_wilson(inputs['both'], inputs['marginal_a'])
+    b_cond = conditional_wilson(inputs['both'], inputs['marginal_b'])
     empirical_denominator = math.sqrt(
-        (na / n) * (1 - na / n) * (nb / n) * (1 - nb / n),
+        (inputs['marginal_a'] / n) * (1 - inputs['marginal_a'] / n)
+        * (inputs['marginal_b'] / n) * (1 - inputs['marginal_b'] / n),
     )
     errors: list[float] = []
-    for observed, expected in ((joint, j), (union, theory_union)):
+    for observed, expected in (
+        (rates[0], inputs['joint']), (rates[1], rates[2]),
+    ):
         se = math.sqrt(expected * (1 - expected) / n)
         if not se and abs(observed - expected) > 1e-12:
             raise ValueError(
@@ -461,36 +427,43 @@ def event_estimates(
             )
         errors.append(abs(observed - expected) / se if se else 0.0)
     return {
-        'neither': neither,
-        'a_only': aonly,
-        'b_only': bonly,
-        'both': both,
-        'marginal_a': na,
-        'marginal_b': nb,
-        'union_count': nu,
-        'joint': joint,
-        'union': union,
-        'theory_union': theory_union,
-        'joint_low': float(jci.low),
-        'joint_high': float(jci.high),
-        'union_low': float(uci.low),
-        'union_high': float(uci.high),
-        'exact_joint_low': float(exact.low),
-        'exact_joint_high': float(exact.high),
-        'conditional_b_given_a': b_given_a,
-        'conditional_a_given_b': a_given_b,
-        'conditional_b_given_a_low': a_low,
-        'conditional_b_given_a_high': a_high,
-        'conditional_a_given_b_low': b_low,
-        'conditional_a_given_b_high': b_high,
-        'theory_conditional_b_given_a': j / pa,
-        'theory_conditional_a_given_b': j / pb,
+        'neither': inputs['neither'],
+        'a_only': inputs['a_only'],
+        'b_only': inputs['b_only'],
+        'both': inputs['both'],
+        'marginal_a': inputs['marginal_a'],
+        'marginal_b': inputs['marginal_b'],
+        'union_count': inputs['union_count'],
+        'joint': rates[0],
+        'union': rates[1],
+        'theory_union': rates[2],
+        'joint_low': float(intervals[0].low),
+        'joint_high': float(intervals[0].high),
+        'union_low': float(intervals[1].low),
+        'union_high': float(intervals[1].high),
+        'exact_joint_low': float(intervals[2].low),
+        'exact_joint_high': float(intervals[2].high),
+        'conditional_b_given_a': a_cond[0],
+        'conditional_a_given_b': b_cond[0],
+        'conditional_b_given_a_low': a_cond[1],
+        'conditional_b_given_a_high': a_cond[2],
+        'conditional_a_given_b_low': b_cond[1],
+        'conditional_a_given_b_high': b_cond[2],
+        'theory_conditional_b_given_a': inputs['joint'] / inputs['p_a'],
+        'theory_conditional_a_given_b': inputs['joint'] / inputs['p_b'],
         'phi': (
-            (joint - na * nb / (n * n)) / empirical_denominator
+            (rates[0] - inputs['marginal_a'] * inputs['marginal_b'] / (n * n))
+            / empirical_denominator
             if empirical_denominator
             else None
         ),
-        'theory_phi': (j - pa * pb) / math.sqrt(pa * (1 - pa) * pb * (1 - pb)),
+        'theory_phi': (
+            (inputs['joint'] - inputs['p_a'] * inputs['p_b'])
+            / math.sqrt(
+                inputs['p_a'] * (1 - inputs['p_a'])
+                * inputs['p_b'] * (1 - inputs['p_b']),
+            )
+        ),
         'mean_error_se': max(errors),
     }
 

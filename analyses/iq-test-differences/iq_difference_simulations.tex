@@ -126,10 +126,11 @@ respectively. The shared centered-moment helpers retain their own contracts.
 \bibliography{references}
 \appendix
 \chapter{Implementation}
-The listing is the maintained implementation after R121 lint refactoring.
+The listing reflects the maintained typed request-record implementation.
 The recorded numerical campaign was executed at R117 with the source and
 seed digests preserved in the campaign evidence; this document-only rebuild
 does not sample any new observations.
+\lstinputlisting[language=Python]{../../reporting/iq_difference_blocks.py}
 \lstinputlisting[language=Python]{simulate.py}
 \ProjectReportAIAppendix%
 \paragraph{This analysis specifically.} ChatGPT (GPT-6.2) prepared this draft, source integration, mathematical exposition and experimental design at Anders Hellström's request. Dask execution, Rocq kernel verification and PDF inspection are separate claims that require revision-specific evidence. The general project disclosure above must not be read as evidence that those operations were performed for this book.

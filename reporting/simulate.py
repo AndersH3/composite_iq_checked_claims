@@ -23,7 +23,6 @@ import runpy
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
-from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
@@ -95,6 +94,9 @@ try:
         render_report_pages,
         report_pdf_text,
         typeset_report,
+    )
+    from reporting.simulation_arguments import (
+        SimulationArguments as _SimulationArguments,
     )
 except ImportError:
     if _INSERTED_PATH:
@@ -269,26 +271,6 @@ class _NormalGenerator(Protocol):
     """
 
     standard_normal: Callable[..., object]
-
-
-class _SimulationArguments(argparse.Namespace):
-    """Fields populated by the maintained simulation CLI parser.
-
-    The parser owns conversion, defaults, choices and help text; the
-    existing checks below continue to enforce the numerical domain.
-    """
-
-    trials: int
-    chunk: int
-    replicates: int
-    workers: int
-    engine: str
-    scheduler: str
-    memory_limit: str
-    dashboard_address: str | None
-    performance_report: str | None
-    plan: bool
-    pdf: bool
 
 
 class GraphConfig(TypedDict):
@@ -487,6 +469,200 @@ def checked_reference_joint(
     return value
 
 
+# Keep dynamic export validation separate from the quadrature: it never
+# loads a module, calls the untrusted export, or changes case probabilities.
+type _ReferenceInputCase = tuple[str, int | float, int | float]
+type _ReferenceExports = tuple[_ReferenceJoint, list[_ReferenceInputCase]]
+type _ExportCheck = Callable[[_ReferenceExports], bool]
+type _ExportRelation = Callable[
+    [Mapping[str, object], _ReferenceExports], bool,
+]
+
+
+class DealPolicyReferenceExports(NamedTuple):
+    """Validate the original callable and ordered input-case schema."""
+
+    mapping: Callable[[object], bool]
+    pair: Callable[[object], bool]
+    callable_export: _ExportCheck
+    list_cases: _ExportCheck
+    rows: _ExportCheck
+    width: _ExportCheck
+    names: _ExportCheck
+    finite_a: _ExportCheck
+    finite_b: _ExportCheck
+    joint_identity: _ExportRelation
+    case_count: _ExportRelation
+    ordered_names: _ExportRelation
+    unchanged_a: _ExportRelation
+    unchanged_b: _ExportRelation
+
+
+_DEAL_ARGS_REFERENCE_EXPORTS: Final[
+    tuple[
+        Callable[[object], bool],
+        Callable[[object], bool],
+        _ExportCheck,
+        _ExportCheck,
+        _ExportCheck,
+        _ExportCheck,
+        _ExportCheck,
+        _ExportCheck,
+        _ExportCheck,
+        _ExportRelation,
+        _ExportRelation,
+        _ExportRelation,
+        _ExportRelation,
+        _ExportRelation,
+    ]
+] = (
+    # mapping
+    lambda library: isinstance(
+        library, Mapping,
+    ),
+    # pair
+    lambda result: (
+        isinstance(result, tuple)
+        and len(cast(tuple[object, ...], result)) == 2
+    ),
+    # callable_export
+    lambda result: callable(result[0]),
+    # list_cases
+    lambda result: isinstance(
+        cast(object, result[1]), list,
+    ),
+    # rows
+    lambda result: all(
+        isinstance(cast(object, row), tuple) for row in result[1]
+    ),
+    # width
+    lambda result: all(
+        len(row) == 3 for row in result[1]
+    ),
+    # names
+    lambda result: all(
+        isinstance(cast(object, row[0]), str) for row in result[1]
+    ),
+    # finite_a
+    lambda result: all(
+        finite_real(row[1]) for row in result[1]
+    ),
+    # finite_b
+    lambda result: all(
+        finite_real(row[2]) for row in result[1]
+    ),
+    # joint_identity
+    lambda library, result: (
+        result[0] is library['joint_tail']
+    ),
+    # case_count
+    lambda library, result: (
+        len(result[1]) == len(cast(tuple[object, ...], library['CASES']))
+    ),
+    # ordered_names
+    lambda library, result: all(
+        row[0] is original[0]
+        for row, original in zip(
+            result[1], cast(tuple[_ReferenceInputCase, ...], library['CASES']),
+            strict=True,
+        )
+    ),
+    # unchanged_a
+    lambda library, result: all(
+        row[1] is original[1]
+        for row, original in zip(
+            result[1], cast(tuple[_ReferenceInputCase, ...], library['CASES']),
+            strict=True,
+        )
+    ),
+    # unchanged_b
+    lambda library, result: all(
+        row[2] is original[2]
+        for row, original in zip(
+            result[1], cast(tuple[_ReferenceInputCase, ...], library['CASES']),
+            strict=True,
+        )
+    ),
+)
+
+
+_DEAL_POLICY_REFERENCE_EXPORTS: Final[DealPolicyReferenceExports] = (
+    DealPolicyReferenceExports(*_DEAL_ARGS_REFERENCE_EXPORTS)
+)
+
+
+# Contract: Accept a mapping of the dynamically exported names.
+@deal.pre(_DEAL_POLICY_REFERENCE_EXPORTS.mapping)
+# Contract: Return exactly the callable and its normalized case list.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.pair)
+# Contract: The first field can be invoked by the caller.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.callable_export)
+# Contract: The second field is an ordered Python list.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.list_cases)
+# Contract: Every case is a tuple.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.rows)
+# Contract: Each case contains exactly three fields.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.width)
+# Contract: Every case identifier is a string.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.names)
+# Contract: Each first marginal is an exact finite real scalar.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.finite_a)
+# Contract: Each second marginal is an exact finite real scalar.
+@deal.post(_DEAL_POLICY_REFERENCE_EXPORTS.finite_b)
+# Contract: Preserve the original callable identity, without wrapping it.
+@deal.ensure(_DEAL_POLICY_REFERENCE_EXPORTS.joint_identity)
+# Contract: Preserve the number of original cases.
+@deal.ensure(_DEAL_POLICY_REFERENCE_EXPORTS.case_count)
+# Contract: Preserve each case identifier and its ordinal position.
+@deal.ensure(_DEAL_POLICY_REFERENCE_EXPORTS.ordered_names)
+# Contract: Preserve the original first marginal objects in case order.
+@deal.ensure(_DEAL_POLICY_REFERENCE_EXPORTS.unchanged_a)
+# Contract: Preserve the original second marginal objects in case order.
+@deal.ensure(_DEAL_POLICY_REFERENCE_EXPORTS.unchanged_b)
+# Contract: Reject invalid export schemas and cell domains explicitly.
+@deal.raises(TypeError, ValueError)
+# Contract: Permit scheduler transport without performing any file writes.
+@deal.has('network')
+def _checked_reference_exports(
+    library: Mapping[str, object],
+) -> _ReferenceExports:
+    """Check dynamic Towers exports without evaluating the scalar callable.
+
+    Validate every case before the reference root solver starts. Retain
+    original field values, row order and the exact error messages, so this
+    schema check cannot change quadrature or simulation results.
+    """
+    raw_joint = library.get('joint_tail')
+    raw_cases = library.get('CASES')
+    if not callable(raw_joint) or not isinstance(raw_cases, tuple):
+        raise TypeError(
+            'Towers reference requires a callable joint_tail and tuple '
+            'CASES',
+        )
+    joint_tail = cast(_ReferenceJoint, raw_joint)
+    case_rows = cast(Sequence[object], raw_cases)
+    checked_cases: list[_ReferenceInputCase] = []
+    for row in case_rows:
+        if not isinstance(row, tuple):
+            raise TypeError('Towers reference case must be a tuple')
+        cells = cast(Sequence[object], row)
+        if len(cells) != 3:
+            raise ValueError(
+                'Towers reference case must have three fields',
+            )
+        name, p_a, p_b = cells
+        if (
+            not isinstance(name, str)
+            or not finite_real(p_a)
+            or not finite_real(p_b)
+        ):
+            raise ValueError(
+                'Towers reference case contains invalid fields',
+            )
+        checked_cases.append((name, p_a, p_b))
+    return joint_tail, checked_cases
+
+
 # Shared exact callable signatures for record fields and tuple slots.
 type _PolicyValidator5 = Callable[[object], bool | str]
 type _PolicyValidator6 = Callable[[ReferenceData], bool | str]
@@ -653,35 +829,9 @@ def reference_data(project: str) -> ReferenceData:
         # run_path documents a dictionary of exported names, not their
         # value types. Check the actual maintained exports before consuming
         # them; a callable's result remains an arbitrary object.
-        library = cast(Mapping[str, object], runpy.run_path(str(script_path)))
-        raw_joint = library.get('joint_tail')
-        raw_cases = library.get('CASES')
-        if not callable(raw_joint) or not isinstance(raw_cases, tuple):
-            raise TypeError(
-                'Towers reference requires a callable joint_tail and tuple '
-                'CASES',
-            )
-        joint_tail = cast(_ReferenceJoint, raw_joint)
-        case_rows = cast(Sequence[object], raw_cases)
-        checked_cases: list[tuple[str, int | float, int | float]] = []
-        for row in case_rows:
-            if not isinstance(row, tuple):
-                raise TypeError('Towers reference case must be a tuple')
-            cells = cast(Sequence[object], row)
-            if len(cells) != 3:
-                raise ValueError(
-                    'Towers reference case must have three fields',
-                )
-            name, p_a, p_b = cells
-            if (
-                not isinstance(name, str)
-                or not finite_real(p_a)
-                or not finite_real(p_b)
-            ):
-                raise ValueError(
-                    'Towers reference case contains invalid fields',
-                )
-            checked_cases.append((name, p_a, p_b))
+        joint_tail, checked_cases = _checked_reference_exports(
+            cast(Mapping[str, object], runpy.run_path(str(script_path))),
+        )
         sources.append(
             {
                 'path': script_path.relative_to(ROOT).as_posix(),
@@ -3908,98 +4058,17 @@ def _compute_campaign_manifest(
     record: object = None
     try:
         if args.scheduler == 'distributed':
-            # Optional worker memory spilling and live observability. No nested
-            # Dask computations: all reductions and file writes are DAG nodes.
-
-            from dask.distributed import (
-                Client,
-                Future,
-                LocalCluster,
-                performance_report,
+            # Load the optional distributed dependency only for this backend.
+            # Preserve the single terminal, outer remote-error wrapper and
+            # final manifest guard regardless of the scheduler.
+            backend = importlib.import_module(
+                'reporting.distributed_execution',
             )
-            from distributed import LocalCluster as LocalClusterType
-
-            # Dask reexports the public distributed constructor. Keep its
-            # callable binding separate from the canonical runtime class so
-            # substituting a factory cannot change what counts as a cluster.
-            # Narrow the three unannotated external constructors to the
-            # actual synchronous call signatures used by this CLI. Binding
-            # options does not start workers or enter any context.
-            # LocalCluster's documented dashboard_address accepts None
-            # to disable the dashboard, despite the pinned inferred str
-            # signature. Preserve None rather than substitute a port.
-            cluster_constructor = cast(Callable[..., object], LocalCluster)
-            open_cluster: Callable[[], object] = partial(
-                cluster_constructor,
-                n_workers=args.workers,
-                threads_per_worker=1,
-                processes=True,
-                memory_limit=args.memory_limit,
-                dashboard_address=args.dashboard_address,
+            execute_distributed = cast(
+                Callable[[_SimulationArguments, Delayed, int], object],
+                backend.execute_distributed,
             )
-            open_client: Callable[[LocalClusterType], Client] = Client
-            # Keep the same lifetime nesting and wait for the terminal
-            # result before closing diagnostics, client and cluster.
-            cluster_handle = open_cluster()
-            if not isinstance(cluster_handle, LocalClusterType):
-                raise TypeError(
-                    'Dask cluster factory must return a LocalCluster',
-                )
-            # The nominal check above establishes the actual cluster
-            # context object. Its enter result is opaque until the second
-            # nominal check; no asynchronous result is treated as a cluster.
-            cluster_context = cast(
-                AbstractContextManager[object], cluster_handle,
-            )
-            with cluster_context as cluster:
-                if not isinstance(cluster, LocalClusterType):
-                    raise TypeError(
-                        'Dask cluster context must enter a LocalCluster',
-                    )
-                with open_client(cluster) as client:
-                    diagnostic_context: AbstractContextManager[object]
-                    if args.performance_report:
-                        # Bind the documented filename on the untyped external
-                        # factory, then invoke the typed zero-argument
-                        # callable.
-                        # This retains the actual string-only branch and avoids
-                        # a direct untyped call in the strict Mypy scan.
-                        open_diagnostic: Callable[
-                            [], AbstractContextManager[object],
-                        ] = partial(
-                            performance_report,
-                            filename=args.performance_report,
-                        )
-                        diagnostic_context = open_diagnostic()
-                    else:
-                        diagnostic_context = nullcontext()
-                    with diagnostic_context:
-                        # Client.compute also supports collections and
-                        # asynchronous clients. This synchronous call has
-                        # exactly one Delayed input and must return one Future.
-                        # Validate the dynamic boundary before dereferencing;
-                        # never interpret a list or coroutine as a manifest.
-                        submit = cast(
-                            Callable[[object], object],
-                            methodcaller('compute', terminal),
-                        )
-                        future = submit(client)
-                        if not isinstance(future, Future):
-                            raise RuntimeError(
-                                'Dask did not return a single distributed '
-                                'Future',
-                            )
-                        # The generic Future's payload is not yet a manifest.
-                        # The nominal guard establishes the receiver, while
-                        # the method adapter deliberately leaves its
-                        # result opaque.
-                        receive = cast(
-                            Callable[[object], object], methodcaller('result'),
-                        )
-                        # Widen the checked receiver to object before the
-                        # adapter call; its generic payload type remains
-                        # unknown.
-                        record = receive(cast(object, future))
+            record = execute_distributed(args, terminal, len(SEEDS))
         else:
             # Bind local execution options without wrapping or rebuilding
             # the graph. A one-input compute returns one result in a tuple;

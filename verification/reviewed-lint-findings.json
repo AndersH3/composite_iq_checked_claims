@@ -1358,5 +1358,215 @@
     "code": "unidiomatic-typecheck",
     "anchor": "type(rare_threshold) is float",
     "reason": "The seeded rare-event worker requires the exact native float threshold before checking finiteness and domain; isinstance would broaden this runtime contract."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/hoeflin-ferguson/scripts/verify_calculations.py",
+    "blob": "d1a1a8cd85dbf4b34758a2afcc855136f565c848",
+    "line": 52,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_VerifierArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/iq-test-differences/simulate.py",
+    "blob": "6060c324fc15b66ea966a6451a02725251c9949b",
+    "line": 49,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_IQArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/fixture_interfaces.py",
+    "blob": "53ad51194c007ba3859b090132fca23d16e62727",
+    "line": 18,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "HoeflinNumbers",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/fixture_interfaces.py",
+    "blob": "53ad51194c007ba3859b090132fca23d16e62727",
+    "line": 39,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "TowersNumbers",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "tests/fixture_interfaces.py",
+    "blob": "53ad51194c007ba3859b090132fca23d16e62727",
+    "line": 74,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "CoverageChecker",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/rebuild_proofs.py",
+    "blob": "5ff337831ba105fdce71150e6ff04186e4ddb867",
+    "line": 67,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_RebuildArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "fbacb4e092d2a34c07e02741fa88964f576dc1e0",
+    "line": 262,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "fbacb4e092d2a34c07e02741fa88964f576dc1e0",
+    "line": 274,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_SimulationArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "0a7e25113dc60a0e1a1fd3cbd0de2a86c14ea235",
+    "line": 262,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "0a7e25113dc60a0e1a1fd3cbd0de2a86c14ea235",
+    "line": 274,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_SimulationArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "6d6ebc466e189e0031ee47f386a072745d439b24",
+    "line": 61,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/iq-test-differences/simulate.py",
+    "blob": "3509a051e9ae5a6fcf951e208741888940f0016c",
+    "line": 49,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_IQArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "035c82ba2904e977abef4a35636d6acd5453dd19",
+    "line": 264,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulation_arguments.py",
+    "blob": "c90a9976c34753376221866f25d2c498dd9d1822",
+    "line": 10,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_SimulationArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "785ec496814481391c61b64f9137745519abe1aa",
+    "line": 61,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "d3df6b1d56b9f070b0d0f010f72b25e9e3a46cc5",
+    "line": 61,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "32b5ba0c48ecba03816ba22b0ff42610abace8f9",
+    "line": 264,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "ae5d1a2f501bb5771aece94c2c3ae86406bd9b38",
+    "line": 61,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "ab02e16f35fb03d05983b15a8559335f0097654f",
+    "line": 264,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "6a0cc3a4b6910301b39d7cc4bdc007fc0e617dc7",
+    "line": 61,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface."
+  },
+  {
+    "tool": "pylint",
+    "path": "reporting/simulate.py",
+    "blob": "b225ba4ea9b89067be0ca74c69a1ef0b3a850ab9",
+    "line": 264,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_NormalGenerator",
+    "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
   }
 ]

@@ -95,6 +95,230 @@ class FileAudit(TypedDict):
     duplicated: list[FunctionAudit]
 
 
+# Typed predicates retain the original lexical and AST identity checks.
+type _ResolverInput = Callable[[ast.Module, set[str]], bool]
+type _ResolverOutput = Callable[[ast.Module], bool]
+type _ResolverRelation = Callable[[ast.Module, set[str], ast.Module], bool]
+
+
+class DealPolicyResolveLocalContracts(NamedTuple):
+    """Immutable validators for lexical contract predicate resolution."""
+
+    pre_01: Callable[[object, set[str]], bool]
+    pre_02: Callable[[ast.Module, object], bool]
+    pre_03: _ResolverInput
+    pre_04: _ResolverInput
+    pre_05: _ResolverInput
+    pre_06: _ResolverInput
+    ensure_07: _ResolverRelation
+    post_08: _ResolverOutput
+    post_09: _ResolverOutput
+    post_10: _ResolverOutput
+    post_11: _ResolverOutput
+    post_12: _ResolverOutput
+    post_13: _ResolverOutput
+
+
+_DEAL_ARGS_RESOLVE: Final[
+    tuple[
+        Callable[[object, set[str]], bool],
+        Callable[[ast.Module, object], bool],
+        _ResolverInput,
+        _ResolverInput,
+        _ResolverInput,
+        _ResolverInput,
+        _ResolverRelation,
+        _ResolverOutput,
+        _ResolverOutput,
+        _ResolverOutput,
+        _ResolverOutput,
+        _ResolverOutput,
+        _ResolverOutput,
+    ]
+] = (
+    # pre_01
+    (
+        lambda tree, aliases: isinstance(tree, ast.Module)
+    ),
+    # pre_02
+    (
+        lambda tree, aliases: isinstance(aliases, set)
+    ),
+    # pre_03
+    (
+        lambda tree, aliases: all(alias.isidentifier() for alias in aliases)
+    ),
+    # pre_04
+    (
+        lambda tree, aliases: all(
+            isinstance(cast(object, node), ast.stmt) for node in tree.body
+        )
+    ),
+    # pre_05
+    (
+        lambda tree, aliases: all(node.lineno > 0 for node in tree.body)
+    ),
+    # pre_06
+    (
+        lambda tree, aliases: [node.lineno for node in tree.body]
+        == sorted(node.lineno for node in tree.body)
+    ),
+    # ensure_07
+    (
+        lambda tree, aliases, result: result is tree
+    ),
+    # post_08
+    (
+        lambda result: isinstance(cast(object, result.body), list)
+    ),
+    # post_09
+    (
+        lambda result: all(node.lineno > 0 for node in result.body)
+    ),
+    # post_10
+    (
+        lambda result: all(
+            node.name.isidentifier() for node in result.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        )
+    ),
+    # post_11
+    lambda result: all(
+        isinstance(cast(object, node.decorator_list), list)
+        for node in result.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ),
+    # post_12
+    lambda result: all(
+        isinstance(cast(object, decorator), ast.expr)
+        for node in result.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        for decorator in node.decorator_list
+    ),
+    # post_13
+    (
+        lambda result: isinstance(cast(object, result.type_ignores), list)
+    ),
+)
+
+
+_DEAL_POLICY_RESOLVE: Final[DealPolicyResolveLocalContracts] = (
+    DealPolicyResolveLocalContracts(*_DEAL_ARGS_RESOLVE)
+)
+
+
+# The resolver accepts parsed modules, never imports the audited code, and
+# changes only contract predicate references in preceding lexical scope.
+# Contract: Require a parsed module rather than an arbitrary AST node.
+@deal.pre(_DEAL_POLICY_RESOLVE.pre_01)
+# Contract: Input aliases must be the exact set accepted by the audit.
+@deal.pre(_DEAL_POLICY_RESOLVE.pre_02)
+# Contract: Every alias must be a valid Python identifier.
+@deal.pre(_DEAL_POLICY_RESOLVE.pre_03)
+# Contract: Top-level nodes must be statements from the parsed AST.
+@deal.pre(_DEAL_POLICY_RESOLVE.pre_04)
+# Contract: Top-level source locations must be available.
+@deal.pre(_DEAL_POLICY_RESOLVE.pre_05)
+# Contract: Source locations must occur in lexical order.
+@deal.pre(_DEAL_POLICY_RESOLVE.pre_06)
+# Contract: The original parsed module is returned, not a replacement.
+@deal.ensure(_DEAL_POLICY_RESOLVE.ensure_07)
+# Contract: Resolution must not remove the module's statement list.
+@deal.post(_DEAL_POLICY_RESOLVE.post_08)
+# Contract: All resulting top-level statements retain their source locations.
+@deal.post(_DEAL_POLICY_RESOLVE.post_09)
+# Contract: Each top-level callable must retain its name.
+@deal.post(_DEAL_POLICY_RESOLVE.post_10)
+# Contract: All top-level callables retain a decorator list.
+@deal.post(_DEAL_POLICY_RESOLVE.post_11)
+# Contract: Every resulting decorator remains an AST expression.
+@deal.post(_DEAL_POLICY_RESOLVE.post_12)
+# Contract: The module's type-ignore list must remain a list.
+@deal.post(_DEAL_POLICY_RESOLVE.post_13)
+# Contract: Preserve value and type failures from the structural policy audit.
+@deal.raises(ValueError, TypeError)
+# Contract: Permit AST helper imports but no external file or network I/O.
+@deal.has('import')
+def _resolve_local_contracts(
+    tree: ast.Module, aliases: set[str],
+) -> ast.Module:
+    """Resolve local immutable policy references without importing source."""
+    # Resolve the maintained module-level Final lambda predicates into
+    # their original expressions before computing structural identity.
+    # Only preceding, explicitly immutable bindings and direct top-level
+    # decorators are in scope. Do not execute imports or guess nested
+    # bindings; arbitrary Python semantic equivalence is not decidable here.
+    named_predicates: dict[str, ast.Lambda] = {}
+    policies: dict[str, dict[str, ast.Lambda]] = {}
+    for index, statement in enumerate(tree.body):
+        match statement:
+            case ast.AnnAssign(
+                target=ast.Name(id=name),
+                annotation=ast.Subscript(value=ast.Name(id='Final')),
+                value=ast.Lambda() as validator,
+            ):
+                named_predicates[name] = validator
+            case ast.AnnAssign(target=ast.Name(id=name)) if name.startswith(
+                '_DEAL_POLICY_',
+            ):
+                preceding = tree.body[index - 1] if index else statement
+                # A directly preceding NamedTuple class supplies defaults.
+                # Even malformed overrides must use the default-policy
+                # checker rather than falling through to keyword validation.
+                defaulted = (
+                    isinstance(preceding, ast.ClassDef)
+                    and isinstance(statement.value, ast.Call)
+                    and isinstance(statement.value.func, ast.Name)
+                    and statement.value.func.id == preceding.name
+                    and any(
+                        isinstance(field, ast.AnnAssign)
+                        and field.value is not None for field in preceding.body
+                    )
+                )
+                policies[name] = (
+                    default_policy_members(preceding, statement)
+                    if defaulted
+                    else tuple_policy_members(
+                        tree.body[index - 2] if index >= 2 else statement,
+                        preceding, statement,
+                    )
+                    if isinstance(statement.value, ast.Call)
+                    and statement.value.args
+                    else default_policy_members(preceding, statement)
+                    if isinstance(statement.value, ast.Call)
+                    and not statement.value.keywords
+                    else policy_members(statement)
+                )
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                for decorator in statement.decorator_list:
+                    if not (
+                        isinstance(decorator, ast.Call)
+                        and is_contract(decorator, aliases)
+                        and decorator.args
+                    ):
+                        continue
+                    predicate = decorator.args[0]
+                    match predicate:
+                        case ast.Name(id=name) if name in named_predicates:
+                            decorator.args[0] = named_predicates[name]
+                        case ast.Attribute(
+                            value=ast.Name(id=name), attr=member,
+                        ) if name.startswith('_DEAL_POLICY_'):
+                            # Missing policy or member remains a hard failure.
+                            if member not in policies.get(name, {}):
+                                raise ValueError(
+                                    'Unresolved Deal policy member',
+                                )
+                            decorator.args[0] = policies[name][member]
+                        case _:
+                            # Unrelated expressions are retained.
+                            pass
+            case _:
+                # Nonbinding statements cannot introduce named validators.
+                pass
+    return tree
+
+
 type _AuditFileCombinedCheck1 = Callable[[FileAudit], bool | str]
 
 
@@ -268,79 +492,7 @@ def audit_file(path: Path) -> FileAudit:
         for alias in node.names
         if alias.name == 'deal'
     }
-    # Resolve the maintained module-level Final lambda predicates into
-    # their original expressions before computing structural identity.
-    # Only preceding, explicitly immutable bindings and direct top-level
-    # decorators are in scope. Do not execute imports or guess nested
-    # bindings; arbitrary Python semantic equivalence is not decidable here.
-    named_predicates: dict[str, ast.Lambda] = {}
-    policies: dict[str, dict[str, ast.Lambda]] = {}
-    for index, statement in enumerate(tree.body):
-        match statement:
-            case ast.AnnAssign(
-                target=ast.Name(id=name),
-                annotation=ast.Subscript(value=ast.Name(id='Final')),
-                value=ast.Lambda() as validator,
-            ):
-                named_predicates[name] = validator
-            case ast.AnnAssign(target=ast.Name(id=name)) if name.startswith(
-                '_DEAL_POLICY_',
-            ):
-                preceding = tree.body[index - 1] if index else statement
-                # A directly preceding NamedTuple class supplies defaults.
-                # Even malformed overrides must use the default-policy
-                # checker rather than falling through to keyword validation.
-                defaulted = (
-                    isinstance(preceding, ast.ClassDef)
-                    and isinstance(statement.value, ast.Call)
-                    and isinstance(statement.value.func, ast.Name)
-                    and statement.value.func.id == preceding.name
-                    and any(
-                        isinstance(field, ast.AnnAssign)
-                        and field.value is not None for field in preceding.body
-                    )
-                )
-                policies[name] = (
-                    default_policy_members(preceding, statement)
-                    if defaulted
-                    else tuple_policy_members(
-                        tree.body[index - 2] if index >= 2 else statement,
-                        preceding, statement,
-                    )
-                    if isinstance(statement.value, ast.Call)
-                    and statement.value.args
-                    else default_policy_members(preceding, statement)
-                    if isinstance(statement.value, ast.Call)
-                    and not statement.value.keywords
-                    else policy_members(statement)
-                )
-            case ast.FunctionDef() | ast.AsyncFunctionDef():
-                for decorator in statement.decorator_list:
-                    if not (
-                        isinstance(decorator, ast.Call)
-                        and is_contract(decorator, aliases)
-                        and decorator.args
-                    ):
-                        continue
-                    predicate = decorator.args[0]
-                    match predicate:
-                        case ast.Name(id=name) if name in named_predicates:
-                            decorator.args[0] = named_predicates[name]
-                        case ast.Attribute(
-                            value=ast.Name(id=name), attr=member,
-                        ) if name.startswith('_DEAL_POLICY_'):
-                            # Missing policy or member remains a hard failure.
-                            if member not in policies.get(name, {}):
-                                raise ValueError(
-                                    'Unresolved Deal policy member',
-                                )
-                            decorator.args[0] = policies[name][member]
-                        case _:
-                            # Unrelated expressions are retained.
-                            pass
-            case _:
-                # Nonbinding statements cannot introduce named validators.
-                pass
+    _resolve_local_contracts(tree, aliases)
     functions = [
         node
         for node in ast.walk(tree)

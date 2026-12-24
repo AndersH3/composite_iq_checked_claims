@@ -464,12 +464,11 @@ def test_every_repository_python_function_has_a_real_contract(
     # public-interface renames must update this independent inventory.
     targeted = {
         'analyses/hoeflin-ferguson/scripts/verify_calculations.py': {
-            'variance_factor',
-            'mean_threshold',
-            '_positive_ratio',
-            'valid_rows',
-            'thresholds',
             'write_csv',
+        },
+        'library/python/hoeflin_thresholds.py': {
+            'variance_factor', 'mean_threshold', 'positive_ratio',
+            'valid_rows', 'thresholds',
         },
         (
             'analyses/towers-multiple-test-admissions/scripts/'
@@ -509,6 +508,10 @@ def test_every_repository_python_function_has_a_real_contract(
         'library/__init__.py',
         'library/python/__init__.py',
         'reporting/statistics.py',
+        # Reviewed interface-only owner: three runtime-checkable Protocols.
+        'tests/fixture_interfaces.py',
+        # Reviewed interface-only parser namespace, moved byte-for-byte.
+        'reporting/simulation_arguments.py',
         'library/python/statistics.py',
     }
     for path in files:
