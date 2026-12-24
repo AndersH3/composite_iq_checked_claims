@@ -196,14 +196,15 @@ jobs:
           printf 'Local native evidence: %s.tar.gz\n' "$run"
           exit "$status"
 
-      - name: Admit or calibrate the independently accepted R88 on computer5
+      - name: Verify independently accepted R89 baseline
         shell: bash
         run: |
           set -euo pipefail
-          bash -n scripts/calibrate_computer5_baseline.sh
-          bash scripts/calibrate_computer5_baseline.sh \
-            "$HOME/validation-logs/repository-refactor-20261128" \
-            "$PWD/.venv/bin/python" "$PWD/.venv-prospector/bin/python"
+          root="$HOME/validation-logs/repository-refactor-20261128"
+          baseline="$root/accepted-baseline-r89"
+          test -d "$baseline"
+          test "$(cat "$baseline/source-commit.txt")" = 3c13ccc872faab7c8c20385c62b5080ee74ee30b
+          test "$(cat "$baseline/exit-status.txt")" = 0
 
       - name: Enforce actionable 50 percent gate against accepted baseline
         shell: bash
@@ -211,8 +212,8 @@ jobs:
           set -euo pipefail
           root="$HOME/validation-logs/repository-refactor-20261128"
           run="$root/actions-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          baseline="$root/accepted-baseline-r88"
-          test -d "$baseline" || { echo 'No accepted baseline: calibration only, not a reduction pass'; exit 2; }
+          baseline="$root/accepted-baseline-r89"
+          test -d "$baseline" || { echo 'No accepted R89 baseline: admission required'; exit 2; }
           bash -n scripts/compare_lint_cycles.sh
           bash scripts/compare_lint_cycles.sh "$baseline" "$run" \
             2>&1 | tee "$run/50-percent-gate.txt"

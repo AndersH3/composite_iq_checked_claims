@@ -1,0 +1,37 @@
+name: Admit independently verified R89 baseline
+
+# Administrative admission only; the ordinary workflow remains the
+# mandatory reduction gate. No GitHub-hosted runner is used.
+on:
+  push:
+    branches: [baseline/accepted-r89-20261224]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: computer5-iq-baseline-r89
+  cancel-in-progress: false
+
+jobs:
+  admit-r89:
+    if: github.repository == 'AndersH3/composite_iq_checked_claims' && github.ref == 'refs/heads/baseline/accepted-r89-20261224' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [computer5-iq]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node.js 24
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify all tracked shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-files -z '*.sh' | xargs -0 -r shellcheck --severity=warning
+          bash -n scripts/admit_computer5_r89.sh
+          bash -n scripts/compare_lint_cycles.sh
+      - name: Register R89 after independent evidence review
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/admit_computer5_r89.sh \
+            "$HOME/validation-logs/repository-refactor-20261128"
