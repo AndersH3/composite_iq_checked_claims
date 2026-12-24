@@ -11,7 +11,7 @@ from typing import Final, NamedTuple, TypedDict, cast
 
 import deal
 
-from library.python.moments import MomentSummary, merge_moments
+from library.python.moments import MomentKey, MomentSummary, merge_moments
 from library.python.numeric import exact_python_int
 from library.python.statistics import event_result, moment_result
 from library.python.statistics_events import _DEAL_POLICY_09
@@ -357,7 +357,7 @@ _DEAL_POLICY_04: Final[DealPolicyFinishMoment] = (
 #   block; and result['count_rare'] equals the sum of (row['counts'][2] for
 #   block in parts for case_key, row in block.items() if case_key == key)).
 @deal.ensure(_DEAL_POLICY_04.r86_finish_moment_ensure_rare)
-def finish_moment[MomentKey: (int, tuple[int, str])](
+def finish_moment(
     meta: Mapping[str, object],
     parts: Sequence[Mapping[MomentKey, MomentSummary]],
     key: MomentKey,

@@ -4,21 +4,21 @@ Moment, event and replicate calculations are implemented in dedicated
 modules, with the same contracted function identities exposed here.
 """
 
-from library.python import statistics_schema
+from library.python import statistics_project_exports
 from library.python.statistics_events import (
-    EventEstimates as EventEstimates,
-    event_estimates as event_estimates,
-    event_result as event_result,
+    EventEstimates,
+    event_estimates,
+    event_result,
 )
 from library.python.statistics_events import (
     conditional_wilson as _conditional_wilson,
 )
 from library.python.statistics_moments import (
-    MomentEstimateRequest as MomentEstimateRequest,
-    MomentEstimates as MomentEstimates,
-    SequentialIQRequest as SequentialIQRequest,
-    moment_estimates as moment_estimates,
-    moment_result as moment_result,
+    MomentEstimateRequest,
+    MomentEstimates,
+    SequentialIQRequest,
+    moment_estimates,
+    moment_result,
 )
 from library.python.statistics_moments import (
     sequential_iq_fields as _sequential_iq_fields,
@@ -30,7 +30,7 @@ from library.python.statistics_pooling import (
     pool_moment_group as _pool_moment_group,
 )
 from library.python.statistics_pooling import (
-    pool_rows as pool_rows,
+    pool_rows,
 )
 from library.python.statistics_pooling import (
     replicate_moments as _replicate_moments,
@@ -39,32 +39,28 @@ from library.python.statistics_pooling import (
     replicate_partition as _replicate_partition,
 )
 from library.python.statistics_schema import (
-    EVENT_CASE_FIELDS as EVENT_CASE_FIELDS,
-    EVENT_META as EVENT_META,
-    AdmissionRow as AdmissionRow,
-    GridRow as GridRow,
-    sample_identifiers as sample_identifiers,
+    EVENT_CASE_FIELDS,
+    EVENT_META,
+    AdmissionRow,
+    GridRow,
+    sample_identifiers,
 )
 
-COMMON = statistics_schema.COMMON
-HOEFLIN = statistics_schema.HOEFLIN
-MOMENT_META = statistics_schema.MOMENT_META
-PROJECTS = statistics_schema.PROJECTS
-SEQUENTIAL = statistics_schema.SEQUENTIAL
-TOWERS = statistics_schema.TOWERS
+COMMON = statistics_project_exports.COMMON
+HOEFLIN = statistics_project_exports.HOEFLIN
+MOMENT_META = statistics_project_exports.MOMENT_META
+PROJECTS = statistics_project_exports.PROJECTS
+SEQUENTIAL = statistics_project_exports.SEQUENTIAL
+TOWERS = statistics_project_exports.TOWERS
 
 _event_estimates = event_estimates
 _moment_estimates = moment_estimates
 _sample_identifiers = sample_identifiers
 
 
-# These six schema names also form the historical reporting facade.
-REPORTING_SCHEMA_EXPORTS = (
-    'HOEFLIN', 'TOWERS', 'SEQUENTIAL', 'PROJECTS', 'COMMON', 'MOMENT_META',
-)
-
-__all__ = [
-    *REPORTING_SCHEMA_EXPORTS,
+__all__: list[str] = []
+__all__ += statistics_project_exports.__all__
+__all__ += [
     'EVENT_CASE_FIELDS',
     'EVENT_META',
     'AdmissionRow',

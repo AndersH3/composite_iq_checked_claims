@@ -1838,5 +1838,15 @@
     "code": "R0903",
     "anchor": "_NormalGenerator",
     "reason": "The structural protocol declares attributes of existing objects, including callable attributes where needed; concrete convenience methods would change the interface rather than improve it."
+  },
+  {
+    "tool": "pylint",
+    "path": "analyses/hoeflin-ferguson/scripts/verify_calculations.py",
+    "blob": "6963101ff726c9a056d2391bc88fb343b8b7ead3",
+    "line": 52,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "_VerifierArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface. R92 native run 51515910918 reproduced the same diagnostic at the same line and column; class AST is unchanged from R91."
   }
 ]

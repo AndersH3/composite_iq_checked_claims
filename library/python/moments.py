@@ -13,7 +13,7 @@ AI disclosure: AI-assisted source consolidation; regression checks pending.
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, NamedTuple, TypedDict, cast
+from typing import Final, NamedTuple, TypedDict, TypeVar, cast
 
 import deal
 import numpy as np
@@ -25,6 +25,11 @@ from library.python.numeric import exact_python_int
 # Keep the three nested event counts fixed in length and order.
 TailCounts = tuple[int, int, int]
 FloatArray = NDArray[np.float16 | np.float32 | np.float64 | np.longdouble]
+
+# Moment block keys are either a Hoeflin count or a sequential (count, label).
+# The same constrained type couples a block mapping to its lookup key.
+# A shared TypeVar also keeps the signature readable by pydocstyle 6.3.0.
+MomentKey = TypeVar('MomentKey', int, tuple[int, str])
 
 
 class MomentSummary(TypedDict):
