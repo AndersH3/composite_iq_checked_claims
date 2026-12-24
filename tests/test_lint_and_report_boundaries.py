@@ -318,7 +318,7 @@ def test_native_tuple_policy_positive_and_negative(
     # shadows a predicate dependency. The owner's native finite-number
     # check rejects bool even though the consumer's function accepts it.
     policy_probe = tmp_path / 'owned_policy_probe.py'
-    for value, expected_code in (('0.5', None), ('True', 'DEL012')):
+    for value, code in (('0.5', 0), ('True', 1)):
         policy_probe.write_text(
             'import deal\n'
             'from library.python.towers_analytic import _DEAL_POLICY_01\n'
@@ -329,15 +329,13 @@ def test_native_tuple_policy_positive_and_negative(
         )
         native = lint_checker.lint_paths(tmp_path, [policy_probe])
         _CHECK.assertEqual(native['stderr'], '')
-        _CHECK.assertEqual(
-            native['returncode'], int(expected_code is not None),
-        )
+        _CHECK.assertEqual(native['returncode'], code)
         _CHECK.assertEqual(
             [
                 cast(Mapping[object, object], row).get('code')
                 for row in native['diagnostics'] if isinstance(row, dict)
             ],
-            [] if expected_code is None else [expected_code],
+            ['DEL012'] if code else [],
         )
 
     path.write_text(
