@@ -8,6 +8,7 @@ import argparse
 import json
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import ExitStack
 from json import JSONDecodeError
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict, cast
@@ -19,10 +20,10 @@ import deal
 # top-level check_contract_coverage module from the environment.
 # Keep data-path initialization separate from the conditional bootstrap.
 _REPOSITORY_PATH = str(Path(__file__).resolve().parents[1])
-_INSERTED_PATH = _REPOSITORY_PATH not in sys.path
-try:
-    if _INSERTED_PATH:
+with ExitStack() as _import_rollback:
+    if _REPOSITORY_PATH not in sys.path:
         sys.path.insert(0, _REPOSITORY_PATH)
+        _import_rollback.callback(sys.path.remove, _REPOSITORY_PATH)
     from reporting.provenance import (
         CalledProcessError,
         SubprocessError,
@@ -34,10 +35,9 @@ try:
         AuditArguments,
         python_files,
     )
-except ImportError:
-    if _INSERTED_PATH:
-        sys.path.remove(_REPOSITORY_PATH)
-    raise
+    # Keep the resolved root on success for later imports by Deal and Dask.
+    # On failure, ExitStack restores a path inserted by this module only.
+    _import_rollback.pop_all()
 
 _REPOSITORY = Path(__file__).resolve().parents[1]
 

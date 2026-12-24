@@ -6,19 +6,19 @@ modules, with the same contracted function identities exposed here.
 
 from library.python import statistics_schema
 from library.python.statistics_events import (
-    EventEstimates,
-    event_estimates,
-    event_result,
+    EventEstimates as EventEstimates,
+    event_estimates as event_estimates,
+    event_result as event_result,
 )
 from library.python.statistics_events import (
     conditional_wilson as _conditional_wilson,
 )
 from library.python.statistics_moments import (
-    MomentEstimateRequest,
-    MomentEstimates,
-    SequentialIQRequest,
-    moment_estimates,
-    moment_result,
+    MomentEstimateRequest as MomentEstimateRequest,
+    MomentEstimates as MomentEstimates,
+    SequentialIQRequest as SequentialIQRequest,
+    moment_estimates as moment_estimates,
+    moment_result as moment_result,
 )
 from library.python.statistics_moments import (
     sequential_iq_fields as _sequential_iq_fields,
@@ -30,7 +30,7 @@ from library.python.statistics_pooling import (
     pool_moment_group as _pool_moment_group,
 )
 from library.python.statistics_pooling import (
-    pool_rows,
+    pool_rows as pool_rows,
 )
 from library.python.statistics_pooling import (
     replicate_moments as _replicate_moments,
@@ -39,11 +39,11 @@ from library.python.statistics_pooling import (
     replicate_partition as _replicate_partition,
 )
 from library.python.statistics_schema import (
-    EVENT_CASE_FIELDS,
-    EVENT_META,
-    AdmissionRow,
-    GridRow,
-    sample_identifiers,
+    EVENT_CASE_FIELDS as EVENT_CASE_FIELDS,
+    EVENT_META as EVENT_META,
+    AdmissionRow as AdmissionRow,
+    GridRow as GridRow,
+    sample_identifiers as sample_identifiers,
 )
 
 COMMON = statistics_schema.COMMON
@@ -58,13 +58,13 @@ _moment_estimates = moment_estimates
 _sample_identifiers = sample_identifiers
 
 
+# These six schema names also form the historical reporting facade.
+REPORTING_SCHEMA_EXPORTS = (
+    'HOEFLIN', 'TOWERS', 'SEQUENTIAL', 'PROJECTS', 'COMMON', 'MOMENT_META',
+)
+
 __all__ = [
-    'HOEFLIN',
-    'TOWERS',
-    'SEQUENTIAL',
-    'PROJECTS',
-    'COMMON',
-    'MOMENT_META',
+    *REPORTING_SCHEMA_EXPORTS,
     'EVENT_CASE_FIELDS',
     'EVENT_META',
     'AdmissionRow',
