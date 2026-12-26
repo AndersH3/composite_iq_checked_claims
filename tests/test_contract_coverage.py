@@ -36,12 +36,12 @@ __all__ = [
     '_DEAL_POLICY_TEST_GUARDS',
     'test_aggregate_contracts_never_mask_below_minimum_functions',
     'test_comments_and_strings_are_not_counted_as_contracts',
-    'test_contract_floor_accepts_fifteen_or_more_distinct_decorators',
+    'test_contract_floor_accepts_five_or_more_distinct_decorators',
     'test_coverage_checks_nested_functions',
     'test_coverage_finds_a_missing_function_contract',
     'test_duplicate_aliases_and_whitespace_do_not_meet_the_floor',
     'test_every_repository_python_function_has_a_real_contract',
-    'test_import_alias_is_recognized_but_five_decorators_are_insufficient',
+    'test_import_alias_is_recognized_at_five_contract_floor',
 ]
 
 # Standard-library value assertions remain active under Python -O.
@@ -289,13 +289,13 @@ def unchecked(value):
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
 # Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
-def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
+def test_import_alias_is_recognized_at_five_contract_floor(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
-    """Check aliased Deal imports without weakening the fifteen-contract floor.
+    """Recognize five distinct contracts using an aliased Deal import.
 
-    The checker must recognize valid alias syntax and still reject
-    insufficient coverage.
+    The checker must recognize valid alias syntax and accept the
+    five-contract fallback without mistaking it for the target.
     This prevents implementation-specific import spelling from bypassing
     the gate.
     """
@@ -314,9 +314,8 @@ def test_import_alias_is_recognized_but_five_decorators_are_insufficient(
         report['function_count'] == 1 and report['contract_count'] == 5,
     )
     _CHECK.assertEqual(report['missing'], [])
-    _CHECK.assertEqual(len(report['insufficient']), 1)
-    _CHECK.assertEqual(report['insufficient'][0]['distinct_contract_count'], 5)
-    _CHECK.assertIs(report['insufficient_file'], True)
+    _CHECK.assertEqual(report['insufficient'], [])
+    _CHECK.assertIs(report['insufficient_file'], False)
     _CHECK.assertEqual(report['file_distinct_contract_count'], 5)
     # Check the exact AST classification boundaries, not just aggregated
     # counts: only direct imported Deal attribute calls qualify.
@@ -470,8 +469,8 @@ def test_every_repository_python_function_has_a_real_contract(
     Audit every tracked Python source against the canonical Deal
     requirements.
 
-    Require at least fifteen distinct decorator contracts per applicable
-    function.
+    Require five distinct decorators per function and preserve the
+    fifteen-contract target for the identified core interfaces.
     Exclude neither production Dask tasks nor maintained tests from the
     inventory.
     """
@@ -573,15 +572,15 @@ def test_every_repository_python_function_has_a_real_contract(
             not report['insufficient_file'],
             (path, report['file_distinct_contract_count']),
         )
-        _CHECK.assertTrue(report['file_distinct_contract_count'] >= 15, path)
-        _CHECK.assertEqual(report['minimum_file_contracts'], 15)
-        _CHECK.assertEqual(report['minimum_contracts'], 15)
+        _CHECK.assertTrue(report['file_distinct_contract_count'] >= 5, path)
+        _CHECK.assertEqual(report['minimum_file_contracts'], 5)
+        _CHECK.assertEqual(report['minimum_contracts'], 5)
         counts = {
             entry['name']: entry['distinct_contract_count']
             for entry in report['function_contracts']
         }
         _CHECK.assertTrue(
-            all(count >= 15 for count in counts.values()), (path, counts),
+            all(count >= 5 for count in counts.values()), (path, counts),
         )
         _CHECK.assertTrue(report['contract_count'] > 0, path)
         target_names = targeted.get(path.relative_to(ROOT).as_posix(), set())
@@ -591,7 +590,7 @@ def test_every_repository_python_function_has_a_real_contract(
         )
 
 
-@pytest.mark.parametrize('count', (0, 1, 5, 10, 14, 15, 16, 17))
+@pytest.mark.parametrize('count', (0, 1, 4, 5, 6, 10, 14, 15, 16, 17))
 # Contract: Before call: the protected historical artifacts remain intact.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_protected_history)
 # Contract: On return: the protected historical artifacts remain intact.
@@ -631,17 +630,14 @@ def test_every_repository_python_function_has_a_real_contract(
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_simulation_source)
 # Contract: Before call: PROVENANCE_SOURCE_PATH is an existing file.
 @deal.pre(_DEAL_POLICY_TEST_GUARDS.pre_provenance_source)
-def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
+def test_contract_floor_accepts_five_or_more_distinct_decorators(
     coverage_checker: CoverageChecker, tmp_path: Path, count: int,
 ) -> None:
-    """Accept fifteen or more distinct decorators, not an exact count.
+    """Accept five or more distinct decorators, not an exact count.
 
-    Accept fifteen or more distinct decorators without requiring an
-    exact count.
-
-    Construct several small, fully parsed source files around the mandatory
-    boundary and reject counts below fifteen while allowing larger numbers.
-    The rule is a lower bound, never a quota or an upper limit.
+    Construct parsed source files around both the mandatory floor of five
+    and the target of fifteen. Reject counts below five, accept all
+    larger counts, and retain the separate core-interface target.
     """
     path = tmp_path / 'floor.py'
     declarations = [
@@ -664,9 +660,9 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
         + '\ndef checked(value):\n    return value + 1\n',
     )
     report = coverage_checker.audit_file(path)
-    _CHECK.assertIs(bool(report['insufficient']), count < 15)
-    _CHECK.assertEqual(report['minimum_contracts'], 15)
-    _CHECK.assertIs(report['insufficient_file'], count < 15)
+    _CHECK.assertIs(bool(report['insufficient']), count < 5)
+    _CHECK.assertEqual(report['minimum_contracts'], 5)
+    _CHECK.assertIs(report['insufficient_file'], count < 5)
     _CHECK.assertEqual(report['contract_count'], count)
     _CHECK.assertEqual(
         report['function_contracts'][0]['distinct_contract_count'],
@@ -716,7 +712,7 @@ def test_contract_floor_accepts_fifteen_or_more_distinct_decorators(
 def test_aggregate_contracts_never_mask_below_minimum_functions(
     coverage_checker: CoverageChecker, tmp_path: Path,
 ) -> None:
-    """A 15-contract aggregate cannot mask two below-15 callables."""
+    """A file-wide count cannot hide any below-five callable boundary."""
     path = tmp_path / 'aggregate.py'
     decorators = [
         '@deal.raises()',
@@ -728,18 +724,23 @@ def test_aggregate_contracts_never_mask_below_minimum_functions(
         '@deal.post(lambda result: result != 0)',
         '@deal.post(lambda result: result in (1,))',
     ]
-    for last in (7, 8):
+    for first, last, shortfalls, file_shortfall in (
+        (2, 2, 2, True), (2, 3, 2, False),
+        (4, 7, 1, False), (5, 5, 0, False),
+    ):
         parts = ['import deal', '']
-        for name, count in (('first', 7), ('second', last)):
+        for name, count in (('first', first), ('second', last)):
             parts.extend(decorators[:count])
             parts.extend([f'def {name}():', '    return 1', ''])
         path.write_text('\n'.join(parts), encoding='utf-8')
         report = coverage_checker.audit_file(path)
         _CHECK.assertEqual(report['function_count'], 2)
-        _CHECK.assertEqual(len(report['insufficient']), 2)
+        _CHECK.assertEqual(
+            len(report['insufficient']), shortfalls,
+        )
         _CHECK.assertFalse(report['duplicated'])
-        _CHECK.assertEqual(report['file_distinct_contract_count'], 7 + last)
-        _CHECK.assertIs(report['insufficient_file'], last == 7)
+        _CHECK.assertEqual(report['file_distinct_contract_count'], first + last)
+        _CHECK.assertIs(report['insufficient_file'], file_shortfall)
 
 
 # Contract: Before call: the protected historical artifacts remain intact.

@@ -13,7 +13,7 @@ python -m pytest -q tests
 bash scripts/check_library_layout.sh
 ```
 
-All maintained Python and Python/Dask functions, including test helpers and fixtures, require **at least fifteen (>=15) distinct, meaningful Deal decorators per named function**; there is no upper limit. The AST-based coverage check rejects any function below that floor, irrespective of aggregate file counts. Distinct syntax does not establish substantive independent meaning; review the actual propositions.
+All maintained Python and Python/Dask functions, including test helpers and fixtures, target **at least fifteen (>=15) distinct, meaningful Deal decorators per named function**. The mandatory fallback is **at least five (>=5)** for functions that have not yet attained fifteen. Do not remove existing contracts; the independent core-interface regression requirements remain at fifteen. The AST-based coverage check rejects any function below five, irrespective of aggregate file counts, and reports attainment of fifteen separately. Function-specific docstrings and explanatory `# Contract:` comments on each Deal decorator remain mandatory. Distinct syntax does not establish substantive independent meaning; review the actual propositions.
 
 Deal contracts specify input domains, output invariants, exceptions and effects of maintained Python source. A deliberately incorrect negative-control fixture is expected to produce exactly one specified static-lint diagnostic; deleting or ignoring it invalidates the acceptance gate. Property and runtime tests exercise selected finite inputs; they are not proofs of arbitrary numerical software or pseudorandom generator independence.
 

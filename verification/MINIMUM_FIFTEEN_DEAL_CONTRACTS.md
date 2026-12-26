@@ -1,14 +1,14 @@
-# Deal contracts — minimum fifteen per named Python function
+# Deal contracts — fifteen target and five mandatory fallback
 
 **Researcher/requester:** Anders Hellström.
 
 > **AI disclosure:** OpenAI ChatGPT/Codex contributed to contract design, runtime testing and documentation. A count of contracts is not a proof of program correctness.
 
-The supported computational stack is **Python, Dask, NumPy/SciPy and Deal**. [The canonical contract checker](check_contract_coverage.py) examines actual Python AST decorators rather than trusting comments or repeated decorator strings. Every tracked Python or Python/Dask named function, including test functions, fixtures and helper functions, must declare **at least fifteen (>=15) distinct Deal contracts**. This is a minimum, **not an exact count**, and there is no upper limit. A file-wide total of fifteen cannot substitute for fifteen per individual function. Import-only modules have no functions to contract.
+The supported computational stack is **Python, Dask, NumPy/SciPy and Deal**. [The canonical contract checker](check_contract_coverage.py) examines actual Python AST decorators rather than trusting comments or repeated decorator strings. Every tracked Python or Python/Dask named function, including test functions, fixtures and helper functions, targets **at least fifteen (>=15) distinct, meaningful Deal contracts**. For functions not yet at fifteen, **at least five (>=5)** are mandatory. Existing meaningful contracts must be retained and the selected core interfaces continue to require fifteen. Neither value is an exact count or upper limit. A file-wide total cannot substitute for individual coverage. Import-only modules have no functions to contract.
 
 The checker counts decorators from the parsed AST, canonicalizes aliases and rejects syntactic duplicates on the same function. **Static counts cannot establish meaningfulness:** reviewers must ensure that each predicate expresses a real input boundary, numerical invariant, return guarantee, declared exception, or effect boundary. No contracts should be added solely to inflate a count.
 
-The per-function 15-contract minimum includes both positive and deliberately failing test fixtures. The negative fixture must still produce exactly one specified lint diagnostic; contracts are added only to its correct helper. The finite-real validator now documents accepted representable integers, rejected overlarge integers, and unsupported numeric/input categories.
+The per-function five-contract fallback and fifteen-contract target include both positive and deliberately failing test fixtures. The negative fixture must still produce exactly one specified lint diagnostic; contracts are added only to its correct helper. The finite-real validator now documents accepted representable integers, rejected overlarge integers, and unsupported numeric/input categories.
 
 Run these source checks:
 
@@ -27,12 +27,42 @@ The discontinued alternate simulation and compiler code is not maintained in the
 ## CI acceptance criteria
 
 `python verification/check_contract_coverage.py` exits nonzero if an executable
-Python function has fewer than fifteen distinct decorators, a decorator is
-duplicated, or a named function omits the Deal import. The file-wide minimum
-remains an additional (redundant) guard, never a substitute for the per-function
-floor. `tests/test_contract_coverage.py` exercises the 14-versus-15-versus-16
-boundary and ensures that a 15-contract file total cannot conceal functions
-with fewer than fifteen contracts.
+Python function has fewer than five distinct decorators, a decorator is
+duplicated, or a named function omits the Deal import or its documentation.
+The five-contract file-wide minimum remains an additional (redundant) guard,
+never a substitute for the per-function floor. The JSON audit reports
+`functions_at_target` and `functions_below_target` separately for the target
+of fifteen. The independent test suite retains fifteen for selected core
+interfaces, exercises the 4/5/6 and 14/15/16 boundaries, and ensures a file
+aggregate cannot conceal an individual function below five.
+
+Every named function must have a substantive function-specific docstring,
+and every Deal decorator must have an immediately preceding explanatory
+`# Contract:` comment. The native comment gate remains mandatory.
+
+## Policy update — December 26, 2026
+
+The requester explicitly authorized the five-contract fallback while retaining
+the fifteen-contract standard and documenting every callable and contract.
+At the R92 draft source `1f79660530e517697a4c85ecac535b6df153e0d3`,
+the 78-file Python inventory contains 245 named functions and 3,908 Deal
+decorators. The local structural audit of this policy update reports the same
+inventory and minimum distinct count of fifteen, with no missing or duplicate
+contracts. All 78 module purpose docstrings, 245 function docstrings and 3,908
+preceding contract explanations are present. The two modified Python files
+compile under 3.12 and 3.13. Boundary, alias, aggregation and duplicate
+test bodies passed against the real AST checker with Deal decorators stubbed
+locally; this is not Deal runtime validation. Computer5 native checks remain
+required.
+
+Only the auditor's coverage-boundary predicates and corresponding regression
+expectations are changed; no existing scientific, numerical or other runtime
+contract is removed. The previously reviewed `AuditArguments` namespace has
+the exact identical AST and source location (line 68, column 0) as its
+reviewed R92 source. Its exact new blob is individually re-reviewed under the
+existing approved R0903 interface-only policy; the old entry remains and
+new native findings must still be measured. No analyzer rules, flags or
+negative-control fixtures changed.
 
 ## Full AI disclosure
 

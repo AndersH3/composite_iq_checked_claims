@@ -1848,5 +1848,15 @@
     "code": "R0903",
     "anchor": "_VerifierArguments",
     "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface. R92 native run 51515910918 reproduced the same diagnostic at the same line and column; class AST is unchanged from R91."
+  },
+  {
+    "tool": "pylint",
+    "path": "verification/check_contract_coverage.py",
+    "blob": "e8ffe0e92299b81ac20b3cf86e38b976b59236fe",
+    "line": 68,
+    "column": 0,
+    "code": "R0903",
+    "anchor": "AuditArguments",
+    "reason": "The argparse namespace declares only parser-populated data fields; artificial methods would not serve the command-line interface. Five-contract policy update: exact class AST and line 68, column 0 are unchanged from the individually reviewed R92 source; native revalidation pending."
   }
 ]
